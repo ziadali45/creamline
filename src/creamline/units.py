@@ -1,0 +1,181 @@
+"""Exact integer quantities: money, volumes, masses, ratios, dates.
+
+All arithmetic in Creamline is integer arithmetic. Money is USD
+cents, milk volume is millilitres, cheese mass is grams, temperature
+is milli-degrees Celsius, and ratios are basis points (10000 = 100%).
+Parsing refuses fractional cents and non-integer quantities instead
+of rounding them silently.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
+
+from creamline.errors import ValidationError
+
+_INT_RE = re.compile(r"^-?\d+$")
+_MONEY_RE = re.compile(r"^-?\d+(\.\d{1,2})?$")
+_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def parse_int(raw: str, field: str) -> int:
+    """Parse a strict integer; decimals and junk are refused."""
+    text = raw.strip()
+    if not _INT_RE.match(text):
+        raise ValidationError("invalid_integer", f"{field} must be an integer, got {raw!r}")
+    return int(text)
+
+
+def parse_cents(raw: str, field: str) -> int:
+    """Parse a decimal money amount into exact cents.
+
+    Accepts ``12``, ``12.3`` and ``12.34``; refuses fractional cents
+    such as ``12.345`` rather than rounding them away.
+    """
+    text = raw.strip()
+    if not _MONEY_RE.match(text):
+        raise ValidationError(
+            "invalid_money", f"{field} must be an amount with at most two decimals, got {raw!r}"
+        )
+    try:
+        value = Decimal(text)
+    except InvalidOperation:
+        raise ValidationError("invalid_money", f"{field} is not a money amount: {raw!r}") from None
+    return int(value * 100)
+
+
+def format_cents(cents: int) -> str:
+    sign = "-" if cents < 0 else ""
+    whole, part = divmod(abs(cents), 100)
+    return f"{sign}{whole}.{part:02d}"
+
+
+def format_ml(millilitres: int) -> str:
+    """Render millilitres as litres with three decimals, exactly."""
+    sign = "-" if millilitres < 0 else ""
+    whole, part = divmod(abs(millilitres), 1000)
+    return f"{sign}{whole}.{part:03d} L"
+
+
+def format_grams(grams: int) -> str:
+    sign = "-" if grams < 0 else ""
+    whole, part = divmod(abs(grams), 1000)
+    return f"{sign}{whole}.{part:03d} kg"
+
+
+def format_bp(basis_points: int) -> str:
+    """Render basis points as a percentage with two decimals."""
+    sign = "-" if basis_points < 0 else ""
+    whole, part = divmod(abs(basis_points), 100)
+    return f"{sign}{whole}.{part:02d}%"
+
+
+def format_mdeg(milli_degrees: int) -> str:
+    sign = "-" if milli_degrees < 0 else ""
+    whole, part = divmod(abs(milli_degrees), 1000)
+    return f"{sign}{whole}.{part:03d} C"
+
+
+def parse_date(raw: str, field: str) -> date:
+    text = raw.strip()
+    if not _DATE_RE.match(text):
+        raise ValidationError("invalid_date", f"{field} must be YYYY-MM-DD, got {raw!r}")
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        raise ValidationError("invalid_date", f"{field} is not a real date: {raw!r}") from None
+
+
+def date_of(value: object) -> date | None:
+    """Coerce a stored date string to a date; missing stays missing."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, date):
+        return value
+    return parse_date(str(value), "date")
+
+
+def add_days(day: date, days: int) -> date:
+    return day + timedelta(days=days)
+
+
+def days_between(start: date, end: date) -> int:
+    return (end - start).days
+
+
+def ratio_bp(part: int, whole: int) -> int:
+    """Basis-point ratio, rounded half up; a zero whole is refused.
+
+    Callers that can legitimately see a zero whole must decide what
+    it means in the domain instead of receiving a silent zero here.
+    """
+    if whole == 0:
+        raise ValidationError("zero_denominator", "ratio denominator must not be zero")
+    scaled = part * 10000
+    quotient, remainder = divmod(abs(scaled), abs(whole))
+    if remainder * 2 >= abs(whole):
+        quotient += 1
+    if (scaled < 0) != (whole < 0):
+        quotient = -quotient
+    return quotient
+
+
+def apply_bp(amount: int, basis_points: int) -> int:
+    """``amount * bp / 10000`` rounded half up, sign aware."""
+    product = amount * basis_points
+    quotient, remainder = divmod(abs(product), 10000)
+    if remainder * 2 >= 10000:
+        quotient += 1
+    return -quotient if product < 0 else quotient
+
+
+def weighted_average_bp(pairs: list[tuple[int, int]]) -> int:
+    """Volume-weighted average of basis-point values.
+
+    ``pairs`` are (weight, value_bp). Empty or zero-weight input is
+    refused: an average of nothing is a domain decision, not zero.
+    """
+    total_weight = sum(weight for weight, _ in pairs)
+    if total_weight <= 0:
+        raise ValidationError("zero_denominator", "weighted average needs positive total weight")
+    total = sum(weight * value for weight, value in pairs)
+    quotient, remainder = divmod(total, total_weight)
+    if remainder * 2 >= total_weight:
+        quotient += 1
+    return quotient
+
+
+def split_exact(total: int, weights: list[int]) -> list[int]:
+    """Split ``total`` across ``weights`` so parts sum exactly.
+
+    Largest-remainder allocation: every part is the floor share, and
+    the leftover units go to the largest fractional remainders, ties
+    broken by position so the result is deterministic.
+    """
+    if not weights:
+        raise ValidationError("empty_split", "cannot split across no weights")
+    if any(weight < 0 for weight in weights):
+        raise ValidationError("negative_weight", "split weights must not be negative")
+    weight_sum = sum(weights)
+    if weight_sum == 0:
+        raise ValidationError("zero_denominator", "split weights must not all be zero")
+    floors = [total * weight // weight_sum for weight in weights]
+    leftover = total - sum(floors)
+    order = sorted(
+        range(len(weights)),
+        key=lambda i: (-(total * weights[i] - floors[i] * weight_sum), i),
+    )
+    for index in order[:leftover]:
+        floors[index] += 1
+    return floors
+
+
+def clamp_refused(value: int, minimum: int, maximum: int, field: str) -> int:
+    """Return value if inside bounds; refuse instead of clamping."""
+    if value < minimum or value > maximum:
+        raise ValidationError(
+            "out_of_range", f"{field} must be between {minimum} and {maximum}, got {value}"
+        )
+    return value
