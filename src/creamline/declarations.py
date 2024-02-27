@@ -10,13 +10,14 @@ hooks; declarations carry only shape.
 
 from __future__ import annotations
 
+import sys
 from dataclasses import dataclass, field
 from typing import TypedDict
 
-try:
+if sys.version_info >= (3, 11):
     from typing import Unpack
-except ImportError:  # Python 3.10
-    from typing_extensions import Unpack  # type: ignore[assignment]
+else:  # Python 3.10 has no typing.Unpack
+    from typing_extensions import Unpack
 
 from creamline.errors import ValidationError
 
