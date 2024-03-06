@@ -1,0 +1,107 @@
+"""Append-only frozen migrations with checksums.
+
+Each migration is a module holding literal DDL statements. Once a
+migration has applied to a database its text must never change: the
+checksum recorded at apply time is checked on every open, and a
+mismatch refuses to open rather than guessing. New schema arrives
+as a new numbered migration, never as an edit to an old one.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import importlib
+import sqlite3
+
+from creamline.errors import EnvironmentError_
+from creamline.schema import AUDIT_DDL, META_DDL
+
+# (version, module) in apply order. Versions are contiguous from 1;
+# contiguity is checked before anything applies.
+MIGRATIONS: tuple[tuple[int, str], ...] = (
+    (1, "migrations_access"),
+    (2, "migrations_suppliers"),
+    (3, "migrations_intake"),
+    (4, "migrations_storage"),
+    (5, "migrations_vats"),
+    (6, "migrations_moulding"),
+    (7, "migrations_aging"),
+    (8, "migrations_grading"),
+    (9, "migrations_packaging"),
+    (10, "migrations_sales"),
+    (11, "migrations_safety"),
+    (12, "migrations_operations"),
+)
+
+
+def _statements(module_name: str) -> tuple[str, ...]:
+    module = importlib.import_module(f"creamline.{module_name}")
+    statements = module.STATEMENTS
+    return tuple(str(item) for item in statements)
+
+
+def checksum(statements: tuple[str, ...]) -> str:
+    joined = "\n".join(statements)
+    return hashlib.sha256(joined.encode("utf-8")).hexdigest()
+
+
+def check_contiguous() -> None:
+    versions = [version for version, _ in MIGRATIONS]
+    if versions != list(range(1, len(versions) + 1)):
+        raise EnvironmentError_(
+            "migration_gap", f"migration versions must be contiguous from 1, got {versions}"
+        )
+
+
+def applied_versions(conn: sqlite3.Connection) -> dict[int, str]:
+    conn.execute(META_DDL)
+    rows = conn.execute(
+        "SELECT key, value FROM schema_meta WHERE key LIKE 'migration:%'"
+    ).fetchall()
+    applied: dict[int, str] = {}
+    for key, value in rows:
+        applied[int(str(key).split(":", 1)[1])] = str(value)
+    return applied
+
+
+def current_version(conn: sqlite3.Connection) -> int:
+    applied = applied_versions(conn)
+    return max(applied) if applied else 0
+
+
+def apply_migrations(conn: sqlite3.Connection) -> int:
+    """Apply pending migrations atomically; verify landed checksums.
+
+    Returns the schema version after applying. A checksum mismatch
+    on an already-applied migration means the frozen text changed
+    after landing, which would lock existing databases out of their
+    own history, so opening is refused with the version named.
+    """
+    check_contiguous()
+    conn.execute(AUDIT_DDL)
+    applied = applied_versions(conn)
+    for version, module_name in MIGRATIONS:
+        statements = _statements(module_name)
+        digest = checksum(statements)
+        recorded = applied.get(version)
+        if recorded is not None:
+            if recorded != digest:
+                raise EnvironmentError_(
+                    "migration_checksum",
+                    f"migration {version} ({module_name}) changed after it was applied; "
+                    "restore the frozen text or add a new migration",
+                )
+            continue
+        conn.execute("BEGIN IMMEDIATE")
+        try:
+            for statement in statements:
+                conn.execute(statement)
+            conn.execute(
+                "INSERT INTO schema_meta (key, value) VALUES (?, ?)",
+                (f"migration:{version}", digest),
+            )
+            conn.execute("COMMIT")
+        except BaseException:
+            conn.execute("ROLLBACK")
+            raise
+    return current_version(conn)
