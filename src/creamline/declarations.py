@@ -273,32 +273,3 @@ def load_all() -> Registry:
             importlib.import_module(f"creamline.{module}")
         _loaded = True
     return REGISTRY
-
-
-def dependency_order(registry: Registry) -> list[str]:
-    """Entities ordered so referenced entities come first.
-
-    A reference cycle is refused by name instead of silently falling
-    back to declaration order, which would corrupt imports.
-    """
-    order: list[str] = []
-    done: set[str] = set()
-    remaining = dict(registry.entities)
-    while remaining:
-        ready = [
-            name
-            for name, entity in remaining.items()
-            if all(
-                item.ref in done or item.ref == name or item.ref not in registry.entities
-                for item in entity.fields
-                if item.kind == "ref"
-            )
-        ]
-        if not ready:
-            stuck = ", ".join(sorted(remaining))
-            raise ValidationError("reference_cycle", f"reference cycle among entities: {stuck}")
-        for name in ready:
-            order.append(name)
-            done.add(name)
-            del remaining[name]
-    return order
