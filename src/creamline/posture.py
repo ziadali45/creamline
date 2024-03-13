@@ -97,6 +97,6 @@ def setup_checklist(
         (
             "give every active api token an expiry date",
             not any("expiry" in gap for gap in gaps),
-        ),  # type: ignore[union-attr]
+        ),
     ]
     return [{"step": name, "done": done} for name, done in steps]
