@@ -81,7 +81,7 @@ def init_error_tracking() -> bool:
         return _sentry_ready
     import sentry_sdk
 
-    sentry_sdk.init(dsn=dsn, traces_sample_rate=0.0, send_default_pii=False)
+    sentry_sdk.init(dsn=dsn, traces_sample_rate=0.0)
     _sentry_ready = True
     return True
 
@@ -91,7 +91,7 @@ def capture_error(exc: BaseException, group: str, command: str, code: str) -> No
         return
     import sentry_sdk
 
-    with sentry_sdk.push_scope() as scope:
+    with sentry_sdk.isolation_scope() as scope:
         scope.set_tag("group", group)
         scope.set_tag("command", command)
         scope.set_tag("error_code", code)
