@@ -1,0 +1,144 @@
+"""Command registry: special commands declared as table rows.
+
+Generic entity commands (add/list/show/update/transition/count/
+export-csv) are generated from declarations by the dispatcher.
+Anything with real operational logic — summaries, acceptances,
+fulfilment, verification — registers here as one row: group, name,
+permission category, summary, argument spec, handler. Handlers are
+thin: parse, call domain, return data. The command reference is
+generated from this same table and pinned by tests.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+from creamline.access import Actor
+from creamline.declarations import Value
+from creamline.errors import ValidationError
+from creamline.units import parse_cents, parse_int
+
+if TYPE_CHECKING:
+    from creamline.store import Store
+
+
+@dataclass
+class Context:
+    store: Store
+    actor: Actor
+    json_output: bool = False
+    strict_actors: bool = False
+    require_credential: bool = False
+    credential_policy: str = ""
+
+
+# Handler returns (result, exit_status) or just a result for exit 0.
+Handler = Callable[[Context, dict[str, Value]], object]
+
+
+@dataclass(frozen=True)
+class Arg:
+    name: str
+    kind: str = "text"  # text | int | cents | flag | date
+    required: bool = False
+    default: Value = None
+    help: str = ""
+    choices: tuple[str, ...] = ()
+    positional: bool = False
+
+
+@dataclass(frozen=True)
+class Command:
+    group: str
+    name: str
+    category: str  # read | write | admin
+    summary: str
+    handler: Handler
+    args: tuple[Arg, ...] = field(default_factory=tuple)
+
+
+COMMANDS: list[Command] = []
+_BY_KEY: dict[tuple[str, str], Command] = {}
+
+
+def register(command: Command) -> Command:
+    key = (command.group, command.name)
+    if key in _BY_KEY:
+        raise ValueError(f"command {command.group} {command.name} already registered")
+    if command.category not in ("read", "write", "admin"):
+        raise ValueError(f"command {key} has unknown category {command.category!r}")
+    COMMANDS.append(command)
+    _BY_KEY[key] = command
+    return command
+
+
+def command(
+    group: str,
+    name: str,
+    category: str,
+    summary: str,
+    args: tuple[Arg, ...] = (),
+) -> Callable[[Handler], Handler]:
+    def decorator(handler: Handler) -> Handler:
+        register(Command(group, name, category, summary, handler, args))
+        return handler
+
+    return decorator
+
+
+def in_group(group: str) -> list[Command]:
+    return [item for item in COMMANDS if item.group == group]
+
+
+def convert_arg(arg: Arg, raw: str | None) -> Value:
+    """Convert one CLI string to the declared kind, refusing junk."""
+    if raw is None:
+        if arg.required:
+            raise ValidationError("missing_argument", f"--{arg.name} is required")
+        return arg.default
+    if arg.kind == "int":
+        return parse_int(raw, arg.name)
+    if arg.kind == "cents":
+        return parse_cents(raw, arg.name)
+    if arg.choices and raw not in arg.choices:
+        raise ValidationError(
+            "invalid_choice", f"--{arg.name} must be one of {', '.join(arg.choices)}"
+        )
+    return raw
+
+
+COMMAND_MODULES = (
+    "commands_system",
+    "commands_access",
+    "commands_suppliers",
+    "commands_intake",
+    "commands_storage",
+    "commands_vats",
+    "commands_moulding",
+    "commands_aging",
+    "commands_grading",
+    "commands_packaging",
+    "commands_sales",
+    "commands_safety",
+    "commands_operations",
+)
+
+_loaded = False
+
+
+def load_commands() -> list[Command]:
+    global _loaded
+    if not _loaded:
+        import importlib
+
+        for module in COMMAND_MODULES:
+            importlib.import_module(f"creamline.{module}")
+        _loaded = True
+    return COMMANDS
+
+
+def leaf_count(entity_count: int) -> int:
+    """Generic entity commands (7 each) plus registered specials."""
+    return entity_count * 7 + len(load_commands())
