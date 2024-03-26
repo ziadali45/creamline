@@ -13,9 +13,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from creamline.cli_generic import ACTIONS, cli_name  # noqa: E402
-from creamline.commands import in_group, leaf_count, load_commands  # noqa: E402
-from creamline.declarations import load_all  # noqa: E402
+from creamline.cli_generic import ACTIONS, cli_name
+from creamline.commands import in_group, leaf_count, load_commands
+from creamline.declarations import load_all
 
 
 def render() -> str:

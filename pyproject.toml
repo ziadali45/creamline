@@ -72,7 +72,7 @@ ignore = ["UP031"]
 "tests/*.py" = ["S101", "S311", "S603", "S607", "RUF059"]
 # The editorconfig checker shells out to `git ls-files` with a fixed
 # argument list and no shell to enumerate the tracked tree.
-"tools/check_editorconfig.py" = ["S603"]
+"tools/check_editorconfig.py" = ["S603", "S607"]
 
 [tool.mypy]
 python_version = "3.10"

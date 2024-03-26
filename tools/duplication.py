@@ -145,7 +145,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     result = measure(Path(args.root))
     near = result["near_duplicates"]
-    assert isinstance(near, list)
+    if not isinstance(near, list):
+        raise TypeError("near_duplicates must be a list")
     print(
         f"duplication: raw {result['raw_percent']:.2f}% "
         f"({result['raw_extra']}/{result['raw_total']}), "
