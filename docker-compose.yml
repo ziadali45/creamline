@@ -1,0 +1,13 @@
+services:
+  creamline:
+    build: .
+    image: creamline:local
+    environment:
+      CREAMLINE_DB: /data/creamline.db
+      CREAMLINE_LOG: json
+    volumes:
+      - creamline-data:/data
+    command: ["system", "health"]
+
+volumes:
+  creamline-data:
