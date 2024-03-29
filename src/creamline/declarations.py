@@ -269,6 +269,8 @@ def load_all() -> Registry:
     if not _loaded:
         import importlib
 
+        REGISTRY.group("system", "health, metrics, audit, export, import, backup")
+
         for module in SPEC_MODULES:
             importlib.import_module(f"creamline.{module}")
         _loaded = True
