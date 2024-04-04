@@ -109,21 +109,7 @@ def convert_arg(arg: Arg, raw: str | None) -> Value:
     return raw
 
 
-COMMAND_MODULES = (
-    "commands_system",
-    "commands_access",
-    "commands_suppliers",
-    "commands_intake",
-    "commands_storage",
-    "commands_vats",
-    "commands_moulding",
-    "commands_aging",
-    "commands_grading",
-    "commands_packaging",
-    "commands_sales",
-    "commands_safety",
-    "commands_operations",
-)
+COMMAND_MODULES: tuple[str, ...] = ()
 
 _loaded = False
 

@@ -245,20 +245,8 @@ class Registry:
 REGISTRY = Registry()
 
 # Spec modules in load order; each registers its group and entities.
-SPEC_MODULES = (
-    "specs_access",
-    "specs_suppliers",
-    "specs_intake",
-    "specs_storage",
-    "specs_vats",
-    "specs_moulding",
-    "specs_aging",
-    "specs_grading",
-    "specs_packaging",
-    "specs_sales",
-    "specs_safety",
-    "specs_operations",
-)
+# Areas append their module here in the commit that lands the specs.
+SPEC_MODULES: tuple[str, ...] = ()
 
 _loaded = False
 

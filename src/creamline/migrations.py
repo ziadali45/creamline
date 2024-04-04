@@ -18,20 +18,7 @@ from creamline.schema import AUDIT_DDL, META_DDL
 
 # (version, module) in apply order. Versions are contiguous from 1;
 # contiguity is checked before anything applies.
-MIGRATIONS: tuple[tuple[int, str], ...] = (
-    (1, "migrations_access"),
-    (2, "migrations_suppliers"),
-    (3, "migrations_intake"),
-    (4, "migrations_storage"),
-    (5, "migrations_vats"),
-    (6, "migrations_moulding"),
-    (7, "migrations_aging"),
-    (8, "migrations_grading"),
-    (9, "migrations_packaging"),
-    (10, "migrations_sales"),
-    (11, "migrations_safety"),
-    (12, "migrations_operations"),
-)
+MIGRATIONS: tuple[tuple[int, str], ...] = ()
 
 
 def _statements(module_name: str) -> tuple[str, ...]:
