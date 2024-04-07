@@ -7,8 +7,7 @@ from pathlib import Path
 
 from creamline import audit as audit_log
 from creamline import backup as backup_ops
-from creamline import interchange
-from creamline import observability
+from creamline import interchange, observability
 from creamline.commands import Arg, Context, command, leaf_count
 from creamline.declarations import Value
 from creamline.errors import ValidationError
