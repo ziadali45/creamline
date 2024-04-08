@@ -246,7 +246,7 @@ REGISTRY = Registry()
 
 # Spec modules in load order; each registers its group and entities.
 # Areas append their module here in the commit that lands the specs.
-SPEC_MODULES: tuple[str, ...] = ()
+SPEC_MODULES: tuple[str, ...] = ("specs_access",)
 
 _loaded = False
 
