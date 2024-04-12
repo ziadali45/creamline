@@ -16,7 +16,7 @@ import hmac
 import os
 import secrets
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
 from creamline import audit as audit_log
@@ -118,6 +118,7 @@ def issue_token(
     actor: str,
     expires_on: str | None = None,
     allowance: int = 0,
+    purpose: str | None = None,
 ) -> str:
     """Create a scoped token; the secret is returned exactly once.
 
@@ -137,6 +138,7 @@ def issue_token(
             "expires_on": expires_on,
             "allowance": allowance,
             "use_count": 0,
+            "purpose": purpose,
         },
         actor,
     )
@@ -204,10 +206,16 @@ def _check_credential(store: Store, record: Record, password: str | None) -> Non
         )
     if not verify_password(password, stored):
         attempts = int(record.get("failed_attempts") or 0) + 1
+        locked = (
+            (date.today() + timedelta(days=1)).isoformat()
+            if attempts >= MAX_FAILED_ATTEMPTS
+            else None
+        )
         with store.transaction():
             store.conn.execute(
-                "UPDATE actors SET failed_attempts = ? WHERE code = ?",
-                (attempts, str(record["code"])),
+                "UPDATE actors SET failed_attempts = ?, "
+                "locked_until = COALESCE(?, locked_until) WHERE code = ?",
+                (attempts, locked, str(record["code"])),
             )
         raise PermissionDeniedError("credential_invalid", "actor password did not verify")
     if int(record.get("failed_attempts") or 0):
@@ -257,3 +265,31 @@ def resolve_actor(
     if require_credential:
         _check_credential(store, record, password)
     return Actor(name=actor_name, role=str(record["role"]))
+
+
+def set_credential(
+    store: Store, code: str, candidate: str, actor: str, *, policy: str = ""
+) -> Record:
+    """Set an actor password under the configured policy.
+
+    The candidate is checked, hashed with PBKDF2, and stored only
+    as a digest in a secret field; it is never echoed. Setting a
+    credential clears failure counters and any lock.
+    """
+    check_password_policy(candidate, strict=policy == "strict")
+    record = store.find("actor", code)
+    if record is None:
+        raise ValidationError("unknown_actor", f"actor {code!r} is not registered")
+    updated = store.update(
+        "actor",
+        code,
+        {
+            "credential_hash": hash_password(candidate),
+            "credential_set_on": date.today().isoformat(),
+            "failed_attempts": 0,
+            "locked_until": None,
+            "must_rotate": 0,
+        },
+        actor,
+    )
+    return updated
