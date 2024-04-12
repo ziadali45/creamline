@@ -73,6 +73,8 @@ ignore = ["UP031"]
 # The editorconfig checker shells out to `git ls-files` with a fixed
 # argument list and no shell to enumerate the tracked tree.
 "tools/check_editorconfig.py" = ["S603", "S607"]
+# Frozen migration DDL is literal history; line length does not apply.
+"src/creamline/migrations_*.py" = ["E501"]
 
 [tool.mypy]
 python_version = "3.10"
