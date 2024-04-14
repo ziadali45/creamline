@@ -53,7 +53,7 @@ def registered_entities() -> tuple[str, ...]:
     return tuple(sorted(_HOOKS))
 
 
-DOMAIN_MODULES: tuple[str, ...] = ()
+DOMAIN_MODULES: tuple[str, ...] = ("domain_access",)
 
 _loaded = False
 
