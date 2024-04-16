@@ -1,0 +1,121 @@
+"""Shared fixtures: isolated store, in-process CLI runner, seeding.
+
+Tests seed through the store/domain creators (never raw SQL) except
+where a test's subject is corruption itself, such as audit-chain
+tampering. The CLI runner drives the real ``main()`` entry point
+and captures exit code, stdout, and stderr separately.
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import os
+from collections.abc import Iterator
+from contextlib import redirect_stderr, redirect_stdout
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from creamline.cli import main
+from creamline.store import Store
+
+ADMIN = "ada"
+MAKER = "mia"
+QA = "quinn"
+VIEWER = "vic"
+
+
+@pytest.fixture()
+def store(tmp_path: Path) -> Iterator[Store]:
+    instance = Store(tmp_path / "creamline.db")
+    yield instance
+    instance.close()
+
+
+@pytest.fixture()
+def seeded(store: Store) -> Store:
+    """Store with an admin, a maker, a QA actor, and a viewer."""
+    for code, role in ((ADMIN, "admin"), (MAKER, "maker"), (QA, "qa"), (VIEWER, "viewer")):
+        store.create("actor", code, {"display_name": code.title(), "role": role}, "bootstrap")
+    return store
+
+
+@dataclass
+class Result:
+    code: int
+    out: str
+    err: str
+
+    def json(self) -> Any:
+        return json.loads(self.out)
+
+
+class Cli:
+    """Drive creamline's main() against one database file."""
+
+    def __init__(self, db_path: Path) -> None:
+        self.db_path = db_path
+
+    def run(
+        self,
+        *args: str,
+        actor: str | None = ADMIN,
+        json_output: bool = False,
+        env: dict[str, str] | None = None,
+    ) -> Result:
+        argv = ["--db", str(self.db_path)]
+        if actor:
+            argv += ["--actor", actor]
+        if json_output:
+            argv.append("--json")
+        argv += list(args)
+        previous = {key: os.environ.get(key) for key in (env or {})}
+        for key, value in (env or {}).items():
+            os.environ[key] = value
+        stdout, stderr = io.StringIO(), io.StringIO()
+        try:
+            with redirect_stdout(stdout), redirect_stderr(stderr):
+                code = main(argv)
+        finally:
+            for key, value in previous.items():
+                if value is None:
+                    os.environ.pop(key, None)
+                else:
+                    os.environ[key] = value
+        return Result(code=code, out=stdout.getvalue(), err=stderr.getvalue())
+
+    def ok(self, *args: str, **kwargs: Any) -> Result:
+        result = self.run(*args, **kwargs)
+        assert result.code == 0, f"{args} -> {result.code}: {result.err}\n{result.out}"
+        return result
+
+    def add_actor(self, code: str = ADMIN, role: str = "admin") -> Result:
+        return self.ok(
+            "access",
+            "actor",
+            "add",
+            "--code",
+            code,
+            "--display-name",
+            code.title(),
+            "--role",
+            role,
+            actor=None,
+        )
+
+
+@pytest.fixture()
+def cli(tmp_path: Path) -> Cli:
+    return Cli(tmp_path / "creamline.db")
+
+
+@pytest.fixture()
+def cli_admin(cli: Cli) -> Cli:
+    cli.add_actor(ADMIN, "admin")
+    cli.add_actor(MAKER, "maker")
+    cli.add_actor(QA, "qa")
+    cli.add_actor(VIEWER, "viewer")
+    return cli
