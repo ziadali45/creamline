@@ -130,7 +130,7 @@ def test_listing_filters_search_and_paging(seeded: Store) -> None:
         seeded.list_records("actor", limit=0)
     with pytest.raises(ValidationError):
         seeded.list_records("actor", order_by="password; DROP TABLE actors")
-    assert seeded.count_by_status("actor") == {"active": 4}
+    assert seeded.count_by_status("actor") == {"active": 4, "suspended": 0, "archived": 0}
 
 
 def test_transaction_rolls_back_as_one(seeded: Store) -> None:
