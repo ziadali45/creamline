@@ -47,6 +47,7 @@ class Actor:
     scope: str | None = None
     via_token: bool = False
     registered: bool = True
+    token_code: str | None = None
 
     def may(self, category: str) -> bool:
         if category not in ROLE_CATEGORIES.get(self.role, frozenset()):
@@ -173,18 +174,29 @@ def _resolve_token(store: Store, presented: str, today: date) -> Actor:
         raise PermissionDeniedError(
             "token_owner_inactive", f"api token {code!r} owner is not an active actor"
         )
-    with store.transaction():
-        store.conn.execute(
-            "UPDATE api_tokens SET use_count = use_count + 1, last_used_on = ? WHERE code = ?",
-            (today.isoformat(), code),
-        )
-        audit_log.append_entry(store.conn, str(owner["code"]), "token_use", "api_token", code)
     return Actor(
         name=str(owner["code"]),
         role=str(owner["role"]),
         scope=str(record["scope"]),
+        token_code=code,
         via_token=True,
     )
+
+
+def record_token_use(store: Store, actor: Actor) -> None:
+    """Consume one token use after the category gate has passed.
+
+    Verification alone does not consume allowance: a dispatch the
+    token's scope refuses must not burn the integration's budget.
+    """
+    if actor.token_code is None:
+        return
+    with store.transaction():
+        store.conn.execute(
+            "UPDATE api_tokens SET use_count = use_count + 1, last_used_on = ? WHERE code = ?",
+            (date.today().isoformat(), actor.token_code),
+        )
+        audit_log.append_entry(store.conn, actor.name, "token_use", "api_token", actor.token_code)
 
 
 def _check_credential(store: Store, record: Record, password: str | None) -> None:

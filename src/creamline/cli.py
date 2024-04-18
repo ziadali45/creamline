@@ -14,7 +14,7 @@ import os
 import sys
 
 from creamline import __version__
-from creamline.access import require_category, resolve_actor
+from creamline.access import record_token_use, require_category, resolve_actor
 from creamline.cli_generic import (
     ACTION_CATEGORIES,
     ACTIONS,
@@ -147,6 +147,7 @@ def _dispatch(store: Store, ctx: Context, group: str, rest: list[str]) -> tuple[
     if head in specials:
         command = specials[head]
         require_category(ctx.actor, command.category)
+        record_token_use(store, ctx.actor)
         args = _special_parser(command).parse_args(rest[1:])
         result = command.handler(ctx, _special_values(command, args))
         if isinstance(result, tuple):
@@ -165,6 +166,7 @@ def _dispatch(store: Store, ctx: Context, group: str, rest: list[str]) -> tuple[
                 f"{head} action must be one of {', '.join(ACTIONS)}, got {action!r}",
             )
         require_category(ctx.actor, ACTION_CATEGORIES[action])
+        record_token_use(store, ctx.actor)
         args = build_entity_parser(entity).parse_args(rest[1:])
         result, status = run_entity(ctx, entity, action, args)
         if action in ("add", "update", "transition"):
