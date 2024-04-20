@@ -38,7 +38,9 @@ def metrics(ctx: Context, args: dict[str, Value]) -> str:
 )
 def audit_list(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     entries, total = audit_log.list_entries(
-        ctx.store.conn, limit=int(args["limit"] or 100), offset=int(args["offset"] or 0)
+        ctx.store.conn,
+        limit=int(args["limit"]) if args["limit"] is not None else 100,
+        offset=int(args["offset"]) if args["offset"] is not None else 0,
     )
     return {"entries": entries, "total": total, "shown": len(entries)}
 
