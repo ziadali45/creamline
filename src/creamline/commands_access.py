@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 
 from creamline import access as access_ops
+from creamline import credentials
 from creamline import posture as posture_ops
 from creamline.commands import Arg, Context, command
 from creamline.declarations import Value
@@ -27,7 +28,7 @@ def set_credential(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
             "set CREAMLINE_NEW_PASSWORD in the environment; passwords "
             "are never accepted as command arguments",
         )
-    record = access_ops.set_credential(
+    record = credentials.set_credential(
         ctx.store,
         str(args["actor"]),
         candidate,
