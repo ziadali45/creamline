@@ -4,7 +4,7 @@ from creamline.declarations import (
     REGISTRY,
     Entity,
     bp,
-    cents,
+    integer,
     choice,
     count,
     date_field,
@@ -52,7 +52,8 @@ REGISTRY.add(
             ref("supplier", "supplier", required=True),
             date_field("starts_on", required=True),
             date_field("ends_on", required=True),
-            cents("base_price_cents_per_litre", required=True, minimum=1),
+            # *_cents fields are integer-kind: the CLI takes exact cents.
+            integer("base_price_cents_per_litre", required=True, minimum=1),
             bp("base_fat_bp", minimum=0, maximum=10000, default=370),
             bp("base_protein_bp", minimum=0, maximum=10000, default=320),
             bp("fat_premium_bp", minimum=0, maximum=10000, default=0),
