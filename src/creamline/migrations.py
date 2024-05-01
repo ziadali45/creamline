@@ -21,6 +21,7 @@ from creamline.schema import AUDIT_DDL, META_DDL
 MIGRATIONS: tuple[tuple[int, str], ...] = (
     (1, "migrations_access"),
     (2, "migrations_suppliers"),
+    (3, "migrations_intake"),
 )
 
 
