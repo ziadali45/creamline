@@ -23,7 +23,7 @@ def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 def value(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     record = ctx.store.get("milk_intake", str(args["intake"]))
     result = load_value_cents(ctx.store, record)
-    result["value"] = format_cents(int(result["value_cents"]))  # type: ignore[arg-type]
+    result["value"] = format_cents(int(str(result["value_cents"])))
     return result
 
 
