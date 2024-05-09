@@ -141,7 +141,7 @@ def storage_summary(store: Store) -> dict[str, object]:
         )
     return {
         "silos": silos,
-        "total_current_ml": sum(int(s["current_ml"]) for s in silos),  # type: ignore[arg-type]
+        "total_current_ml": sum(int(str(s["current_ml"])) for s in silos),
         "pasteurisation_by_status": store.count_by_status("pasteurisation_run"),
         "cultures_by_status": store.count_by_status("starter_culture"),
         "rennet_by_status": store.count_by_status("rennet_lot"),
