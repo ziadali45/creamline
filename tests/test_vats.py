@@ -68,7 +68,7 @@ def test_step_ordering(seeded: Store) -> None:
         )
     with pytest.raises(ConflictError) as caught:
         seeded.transition("make_step", "step-3", "done", MAKER)
-    assert caught.value.code == "step_out_of_order"
+    assert caught.value.code == "sequence_out_of_order"
     seeded.transition("make_step", "step-1", "done", MAKER)
     seeded.transition("make_step", "step-2", "skipped", MAKER)
     done = seeded.transition("make_step", "step-3", "done", MAKER)
@@ -80,7 +80,7 @@ def test_step_ordering(seeded: Store) -> None:
             {"sheet": "sheet-1", "step_name": "cut", "sequence": 3},
             MAKER,
         )
-    assert caught.value.code == "step_sequence_duplicate"
+    assert caught.value.code == "sequence_duplicate"
 
 
 def test_culture_dosing_decrements_and_guards(seeded: Store) -> None:

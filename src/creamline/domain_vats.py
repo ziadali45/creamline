@@ -17,6 +17,7 @@ from creamline import audit as audit_log
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
+from creamline.ordering import check_earlier_settled, check_sequence_unique
 from creamline.units import apply_bp, ratio_bp
 
 if TYPE_CHECKING:
@@ -46,36 +47,12 @@ def _batch_validate(store: Store, values: Record, existing: Record | None) -> No
 
 
 def _step_validate(store: Store, values: Record, existing: Record | None) -> None:
-    rows = store.all_records("make_step", filters={"sheet": str(values.get("sheet"))})
-    own = existing["code"] if existing else None
-    for row in rows:
-        if row["code"] != own and int(row["sequence"] or 0) == int(values.get("sequence") or 0):
-            raise conflict(
-                "step_sequence_duplicate",
-                f"sheet {values.get('sheet')!r} already has sequence "
-                f"{values.get('sequence')} ({row['code']!r})",
-            )
+    check_sequence_unique(store, "make_step", "sheet", values, existing)
 
 
 def _step_transition(store: Store, record: Record, target: str, actor: str) -> None:
-    if target != "done":
-        return
-    rows = store.all_records("make_step", filters={"sheet": str(record["sheet"])})
-    earlier = [
-        row
-        for row in rows
-        if int(row["sequence"] or 0) < int(record["sequence"] or 0) and row["status"] == "pending"
-    ]
-    if earlier:
-        names = ", ".join(
-            f"{row['sequence']}:{row['step_name']}"
-            for row in sorted(earlier, key=lambda row: int(row["sequence"] or 0))
-        )
-        raise conflict(
-            "step_out_of_order",
-            f"step {record['sequence']}:{record['step_name']} cannot complete "
-            f"before earlier pending steps: {names}",
-        )
+    if target == "done":
+        check_earlier_settled(store, "make_step", "sheet", record)
 
 
 def _dose_validate(store: Store, values: Record, existing: Record | None) -> None:
