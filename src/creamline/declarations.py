@@ -252,6 +252,7 @@ SPEC_MODULES: tuple[str, ...] = (
     "specs_intake",
     "specs_storage",
     "specs_vats",
+    "specs_moulding",
 )
 
 _loaded = False
