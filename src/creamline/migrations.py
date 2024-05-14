@@ -24,6 +24,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (3, "migrations_intake"),
     (4, "migrations_storage"),
     (5, "migrations_vats"),
+    (6, "migrations_moulding"),
 )
 
 
