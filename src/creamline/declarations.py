@@ -11,7 +11,7 @@ hooks; declarations carry only shape.
 from __future__ import annotations
 
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import TypedDict
 
 if sys.version_info >= (3, 11):
@@ -232,6 +232,10 @@ class Registry:
         self.entities[entity.name] = entity
         return entity
 
+    def area(self, name: str, summary: str) -> AreaRegistrar:
+        self.group(name, summary)
+        return AreaRegistrar(self, name)
+
     def get(self, name: str) -> Entity:
         entity = self.entities.get(name)
         if entity is None:
@@ -240,6 +244,75 @@ class Registry:
 
     def in_group(self, group: str) -> list[Entity]:
         return [item for item in self.entities.values() if item.group == group]
+
+
+def parse_flow(spec: str) -> tuple[tuple[str, ...], str, tuple[tuple[str, tuple[str, ...]], ...]]:
+    """Parse a lifecycle flow string into states, initial, transitions.
+
+    ``"draft>approved|terminated; approved>active|terminated"`` reads
+    as: draft may move to approved or terminated, approved may move
+    to active or terminated; states never named as a source are
+    final. The first source is the initial state. One line in a
+    declaration replaces a states tuple plus a transitions tuple,
+    and the two can never disagree.
+    """
+    transitions: list[tuple[str, tuple[str, ...]]] = []
+    states: list[str] = []
+    for clause in spec.split(";"):
+        clause = clause.strip()
+        if not clause:
+            continue
+        source, _, targets = clause.partition(">")
+        source = source.strip()
+        target_tuple = tuple(t.strip() for t in targets.split("|") if t.strip())
+        if not source or not target_tuple:
+            raise ValidationError("bad_flow", f"flow clause {clause!r} needs source>targets")
+        transitions.append((source, target_tuple))
+        for state in (source, *target_tuple):
+            if state not in states:
+                states.append(state)
+    if not transitions:
+        raise ValidationError("bad_flow", "flow spec declares no transitions")
+    return tuple(states), transitions[0][0], tuple(transitions)
+
+
+def entity(
+    name: str,
+    fields: tuple[Field, ...],
+    *,
+    flow: str = "",
+    summary: str = "",
+    table: str = "",
+) -> Entity:
+    """Declare an entity compactly; the area registrar fills the group.
+
+    Without a flow the default active/archived lifecycle applies.
+    """
+    if flow:
+        states, initial, transitions = parse_flow(flow)
+    else:
+        states, initial, transitions = ("active", "archived"), "active", ()
+    return Entity(
+        name=name,
+        group="",
+        fields=fields,
+        states=states,
+        initial=initial,
+        transitions=transitions,
+        table=table,
+        summary=summary,
+    )
+
+
+class AreaRegistrar:
+    """Registers entities into one group without repeating its name."""
+
+    def __init__(self, registry: Registry, group: str) -> None:
+        self._registry = registry
+        self._group = group
+
+    def add(self, declared: Entity) -> Entity:
+        return self._registry.add(replace(declared, group=self._group))
 
 
 REGISTRY = Registry()
