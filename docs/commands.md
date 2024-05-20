@@ -76,7 +76,7 @@ The formal notice behind a rejected load: reason, notification date, and disposi
 Curd from one batch moulded into wheels. Count times target wheel weight must reconcile with the total mass, and the total cannot exceed the batch's actual cheese mass.
 
 - actions: add | list | show | update | transition | count | export-csv
-- states: planned, moulding, pressing, completed, abandoned (initial planned)
+- states: planned, moulding, pressing, abandoned, completed (initial planned)
 - fields: --batch (required), --moulded-on (required), --mould-count (required), --wheel-weight-grams (required), --total-grams (required), --mould-type
 
 ### moulding press-cycle
@@ -132,7 +132,7 @@ A recorded movement of milk: intake into a silo, or silo to silo. The ledger beh
 One pasteurisation run. Completion is refused unless the recorded temperature and hold time meet the method's legal minimum; a failed run is diverted, never relabelled.
 
 - actions: add | list | show | update | transition | count | export-csv
-- states: planned, running, completed, diverted, failed (initial planned)
+- states: planned, running, failed, completed, diverted (initial planned)
 - fields: --silo (required), --run-on (required), --method, --temperature-mdeg (required), --hold-seconds (required), --volume-ml (required), --operator-note
 
 ### storage starter-culture
@@ -173,7 +173,7 @@ A farm or collection point supplying raw milk. Only active suppliers may deliver
 A milk supply contract: base price per litre with fat and protein premiums in basis points over the base composition, and a committed volume window. Approval needs a second actor.
 
 - actions: add | list | show | update | transition | count | export-csv
-- states: draft, approved, active, expired, terminated (initial draft)
+- states: draft, approved, active, terminated, expired (initial draft)
 - fields: --supplier (required), --starts-on (required), --ends-on (required), --base-price-cents-per-litre (required), --base-fat-bp, --base-protein-bp, --fat-premium-bp, --protein-premium-bp, --min-volume-ml, --max-volume-ml
 
 ### suppliers delivery-slot
@@ -220,7 +220,7 @@ A cheese-making vat with exact capacity.
 One vat of milk becoming cheese. Expected yield in basis points of milk volume; actual cheese and whey are recorded at draining so variance is exact, not estimated.
 
 - actions: add | list | show | update | transition | count | export-csv
-- states: planned, filling, ripening, cutting, cooking, draining, completed, abandoned (initial planned)
+- states: planned, filling, ripening, cutting, cooking, draining, abandoned, completed (initial planned)
 - fields: --vat (required), --cheese-style (required), --started-on (required), --milk-volume-ml (required), --milk-fat-bp, --milk-protein-bp, --expected-yield-bp, --actual-cheese-grams, --whey-ml, --source-silo
 
 ### vats make-sheet

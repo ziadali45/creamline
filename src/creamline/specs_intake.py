@@ -2,28 +2,30 @@
 
 from creamline.declarations import (
     REGISTRY,
-    Entity,
     boolean,
     bp,
     choice,
     count,
     date_field,
+    entity,
     mdeg,
     ml,
     ref,
     text,
 )
 
-REGISTRY.group("intake", "milk intake, quality testing, rejection")
+area = REGISTRY.area("intake", "milk intake, quality testing, rejection")
 
-REGISTRY.add(
-    Entity(
-        name="milk_intake",
-        group="intake",
+area.add(
+    entity(
+        "milk_intake",
         summary="One tanker load of raw milk. Acceptance is a domain "
         "decision: temperature, antibiotic screen, somatic cell and "
         "bacterial counts, and an active supplier are all checked at "
         "the transition, never silently corrected.",
+        flow=(
+            "received>accepted|rejected; accepted>processed; rejected>archived; processed>archived"
+        ),
         fields=(
             ref("supplier", "supplier", required=True),
             date_field("received_on", required=True),
@@ -37,24 +39,15 @@ REGISTRY.add(
             text("tanker"),
             text("seal_number"),
         ),
-        states=("received", "accepted", "rejected", "processed", "archived"),
-        initial="received",
-        transitions=(
-            ("received", ("accepted", "rejected")),
-            ("accepted", ("processed",)),
-            ("rejected", ("archived",)),
-            ("processed", ("archived",)),
-            ("archived", ()),
-        ),
     )
 )
 
-REGISTRY.add(
-    Entity(
-        name="intake_test",
-        group="intake",
+area.add(
+    entity(
+        "intake_test",
         summary="One laboratory result against an intake load. "
         "Verification is an approval state: a second actor verifies.",
+        flow="recorded>verified|void; verified>void",
         fields=(
             ref("intake", "milk_intake", required=True),
             date_field("tested_on", required=True),
@@ -76,22 +69,15 @@ REGISTRY.add(
             boolean("passed", default=0),
             text("method"),
         ),
-        states=("recorded", "verified", "void"),
-        initial="recorded",
-        transitions=(
-            ("recorded", ("verified", "void")),
-            ("verified", ("void",)),
-            ("void", ()),
-        ),
     )
 )
 
-REGISTRY.add(
-    Entity(
-        name="rejection_notice",
-        group="intake",
+area.add(
+    entity(
+        "rejection_notice",
         summary="The formal notice behind a rejected load: reason, "
         "notification date, and disposition of the milk.",
+        flow="issued>acknowledged|closed; acknowledged>closed",
         fields=(
             ref("intake", "milk_intake", required=True),
             text("reason", required=True),
@@ -101,13 +87,6 @@ REGISTRY.add(
                 ("returned", "destroyed", "animal_feed", "held"),
                 default="held",
             ),
-        ),
-        states=("issued", "acknowledged", "closed"),
-        initial="issued",
-        transitions=(
-            ("issued", ("acknowledged", "closed")),
-            ("acknowledged", ("closed",)),
-            ("closed", ()),
         ),
     )
 )

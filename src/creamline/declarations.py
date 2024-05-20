@@ -97,7 +97,8 @@ class Entity:
 
     def transition_map(self) -> dict[str, tuple[str, ...]]:
         if self.transitions:
-            return dict(self.transitions)
+            declared = dict(self.transitions)
+            return {state: declared.get(state, ()) for state in self.states}
         # Default lifecycle: anything may be archived; archived is final.
         return {state: ("archived",) for state in self.states if state != "archived"}
 
@@ -268,7 +269,12 @@ def parse_flow(spec: str) -> tuple[tuple[str, ...], str, tuple[tuple[str, tuple[
         if not source or not target_tuple:
             raise ValidationError("bad_flow", f"flow clause {clause!r} needs source>targets")
         transitions.append((source, target_tuple))
-        for state in (source, *target_tuple):
+        if source not in states:
+            states.append(source)
+    # Final states (targets never named as a source) come last, in
+    # first-appearance order, matching hand-written states tuples.
+    for _, target_tuple in transitions:
+        for state in target_tuple:
             if state not in states:
                 states.append(state)
     if not transitions:

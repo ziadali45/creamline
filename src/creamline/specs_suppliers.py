@@ -2,25 +2,25 @@
 
 from creamline.declarations import (
     REGISTRY,
-    Entity,
     bp,
     choice,
     count,
     date_field,
+    entity,
     integer,
     ml,
     ref,
     text,
 )
 
-REGISTRY.group("suppliers", "milk suppliers, contracts, delivery slots")
+area = REGISTRY.area("suppliers", "milk suppliers, contracts, delivery slots")
 
-REGISTRY.add(
-    Entity(
-        name="supplier",
-        group="suppliers",
+area.add(
+    entity(
+        "supplier",
         summary="A farm or collection point supplying raw milk. Only "
         "active suppliers may deliver into intake.",
+        flow="prospect>active|archived; active>suspended|archived; suspended>active|archived",
         fields=(
             text("name", required=True),
             text("region"),
@@ -30,24 +30,16 @@ REGISTRY.add(
             count("payment_terms_days", minimum=0, maximum=365, default=30),
             text("certification"),
         ),
-        states=("prospect", "active", "suspended", "archived"),
-        initial="prospect",
-        transitions=(
-            ("prospect", ("active", "archived")),
-            ("active", ("suspended", "archived")),
-            ("suspended", ("active", "archived")),
-            ("archived", ()),
-        ),
     )
 )
 
-REGISTRY.add(
-    Entity(
-        name="contract",
-        group="suppliers",
+area.add(
+    entity(
+        "contract",
         summary="A milk supply contract: base price per litre with fat "
         "and protein premiums in basis points over the base composition, "
         "and a committed volume window. Approval needs a second actor.",
+        flow="draft>approved|terminated; approved>active|terminated; active>expired|terminated",
         fields=(
             ref("supplier", "supplier", required=True),
             date_field("starts_on", required=True),
@@ -61,24 +53,15 @@ REGISTRY.add(
             ml("min_volume_ml", minimum=0, default=0),
             ml("max_volume_ml", minimum=0, default=0),
         ),
-        states=("draft", "approved", "active", "expired", "terminated"),
-        initial="draft",
-        transitions=(
-            ("draft", ("approved", "terminated")),
-            ("approved", ("active", "terminated")),
-            ("active", ("expired", "terminated")),
-            ("expired", ()),
-            ("terminated", ()),
-        ),
     )
 )
 
-REGISTRY.add(
-    Entity(
-        name="delivery_slot",
-        group="suppliers",
+area.add(
+    entity(
+        "delivery_slot",
         summary="A recurring weekly tanker window for one supplier. "
         "Windows for the same supplier and weekday must not overlap.",
+        flow="active>paused|archived; paused>active|archived",
         fields=(
             ref("supplier", "supplier", required=True),
             choice(
@@ -89,13 +72,6 @@ REGISTRY.add(
             text("window_start", required=True),
             text("window_end", required=True),
             ml("capacity_ml", minimum=0, default=0),
-        ),
-        states=("active", "paused", "archived"),
-        initial="active",
-        transitions=(
-            ("active", ("paused", "archived")),
-            ("paused", ("active", "archived")),
-            ("archived", ()),
         ),
     )
 )
