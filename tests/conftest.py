@@ -119,3 +119,12 @@ def cli_admin(cli: Cli) -> Cli:
     cli.add_actor(QA, "qa")
     cli.add_actor(VIEWER, "viewer")
     return cli
+
+
+def make(store: Store, entity: str, code: str, actor: str = MAKER, **values: Any) -> Any:
+    """One-line record seeding through the store's real create path."""
+    return store.create(entity, code, values, actor)
+
+
+def move(store: Store, entity: str, code: str, target: str, actor: str = MAKER) -> Any:
+    return store.transition(entity, code, target, actor)
