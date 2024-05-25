@@ -6,7 +6,15 @@ from datetime import date
 
 from creamline.commands import Arg, Context, command
 from creamline.declarations import Value
-from creamline.domain_storage import expiring_inputs, storage_summary
+from creamline.domain_storage import complete_transfer, expiring_inputs, storage_summary
+
+_CODE = Arg("code", required=True, help="transfer code")
+_VOLUME = Arg("volume-ml", "int", required=True, help="millilitres to move")
+_ON = Arg("on", help="date YYYY-MM-DD, default today")
+
+
+def _on(args: dict[str, Value]) -> str:
+    return str(args["on"] or date.today().isoformat())
 
 
 @command("storage", "summary", "read", "silo levels and utilisation, runs, cultures")
@@ -20,29 +28,25 @@ def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "write",
     "move accepted intake milk into a silo as a completed transfer",
     args=(
-        Arg("code", required=True, help="transfer code"),
+        _CODE,
         Arg("silo", required=True, help="destination silo code"),
         Arg("intake", required=True, help="accepted intake code"),
-        Arg("volume-ml", "int", required=True, help="millilitres to move"),
-        Arg("on", help="date YYYY-MM-DD, default today"),
+        _VOLUME,
+        _ON,
     ),
 )
 def fill(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    with ctx.store.transaction():
-        ctx.store.create(
-            "silo_transfer",
-            str(args["code"]),
-            {
-                "to_silo": str(args["silo"]),
-                "intake": str(args["intake"]),
-                "volume_ml": int(args["volume-ml"] or 0),
-                "transferred_on": str(args["on"] or date.today().isoformat()),
-            },
-            ctx.actor.name,
-        )
-        record = ctx.store.transition(
-            "silo_transfer", str(args["code"]), "completed", ctx.actor.name
-        )
+    record = complete_transfer(
+        ctx.store,
+        str(args["code"]),
+        {
+            "to_silo": str(args["silo"]),
+            "intake": str(args["intake"]),
+            "volume_ml": int(args["volume-ml"] or 0),
+            "transferred_on": _on(args),
+        },
+        ctx.actor.name,
+    )
     silo = ctx.store.get("silo", str(args["silo"]))
     return {
         "transfer": record["code"],
@@ -59,29 +63,25 @@ def fill(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "write",
     "move milk between silos as a completed transfer",
     args=(
-        Arg("code", required=True, help="transfer code"),
+        _CODE,
         Arg("from-silo", required=True, help="source silo code"),
         Arg("to-silo", required=True, help="destination silo code"),
-        Arg("volume-ml", "int", required=True, help="millilitres to move"),
-        Arg("on", help="date YYYY-MM-DD, default today"),
+        _VOLUME,
+        _ON,
     ),
 )
 def transfer(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    with ctx.store.transaction():
-        ctx.store.create(
-            "silo_transfer",
-            str(args["code"]),
-            {
-                "from_silo": str(args["from-silo"]),
-                "to_silo": str(args["to-silo"]),
-                "volume_ml": int(args["volume-ml"] or 0),
-                "transferred_on": str(args["on"] or date.today().isoformat()),
-            },
-            ctx.actor.name,
-        )
-        record = ctx.store.transition(
-            "silo_transfer", str(args["code"]), "completed", ctx.actor.name
-        )
+    record = complete_transfer(
+        ctx.store,
+        str(args["code"]),
+        {
+            "from_silo": str(args["from-silo"]),
+            "to_silo": str(args["to-silo"]),
+            "volume_ml": int(args["volume-ml"] or 0),
+            "transferred_on": _on(args),
+        },
+        ctx.actor.name,
+    )
     return {
         "transfer": record["code"],
         "status": record["status"],

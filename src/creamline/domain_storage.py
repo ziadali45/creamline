@@ -169,3 +169,11 @@ register(
 register("pasteurisation_run", Hooks(before_transition=_run_transition))
 register("starter_culture", Hooks(validate=_expiry_validate))
 register("rennet_lot", Hooks(validate=_expiry_validate))
+
+
+def complete_transfer(store: Store, code: str, values: Record, actor: str) -> Record:
+    """Create and complete a transfer atomically; balances move or
+    nothing does, and no planned orphan is left on refusal."""
+    with store.transaction():
+        store.create("silo_transfer", code, values, actor)
+        return store.transition("silo_transfer", code, "completed", actor)
