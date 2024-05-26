@@ -128,3 +128,9 @@ def make(store: Store, entity: str, code: str, actor: str = MAKER, **values: Any
 
 def move(store: Store, entity: str, code: str, target: str, actor: str = MAKER) -> Any:
     return store.transition(entity, code, target, actor)
+
+
+def add_active_supplier(cli: Cli, code: str = "hill-farm", name: str = "Hill Farm") -> None:
+    """Seed one active supplier through the real CLI."""
+    cli.ok("suppliers", "supplier", "add", "--code", code, "--name", name, actor=MAKER)
+    cli.ok("suppliers", "supplier", "transition", code, "active")

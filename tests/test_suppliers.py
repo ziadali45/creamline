@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from conftest import ADMIN, MAKER, Cli
+from conftest import ADMIN, MAKER, Cli, add_active_supplier
 
 from creamline.domain_suppliers import active_contract, price_cents_per_litre
 from creamline.errors import ConflictError, TransitionError, ValidationError
@@ -145,19 +145,7 @@ def test_slot_overlap_and_window(seeded: Store) -> None:
 
 
 def test_suppliers_cli(cli_admin: Cli) -> None:
-    cli_admin.ok(
-        "suppliers",
-        "supplier",
-        "add",
-        "--code",
-        "hill-farm",
-        "--name",
-        "Hill Farm",
-        "--region",
-        "north",
-        actor=MAKER,
-    )
-    cli_admin.ok("suppliers", "supplier", "transition", "hill-farm", "active")
+    add_active_supplier(cli_admin)
     cli_admin.ok(
         "suppliers",
         "contract",
@@ -178,7 +166,7 @@ def test_suppliers_cli(cli_admin: Cli) -> None:
         "20",
         actor=MAKER,
     )
-    no_contract = cli_admin.run(
+    price_args = (
         "suppliers",
         "contract-price",
         "--supplier",
@@ -190,24 +178,12 @@ def test_suppliers_cli(cli_admin: Cli) -> None:
         "--protein-bp",
         "330",
     )
+    no_contract = cli_admin.run(*price_args)
     assert no_contract.code == 2 and "no_contract" in no_contract.err
     cli_admin.ok("suppliers", "contract", "transition", "hill-2026", "approved")
-    priced = cli_admin.ok(
-        "suppliers",
-        "contract-price",
-        "--supplier",
-        "hill-farm",
-        "--on",
-        "2026-06-01",
-        "--fat-bp",
-        "390",
-        "--protein-bp",
-        "330",
-        json_output=True,
-    ).json()
+    priced = cli_admin.ok(*price_args, json_output=True).json()
     assert priced["price_cents_per_litre"] == 44
     summary = cli_admin.ok("suppliers", "summary", json_output=True).json()
     assert summary["active_suppliers"] == ["hill-farm"]
     assert summary["contracts_by_status"]["approved"] == 1
-    slots = cli_admin.ok("suppliers", "slots", json_output=True).json()
-    assert slots["count"] == 0
+    assert cli_admin.ok("suppliers", "slots", json_output=True).json()["count"] == 0

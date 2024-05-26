@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from conftest import ADMIN, MAKER, QA, Cli
+from conftest import ADMIN, MAKER, QA, Cli, add_active_supplier
 from test_suppliers import seed_contract, seed_supplier
 
 from creamline.domain_intake import acceptance_failures, load_value_cents
@@ -112,17 +112,7 @@ def test_intake_test_verification_segregation(seeded: Store) -> None:
 
 
 def test_intake_cli(cli_admin: Cli) -> None:
-    cli_admin.ok(
-        "suppliers",
-        "supplier",
-        "add",
-        "--code",
-        "hill-farm",
-        "--name",
-        "Hill Farm",
-        actor=MAKER,
-    )
-    cli_admin.ok("suppliers", "supplier", "transition", "hill-farm", "active")
+    add_active_supplier(cli_admin)
     cli_admin.ok(
         "intake",
         "milk-intake",
