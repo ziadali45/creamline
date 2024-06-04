@@ -1,0 +1,113 @@
+"""Packaging domain rules: label spoilage, lot expiry, pallet totals.
+
+Labels may exceed packed units by five percent for spoilage and no
+more. A finished lot expires after it was packed, and its expiry
+must match packed date plus the run's shelf life when the run is
+known, so shelf-life claims cannot drift between records. Pallet
+units summed over a lot cannot exceed the lot's units.
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from typing import TYPE_CHECKING
+
+from creamline.declarations import Record
+from creamline.errors import ValidationError, conflict
+from creamline.hooks import Hooks, register
+from creamline.units import date_of
+
+if TYPE_CHECKING:
+    from creamline.store import Store
+
+LABEL_SPOILAGE_BP = 500
+
+
+def _label_validate(store: Store, values: Record, existing: Record | None) -> None:
+    if existing is not None:
+        return
+    run = store.find("packaging_run", str(values.get("run")))
+    if run is None:
+        return
+    units = int(run["units"] or 0)
+    allowed = units + -(-units * LABEL_SPOILAGE_BP // 10000)
+    if int(values.get("label_count") or 0) > allowed:
+        raise conflict(
+            "label_overprint",
+            f"{values.get('label_count')} labels for run {values.get('run')!r} "
+            f"of {units} units exceeds the 5% spoilage allowance ({allowed})",
+        )
+
+
+def _lot_validate(store: Store, values: Record, existing: Record | None) -> None:
+    packed, expires = date_of(values.get("packed_on")), date_of(values.get("expires_on"))
+    if packed and expires and expires <= packed:
+        raise ValidationError("lot_expiry", f"lot expires {expires} on or before packed {packed}")
+    run = store.find("packaging_run", str(values.get("run")))
+    if run is not None and packed and expires:
+        expected = packed + timedelta(days=int(run["shelf_life_days"] or 0))
+        if expires != expected:
+            raise ValidationError(
+                "lot_expiry_mismatch",
+                f"expiry {expires} does not match packed {packed} plus run "
+                f"shelf life {run['shelf_life_days']} days ({expected})",
+            )
+        if int(values.get("units") or 0) > int(run["units"] or 0):
+            raise conflict(
+                "lot_exceeds_run",
+                f"lot units {values.get('units')} exceed run "
+                f"{values.get('run')!r} units {run['units']}",
+            )
+
+
+def _pallet_validate(store: Store, values: Record, existing: Record | None) -> None:
+    if existing is not None:
+        return
+    lot = store.find("finished_lot", str(values.get("lot")))
+    if lot is None:
+        return
+    already = store.conn.execute(
+        "SELECT COALESCE(SUM(units), 0) FROM pallets WHERE lot = ? AND status = 'stored'",
+        (values.get("lot"),),
+    ).fetchone()[0]
+    if int(already) + int(values.get("units") or 0) > int(lot["units"] or 0):
+        raise conflict(
+            "pallet_exceeds_lot",
+            f"lot {values.get('lot')!r} holds {lot['units']} units; {already} "
+            f"already palletised, cannot add {values.get('units')}",
+        )
+
+
+def expiring_lots(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
+    if within_days < 0:
+        raise ValidationError("invalid_window", "within-days must not be negative")
+    horizon = (today + timedelta(days=within_days)).isoformat()
+    return [
+        {
+            "code": row["code"],
+            "product_name": row["product_name"],
+            "units": row["units"],
+            "expires_on": row["expires_on"],
+            "value_cents": int(row["units"] or 0) * int(row["unit_price_cents"] or 0),
+        }
+        for row in store.all_records("finished_lot", filters={"status": "available"})
+        if str(row["expires_on"]) <= horizon
+    ]
+
+
+def packaging_summary(store: Store, today: date) -> dict[str, object]:
+    lots = store.all_records("finished_lot", filters={"status": "available"})
+    return {
+        "runs_by_status": store.count_by_status("packaging_run"),
+        "lots_by_status": store.count_by_status("finished_lot"),
+        "available_units": sum(int(row["units"] or 0) for row in lots),
+        "available_value_cents": sum(
+            int(row["units"] or 0) * int(row["unit_price_cents"] or 0) for row in lots
+        ),
+        "expiring_within_14_days": expiring_lots(store, today, 14),
+    }
+
+
+register("label_batch", Hooks(validate=_label_validate))
+register("finished_lot", Hooks(validate=_lot_validate))
+register("pallet", Hooks(validate=_pallet_validate))
