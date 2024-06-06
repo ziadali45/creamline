@@ -21,31 +21,18 @@ def test_grade_bands_exact_boundaries() -> None:
 
 def test_assessment_grade_must_match_band(seeded: Store) -> None:
     seed_wheel(seeded)
+    scores = {
+        "wheel": "wheel-1",
+        "assessed_on": "2026-09-01",
+        "appearance_score": 90,
+        "texture_score": 88,
+        "flavour_score": 92,
+    }
     with pytest.raises(ValidationError) as caught:
-        make(
-            seeded,
-            "grade_assessment",
-            "ga-1",
-            wheel="wheel-1",
-            assessed_on="2026-09-01",
-            appearance_score=90,
-            texture_score=88,
-            flavour_score=92,
-            grade="first",
-        )
+        make(seeded, "grade_assessment", "ga-1", **scores, grade="first")
     assert caught.value.code == "grade_band_mismatch"
     assert "premium" in str(caught.value)
-    make(
-        seeded,
-        "grade_assessment",
-        "ga-1",
-        wheel="wheel-1",
-        assessed_on="2026-09-01",
-        appearance_score=90,
-        texture_score=88,
-        flavour_score=92,
-        grade="premium",
-    )
+    make(seeded, "grade_assessment", "ga-1", **scores, grade="premium")
     with pytest.raises(TransitionError):
         move(seeded, "grade_assessment", "ga-1", "verified", MAKER)
     assert move(seeded, "grade_assessment", "ga-1", "verified", QA)["status"] == "verified"
@@ -53,30 +40,17 @@ def test_assessment_grade_must_match_band(seeded: Store) -> None:
 
 def test_yield_record_exactness(seeded: Store) -> None:
     seed_wheel(seeded)
+    measured = {
+        "batch": "batch-1",
+        "recorded_on": "2026-06-03",
+        "milk_volume_ml": 4_000_000,
+        "cheese_grams": 420_000,
+        "whey_ml": 3_500_000,
+    }
     with pytest.raises(ValidationError) as caught:
-        make(
-            seeded,
-            "yield_record",
-            "yr-1",
-            batch="batch-1",
-            recorded_on="2026-06-03",
-            milk_volume_ml=4_000_000,
-            cheese_grams=420_000,
-            whey_ml=3_500_000,
-            yield_bp=900,
-        )
+        make(seeded, "yield_record", "yr-1", **measured, yield_bp=900)
     assert caught.value.code == "yield_mismatch"
-    make(
-        seeded,
-        "yield_record",
-        "yr-1",
-        batch="batch-1",
-        recorded_on="2026-06-03",
-        milk_volume_ml=4_000_000,
-        cheese_grams=420_000,
-        whey_ml=3_500_000,
-        yield_bp=1050,
-    )
+    make(seeded, "yield_record", "yr-1", **measured, yield_bp=1050)
     with pytest.raises(ValidationError) as caught:
         make(
             seeded,
@@ -93,28 +67,11 @@ def test_yield_record_exactness(seeded: Store) -> None:
 
 def test_cut_mass(seeded: Store) -> None:
     seed_wheel(seeded, current_weight_grams=9_400)
+    cut = {"wheel": "wheel-1", "cut_on": "2026-09-02", "pieces": 20, "waste_grams": 200}
     with pytest.raises(ConflictError) as caught:
-        make(
-            seeded,
-            "wheel_cut",
-            "cut-1",
-            wheel="wheel-1",
-            cut_on="2026-09-02",
-            pieces=20,
-            total_grams=9_300,
-            waste_grams=200,
-        )
+        make(seeded, "wheel_cut", "cut-1", **cut, total_grams=9_300)
     assert caught.value.code == "cut_exceeds_wheel"
-    make(
-        seeded,
-        "wheel_cut",
-        "cut-1",
-        wheel="wheel-1",
-        cut_on="2026-09-02",
-        pieces=20,
-        total_grams=9_200,
-        waste_grams=200,
-    )
+    make(seeded, "wheel_cut", "cut-1", **cut, total_grams=9_200)
 
 
 def test_grading_cli(cli_admin: Cli) -> None:
