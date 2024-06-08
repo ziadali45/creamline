@@ -12,8 +12,9 @@ from __future__ import annotations
 import json
 import sqlite3
 
-from creamline.declarations import Entity, Field, Registry, Value
+from creamline.declarations import Entity, Field, Value
 from creamline.errors import ValidationError
+from creamline.registry import Registry
 from creamline.schema import ident
 from creamline.units import parse_date
 

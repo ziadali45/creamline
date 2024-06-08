@@ -1,16 +1,15 @@
 """Moulding declarations: runs, press cycles, brine, immersions."""
 
 from creamline.declarations import (
-    REGISTRY,
     bp,
     count,
     date_field,
-    entity,
     grams,
     ml,
     ref,
     text,
 )
+from creamline.registry import REGISTRY, entity
 
 area = REGISTRY.area("moulding", "moulding, pressing, brining")
 

@@ -19,9 +19,7 @@ from creamline import audit as audit_log
 from creamline.declarations import (
     APPROVAL_STATES,
     Record,
-    Registry,
     Value,
-    load_all,
 )
 from creamline.errors import (
     ConflictError,
@@ -31,6 +29,7 @@ from creamline.errors import (
 )
 from creamline.hooks import hooks_for, load_domain
 from creamline.migrations import apply_migrations
+from creamline.registry import Registry, load_all
 from creamline.schema import ident
 from creamline.store_reads import ReadMixin
 from creamline.validation import check_references, validate_values

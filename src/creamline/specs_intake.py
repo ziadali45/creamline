@@ -1,18 +1,17 @@
 """Intake declarations: milk loads, quality tests, rejection notices."""
 
 from creamline.declarations import (
-    REGISTRY,
     boolean,
     bp,
     choice,
     count,
     date_field,
-    entity,
     mdeg,
     ml,
     ref,
     text,
 )
+from creamline.registry import REGISTRY, entity
 
 area = REGISTRY.area("intake", "milk intake, quality testing, rejection")
 

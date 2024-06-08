@@ -1,18 +1,17 @@
 """Vat declarations: cheese vats, batches, make sheets, doses."""
 
 from creamline.declarations import (
-    REGISTRY,
     bp,
     choice,
     count,
     date_field,
-    entity,
     grams,
     mdeg,
     ml,
     ref,
     text,
 )
+from creamline.registry import REGISTRY, entity
 
 area = REGISTRY.area("vats", "cheese vats, make sheets, culture dosing, yield")
 

@@ -1,17 +1,16 @@
 """Supplier declarations: farms, supply contracts, delivery slots."""
 
 from creamline.declarations import (
-    REGISTRY,
     bp,
     choice,
     count,
     date_field,
-    entity,
     integer,
     ml,
     ref,
     text,
 )
+from creamline.registry import REGISTRY, entity
 
 area = REGISTRY.area("suppliers", "milk suppliers, contracts, delivery slots")
 

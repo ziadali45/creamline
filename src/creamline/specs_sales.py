@@ -1,15 +1,14 @@
 """Sales declarations: customers, orders, invoices, payments, expenses."""
 
 from creamline.declarations import (
-    REGISTRY,
     choice,
     count,
     date_field,
-    entity,
     integer,
     ref,
     text,
 )
+from creamline.registry import REGISTRY, entity
 
 area = REGISTRY.area("sales", "customers, orders, invoicing, payments, expenses")
 

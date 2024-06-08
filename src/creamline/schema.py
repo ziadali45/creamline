@@ -11,8 +11,9 @@ from __future__ import annotations
 
 import re
 
-from creamline.declarations import Entity, Field, Registry
+from creamline.declarations import Entity, Field
 from creamline.errors import ValidationError
+from creamline.registry import Registry
 
 _IDENT_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 

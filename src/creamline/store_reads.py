@@ -11,9 +11,10 @@ import sqlite3
 from pathlib import Path
 
 from creamline import store_queries
-from creamline.declarations import Entity, Record, Registry, Value
+from creamline.declarations import Entity, Record, Value
 from creamline.errors import NotFoundError
 from creamline.migrations import current_version
+from creamline.registry import Registry
 from creamline.schema import ident
 
 

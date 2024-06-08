@@ -20,8 +20,9 @@ from typing import TYPE_CHECKING
 
 import jsonschema
 
-from creamline.declarations import Entity, Registry, Value
+from creamline.declarations import Entity, Value
 from creamline.errors import CreamlineError, ValidationError
+from creamline.registry import Registry
 from creamline.validation import mask_secrets
 
 if TYPE_CHECKING:

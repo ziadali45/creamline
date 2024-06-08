@@ -1,16 +1,15 @@
 """Packaging declarations: runs, labels, finished lots, pallets."""
 
 from creamline.declarations import (
-    REGISTRY,
     choice,
     count,
     date_field,
-    entity,
     grams,
     integer,
     ref,
     text,
 )
+from creamline.registry import REGISTRY, entity
 
 area = REGISTRY.area("packaging", "packaging, labelling, finished lots, pallets")
 

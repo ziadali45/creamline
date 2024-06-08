@@ -1,17 +1,16 @@
 """Grading declarations: assessments, yield records, cuts, tastings."""
 
 from creamline.declarations import (
-    REGISTRY,
     bp,
     choice,
     count,
     date_field,
-    entity,
     grams,
     ml,
     ref,
     text,
 )
+from creamline.registry import REGISTRY, entity
 
 area = REGISTRY.area("grading", "grading, yield accounting, cutting, tasting")
 

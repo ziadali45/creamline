@@ -1,15 +1,14 @@
 """Access declarations: actors and scoped API tokens."""
 
 from creamline.declarations import (
-    REGISTRY,
     boolean,
     choice,
     count,
     date_field,
-    entity,
     ref,
     text,
 )
+from creamline.registry import REGISTRY, entity
 
 area = REGISTRY.area("access", "actors, credentials, scoped api tokens, posture")
 

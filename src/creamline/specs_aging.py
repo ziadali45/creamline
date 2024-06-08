@@ -1,17 +1,16 @@
 """Aging declarations: caves, wheels, affinage tasks, rind care."""
 
 from creamline.declarations import (
-    REGISTRY,
     bp,
     choice,
     count,
     date_field,
-    entity,
     grams,
     mdeg,
     ref,
     text,
 )
+from creamline.registry import REGISTRY, entity
 
 area = REGISTRY.area("aging", "aging caves, wheels, affinage, rind care")
 

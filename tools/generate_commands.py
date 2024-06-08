@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from creamline.cli_generic import ACTIONS, cli_name
 from creamline.commands import in_group, leaf_count, load_commands
-from creamline.declarations import load_all
+from creamline.registry import load_all
 
 
 def render() -> str:

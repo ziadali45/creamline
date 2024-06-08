@@ -23,9 +23,10 @@ from creamline.cli_generic import (
     run_entity,
 )
 from creamline.commands import Command, Context, convert_arg, in_group, load_commands
-from creamline.declarations import Value, load_all
+from creamline.declarations import Value
 from creamline.errors import CreamlineError, ValidationError
 from creamline.observability import capture_error, log, observe_command, record_mutation
+from creamline.registry import load_all
 from creamline.render import render_json, render_rows, render_value
 from creamline.store import Store
 
