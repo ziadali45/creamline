@@ -63,6 +63,7 @@ DOMAIN_MODULES: tuple[str, ...] = (
     "domain_aging",
     "domain_grading",
     "domain_packaging",
+    "domain_sales",
 )
 
 _loaded = False
