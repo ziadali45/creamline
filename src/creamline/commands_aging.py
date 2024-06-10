@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from datetime import date
 
-from creamline.commands import Arg, Context, command
+from creamline.commands import ON_ARG, Arg, Context, command, date_value
 from creamline.declarations import Value
 from creamline.domain_aging import aging_summary, wheel_info
-from creamline.units import parse_date
 
 
 @command("aging", "summary", "read", "room utilisation, wheels, tasks due today")
@@ -20,10 +19,10 @@ def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "due-tasks",
     "read",
     "pending affinage tasks due on or before a date",
-    args=(Arg("on", help="date YYYY-MM-DD, default today"),),
+    args=(ON_ARG,),
 )
 def due_tasks(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    on = parse_date(str(args["on"]), "on") if args["on"] else date.today()
+    on = date_value(args)
     report = aging_summary(ctx.store, on)
     return {
         "on": on.isoformat(),

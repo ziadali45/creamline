@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from creamline.commands import Arg, Context, command
+from creamline.commands import ON_ARG, Arg, Context, command, date_value
 from creamline.declarations import Value
 from creamline.domain_sales import (
     fulfil_order,
@@ -13,7 +13,7 @@ from creamline.domain_sales import (
     receivables,
     sales_summary,
 )
-from creamline.units import format_cents, parse_date
+from creamline.units import format_cents
 
 
 @command("sales", "summary", "read", "customers, orders, invoices, outstanding, expenses")
@@ -57,7 +57,7 @@ def fulfil(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     ),
 )
 def invoice(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    issued = parse_date(str(args["issued-on"]), "issued-on") if args["issued-on"] else date.today()
+    issued = date_value(args, "issued-on")
     record = invoice_order(
         ctx.store, str(args["order"]), str(args["invoice"]), issued, ctx.actor.name
     )
@@ -75,8 +75,8 @@ def invoice(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "receivables",
     "read",
     "outstanding invoices aged into buckets as of a date",
-    args=(Arg("on", help="date YYYY-MM-DD, default today"),),
+    args=(ON_ARG,),
 )
 def receivables_report(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    on = parse_date(str(args["on"]), "on") if args["on"] else date.today()
+    on = date_value(args)
     return receivables(ctx.store, on)

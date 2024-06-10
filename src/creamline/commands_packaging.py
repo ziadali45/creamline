@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from creamline.commands import Arg, Context, command
+from creamline.commands import Context, command, within_days_arg, within_days_value
 from creamline.declarations import Value
 from creamline.domain_packaging import expiring_lots, packaging_summary
 
@@ -19,10 +19,10 @@ def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "expiring-lots",
     "read",
     "available lots expiring within a window, soonest first",
-    args=(Arg("within-days", "int", default=14, help="horizon in days"),),
+    args=(within_days_arg(14),),
 )
 def expiring(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    within = int(args["within-days"]) if args["within-days"] is not None else 14
+    within = within_days_value(args, 14)
     lots = expiring_lots(ctx.store, date.today(), within)
     lots.sort(key=lambda row: str(row["expires_on"]))
     return {

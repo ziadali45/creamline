@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
-
-from creamline.commands import Arg, Context, command
+from creamline.commands import ON_ARG, Arg, Context, command, date_value
 from creamline.declarations import Value
 from creamline.domain_moulding import (
     BRINE_MAX_BP,
@@ -50,10 +48,10 @@ def brine_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "immersions-due",
     "read",
     "immersed wheels whose planned removal date has arrived",
-    args=(Arg("on", help="date YYYY-MM-DD, default today"),),
+    args=(ON_ARG,),
 )
 def immersions_due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    on = str(args["on"] or date.today().isoformat())
+    on = date_value(args).isoformat()
     rows = ctx.store.all_records("brine_immersion", filters={"status": "immersed"})
     due = [
         {

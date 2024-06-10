@@ -4,7 +4,15 @@ from __future__ import annotations
 
 from datetime import date
 
-from creamline.commands import Arg, Context, command
+from creamline.commands import (
+    ON_ARG,
+    Arg,
+    Context,
+    command,
+    date_value,
+    within_days_arg,
+    within_days_value,
+)
 from creamline.declarations import Value
 from creamline.domain_suppliers import (
     active_contract,
@@ -13,7 +21,7 @@ from creamline.domain_suppliers import (
     suppliers_summary,
 )
 from creamline.errors import ValidationError
-from creamline.units import format_cents, parse_date
+from creamline.units import format_cents
 
 
 @command("suppliers", "summary", "read", "suppliers, contracts, and slots by status")
@@ -28,13 +36,13 @@ def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "exact per-litre price for a composition under the covering contract",
     args=(
         Arg("supplier", required=True, help="supplier code"),
-        Arg("on", help="date YYYY-MM-DD, default today"),
+        ON_ARG,
         Arg("fat-bp", "int", required=True, help="fat basis points"),
         Arg("protein-bp", "int", required=True, help="protein basis points"),
     ),
 )
 def contract_price(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    on = parse_date(str(args["on"]), "on") if args["on"] else date.today()
+    on = date_value(args)
     contract = active_contract(ctx.store, str(args["supplier"]), on)
     if contract is None:
         raise ValidationError(
@@ -58,10 +66,10 @@ def contract_price(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "expiring-contracts",
     "read",
     "approved/active contracts ending within a window",
-    args=(Arg("within-days", "int", default=30, help="horizon in days"),),
+    args=(within_days_arg(30),),
 )
 def expiring(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    within = int(args["within-days"]) if args["within-days"] is not None else 30
+    within = within_days_value(args, 30)
     rows = expiring_contracts(ctx.store, date.today(), within)
     return {
         "within_days": within,

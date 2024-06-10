@@ -4,17 +4,24 @@ from __future__ import annotations
 
 from datetime import date
 
-from creamline.commands import Arg, Context, command
+from creamline.commands import (
+    ON_ARG,
+    Arg,
+    Context,
+    command,
+    date_value,
+    within_days_arg,
+    within_days_value,
+)
 from creamline.declarations import Value
 from creamline.domain_storage import complete_transfer, expiring_inputs, storage_summary
 
 _CODE = Arg("code", required=True, help="transfer code")
 _VOLUME = Arg("volume-ml", "int", required=True, help="millilitres to move")
-_ON = Arg("on", help="date YYYY-MM-DD, default today")
 
 
 def _on(args: dict[str, Value]) -> str:
-    return str(args["on"] or date.today().isoformat())
+    return date_value(args).isoformat()
 
 
 @command("storage", "summary", "read", "silo levels and utilisation, runs, cultures")
@@ -32,7 +39,7 @@ def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
         Arg("silo", required=True, help="destination silo code"),
         Arg("intake", required=True, help="accepted intake code"),
         _VOLUME,
-        _ON,
+        ON_ARG,
     ),
 )
 def fill(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
@@ -67,7 +74,7 @@ def fill(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
         Arg("from-silo", required=True, help="source silo code"),
         Arg("to-silo", required=True, help="destination silo code"),
         _VOLUME,
-        _ON,
+        ON_ARG,
     ),
 )
 def transfer(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
@@ -95,8 +102,8 @@ def transfer(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "expiring-inputs",
     "read",
     "active cultures and rennet expiring within a window",
-    args=(Arg("within-days", "int", default=30, help="horizon in days"),),
+    args=(within_days_arg(30),),
 )
 def expiring(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    within = int(args["within-days"]) if args["within-days"] is not None else 30
+    within = within_days_value(args, 30)
     return expiring_inputs(ctx.store, date.today(), within)

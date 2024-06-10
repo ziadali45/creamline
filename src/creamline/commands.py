@@ -13,12 +13,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import date
 from typing import TYPE_CHECKING
 
 from creamline.access import Actor
 from creamline.declarations import Value
 from creamline.errors import ValidationError
-from creamline.units import parse_cents, parse_int
+from creamline.units import parse_cents, parse_date, parse_int
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -57,6 +58,26 @@ class Command:
     summary: str
     handler: Handler
     args: tuple[Arg, ...] = field(default_factory=tuple)
+
+
+# Argument shapes repeated across areas have one home here, so help
+# text and defaults cannot drift between commands.
+ON_ARG = Arg("on", help="date YYYY-MM-DD, default today")
+
+
+def within_days_arg(default: int) -> Arg:
+    return Arg("within-days", "int", default=default, help="horizon in days")
+
+
+def date_value(args: dict[str, Value], name: str = "on") -> date:
+    """Optional --on/--issued-on style argument, defaulting to today."""
+    raw = args.get(name)
+    return parse_date(str(raw), name) if raw else date.today()
+
+
+def within_days_value(args: dict[str, Value], default: int) -> int:
+    raw = args.get("within-days")
+    return int(raw) if raw is not None else default
 
 
 COMMANDS: list[Command] = []
