@@ -12,10 +12,10 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from creamline import audit as audit_log
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import Hooks, register
+from creamline.scheduling import schedule_next, stamp_completion
 from creamline.units import date_of, days_between, ratio_bp
 
 if TYPE_CHECKING:
@@ -61,34 +61,22 @@ def _wheel_transition(store: Store, record: Record, target: str, actor: str) -> 
 def _task_after_transition(store: Store, record: Record, actor: str) -> None:
     if record["status"] != "done":
         return
-    if not record.get("done_on"):
-        store.conn.execute(
-            "UPDATE affinage_tasks SET done_on = ?, version = version + 1, "
-            "updated_at = ? WHERE code = ?",
-            (date.today().isoformat(), audit_log.now_iso(), record["code"]),
-        )
-    interval = int(record["interval_days"] or 0)
+    stamp_completion(store, "affinage_tasks", record)
     wheel = store.find("cheese_wheel", str(record["wheel"]))
-    if not interval or wheel is None or wheel["status"] not in ("aging", "ready"):
+    if wheel is None or wheel["status"] not in ("aging", "ready"):
         return
-    due = (date_of(record["due_on"]) or date.today()) + timedelta(days=interval)
     siblings = store.all_records(
         "affinage_task",
         filters={"wheel": str(record["wheel"]), "task_type": str(record["task_type"])},
     )
-    code = f"{record['wheel']}-{record['task_type']}-{len(siblings) + 1}"
-    if store.find("affinage_task", code) is None:
-        store.create(
-            "affinage_task",
-            code,
-            {
-                "wheel": record["wheel"],
-                "task_type": record["task_type"],
-                "due_on": due.isoformat(),
-                "interval_days": interval,
-            },
-            actor,
-        )
+    schedule_next(
+        store,
+        "affinage_task",
+        record,
+        actor,
+        code=f"{record['wheel']}-{record['task_type']}-{len(siblings) + 1}",
+        values={"wheel": record["wheel"], "task_type": record["task_type"]},
+    )
 
 
 def wheel_info(wheel: Record, today: date) -> dict[str, object]:
