@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date
+from typing import cast
 
 from creamline.commands import ON_ARG, Arg, Context, command, date_value
 from creamline.declarations import Value
@@ -41,5 +42,5 @@ def recall_scope(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 @command("safety", "lab-failures", "read", "lab results over their limit")
 def lab_failures(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     report = safety_summary(ctx.store, date.today())
-    failures = report["lab_failures"]
-    return {"failures": failures, "count": len(failures)}  # type: ignore[arg-type]
+    failures = cast(list[dict[str, object]], report["lab_failures"])
+    return {"failures": failures, "count": len(failures)}
