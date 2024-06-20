@@ -20,12 +20,8 @@ def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 )
 def overdue(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     on = date_value(args)
-    report = safety_summary(ctx.store, on)
-    return {
-        "on": on.isoformat(),
-        "overdue": report["haccp_overdue"],
-        "count": len(report["haccp_overdue"]),
-    }  # type: ignore[arg-type]
+    overdue_rows = cast(list[dict[str, object]], safety_summary(ctx.store, on)["haccp_overdue"])
+    return {"on": on.isoformat(), "overdue": overdue_rows, "count": len(overdue_rows)}
 
 
 @command(
