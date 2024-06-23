@@ -69,7 +69,7 @@ ignore = ["UP031"]
 "src/creamline/store_queries.py" = ["S608"]
 "src/creamline/validation.py" = ["S608"]
 "src/creamline/store_reads.py" = ["S608"]
-"src/creamline/scheduling.py" = ["S608"]
+"src/creamline/store_writes.py" = ["S608"]
 "tests/*.py" = ["S101", "S311", "S603", "S607", "RUF059"]
 # The editorconfig checker shells out to `git ls-files` with a fixed
 # argument list and no shell to enumerate the tracked tree.

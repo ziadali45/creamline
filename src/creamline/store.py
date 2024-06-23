@@ -32,6 +32,7 @@ from creamline.migrations import apply_migrations
 from creamline.registry import Registry, load_all
 from creamline.schema import ident
 from creamline.store_reads import ReadMixin
+from creamline.store_writes import WriteMixin
 from creamline.validation import check_references, validate_values
 
 
@@ -41,7 +42,7 @@ def _chmod_private(path: Path) -> None:
             os.chmod(candidate, 0o600)
 
 
-class Store(ReadMixin):
+class Store(ReadMixin, WriteMixin):
     def __init__(self, path: str | Path, registry: Registry | None = None) -> None:
         self.path = Path(path)
         self.registry = registry or load_all()
@@ -149,8 +150,9 @@ class Store(ReadMixin):
                 raise ConflictError("integrity_conflict", f"{entity_name} {code!r}: {exc}") from exc
             audit_log.append_entry(self.conn, actor, "create", entity_name, code)
             record = self.get(entity_name, code)
-            if hooks.after_create is not None:
-                hooks.after_create(self, record, actor)
+            if hooks.after_create is None:
+                return record
+            hooks.after_create(self, record, actor)
             return self.get(entity_name, code)
 
     def update(
@@ -184,16 +186,14 @@ class Store(ReadMixin):
                 hooks.validate(self, merged, existing)
             if not cleaned:
                 return existing
-            assignments = ", ".join(f"{ident(name)} = ?" for name in cleaned)
-            params: list[Value] = [*cleaned.values(), audit_log.now_iso(), code]
-            self.conn.execute(
-                f"UPDATE {ident(entity.table_name())} "
-                f"SET {assignments}, updated_at = ?, version = version + 1 WHERE code = ?",
-                params,
+            return self.adjust(
+                entity_name,
+                code,
+                cleaned,
+                actor,
+                action="update",
+                detail=",".join(sorted(cleaned)),
             )
-            detail = ",".join(sorted(cleaned))
-            audit_log.append_entry(self.conn, actor, "update", entity_name, code, detail)
-            return self.get(entity_name, code)
 
     def transition(self, entity_name: str, code: str, target: str, actor: str) -> Record:
         entity = self.entity(entity_name)
@@ -221,15 +221,16 @@ class Store(ReadMixin):
             hooks = hooks_for(entity_name)
             if hooks.before_transition is not None:
                 hooks.before_transition(self, existing, target, actor)
-            self.conn.execute(
-                f"UPDATE {ident(entity.table_name())} "
-                "SET status = ?, updated_at = ?, version = version + 1 WHERE code = ?",
-                (target, audit_log.now_iso(), code),
-            )
-            audit_log.append_entry(
-                self.conn, actor, "transition", entity_name, code, f"{current}->{target}"
+            self.adjust(
+                entity_name,
+                code,
+                {"status": target},
+                actor,
+                action="transition",
+                detail=f"{current}->{target}",
             )
             record = self.get(entity_name, code)
-            if hooks.after_transition is not None:
-                hooks.after_transition(self, record, actor)
+            if hooks.after_transition is None:
+                return record
+            hooks.after_transition(self, record, actor)
             return self.get(entity_name, code)
