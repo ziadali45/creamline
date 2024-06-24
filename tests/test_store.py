@@ -163,3 +163,43 @@ def test_token_unbounded_refused(seeded: Store) -> None:
             ADMIN,
         )
     assert caught.value.code == "token_unbounded"
+
+
+def test_adjust_increments_and_refuses_unknown_columns(store: Store) -> None:
+    actor = store.create("actor", "op", {"display_name": "Op", "role": "maker"}, "bootstrap")
+    assert actor["version"] == 1
+    adjusted = store.adjust("actor", "op", {}, "bootstrap", increments={"failed_attempts": 3})
+    assert adjusted["failed_attempts"] == 3
+    assert adjusted["version"] == 2
+    with pytest.raises(ValidationError) as unknown:
+        store.adjust("actor", "op", {"not_a_field": 1}, "bootstrap")
+    assert unknown.value.code == "unknown_column"
+    with pytest.raises(ValidationError) as bad_status:
+        store.adjust("actor", "op", {"status": "vanished"}, "bootstrap")
+    assert bad_status.value.code == "invalid_status"
+    assert store.get("actor", "op")["status"] == "active"
+
+
+def test_increment_capped_refuses_past_the_cap(store: Store) -> None:
+    store.create("actor", "op", {"display_name": "Op", "role": "maker"}, "bootstrap")
+    store.create(
+        "api_token",
+        "tok",
+        {
+            "owner": "op",
+            "token_hash": "f" * 64,
+            "scope": "read",
+            "allowance": 2,
+            "purpose": "capped regression",
+        },
+        "bootstrap",
+    )
+    capped = ("api_token", "tok", "use_count", "allowance", {}, "bootstrap")
+    assert store.increment_capped(*capped, action="token_use") is True
+    assert store.increment_capped(*capped, action="token_use") is True
+    assert store.increment_capped(*capped, action="token_use") is False
+    assert store.get("api_token", "tok")["use_count"] == 2
+    # Allowance zero means unlimited and never refuses.
+    store.adjust("api_token", "tok", {"allowance": 0}, "bootstrap")
+    assert store.increment_capped(*capped, action="token_use") is True
+    assert store.get("api_token", "tok")["use_count"] == 3

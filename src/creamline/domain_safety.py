@@ -10,7 +10,7 @@ recall scope walks the link graph in both directions from a code.
 
 from __future__ import annotations
 
-from collections import deque
+import json
 from datetime import date
 from typing import TYPE_CHECKING
 
@@ -102,28 +102,43 @@ def _link_validate(store: Store, values: Record, existing: Record | None) -> Non
 
 
 def trace_scope(store: Store, code: str) -> dict[str, object]:
-    """Every record reachable from a code through trace links, BFS."""
-    links = [row for row in store.all_records("trace_link") if row["status"] == "recorded"]
-    adjacency: dict[str, list[tuple[str, str, str]]] = {}
-    for row in links:
-        adjacency.setdefault(str(row["from_code"]), []).append(
-            (str(row["to_code"]), str(row["to_type"]), str(row["relation"]))
-        )
-        adjacency.setdefault(str(row["to_code"]), []).append(
-            (str(row["from_code"]), str(row["from_type"]), str(row["relation"]))
-        )
+    """Every record reachable from a code through trace links.
+
+    Breadth-first by frontier: each level fetches only links touching
+    the current frontier through one bound-parameter query, so scope
+    cost tracks the reachable set, not the whole link table.
+    """
     seen = {code}
-    queue: deque[str] = deque([code])
+    frontier = [code]
     reached: list[dict[str, object]] = []
-    while queue:
-        current = queue.popleft()
-        for neighbour, kind, relation in adjacency.get(current, []):
-            if neighbour not in seen:
-                seen.add(neighbour)
-                queue.append(neighbour)
-                reached.append(
-                    {"code": neighbour, "type": kind, "via": current, "relation": relation}
-                )
+    while frontier:
+        payload = json.dumps(frontier)
+        rows = store.conn.execute(
+            "SELECT from_code, from_type, to_code, to_type, relation "
+            "FROM trace_links WHERE status = 'recorded' AND ("
+            "from_code IN (SELECT value FROM json_each(?)) OR "
+            "to_code IN (SELECT value FROM json_each(?))) ORDER BY id",
+            (payload, payload),
+        ).fetchall()
+        frontier_set = set(frontier)
+        next_frontier: list[str] = []
+        for from_code, from_type, to_code, to_type, relation in rows:
+            for source, neighbour, kind in (
+                (from_code, to_code, to_type),
+                (to_code, from_code, from_type),
+            ):
+                if source in frontier_set and neighbour not in seen:
+                    seen.add(neighbour)
+                    next_frontier.append(neighbour)
+                    reached.append(
+                        {
+                            "code": neighbour,
+                            "type": kind,
+                            "via": source,
+                            "relation": relation,
+                        }
+                    )
+        frontier = next_frontier
     return {"root": code, "reached": reached, "reached_count": len(reached)}
 
 

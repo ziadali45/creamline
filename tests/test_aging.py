@@ -104,3 +104,20 @@ def test_aging_cli(cli_admin: Cli) -> None:
     assert due["count"] == 0
     missing = cli_admin.run("aging", "wheel-info", "ghost")
     assert missing.code == 1
+
+
+def test_recurrence_suffixes_when_derived_code_is_taken(seeded: Store) -> None:
+    seed_wheel(seeded)
+    task = {
+        "wheel": "wheel-1",
+        "task_type": "turn",
+        "due_on": "2026-06-10",
+        "interval_days": 7,
+    }
+    make(seeded, "affinage_task", "turn-1", **task)
+    # A manually created sibling already owns the derived next code.
+    make(seeded, "affinage_task", "wheel-1-turn-3", **task)
+    move(seeded, "affinage_task", "turn-1", "done")
+    successor = seeded.get("affinage_task", "wheel-1-turn-3-2")
+    assert successor["status"] == "pending"
+    assert successor["due_on"] == "2026-06-17"
