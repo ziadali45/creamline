@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from creamline import audit as audit_log
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
@@ -81,18 +80,14 @@ def _dose_validate(store: Store, values: Record, existing: Record | None) -> Non
 
 
 def _dose_after_create(store: Store, record: Record, actor: str) -> None:
-    store.conn.execute(
-        "UPDATE starter_cultures SET doses = doses - ?, version = version + 1, "
-        "updated_at = ? WHERE code = ?",
-        (int(record["doses"] or 0), audit_log.now_iso(), record["culture"]),
-    )
-    audit_log.append_entry(
-        store.conn,
-        actor,
-        "culture_dosed",
+    store.adjust(
         "starter_culture",
         str(record["culture"]),
-        f"{record['doses']} doses into {record['batch']}",
+        {},
+        actor,
+        action="culture_dosed",
+        detail=f"{record['doses']} doses into {record['batch']}",
+        increments={"doses": -int(record["doses"] or 0)},
     )
 
 

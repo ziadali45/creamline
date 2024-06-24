@@ -53,7 +53,7 @@ def _check_transition(store: Store, record: Record, target: str, actor: str) -> 
 def _check_after_transition(store: Store, record: Record, actor: str) -> None:
     if record["status"] != "done":
         return
-    stamp_completion(store, "haccp_checks", record, field="checked_on")
+    stamp_completion(store, "haccp_check", record, actor, field="checked_on")
     siblings = store.all_records("haccp_check", filters={"checkpoint": str(record["checkpoint"])})
     schedule_next(
         store,

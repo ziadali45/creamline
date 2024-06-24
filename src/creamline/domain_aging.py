@@ -61,7 +61,7 @@ def _wheel_transition(store: Store, record: Record, target: str, actor: str) -> 
 def _task_after_transition(store: Store, record: Record, actor: str) -> None:
     if record["status"] != "done":
         return
-    stamp_completion(store, "affinage_tasks", record)
+    stamp_completion(store, "affinage_task", record, actor)
     wheel = store.find("cheese_wheel", str(record["wheel"]))
     if wheel is None or wheel["status"] not in ("aging", "ready"):
         return

@@ -12,7 +12,6 @@ from __future__ import annotations
 from datetime import date
 from typing import TYPE_CHECKING
 
-from creamline import audit as audit_log
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
@@ -42,11 +41,7 @@ def _adjust_silo(store: Store, code: str, delta_ml: int, actor: str, note: str) 
             "silo_capacity",
             f"silo {code!r} capacity {silo['capacity_ml']} ml would be exceeded at {new_level} ml",
         )
-    store.conn.execute(
-        "UPDATE silos SET current_ml = ?, version = version + 1, updated_at = ? WHERE code = ?",
-        (new_level, audit_log.now_iso(), code),
-    )
-    audit_log.append_entry(store.conn, actor, "silo_balance", "silo", code, note)
+    store.adjust("silo", code, {"current_ml": new_level}, actor, action="silo_balance", detail=note)
 
 
 def _transfer_validate(store: Store, values: Record, existing: Record | None) -> None:

@@ -11,22 +11,25 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from creamline import audit as audit_log
 from creamline.declarations import Record, Value
-from creamline.schema import ident
 from creamline.units import date_of
 
 if TYPE_CHECKING:
     from creamline.store import Store
 
 
-def stamp_completion(store: Store, table: str, record: Record, field: str = "done_on") -> None:
+def stamp_completion(
+    store: Store, entity: str, record: Record, actor: str, field: str = "done_on"
+) -> None:
     if record.get(field):
         return
-    store.conn.execute(
-        f"UPDATE {ident(table)} SET {ident(field)} = ?, version = version + 1, "
-        "updated_at = ? WHERE code = ?",
-        (date.today().isoformat(), audit_log.now_iso(), record["code"]),
+    store.adjust(
+        entity,
+        str(record["code"]),
+        {field: date.today().isoformat()},
+        actor,
+        action="completed",
+        detail=field,
     )
 
 
@@ -41,8 +44,15 @@ def schedule_next(
 ) -> Record | None:
     """Create the next occurrence one interval after the due date."""
     interval = int(record["interval_days"] or 0)
-    if not interval or store.find(entity, code) is not None:
+    if not interval:
         return None
+    # A manually created sibling may already hold the derived code;
+    # suffix until free instead of silently dropping the recurrence.
+    candidate, suffix = code, 2
+    while store.find(entity, candidate) is not None:
+        candidate = f"{code}-{suffix}"
+        suffix += 1
+    code = candidate
     due = (date_of(record["due_on"]) or date.today()) + timedelta(days=interval)
     return store.create(
         entity,

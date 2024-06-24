@@ -14,7 +14,6 @@ from collections import defaultdict
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from creamline import audit as audit_log
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
@@ -76,18 +75,13 @@ def _payment_after_create(store: Store, record: Record, actor: str) -> None:
     invoice = store.get("invoice", str(record["invoice"]))
     paid = int(invoice["paid_cents"] or 0) + int(record["amount_cents"] or 0)
     status = "paid" if paid >= int(invoice["amount_cents"] or 0) else "part_paid"
-    store.conn.execute(
-        "UPDATE invoices SET paid_cents = ?, status = ?, version = version + 1, "
-        "updated_at = ? WHERE code = ?",
-        (paid, status, audit_log.now_iso(), record["invoice"]),
-    )
-    audit_log.append_entry(
-        store.conn,
-        actor,
-        "invoice_payment",
+    store.adjust(
         "invoice",
         str(record["invoice"]),
-        f"{record['amount_cents']} cents via {record['code']}; now {status}",
+        {"paid_cents": paid, "status": status},
+        actor,
+        action="invoice_payment",
+        detail=f"{record['amount_cents']} cents via {record['code']}; now {status}",
     )
 
 
@@ -122,8 +116,11 @@ def fulfil_order(store: Store, order_code: str, actor: str) -> dict[str, object]
         for product, units in needed.items():
             lots = [
                 row
-                for row in store.all_records("finished_lot", filters={"status": "available"})
-                if row["product_name"] == product and int(row["units"] or 0) > 0
+                for row in store.all_records(
+                    "finished_lot",
+                    filters={"status": "available", "product_name": product},
+                )
+                if int(row["units"] or 0) > 0
             ]
             lots.sort(key=lambda row: (str(row["expires_on"]), str(row["code"])))
             available = sum(int(row["units"] or 0) for row in lots)
@@ -145,23 +142,13 @@ def fulfil_order(store: Store, order_code: str, actor: str) -> dict[str, object]
                     continue
                 taken = min(held, remaining)
                 left = held - taken
-                store.conn.execute(
-                    "UPDATE finished_lots SET units = ?, status = ?, "
-                    "version = version + 1, updated_at = ? WHERE code = ?",
-                    (
-                        left,
-                        "shipped" if left == 0 else "available",
-                        audit_log.now_iso(),
-                        lot["code"],
-                    ),
-                )
-                audit_log.append_entry(
-                    store.conn,
-                    actor,
-                    "lot_allocated",
+                store.adjust(
                     "finished_lot",
                     str(lot["code"]),
-                    f"{taken} units to order {order_code}",
+                    {"units": left, "status": "shipped" if left == 0 else "available"},
+                    actor,
+                    action="lot_allocated",
+                    detail=f"{taken} units to order {order_code}",
                 )
                 lot["units"] = left
                 remaining -= taken

@@ -18,7 +18,6 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from creamline import audit as audit_log
 from creamline.credentials import verify_password
 from creamline.declarations import Record
 from creamline.errors import PermissionDeniedError, ValidationError
@@ -151,12 +150,22 @@ def record_token_use(store: Store, actor: Actor) -> None:
     """
     if actor.token_code is None:
         return
-    with store.transaction():
-        store.conn.execute(
-            "UPDATE api_tokens SET use_count = use_count + 1, last_used_on = ? WHERE code = ?",
-            (date.today().isoformat(), actor.token_code),
+    # Atomic conditional increment: concurrent dispatches cannot
+    # overshoot a finite allowance between check and consumption.
+    consumed = store.increment_capped(
+        "api_token",
+        actor.token_code,
+        "use_count",
+        "allowance",
+        {"last_used_on": date.today().isoformat()},
+        actor.name,
+        action="token_use",
+    )
+    if not consumed:
+        raise PermissionDeniedError(
+            "token_allowance",
+            f"api token {actor.token_code!r} has used its allowance",
         )
-        audit_log.append_entry(store.conn, actor.name, "token_use", "api_token", actor.token_code)
 
 
 def _check_credential(store: Store, record: Record, password: str | None) -> None:
@@ -183,19 +192,23 @@ def _check_credential(store: Store, record: Record, password: str | None) -> Non
             if attempts >= MAX_FAILED_ATTEMPTS
             else None
         )
-        with store.transaction():
-            store.conn.execute(
-                "UPDATE actors SET failed_attempts = ?, "
-                "locked_until = COALESCE(?, locked_until) WHERE code = ?",
-                (attempts, locked, str(record["code"])),
-            )
+        store.adjust(
+            "actor",
+            str(record["code"]),
+            {"failed_attempts": attempts, "locked_until": locked or record.get("locked_until")},
+            str(record["code"]),
+            action="credential_failure",
+            detail=f"attempt {attempts}",
+        )
         raise PermissionDeniedError("credential_invalid", "actor password did not verify")
     if int(record.get("failed_attempts") or 0):
-        with store.transaction():
-            store.conn.execute(
-                "UPDATE actors SET failed_attempts = 0 WHERE code = ?",
-                (str(record["code"]),),
-            )
+        store.adjust(
+            "actor",
+            str(record["code"]),
+            {"failed_attempts": 0},
+            str(record["code"]),
+            action="credential_success",
+        )
 
 
 def resolve_actor(

@@ -14,7 +14,6 @@ from __future__ import annotations
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from creamline import audit as audit_log
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
@@ -89,18 +88,14 @@ def _immersion_validate(store: Store, values: Record, existing: Record | None) -
 
 
 def _immersion_after_create(store: Store, record: Record, actor: str) -> None:
-    store.conn.execute(
-        "UPDATE brine_batches SET reuse_count = reuse_count + 1, "
-        "version = version + 1, updated_at = ? WHERE code = ?",
-        (audit_log.now_iso(), record["brine"]),
-    )
-    audit_log.append_entry(
-        store.conn,
-        actor,
-        "brine_reused",
+    store.adjust(
         "brine_batch",
         str(record["brine"]),
-        f"immersion {record['code']}",
+        {},
+        actor,
+        action="brine_reused",
+        detail=f"immersion {record['code']}",
+        increments={"reuse_count": 1},
     )
 
 
