@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import pytest
-from conftest import MAKER, Cli
+from conftest import MAKER, Cli, make, refuses
 from test_vats import seed_vat_batch
 
-from creamline.errors import ConflictError, ValidationError
 from creamline.store import Store
 
 
@@ -43,12 +41,10 @@ def seed_brine(store: Store, **overrides: object) -> None:
 
 
 def test_mass_reconciliation(seeded: Store) -> None:
-    with pytest.raises(ValidationError) as caught:
+    with refuses("moulding_mass_mismatch"):
         seed_run(seeded, total_grams=300_000)
-    assert caught.value.code == "moulding_mass_mismatch"
-    with pytest.raises(ConflictError) as caught:
+    with refuses("moulding_exceeds_batch"):
         seed_run(seeded, mould_count=50, total_grams=500_000)
-    assert caught.value.code == "moulding_exceeds_batch"
     seed_run(seeded, total_grams=419_000)  # within trim tolerance
 
 
@@ -61,9 +57,8 @@ def test_press_cycle_order(seeded: Store) -> None:
             {"run": "run-1", "sequence": sequence, "pressure_kpa": pressure, "minutes": 60},
             MAKER,
         )
-    with pytest.raises(ConflictError) as caught:
+    with refuses("sequence_out_of_order"):
         seeded.transition("press_cycle", "press-2", "done", MAKER)
-    assert caught.value.code == "sequence_out_of_order"
     seeded.transition("press_cycle", "press-1", "done", MAKER)
     seeded.transition("press_cycle", "press-2", "done", MAKER)
     assert seeded.transition("press_cycle", "press-3", "done", MAKER)["status"] == "done"
@@ -72,58 +67,49 @@ def test_press_cycle_order(seeded: Store) -> None:
 def test_brine_immersion_rules(seeded: Store) -> None:
     seed_run(seeded)
     seed_brine(seeded)
-    seeded.create(
+    make(
+        seeded,
         "brine_immersion",
         "imm-1",
-        {
-            "brine": "brine-a",
-            "run": "run-1",
-            "wheel_count": 42,
-            "immersed_on": "2026-06-04",
-            "planned_hours": 48,
-        },
-        MAKER,
+        brine="brine-a",
+        run="run-1",
+        wheel_count=42,
+        immersed_on="2026-06-04",
+        planned_hours=48,
     )
     assert seeded.get("brine_batch", "brine-a")["reuse_count"] == 1
-    with pytest.raises(ConflictError) as caught:
+    with refuses("removal_date_required"):
         seeded.transition("brine_immersion", "imm-1", "removed", MAKER)
-    assert caught.value.code == "removal_date_required"
     seeded.update("brine_immersion", "imm-1", {"removed_on": "2026-06-06"}, MAKER)
     removed = seeded.transition("brine_immersion", "imm-1", "removed", MAKER)
     assert removed["status"] == "removed"
-    with pytest.raises(ConflictError) as caught:
-        seeded.create(
+    with refuses("immersion_exceeds_run"):
+        make(
+            seeded,
             "brine_immersion",
             "imm-2",
-            {
-                "brine": "brine-a",
-                "run": "run-1",
-                "wheel_count": 100,
-                "immersed_on": "2026-06-05",
-                "planned_hours": 24,
-            },
-            MAKER,
+            brine="brine-a",
+            run="run-1",
+            wheel_count=100,
+            immersed_on="2026-06-05",
+            planned_hours=24,
         )
-    assert caught.value.code == "immersion_exceeds_run"
 
 
 def test_brine_band_and_reuse_limit(seeded: Store) -> None:
     seed_run(seeded)
     seed_brine(seeded, concentration_bp=1200)
-    with pytest.raises(ConflictError) as caught:
-        seeded.create(
+    with refuses("brine_concentration"):
+        make(
+            seeded,
             "brine_immersion",
             "imm-1",
-            {
-                "brine": "brine-a",
-                "run": "run-1",
-                "wheel_count": 10,
-                "immersed_on": "2026-06-04",
-                "planned_hours": 24,
-            },
-            MAKER,
+            brine="brine-a",
+            run="run-1",
+            wheel_count=10,
+            immersed_on="2026-06-04",
+            planned_hours=24,
         )
-    assert caught.value.code == "brine_concentration"
     seeded.update("brine_batch", "brine-a", {"concentration_bp": 2100}, MAKER)
     for index in (1, 2):
         seeded.create(
@@ -138,20 +124,17 @@ def test_brine_band_and_reuse_limit(seeded: Store) -> None:
             },
             MAKER,
         )
-    with pytest.raises(ConflictError) as caught:
-        seeded.create(
+    with refuses("brine_spent"):
+        make(
+            seeded,
             "brine_immersion",
             "imm-3",
-            {
-                "brine": "brine-a",
-                "run": "run-1",
-                "wheel_count": 10,
-                "immersed_on": "2026-06-05",
-                "planned_hours": 24,
-            },
-            MAKER,
+            brine="brine-a",
+            run="run-1",
+            wheel_count=10,
+            immersed_on="2026-06-05",
+            planned_hours=24,
         )
-    assert caught.value.code == "brine_spent"
 
 
 def test_moulding_cli(cli_admin: Cli) -> None:

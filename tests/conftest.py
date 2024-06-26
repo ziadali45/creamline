@@ -12,7 +12,7 @@ import io
 import json
 import os
 from collections.abc import Iterator
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -20,6 +20,7 @@ from typing import Any
 import pytest
 
 from creamline.cli import main
+from creamline.errors import CreamlineError
 from creamline.store import Store
 
 ADMIN = "ada"
@@ -92,6 +93,17 @@ class Cli:
         assert result.code == 0, f"{args} -> {result.code}: {result.err}\n{result.out}"
         return result
 
+    def add(self, area: str, entity: str, code: str, actor: str = MAKER, **fields: Any) -> Result:
+        """Add one record through the generic CLI, fields as kwargs."""
+        argv = [area, entity, "add", "--code", code]
+        for name, value in fields.items():
+            argv += [f"--{name.replace('_', '-')}", str(value)]
+        return self.ok(*argv, actor=actor)
+
+    def json(self, *args: str, actor: str = ADMIN) -> Any:
+        """Run a read command and return its parsed JSON payload."""
+        return self.ok(*args, actor=actor, json_output=True).json()
+
     def add_actor(self, code: str = ADMIN, role: str = "admin") -> Result:
         return self.ok(
             "access",
@@ -134,3 +146,12 @@ def add_active_supplier(cli: Cli, code: str = "hill-farm", name: str = "Hill Far
     """Seed one active supplier through the real CLI."""
     cli.ok("suppliers", "supplier", "add", "--code", code, "--name", name, actor=MAKER)
     cli.ok("suppliers", "supplier", "transition", code, "active")
+
+
+@contextmanager
+def refuses(code: str | None = None) -> Iterator[pytest.ExceptionInfo[CreamlineError]]:
+    """Assert the block refuses with a typed error, exact code if given."""
+    with pytest.raises(CreamlineError) as caught:
+        yield caught
+    if code is not None:
+        assert caught.value.code == code

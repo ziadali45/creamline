@@ -4,11 +4,9 @@ from __future__ import annotations
 
 from datetime import date
 
-import pytest
-from conftest import ADMIN, MAKER, Cli, add_active_supplier
+from conftest import ADMIN, MAKER, Cli, add_active_supplier, make, refuses
 
 from creamline.domain_suppliers import active_contract, price_cents_per_litre
-from creamline.errors import ConflictError, TransitionError, ValidationError
 from creamline.store import Store
 
 
@@ -35,30 +33,26 @@ def seed_contract(store: Store, code: str = "hill-2026", **overrides: object) ->
 def test_contract_approval_segregation(seeded: Store) -> None:
     seed_supplier(seeded)
     seed_contract(seeded)
-    with pytest.raises(TransitionError) as caught:
+    with refuses("segregation_of_duties"):
         seeded.transition("contract", "hill-2026", "approved", MAKER)
-    assert caught.value.code == "segregation_of_duties"
     approved = seeded.transition("contract", "hill-2026", "approved", ADMIN)
     assert approved["status"] == "approved"
 
 
 def test_contract_window_and_volume_refusals(seeded: Store) -> None:
     seed_supplier(seeded)
-    with pytest.raises(ValidationError) as caught:
+    with refuses("contract_window"):
         seed_contract(seeded, "bad-window", starts_on="2026-12-31", ends_on="2026-01-01")
-    assert caught.value.code == "contract_window"
-    with pytest.raises(ValidationError) as caught:
+    with refuses("contract_volume"):
         seed_contract(seeded, "bad-volume", min_volume_ml=2000, max_volume_ml=1000)
-    assert caught.value.code == "contract_volume"
 
 
 def test_contract_overlap_refused_for_approved(seeded: Store) -> None:
     seed_supplier(seeded)
     seed_contract(seeded)
     seeded.transition("contract", "hill-2026", "approved", ADMIN)
-    with pytest.raises(ConflictError) as caught:
+    with refuses("contract_overlap"):
         seed_contract(seeded, "hill-overlap", starts_on="2026-06-01", ends_on="2027-05-31")
-    assert caught.value.code == "contract_overlap"
     # A non-overlapping successor is fine.
     seed_contract(seeded, "hill-2027", starts_on="2027-01-01", ends_on="2027-12-31")
 
@@ -80,67 +74,55 @@ def test_pricing_exact(seeded: Store) -> None:
 
 def test_slot_overlap_and_window(seeded: Store) -> None:
     seed_supplier(seeded)
-    seeded.create(
+    make(
+        seeded,
         "delivery_slot",
         "mon-am",
-        {
-            "supplier": "hill-farm",
-            "weekday": "monday",
-            "window_start": "05:00",
-            "window_end": "07:00",
-            "capacity_ml": 5000000,
-        },
-        MAKER,
+        supplier="hill-farm",
+        weekday="monday",
+        window_start="05:00",
+        window_end="07:00",
+        capacity_ml=5000000,
     )
-    with pytest.raises(ConflictError) as caught:
-        seeded.create(
+    with refuses("slot_overlap"):
+        make(
+            seeded,
             "delivery_slot",
             "mon-mid",
-            {
-                "supplier": "hill-farm",
-                "weekday": "monday",
-                "window_start": "06:30",
-                "window_end": "08:00",
-            },
-            MAKER,
+            supplier="hill-farm",
+            weekday="monday",
+            window_start="06:30",
+            window_end="08:00",
         )
-    assert caught.value.code == "slot_overlap"
     # Adjacent window and another weekday are fine.
-    seeded.create(
+    make(
+        seeded,
         "delivery_slot",
         "mon-late",
-        {
-            "supplier": "hill-farm",
-            "weekday": "monday",
-            "window_start": "07:00",
-            "window_end": "09:00",
-        },
-        MAKER,
+        supplier="hill-farm",
+        weekday="monday",
+        window_start="07:00",
+        window_end="09:00",
     )
-    with pytest.raises(ValidationError) as caught:
-        seeded.create(
+    with refuses("slot_window"):
+        make(
+            seeded,
             "delivery_slot",
             "bad",
-            {
-                "supplier": "hill-farm",
-                "weekday": "tuesday",
-                "window_start": "09:00",
-                "window_end": "09:00",
-            },
-            MAKER,
+            supplier="hill-farm",
+            weekday="tuesday",
+            window_start="09:00",
+            window_end="09:00",
         )
-    assert caught.value.code == "slot_window"
-    with pytest.raises(ValidationError):
-        seeded.create(
+    with refuses():
+        make(
+            seeded,
             "delivery_slot",
             "bad2",
-            {
-                "supplier": "hill-farm",
-                "weekday": "tuesday",
-                "window_start": "9am",
-                "window_end": "10:00",
-            },
-            MAKER,
+            supplier="hill-farm",
+            weekday="tuesday",
+            window_start="9am",
+            window_end="10:00",
         )
 
 
