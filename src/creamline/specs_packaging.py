@@ -9,76 +9,58 @@ from creamline.declarations import (
     ref,
     text,
 )
-from creamline.registry import REGISTRY, entity
+from creamline.registry import REGISTRY
 
 area = REGISTRY.area("packaging", "packaging, labelling, finished lots, pallets")
 
-area.add(
-    entity(
-        "packaging_run",
-        (
-            text("product_name", required=True),
-            ref("wheel", "cheese_wheel"),
-            ref("cut", "wheel_cut"),
-            date_field("packed_on", required=True),
-            count("units", required=True, minimum=1),
-            grams("unit_weight_grams", required=True, minimum=1),
-            count("shelf_life_days", required=True, minimum=1),
-        ),
-        flow="planned>packing|abandoned; packing>completed|abandoned",
-        summary="One packing run turning cut cheese into saleable units "
-        "with a shelf life. Finished lots inherit expiry from the run.",
-    )
+area.declare(
+    "packaging_run",
+    text("product_name", required=True),
+    ref("wheel", "cheese_wheel"),
+    ref("cut", "wheel_cut"),
+    date_field("packed_on", required=True),
+    count("units", required=True, minimum=1),
+    grams("unit_weight_grams", required=True, minimum=1),
+    count("shelf_life_days", required=True, minimum=1),
+    flow="planned>packing|abandoned; packing>completed|abandoned",
+    summary="One packing run turning cut cheese into saleable units "
+    "with a shelf life. Finished lots inherit expiry from the run.",
 )
 
-area.add(
-    entity(
-        "label_batch",
-        (
-            ref("run", "packaging_run", required=True),
-            count("label_count", required=True, minimum=1),
-            date_field("printed_on", required=True),
-            text("template"),
-        ),
-        flow="printed>applied|void; applied>void",
-        summary="Labels printed for a run. Print count may exceed units "
-        "by at most five percent for spoilage; more is a miscount.",
-    )
+area.declare(
+    "label_batch",
+    ref("run", "packaging_run", required=True),
+    count("label_count", required=True, minimum=1),
+    date_field("printed_on", required=True),
+    text("template"),
+    flow="printed>applied|void; applied>void",
+    summary="Labels printed for a run. Print count may exceed units "
+    "by at most five percent for spoilage; more is a miscount.",
 )
 
-area.add(
-    entity(
-        "finished_lot",
-        (
-            ref("run", "packaging_run", required=True),
-            text("product_name", required=True),
-            count("units", required=True, minimum=0),
-            grams("unit_weight_grams", required=True, minimum=1),
-            date_field("packed_on", required=True),
-            date_field("expires_on", required=True),
-            integer("unit_price_cents", required=True, minimum=0),
-            choice(
-                "channel", ("wholesale", "retail", "market", "subscription"), default="wholesale"
-            ),
-        ),
-        flow="available>reserved|shipped|expired|recalled; "
-        "reserved>available|shipped|recalled; shipped>recalled; "
-        "expired>recalled",
-        summary="A saleable lot with expiry and exact unit price in "
-        "cents. Sales allocate first-expired-first-out across lots.",
-    )
+area.declare(
+    "finished_lot",
+    ref("run", "packaging_run", required=True),
+    text("product_name", required=True),
+    count("units", required=True, minimum=0),
+    grams("unit_weight_grams", required=True, minimum=1),
+    date_field("packed_on", required=True),
+    date_field("expires_on", required=True),
+    integer("unit_price_cents", required=True, minimum=0),
+    choice("channel", ("wholesale", "retail", "market", "subscription"), default="wholesale"),
+    flow="available>reserved|shipped|expired|recalled; "
+    "reserved>available|shipped|recalled; shipped>recalled; "
+    "expired>recalled",
+    summary="A saleable lot with expiry and exact unit price in "
+    "cents. Sales allocate first-expired-first-out across lots.",
 )
 
-area.add(
-    entity(
-        "pallet",
-        (
-            ref("lot", "finished_lot", required=True),
-            text("location", required=True),
-            count("units", required=True, minimum=1),
-        ),
-        flow="stored>shipped|archived; shipped>archived",
-        summary="Units of one lot stored on a pallet at a location. "
-        "Pallet units across a lot cannot exceed the lot.",
-    )
+area.declare(
+    "pallet",
+    ref("lot", "finished_lot", required=True),
+    text("location", required=True),
+    count("units", required=True, minimum=1),
+    flow="stored>shipped|archived; shipped>archived",
+    summary="Units of one lot stored on a pallet at a location. "
+    "Pallet units across a lot cannot exceed the lot.",
 )

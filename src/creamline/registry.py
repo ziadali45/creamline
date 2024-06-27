@@ -141,6 +141,21 @@ class AreaRegistrar:
     def add(self, declared: Entity) -> Entity:
         return self._registry.add(replace(declared, group=self._group))
 
+    def declare(
+        self,
+        name: str,
+        *fields: Field,
+        flow: str = "",
+        summary: str = "",
+        table: str = "",
+    ) -> Entity:
+        """Declare one entity: name, its fields, lifecycle, summary.
+
+        Spec modules read as a table of declarations through this one
+        call; ``entity()`` plus ``add()`` remains for programmatic use.
+        """
+        return self.add(entity(name, fields, flow=flow, summary=summary, table=table))
+
 
 REGISTRY = Registry()
 
