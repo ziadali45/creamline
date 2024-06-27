@@ -18,14 +18,7 @@ area = REGISTRY.area("intake", "milk intake, quality testing, rejection")
 area.add(
     entity(
         "milk_intake",
-        summary="One tanker load of raw milk. Acceptance is a domain "
-        "decision: temperature, antibiotic screen, somatic cell and "
-        "bacterial counts, and an active supplier are all checked at "
-        "the transition, never silently corrected.",
-        flow=(
-            "received>accepted|rejected; accepted>processed; rejected>archived; processed>archived"
-        ),
-        fields=(
+        (
             ref("supplier", "supplier", required=True),
             date_field("received_on", required=True),
             ml("volume_ml", required=True, minimum=1),
@@ -38,16 +31,19 @@ area.add(
             text("tanker"),
             text("seal_number"),
         ),
+        flow="received>accepted|rejected; accepted>processed; "
+        "rejected>archived; processed>archived",
+        summary="One tanker load of raw milk. Acceptance is a domain "
+        "decision: temperature, antibiotic screen, somatic cell and "
+        "bacterial counts, and an active supplier are all checked at "
+        "the transition, never silently corrected.",
     )
 )
 
 area.add(
     entity(
         "intake_test",
-        summary="One laboratory result against an intake load. "
-        "Verification is an approval state: a second actor verifies.",
-        flow="recorded>verified|void; verified>void",
-        fields=(
+        (
             ref("intake", "milk_intake", required=True),
             date_field("tested_on", required=True),
             choice(
@@ -68,16 +64,16 @@ area.add(
             boolean("passed", default=0),
             text("method"),
         ),
+        flow="recorded>verified|void; verified>void",
+        summary="One laboratory result against an intake load. "
+        "Verification is an approval state: a second actor verifies.",
     )
 )
 
 area.add(
     entity(
         "rejection_notice",
-        summary="The formal notice behind a rejected load: reason, "
-        "notification date, and disposition of the milk.",
-        flow="issued>acknowledged|closed; acknowledged>closed",
-        fields=(
+        (
             ref("intake", "milk_intake", required=True),
             text("reason", required=True),
             date_field("notified_on", required=True),
@@ -87,5 +83,8 @@ area.add(
                 default="held",
             ),
         ),
+        flow="issued>acknowledged|closed; acknowledged>closed",
+        summary="The formal notice behind a rejected load: reason, "
+        "notification date, and disposition of the milk.",
     )
 )

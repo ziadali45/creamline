@@ -16,14 +16,7 @@ area = REGISTRY.area("storage", "silos, pasteurisation, cultures, rennet")
 area.add(
     entity(
         "silo",
-        summary="A milk storage silo with exact capacity and current "
-        "level in millilitres. Balances move only through recorded "
-        "transfers and fills, inside the same transaction.",
-        flow=(
-            "active>cleaning|maintenance|archived; cleaning>active|maintenance; "
-            "maintenance>active|archived"
-        ),
-        fields=(
+        (
             text("name", required=True),
             ml("capacity_ml", required=True, minimum=1),
             ml("current_ml", minimum=0, default=0),
@@ -34,16 +27,18 @@ area.add(
             ),
             text("location"),
         ),
+        flow="active>cleaning|maintenance|archived; cleaning>active|maintenance; "
+        "maintenance>active|archived",
+        summary="A milk storage silo with exact capacity and current "
+        "level in millilitres. Balances move only through recorded "
+        "transfers and fills, inside the same transaction.",
     )
 )
 
 area.add(
     entity(
         "silo_transfer",
-        summary="A recorded movement of milk: intake into a silo, or "
-        "silo to silo. The ledger behind every silo balance.",
-        flow="planned>completed|cancelled",
-        fields=(
+        (
             ref("from_silo", "silo"),
             ref("to_silo", "silo", required=True),
             ref("intake", "milk_intake"),
@@ -51,17 +46,16 @@ area.add(
             date_field("transferred_on", required=True),
             text("note"),
         ),
+        flow="planned>completed|cancelled",
+        summary="A recorded movement of milk: intake into a silo, or "
+        "silo to silo. The ledger behind every silo balance.",
     )
 )
 
 area.add(
     entity(
         "pasteurisation_run",
-        summary="One pasteurisation run. Completion is refused unless "
-        "the recorded temperature and hold time meet the method's "
-        "legal minimum; a failed run is diverted, never relabelled.",
-        flow="planned>running|failed; running>completed|diverted|failed",
-        fields=(
+        (
             ref("silo", "silo", required=True),
             date_field("run_on", required=True),
             choice("method", ("htst", "batch", "thermisation"), default="htst"),
@@ -70,16 +64,17 @@ area.add(
             ml("volume_ml", required=True, minimum=1),
             text("operator_note"),
         ),
+        flow="planned>running|failed; running>completed|diverted|failed",
+        summary="One pasteurisation run. Completion is refused unless "
+        "the recorded temperature and hold time meet the method's "
+        "legal minimum; a failed run is diverted, never relabelled.",
     )
 )
 
 area.add(
     entity(
         "starter_culture",
-        summary="A starter culture lot with dose count and expiry. "
-        "Expired cultures cannot be dosed into a vat.",
-        flow="active>expired|used_up|archived; expired>archived; used_up>archived",
-        fields=(
+        (
             text("name", required=True),
             text("supplier_name"),
             date_field("received_on", required=True),
@@ -88,15 +83,16 @@ area.add(
             mdeg("storage_temperature_mdeg", minimum=-30000, maximum=30000),
             text("strain"),
         ),
+        flow="active>expired|used_up|archived; expired>archived; used_up>archived",
+        summary="A starter culture lot with dose count and expiry. "
+        "Expired cultures cannot be dosed into a vat.",
     )
 )
 
 area.add(
     entity(
         "rennet_lot",
-        summary="A rennet lot with strength and remaining volume.",
-        flow="active>expired|used_up|archived; expired>archived; used_up>archived",
-        fields=(
+        (
             text("name", required=True),
             count("strength_imcu", minimum=0, default=0),
             date_field("received_on", required=True),
@@ -104,5 +100,7 @@ area.add(
             ml("remaining_ml", minimum=0, default=0),
             text("source"),
         ),
+        flow="active>expired|used_up|archived; expired>archived; used_up>archived",
+        summary="A rennet lot with strength and remaining volume.",
     )
 )

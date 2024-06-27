@@ -17,10 +17,7 @@ area = REGISTRY.area("suppliers", "milk suppliers, contracts, delivery slots")
 area.add(
     entity(
         "supplier",
-        summary="A farm or collection point supplying raw milk. Only "
-        "active suppliers may deliver into intake.",
-        flow="prospect>active|archived; active>suspended|archived; suspended>active|archived",
-        fields=(
+        (
             text("name", required=True),
             text("region"),
             text("contact_email"),
@@ -29,17 +26,16 @@ area.add(
             count("payment_terms_days", minimum=0, maximum=365, default=30),
             text("certification"),
         ),
+        flow="prospect>active|archived; active>suspended|archived; suspended>active|archived",
+        summary="A farm or collection point supplying raw milk. Only "
+        "active suppliers may deliver into intake.",
     )
 )
 
 area.add(
     entity(
         "contract",
-        summary="A milk supply contract: base price per litre with fat "
-        "and protein premiums in basis points over the base composition, "
-        "and a committed volume window. Approval needs a second actor.",
-        flow="draft>approved|terminated; approved>active|terminated; active>expired|terminated",
-        fields=(
+        (
             ref("supplier", "supplier", required=True),
             date_field("starts_on", required=True),
             date_field("ends_on", required=True),
@@ -52,16 +48,17 @@ area.add(
             ml("min_volume_ml", minimum=0, default=0),
             ml("max_volume_ml", minimum=0, default=0),
         ),
+        flow="draft>approved|terminated; approved>active|terminated; active>expired|terminated",
+        summary="A milk supply contract: base price per litre with fat "
+        "and protein premiums in basis points over the base composition, "
+        "and a committed volume window. Approval needs a second actor.",
     )
 )
 
 area.add(
     entity(
         "delivery_slot",
-        summary="A recurring weekly tanker window for one supplier. "
-        "Windows for the same supplier and weekday must not overlap.",
-        flow="active>paused|archived; paused>active|archived",
-        fields=(
+        (
             ref("supplier", "supplier", required=True),
             choice(
                 "weekday",
@@ -72,5 +69,8 @@ area.add(
             text("window_end", required=True),
             ml("capacity_ml", minimum=0, default=0),
         ),
+        flow="active>paused|archived; paused>active|archived",
+        summary="A recurring weekly tanker window for one supplier. "
+        "Windows for the same supplier and weekday must not overlap.",
     )
 )
