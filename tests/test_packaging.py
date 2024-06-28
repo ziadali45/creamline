@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import pytest
-from conftest import MAKER, Cli, make
+from conftest import MAKER, Cli, make, refuses
 
-from creamline.errors import ConflictError, ValidationError
 from creamline.store import Store
 
 
@@ -40,7 +38,7 @@ def seed_lot(store: Store, code: str = "lot-1", **overrides: object) -> None:
 def test_label_spoilage_allowance(seeded: Store) -> None:
     seed_run(seeded)
     make(seeded, "label_batch", "labels-1", run="pack-1", label_count=105, printed_on="2026-09-05")
-    with pytest.raises(ConflictError) as caught:
+    with refuses("label_overprint"):
         make(
             seeded,
             "label_batch",
@@ -49,27 +47,23 @@ def test_label_spoilage_allowance(seeded: Store) -> None:
             label_count=106,
             printed_on="2026-09-05",
         )
-    assert caught.value.code == "label_overprint"
 
 
 def test_lot_expiry_matches_shelf_life(seeded: Store) -> None:
     seed_run(seeded)
-    with pytest.raises(ValidationError) as caught:
+    with refuses("lot_expiry_mismatch") as caught:
         seed_lot(seeded, expires_on="2026-12-25")
-    assert caught.value.code == "lot_expiry_mismatch"
     assert "2026-12-04" in str(caught.value)
     seed_lot(seeded)
-    with pytest.raises(ConflictError) as caught:
+    with refuses("lot_exceeds_run"):
         seed_lot(seeded, "lot-2", units=101)
-    assert caught.value.code == "lot_exceeds_run"
 
 
 def test_pallet_totals(seeded: Store) -> None:
     seed_lot(seeded)
     make(seeded, "pallet", "pallet-1", lot="lot-1", location="cold-store A", units=60)
-    with pytest.raises(ConflictError) as caught:
+    with refuses("pallet_exceeds_lot"):
         make(seeded, "pallet", "pallet-2", lot="lot-1", location="cold-store B", units=41)
-    assert caught.value.code == "pallet_exceeds_lot"
     make(seeded, "pallet", "pallet-2", lot="lot-1", location="cold-store B", units=40)
 
 

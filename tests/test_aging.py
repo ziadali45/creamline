@@ -4,12 +4,10 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-import pytest
-from conftest import MAKER, Cli, make, move
+from conftest import MAKER, Cli, make, move, refuses
 from test_moulding import seed_run
 
 from creamline.domain_aging import wheel_info
-from creamline.errors import ConflictError
 from creamline.store import Store
 
 
@@ -41,17 +39,15 @@ def seed_wheel(store: Store, code: str = "wheel-1", **overrides: object) -> None
 def test_room_capacity(seeded: Store) -> None:
     seed_wheel(seeded, "wheel-1")
     seed_wheel(seeded, "wheel-2")
-    with pytest.raises(ConflictError) as caught:
+    with refuses("room_capacity"):
         seed_wheel(seeded, "wheel-3")
-    assert caught.value.code == "room_capacity"
 
 
 def test_minimum_age_gate(seeded: Store) -> None:
     recent = (date.today() - timedelta(days=10)).isoformat()
     seed_wheel(seeded, made_on=recent, min_age_days=60)
-    with pytest.raises(ConflictError) as caught:
+    with refuses("wheel_underage"):
         move(seeded, "cheese_wheel", "wheel-1", "ready")
-    assert caught.value.code == "wheel_underage"
     old = (date.today() - timedelta(days=90)).isoformat()
     seed_wheel(seeded, "wheel-2", made_on=old, min_age_days=60)
     assert move(seeded, "cheese_wheel", "wheel-2", "ready")["status"] == "ready"

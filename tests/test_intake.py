@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import pytest
-from conftest import ADMIN, MAKER, QA, Cli, add_active_supplier
+from conftest import ADMIN, MAKER, QA, Cli, add_active_supplier, make, refuses
 from test_suppliers import seed_contract, seed_supplier
 
 from creamline.domain_intake import acceptance_failures, load_value_cents
-from creamline.errors import ConflictError, TransitionError
 from creamline.store import Store
 
 
@@ -52,10 +50,9 @@ def test_acceptance_names_every_failure(seeded: Store) -> None:
         bacterial_count=500_000,
         fat_bp=0,
     )
-    with pytest.raises(ConflictError) as caught:
+    with refuses("intake_not_acceptable") as caught:
         seeded.transition("milk_intake", "load-bad", "accepted", QA)
     message = str(caught.value)
-    assert caught.value.code == "intake_not_acceptable"
     for fragment in ("temperature", "antibiotic", "somatic", "bacterial", "fat"):
         assert fragment in message
 
@@ -70,19 +67,17 @@ def test_inactive_supplier_cannot_be_accepted(seeded: Store) -> None:
 def test_rejection_requires_notice(seeded: Store) -> None:
     seed_supplier(seeded)
     seed_load(seeded, "load-hot", temperature_mdeg=12000)
-    with pytest.raises(ConflictError) as caught:
+    with refuses("rejection_notice_required"):
         seeded.transition("milk_intake", "load-hot", "rejected", QA)
-    assert caught.value.code == "rejection_notice_required"
-    seeded.create(
+    make(
+        seeded,
         "rejection_notice",
         "rej-1",
-        {
-            "intake": "load-hot",
-            "reason": "temperature 12.0 C on arrival",
-            "notified_on": "2026-06-01",
-            "disposition": "returned",
-        },
-        QA,
+        intake="load-hot",
+        reason="temperature 12.0 C on arrival",
+        notified_on="2026-06-01",
+        disposition="returned",
+        actor=QA,
     )
     rejected = seeded.transition("milk_intake", "load-hot", "rejected", QA)
     assert rejected["status"] == "rejected"
@@ -91,22 +86,19 @@ def test_rejection_requires_notice(seeded: Store) -> None:
 def test_intake_test_verification_segregation(seeded: Store) -> None:
     seed_supplier(seeded)
     seed_load(seeded)
-    seeded.create(
+    make(
+        seeded,
         "intake_test",
         "t-fat",
-        {
-            "intake": "load-001",
-            "tested_on": "2026-06-01",
-            "test_type": "fat",
-            "result_value": 390,
-            "unit": "bp",
-            "passed": 1,
-        },
-        MAKER,
+        intake="load-001",
+        tested_on="2026-06-01",
+        test_type="fat",
+        result_value=390,
+        unit="bp",
+        passed=1,
     )
-    with pytest.raises(TransitionError) as caught:
+    with refuses("segregation_of_duties"):
         seeded.transition("intake_test", "t-fat", "verified", MAKER)
-    assert caught.value.code == "segregation_of_duties"
     verified = seeded.transition("intake_test", "t-fat", "verified", QA)
     assert verified["status"] == "verified"
 

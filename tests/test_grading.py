@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-import pytest
-from conftest import MAKER, QA, Cli, make, move
+from conftest import MAKER, QA, Cli, make, move, refuses
 from test_aging import seed_wheel
 
 from creamline.domain_grading import expected_grade
-from creamline.errors import ConflictError, TransitionError, ValidationError
 from creamline.store import Store
 
 
@@ -28,12 +26,11 @@ def test_assessment_grade_must_match_band(seeded: Store) -> None:
         "texture_score": 88,
         "flavour_score": 92,
     }
-    with pytest.raises(ValidationError) as caught:
+    with refuses("grade_band_mismatch") as caught:
         make(seeded, "grade_assessment", "ga-1", **scores, grade="first")
-    assert caught.value.code == "grade_band_mismatch"
     assert "premium" in str(caught.value)
     make(seeded, "grade_assessment", "ga-1", **scores, grade="premium")
-    with pytest.raises(TransitionError):
+    with refuses():
         move(seeded, "grade_assessment", "ga-1", "verified", MAKER)
     assert move(seeded, "grade_assessment", "ga-1", "verified", QA)["status"] == "verified"
 
@@ -47,11 +44,10 @@ def test_yield_record_exactness(seeded: Store) -> None:
         "cheese_grams": 420_000,
         "whey_ml": 3_500_000,
     }
-    with pytest.raises(ValidationError) as caught:
+    with refuses("yield_mismatch"):
         make(seeded, "yield_record", "yr-1", **measured, yield_bp=900)
-    assert caught.value.code == "yield_mismatch"
     make(seeded, "yield_record", "yr-1", **measured, yield_bp=1050)
-    with pytest.raises(ValidationError) as caught:
+    with refuses("mass_balance"):
         make(
             seeded,
             "yield_record",
@@ -62,15 +58,13 @@ def test_yield_record_exactness(seeded: Store) -> None:
             cheese_grams=600,
             whey_ml=600,
         )
-    assert caught.value.code == "mass_balance"
 
 
 def test_cut_mass(seeded: Store) -> None:
     seed_wheel(seeded, current_weight_grams=9_400)
     cut = {"wheel": "wheel-1", "cut_on": "2026-09-02", "pieces": 20, "waste_grams": 200}
-    with pytest.raises(ConflictError) as caught:
+    with refuses("cut_exceeds_wheel"):
         make(seeded, "wheel_cut", "cut-1", **cut, total_grams=9_300)
-    assert caught.value.code == "cut_exceeds_wheel"
     make(seeded, "wheel_cut", "cut-1", **cut, total_grams=9_200)
 
 

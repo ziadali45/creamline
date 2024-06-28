@@ -4,12 +4,10 @@ from __future__ import annotations
 
 from datetime import date
 
-import pytest
-from conftest import ADMIN, MAKER, Cli, make, move
+from conftest import ADMIN, MAKER, Cli, make, move, refuses
 from test_packaging import seed_lot
 
 from creamline.domain_sales import fulfil_order, invoice_order, receivables
-from creamline.errors import ConflictError, TransitionError
 from creamline.store import Store
 
 
@@ -42,11 +40,10 @@ def seed_stock(store: Store) -> None:
 def test_fulfil_allocates_fefo_and_invoices(seeded: Store) -> None:
     seed_stock(seeded)
     seed_order(seeded)
-    with pytest.raises(ConflictError) as caught:
+    with refuses("order_not_confirmed"):
         fulfil_order(seeded, "order-1", MAKER)
-    assert caught.value.code == "order_not_confirmed"
     move(seeded, "sales_order", "order-1", "confirmed")
-    with pytest.raises(ConflictError) as caught:
+    with refuses("order_not_draft"):
         make(
             seeded,
             "order_line",
@@ -56,7 +53,6 @@ def test_fulfil_allocates_fefo_and_invoices(seeded: Store) -> None:
             units=1,
             unit_price_cents=900,
         )
-    assert caught.value.code == "order_not_draft"
     result = fulfil_order(seeded, "order-1", MAKER)
     allocations = result["allocations"]
     assert [(row["lot"], row["units"]) for row in allocations] == [
@@ -69,18 +65,16 @@ def test_fulfil_allocates_fefo_and_invoices(seeded: Store) -> None:
     invoice = invoice_order(seeded, "order-1", "inv-1", date(2026, 9, 12), MAKER)
     assert invoice["amount_cents"] == 36_000
     assert invoice["due_on"] == "2026-09-26"
-    with pytest.raises(ConflictError) as caught:
+    with refuses("order_already_invoiced"):
         invoice_order(seeded, "order-1", "inv-2", date(2026, 9, 12), MAKER)
-    assert caught.value.code == "order_already_invoiced"
 
 
 def test_fulfil_insufficient_stock_is_atomic(seeded: Store) -> None:
     seed_stock(seeded)
     seed_order(seeded, units=81)
     move(seeded, "sales_order", "order-1", "confirmed")
-    with pytest.raises(ConflictError) as caught:
+    with refuses("insufficient_stock"):
         fulfil_order(seeded, "order-1", MAKER)
-    assert caught.value.code == "insufficient_stock"
     assert seeded.get("finished_lot", "lot-early")["units"] == 30
     assert seeded.get("sales_order", "order-1")["status"] == "confirmed"
     assert seeded.get("order_line", "line-1")["status"] == "pending"
@@ -103,14 +97,12 @@ def test_payments_update_invoice_and_refuse_overpay(seeded: Store) -> None:
     )
     invoice = seeded.get("invoice", "inv-1")
     assert (invoice["paid_cents"], invoice["status"]) == (10_000, "part_paid")
-    with pytest.raises(ConflictError) as caught:
+    with refuses("payment_exceeds_outstanding"):
         make(seeded, "payment", "pay-2", invoice="inv-1", paid_on="2026-09-21", amount_cents=26_001)
-    assert caught.value.code == "payment_exceeds_outstanding"
     make(seeded, "payment", "pay-2", invoice="inv-1", paid_on="2026-09-21", amount_cents=26_000)
     assert seeded.get("invoice", "inv-1")["status"] == "paid"
-    with pytest.raises(ConflictError) as caught:
+    with refuses("invoice_not_open"):
         make(seeded, "payment", "pay-3", invoice="inv-1", paid_on="2026-09-22", amount_cents=1)
-    assert caught.value.code == "invoice_not_open"
     report = receivables(seeded, date(2026, 10, 30))
     assert report["total_outstanding_cents"] == 0
 
@@ -152,7 +144,7 @@ def test_receivables_aging_and_expense_approval(seeded: Store) -> None:
         incurred_on="2026-09-01",
         amount_cents=12_500,
     )
-    with pytest.raises(TransitionError):
+    with refuses():
         move(seeded, "expense", "exp-1", "approved", MAKER)
     assert move(seeded, "expense", "exp-1", "approved", ADMIN)["status"] == "approved"
 

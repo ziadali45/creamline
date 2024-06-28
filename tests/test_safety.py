@@ -4,12 +4,10 @@ from __future__ import annotations
 
 from datetime import date
 
-import pytest
-from conftest import MAKER, QA, Cli, make, move
+from conftest import MAKER, QA, Cli, make, move, refuses
 from test_packaging import seed_lot
 
 from creamline.domain_safety import safety_summary, trace_scope
-from creamline.errors import ConflictError, ValidationError
 from creamline.store import Store
 
 
@@ -23,7 +21,7 @@ def test_lab_pass_flag_must_match_limit(seeded: Store) -> None:
         sampled_on="2026-09-06",
         sampler=QA,
     )
-    with pytest.raises(ValidationError) as caught:
+    with refuses("lab_pass_mismatch"):
         make(
             seeded,
             "lab_result",
@@ -35,7 +33,6 @@ def test_lab_pass_flag_must_match_limit(seeded: Store) -> None:
             unit="cfu/g",
             passed=1,
         )
-    assert caught.value.code == "lab_pass_mismatch"
     make(
         seeded,
         "lab_result",
@@ -74,13 +71,11 @@ def test_haccp_completion_and_recurrence(seeded: Store) -> None:
         due_on="2026-09-01",
         interval_days=1,
     )
-    with pytest.raises(ConflictError) as caught:
+    with refuses("haccp_result_required"):
         move(seeded, "haccp_check", "past-temp-1", "done")
-    assert caught.value.code == "haccp_result_required"
     seeded.update("haccp_check", "past-temp-1", {"result": "fail"}, MAKER)
-    with pytest.raises(ConflictError) as caught:
+    with refuses("corrective_action_required"):
         move(seeded, "haccp_check", "past-temp-1", "done")
-    assert caught.value.code == "corrective_action_required"
     seeded.update(
         "haccp_check", "past-temp-1", {"corrective_action": "diverted and re-pasteurised"}, MAKER
     )
@@ -116,7 +111,7 @@ def test_recall_moves_lot_and_trace_scope_walks(seeded: Store) -> None:
             relation=relation,
             linked_on="2026-09-06",
         )
-    with pytest.raises(ConflictError) as caught:
+    with refuses("trace_link_duplicate"):
         make(
             seeded,
             "trace_link",
@@ -128,8 +123,7 @@ def test_recall_moves_lot_and_trace_scope_walks(seeded: Store) -> None:
             relation="supplied_into",
             linked_on="2026-09-07",
         )
-    assert caught.value.code == "trace_link_duplicate"
-    with pytest.raises(ValidationError):
+    with refuses():
         make(
             seeded,
             "trace_link",
