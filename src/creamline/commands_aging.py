@@ -4,20 +4,19 @@ from __future__ import annotations
 
 from datetime import date
 
-from creamline.commands import ON_ARG, Arg, Context, command, date_value
+from creamline.commands import ON_ARG, Arg, Context, date_value, read_command
 from creamline.declarations import Value
 from creamline.domain_aging import aging_summary, wheel_info
 
 
-@command("aging", "summary", "read", "room utilisation, wheels, tasks due today")
+@read_command("aging", "summary", "room utilisation, wheels, tasks due today")
 def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return aging_summary(ctx.store, date.today())
 
 
-@command(
+@read_command(
     "aging",
     "due-tasks",
-    "read",
     "pending affinage tasks due on or before a date",
     args=(ON_ARG,),
 )
@@ -31,10 +30,9 @@ def due_tasks(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@command(
+@read_command(
     "aging",
     "wheel-info",
-    "read",
     "age, ready date, and weight loss for one wheel",
     args=(Arg("wheel", positional=True, required=True, help="wheel code"),),
 )

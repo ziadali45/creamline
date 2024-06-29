@@ -2,20 +2,19 @@
 
 from __future__ import annotations
 
-from creamline.commands import Arg, Context, command
+from creamline.commands import Arg, Context, read_command
 from creamline.declarations import Value
 from creamline.domain_grading import expected_grade, grading_summary
 
 
-@command("grading", "summary", "read", "verified grades, overall yield, tastings")
+@read_command("grading", "summary", "verified grades, overall yield, tastings")
 def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return grading_summary(ctx.store)
 
 
-@command(
+@read_command(
     "grading",
     "expected-grade",
-    "read",
     "grade band for three scores, before recording an assessment",
     args=(
         Arg("appearance", "int", required=True, help="0-100"),

@@ -8,10 +8,11 @@ from creamline.commands import (
     ON_ARG,
     Arg,
     Context,
-    command,
     date_value,
+    read_command,
     within_days_arg,
     within_days_value,
+    write_command,
 )
 from creamline.declarations import Value
 from creamline.domain_storage import complete_transfer, expiring_inputs, storage_summary
@@ -24,15 +25,14 @@ def _on(args: dict[str, Value]) -> str:
     return date_value(args).isoformat()
 
 
-@command("storage", "summary", "read", "silo levels and utilisation, runs, cultures")
+@read_command("storage", "summary", "silo levels and utilisation, runs, cultures")
 def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return storage_summary(ctx.store)
 
 
-@command(
+@write_command(
     "storage",
     "fill",
-    "write",
     "move accepted intake milk into a silo as a completed transfer",
     args=(
         _CODE,
@@ -64,10 +64,9 @@ def fill(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@command(
+@write_command(
     "storage",
     "transfer",
-    "write",
     "move milk between silos as a completed transfer",
     args=(
         _CODE,
@@ -97,10 +96,9 @@ def transfer(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@command(
+@read_command(
     "storage",
     "expiring-inputs",
-    "read",
     "active cultures and rennet expiring within a window",
     args=(within_days_arg(30),),
 )

@@ -8,28 +8,27 @@ from pathlib import Path
 from creamline import audit as audit_log
 from creamline import backup as backup_ops
 from creamline import interchange, observability
-from creamline.commands import Arg, Context, command, leaf_count
+from creamline.commands import Arg, Context, admin_command, leaf_count, read_command
 from creamline.declarations import Value
 from creamline.errors import ValidationError
 from creamline.store_queries import registry_counts
 
 
-@command("system", "health", "read", "database integrity, schema, and record counts")
+@read_command("system", "health", "database integrity, schema, and record counts")
 def health(ctx: Context, args: dict[str, Value]) -> tuple[object, int]:
     report = ctx.store.health()
     return report, 0 if report["ok"] else 1
 
 
-@command("system", "metrics", "read", "Prometheus metrics exposition")
+@read_command("system", "metrics", "Prometheus metrics exposition")
 def metrics(ctx: Context, args: dict[str, Value]) -> str:
     observability.refresh_record_gauges(registry_counts(ctx.store.conn, ctx.store.registry))
     return observability.render_metrics()
 
 
-@command(
+@read_command(
     "system",
     "audit",
-    "read",
     "page the hash-chained audit log",
     args=(
         Arg("limit", "int", default=100, help="page size, 1-1000"),
@@ -45,16 +44,15 @@ def audit_list(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return {"entries": entries, "total": total, "shown": len(entries)}
 
 
-@command("system", "audit-verify", "read", "recompute the audit hash chain")
+@read_command("system", "audit-verify", "recompute the audit hash chain")
 def audit_verify(ctx: Context, args: dict[str, Value]) -> tuple[object, int]:
     report = audit_log.verify_chain(ctx.store.conn)
     return report, 0 if report["ok"] else 1
 
 
-@command(
+@admin_command(
     "system",
     "export",
-    "admin",
     "export the whole district bundle with manifest",
     args=(Arg("path", required=True, help="destination JSON file"),),
 )
@@ -69,10 +67,9 @@ def export(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return {"path": str(path), **manifest}
 
 
-@command(
+@admin_command(
     "system",
     "import",
-    "admin",
     "import a bundle with per-row refusals reported",
     args=(
         Arg("path", required=True, help="bundle JSON file"),
@@ -102,10 +99,9 @@ def import_(ctx: Context, args: dict[str, Value]) -> tuple[object, int]:
     return report, 1 if report["partial"] else 0
 
 
-@command(
+@admin_command(
     "system",
     "backup",
-    "admin",
     "checked backup, encrypted when a key is configured",
     args=(Arg("path", required=True, help="destination backup file"),),
 )
@@ -113,10 +109,9 @@ def backup(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return backup_ops.create_backup(ctx.store, str(args["path"]))
 
 
-@command(
+@admin_command(
     "system",
     "restore",
-    "admin",
     "restore from a verified backup file",
     args=(
         Arg("path", required=True, help="backup file"),
@@ -129,7 +124,7 @@ def restore(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     )
 
 
-@command("system", "commands", "read", "command surface summary by group")
+@read_command("system", "commands", "command surface summary by group")
 def commands(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     registry = ctx.store.registry
     return {

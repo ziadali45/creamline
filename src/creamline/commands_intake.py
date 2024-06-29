@@ -2,21 +2,20 @@
 
 from __future__ import annotations
 
-from creamline.commands import Arg, Context, command
+from creamline.commands import Arg, Context, read_command, write_command
 from creamline.declarations import Value
 from creamline.domain_intake import intake_summary, load_value_cents, quality_report
 from creamline.units import format_cents
 
 
-@command("intake", "summary", "read", "loads and volume by status, weighted composition")
+@read_command("intake", "summary", "loads and volume by status, weighted composition")
 def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return intake_summary(ctx.store)
 
 
-@command(
+@read_command(
     "intake",
     "value",
-    "read",
     "exact payment value of one load under its contract",
     args=(Arg("intake", positional=True, required=True, help="intake code"),),
 )
@@ -27,15 +26,14 @@ def value(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return result
 
 
-@command("intake", "quality-report", "read", "flagged received loads and test outcomes")
+@read_command("intake", "quality-report", "flagged received loads and test outcomes")
 def quality(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return quality_report(ctx.store)
 
 
-@command(
+@write_command(
     "intake",
     "accept",
-    "write",
     "accept a load if every quality limit passes (named failures otherwise)",
     args=(Arg("intake", positional=True, required=True, help="intake code"),),
 )

@@ -7,16 +7,15 @@ import os
 from creamline import access as access_ops
 from creamline import credentials
 from creamline import posture as posture_ops
-from creamline.commands import Arg, Context, command
+from creamline.commands import Arg, Context, admin_command, read_command
 from creamline.declarations import Value
 from creamline.domain_access import access_summary
 from creamline.errors import ValidationError
 
 
-@command(
+@admin_command(
     "access",
     "set-credential",
-    "admin",
     "set an actor password from CREAMLINE_NEW_PASSWORD (never an argument)",
     args=(Arg("actor", positional=True, required=True, help="actor code"),),
 )
@@ -38,10 +37,9 @@ def set_credential(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return {"actor": record["code"], "credential_set_on": record["credential_set_on"]}
 
 
-@command(
+@admin_command(
     "access",
     "issue-token",
-    "admin",
     "issue a scoped api token; the secret is shown once",
     args=(
         Arg("code", required=True, help="token code, part of the presented secret"),
@@ -70,10 +68,9 @@ def issue_token(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@command(
+@admin_command(
     "access",
     "revoke-token",
-    "admin",
     "revoke an api token immediately",
     args=(Arg("token", positional=True, required=True, help="token code"),),
 )
@@ -82,7 +79,7 @@ def revoke_token(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return {"token": record["code"], "status": record["status"]}
 
 
-@command("access", "posture", "read", "security posture report with named gaps")
+@read_command("access", "posture", "security posture report with named gaps")
 def posture(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     report = posture_ops.posture(
         ctx.store,
@@ -93,7 +90,7 @@ def posture(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return dict(report)
 
 
-@command("access", "setup-checklist", "read", "ordered shared-host setup steps")
+@read_command("access", "setup-checklist", "ordered shared-host setup steps")
 def setup_checklist(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     steps = posture_ops.setup_checklist(
         ctx.store,
@@ -104,6 +101,6 @@ def setup_checklist(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return {"steps": steps, "done": sum(1 for step in steps if step["done"]), "total": len(steps)}
 
 
-@command("access", "summary", "read", "actors, tokens, and credential coverage")
+@read_command("access", "summary", "actors, tokens, and credential coverage")
 def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return access_summary(ctx.store.conn)

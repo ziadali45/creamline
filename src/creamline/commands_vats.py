@@ -2,20 +2,19 @@
 
 from __future__ import annotations
 
-from creamline.commands import Arg, Context, command
+from creamline.commands import Arg, Context, read_command
 from creamline.declarations import Value
 from creamline.domain_vats import batch_yield, vats_summary
 
 
-@command("vats", "summary", "read", "vats and batches by status, completed output")
+@read_command("vats", "summary", "vats and batches by status, completed output")
 def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return vats_summary(ctx.store)
 
 
-@command(
+@read_command(
     "vats",
     "yield",
-    "read",
     "expected vs actual yield for one batch",
     args=(Arg("batch", positional=True, required=True, help="batch code"),),
 )
@@ -23,10 +22,9 @@ def yield_(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return batch_yield(ctx.store.get("vat_batch", str(args["batch"])))
 
 
-@command(
+@read_command(
     "vats",
     "steps",
-    "read",
     "make steps for a sheet in sequence order",
     args=(Arg("sheet", positional=True, required=True, help="make sheet code"),),
 )

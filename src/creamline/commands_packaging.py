@@ -4,20 +4,19 @@ from __future__ import annotations
 
 from datetime import date
 
-from creamline.commands import Context, command, within_days_arg, within_days_value
+from creamline.commands import Context, read_command, within_days_arg, within_days_value
 from creamline.declarations import Value
 from creamline.domain_packaging import expiring_lots, packaging_summary
 
 
-@command("packaging", "summary", "read", "runs, lots, available units and value")
+@read_command("packaging", "summary", "runs, lots, available units and value")
 def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return packaging_summary(ctx.store, date.today())
 
 
-@command(
+@read_command(
     "packaging",
     "expiring-lots",
-    "read",
     "available lots expiring within a window, soonest first",
     args=(within_days_arg(14),),
 )

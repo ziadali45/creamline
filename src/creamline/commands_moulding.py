@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from creamline.commands import ON_ARG, Arg, Context, command, date_value
+from creamline.commands import ON_ARG, Arg, Context, date_value, read_command
 from creamline.declarations import Value
 from creamline.domain_moulding import (
     BRINE_MAX_BP,
@@ -12,15 +12,14 @@ from creamline.domain_moulding import (
 )
 
 
-@command("moulding", "summary", "read", "runs, wheels, brine, current immersions")
+@read_command("moulding", "summary", "runs, wheels, brine, current immersions")
 def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return moulding_summary(ctx.store)
 
 
-@command(
+@read_command(
     "moulding",
     "brine-check",
-    "read",
     "is a brine batch fit to immerse in: band, status, reuses left",
     args=(Arg("brine", positional=True, required=True, help="brine batch code"),),
 )
@@ -43,10 +42,9 @@ def brine_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@command(
+@read_command(
     "moulding",
     "immersions-due",
-    "read",
     "immersed wheels whose planned removal date has arrived",
     args=(ON_ARG,),
 )

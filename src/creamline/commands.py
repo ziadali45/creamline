@@ -109,6 +109,27 @@ def command(
     return decorator
 
 
+def read_command(
+    group: str, name: str, summary: str, args: tuple[Arg, ...] = ()
+) -> Callable[[Handler], Handler]:
+    """Register a read-category command; category stated once, here."""
+    return command(group, name, "read", summary, args)
+
+
+def write_command(
+    group: str, name: str, summary: str, args: tuple[Arg, ...] = ()
+) -> Callable[[Handler], Handler]:
+    """Register a write-category command; category stated once, here."""
+    return command(group, name, "write", summary, args)
+
+
+def admin_command(
+    group: str, name: str, summary: str, args: tuple[Arg, ...] = ()
+) -> Callable[[Handler], Handler]:
+    """Register an admin-category command; category stated once, here."""
+    return command(group, name, "admin", summary, args)
+
+
 def in_group(group: str) -> list[Command]:
     return [item for item in COMMANDS if item.group == group]
 

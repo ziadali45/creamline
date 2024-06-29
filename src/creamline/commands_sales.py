@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from creamline.commands import ON_ARG, Arg, Context, command, date_value
+from creamline.commands import ON_ARG, Arg, Context, date_value, read_command, write_command
 from creamline.declarations import Value
 from creamline.domain_sales import (
     fulfil_order,
@@ -16,15 +16,14 @@ from creamline.domain_sales import (
 from creamline.units import format_cents
 
 
-@command("sales", "summary", "read", "customers, orders, invoices, outstanding, expenses")
+@read_command("sales", "summary", "customers, orders, invoices, outstanding, expenses")
 def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return sales_summary(ctx.store, date.today())
 
 
-@command(
+@read_command(
     "sales",
     "order-total",
-    "read",
     "exact total of one order in cents",
     args=(Arg("order", positional=True, required=True, help="order code"),),
 )
@@ -34,10 +33,9 @@ def order_total(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return {"order": args["order"], "total_cents": total, "total": format_cents(total)}
 
 
-@command(
+@write_command(
     "sales",
     "fulfil",
-    "write",
     "allocate finished lots FEFO to a confirmed order, all-or-nothing",
     args=(Arg("order", positional=True, required=True, help="order code"),),
 )
@@ -45,10 +43,9 @@ def fulfil(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return fulfil_order(ctx.store, str(args["order"]), ctx.actor.name)
 
 
-@command(
+@write_command(
     "sales",
     "invoice-order",
-    "write",
     "raise an invoice for a fulfilled order on customer terms",
     args=(
         Arg("order", positional=True, required=True, help="order code"),
@@ -70,10 +67,9 @@ def invoice(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@command(
+@read_command(
     "sales",
     "receivables",
-    "read",
     "outstanding invoices aged into buckets as of a date",
     args=(ON_ARG,),
 )

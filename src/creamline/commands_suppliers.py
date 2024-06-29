@@ -8,8 +8,8 @@ from creamline.commands import (
     ON_ARG,
     Arg,
     Context,
-    command,
     date_value,
+    read_command,
     within_days_arg,
     within_days_value,
 )
@@ -24,15 +24,14 @@ from creamline.errors import ValidationError
 from creamline.units import format_cents
 
 
-@command("suppliers", "summary", "read", "suppliers, contracts, and slots by status")
+@read_command("suppliers", "summary", "suppliers, contracts, and slots by status")
 def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return suppliers_summary(ctx.store)
 
 
-@command(
+@read_command(
     "suppliers",
     "contract-price",
-    "read",
     "exact per-litre price for a composition under the covering contract",
     args=(
         Arg("supplier", required=True, help="supplier code"),
@@ -61,10 +60,9 @@ def contract_price(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@command(
+@read_command(
     "suppliers",
     "expiring-contracts",
-    "read",
     "approved/active contracts ending within a window",
     args=(within_days_arg(30),),
 )
@@ -86,10 +84,9 @@ def expiring(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@command(
+@read_command(
     "suppliers",
     "slots",
-    "read",
     "active delivery slots, optionally per supplier",
     args=(Arg("supplier", help="supplier code filter"),),
 )
