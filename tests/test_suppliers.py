@@ -128,25 +128,16 @@ def test_slot_overlap_and_window(seeded: Store) -> None:
 
 def test_suppliers_cli(cli_admin: Cli) -> None:
     add_active_supplier(cli_admin)
-    cli_admin.ok(
+    cli_admin.add(
         "suppliers",
         "contract",
-        "add",
-        "--code",
         "hill-2026",
-        "--supplier",
-        "hill-farm",
-        "--starts-on",
-        "2026-01-01",
-        "--ends-on",
-        "2026-12-31",
-        "--base-price-cents-per-litre",
-        "42",
-        "--fat-premium-bp",
-        "10",
-        "--protein-premium-bp",
-        "20",
-        actor=MAKER,
+        supplier="hill-farm",
+        starts_on="2026-01-01",
+        ends_on="2026-12-31",
+        base_price_cents_per_litre="42",
+        fat_premium_bp="10",
+        protein_premium_bp="20",
     )
     price_args = (
         "suppliers",
@@ -163,9 +154,9 @@ def test_suppliers_cli(cli_admin: Cli) -> None:
     no_contract = cli_admin.run(*price_args)
     assert no_contract.code == 2 and "no_contract" in no_contract.err
     cli_admin.ok("suppliers", "contract", "transition", "hill-2026", "approved")
-    priced = cli_admin.ok(*price_args, json_output=True).json()
+    priced = cli_admin.json(*price_args)
     assert priced["price_cents_per_litre"] == 44
-    summary = cli_admin.ok("suppliers", "summary", json_output=True).json()
+    summary = cli_admin.json("suppliers", "summary")
     assert summary["active_suppliers"] == ["hill-farm"]
     assert summary["contracts_by_status"]["approved"] == 1
-    assert cli_admin.ok("suppliers", "slots", json_output=True).json()["count"] == 0
+    assert cli_admin.json("suppliers", "slots")["count"] == 0

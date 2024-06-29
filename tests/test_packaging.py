@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, Cli, make, refuses
+from conftest import Cli, make, refuses
 
 from creamline.store import Store
 
@@ -68,51 +68,31 @@ def test_pallet_totals(seeded: Store) -> None:
 
 
 def test_packaging_cli(cli_admin: Cli) -> None:
-    cli_admin.ok(
+    cli_admin.add(
         "packaging",
         "packaging-run",
-        "add",
-        "--code",
         "pack-1",
-        "--product-name",
-        "Cheddar 500g",
-        "--packed-on",
-        "2026-09-05",
-        "--units",
-        "100",
-        "--unit-weight-grams",
-        "500",
-        "--shelf-life-days",
-        "90",
-        actor=MAKER,
+        product_name="Cheddar 500g",
+        packed_on="2026-09-05",
+        units="100",
+        unit_weight_grams="500",
+        shelf_life_days="90",
     )
-    cli_admin.ok(
+    cli_admin.add(
         "packaging",
         "finished-lot",
-        "add",
-        "--code",
         "lot-1",
-        "--run",
-        "pack-1",
-        "--product-name",
-        "Cheddar 500g",
-        "--units",
-        "100",
-        "--unit-weight-grams",
-        "500",
-        "--packed-on",
-        "2026-09-05",
-        "--expires-on",
-        "2026-12-04",
-        "--unit-price-cents",
-        "850",
-        actor=MAKER,
+        run="pack-1",
+        product_name="Cheddar 500g",
+        units="100",
+        unit_weight_grams="500",
+        packed_on="2026-09-05",
+        expires_on="2026-12-04",
+        unit_price_cents="850",
     )
-    summary = cli_admin.ok("packaging", "summary", json_output=True).json()
+    summary = cli_admin.json("packaging", "summary")
     assert summary["available_units"] == 100
     assert summary["available_value_cents"] == 85_000
-    expiring = cli_admin.ok(
-        "packaging", "expiring-lots", "--within-days", "3650", json_output=True
-    ).json()
+    expiring = cli_admin.json("packaging", "expiring-lots", "--within-days", "3650")
     assert expiring["count"] == 1
     assert expiring["value_at_risk_cents"] == 85_000

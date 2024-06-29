@@ -93,30 +93,30 @@ class Cli:
         assert result.code == 0, f"{args} -> {result.code}: {result.err}\n{result.out}"
         return result
 
-    def add(self, area: str, entity: str, code: str, actor: str = MAKER, **fields: Any) -> Result:
-        """Add one record through the generic CLI, fields as kwargs."""
-        argv = [area, entity, "add", "--code", code]
+    def add(
+        self,
+        group_name: str,
+        entity_name: str,
+        code: str,
+        actor: str | None = MAKER,
+        **fields: Any,
+    ) -> Result:
+        """Add one record through the generic CLI, fields as kwargs.
+
+        Parameter names avoid colliding with record field names such
+        as ``area`` on a HACCP check.
+        """
+        argv = [group_name, entity_name, "add", "--code", code]
         for name, value in fields.items():
             argv += [f"--{name.replace('_', '-')}", str(value)]
         return self.ok(*argv, actor=actor)
 
-    def json(self, *args: str, actor: str = ADMIN) -> Any:
-        """Run a read command and return its parsed JSON payload."""
-        return self.ok(*args, actor=actor, json_output=True).json()
+    def json(self, *args: str, actor: str = ADMIN, env: dict[str, str] | None = None) -> Any:
+        """Run a command and return its parsed JSON payload."""
+        return self.ok(*args, actor=actor, json_output=True, env=env).json()
 
     def add_actor(self, code: str = ADMIN, role: str = "admin") -> Result:
-        return self.ok(
-            "access",
-            "actor",
-            "add",
-            "--code",
-            code,
-            "--display-name",
-            code.title(),
-            "--role",
-            role,
-            actor=None,
-        )
+        return self.add("access", "actor", code, display_name=code.title(), role=role, actor=None)
 
 
 @pytest.fixture()
@@ -144,7 +144,7 @@ def move(store: Store, entity: str, code: str, target: str, actor: str = MAKER) 
 
 def add_active_supplier(cli: Cli, code: str = "hill-farm", name: str = "Hill Farm") -> None:
     """Seed one active supplier through the real CLI."""
-    cli.ok("suppliers", "supplier", "add", "--code", code, "--name", name, actor=MAKER)
+    cli.add("suppliers", "supplier", code, name=name)
     cli.ok("suppliers", "supplier", "transition", code, "active")
 
 

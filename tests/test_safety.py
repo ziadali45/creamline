@@ -152,27 +152,20 @@ def test_recall_moves_lot_and_trace_scope_walks(seeded: Store) -> None:
 
 
 def test_safety_cli(cli_admin: Cli) -> None:
-    cli_admin.ok(
+    cli_admin.add(
         "safety",
         "haccp-check",
-        "add",
-        "--code",
         "chk-1",
-        "--checkpoint",
-        "cold-store-temp",
-        "--area",
-        "cold_store",
-        "--due-on",
-        "2026-09-01",
+        checkpoint="cold-store-temp",
+        area="cold_store",
+        due_on="2026-09-01",
         actor=QA,
     )
-    overdue = cli_admin.ok(
-        "safety", "overdue-checks", "--on", "2026-09-10", json_output=True
-    ).json()
+    overdue = cli_admin.json("safety", "overdue-checks", "--on", "2026-09-10")
     assert overdue["count"] == 1
-    scope = cli_admin.ok("safety", "recall-scope", "lot-unknown", json_output=True).json()
+    scope = cli_admin.json("safety", "recall-scope", "lot-unknown")
     assert scope["reached_count"] == 0
-    failures = cli_admin.ok("safety", "lab-failures", json_output=True).json()
+    failures = cli_admin.json("safety", "lab-failures")
     assert failures["count"] == 0
-    summary = cli_admin.ok("safety", "summary", json_output=True).json()
+    summary = cli_admin.json("safety", "summary")
     assert summary["trace_links"] == 0

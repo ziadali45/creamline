@@ -155,25 +155,12 @@ def test_culture_expiry_validation(seeded: Store) -> None:
 
 
 def test_storage_cli(cli_admin: Cli) -> None:
-    cli_admin.ok(
-        "storage",
-        "silo",
-        "add",
-        "--code",
-        "silo-1",
-        "--name",
-        "Silo 1",
-        "--capacity-ml",
-        "10000000",
-        "--contents",
-        "raw_milk",
-        actor=MAKER,
+    cli_admin.add(
+        "storage", "silo", "silo-1", name="Silo 1", capacity_ml="10000000", contents="raw_milk"
     )
-    summary = cli_admin.ok("storage", "summary", json_output=True).json()
+    summary = cli_admin.json("storage", "summary")
     assert summary["silos"][0]["utilisation_bp"] == 0
-    expiring = cli_admin.ok(
-        "storage", "expiring-inputs", "--within-days", "30", json_output=True
-    ).json()
+    expiring = cli_admin.json("storage", "expiring-inputs", "--within-days", "30")
     assert expiring == {"starter_culture": [], "rennet_lot": []}
     bad = cli_admin.run(
         "storage",

@@ -11,7 +11,7 @@ from conftest import ADMIN, Cli
 
 def test_export_import_round_trip(cli_admin: Cli, tmp_path: Path) -> None:
     bundle_path = tmp_path / "bundle.json"
-    exported = cli_admin.ok("system", "export", "--path", str(bundle_path), json_output=True).json()
+    exported = cli_admin.json("system", "export", "--path", str(bundle_path))
     assert exported["format"] == "creamline-bundle/1"
     assert exported["counts"]["actor"] == 4
     assert exported["total_rows"] == 4
@@ -22,14 +22,7 @@ def test_export_import_round_trip(cli_admin: Cli, tmp_path: Path) -> None:
 
     fresh = Cli(tmp_path / "fresh.db")
     fresh.add_actor("root", "admin")
-    imported = fresh.ok(
-        "system",
-        "import",
-        "--path",
-        str(bundle_path),
-        actor="root",
-        json_output=True,
-    ).json()
+    imported = fresh.json("system", "import", "--path", str(bundle_path), actor="root")
     assert imported["partial"] is False
     assert imported["imported"]["actor"] == 4
     listed = fresh.ok("access", "actor", "list", actor="root")
@@ -106,7 +99,7 @@ def test_import_status_opt_in(cli_admin: Cli, tmp_path: Path) -> None:
 
 def test_backup_restore_and_checksum(cli_admin: Cli, tmp_path: Path) -> None:
     backup_path = tmp_path / "backup.db"
-    manifest = cli_admin.ok("system", "backup", "--path", str(backup_path), json_output=True).json()
+    manifest = cli_admin.json("system", "backup", "--path", str(backup_path))
     assert manifest["encrypted"] is False
     assert manifest["bytes"] > 0
     assert len(manifest["sha256"]) == 64
@@ -122,26 +115,10 @@ def test_backup_restore_and_checksum(cli_admin: Cli, tmp_path: Path) -> None:
     assert wrong.code == 2 and "backup_checksum" in wrong.err
 
     # Mutate, then restore back: the mutation must disappear.
-    cli_admin.ok(
-        "access",
-        "actor",
-        "add",
-        "--code",
-        "temp",
-        "--display-name",
-        "Temp",
-        "--role",
-        "viewer",
+    cli_admin.add("access", "actor", "temp", display_name="Temp", role="viewer", actor=ADMIN)
+    restored = cli_admin.json(
+        "system", "restore", "--path", str(backup_path), "--sha256", manifest["sha256"]
     )
-    restored = cli_admin.ok(
-        "system",
-        "restore",
-        "--path",
-        str(backup_path),
-        "--sha256",
-        manifest["sha256"],
-        json_output=True,
-    ).json()
     assert restored["restored_from"] == str(backup_path)
     gone = cli_admin.run("access", "actor", "show", "temp")
     assert gone.code == 1
@@ -152,14 +129,9 @@ def test_encrypted_backup(cli_admin: Cli, tmp_path: Path) -> None:
 
     key = Fernet.generate_key().decode()
     backup_path = tmp_path / "secret.db"
-    manifest = cli_admin.ok(
-        "system",
-        "backup",
-        "--path",
-        str(backup_path),
-        json_output=True,
-        env={"CREAMLINE_BACKUP_KEY": key},
-    ).json()
+    manifest = cli_admin.json(
+        "system", "backup", "--path", str(backup_path), env={"CREAMLINE_BACKUP_KEY": key}
+    )
     assert manifest["encrypted"] is True
     assert manifest["path"].endswith(".enc")
     raw = Path(manifest["path"]).read_bytes()
@@ -180,12 +152,12 @@ def test_metrics_and_audit_commands(cli_admin: Cli) -> None:
     metrics = cli_admin.ok("system", "metrics")
     assert "creamline_commands_total" in metrics.out
     assert 'entity="actor"' in metrics.out
-    audit = cli_admin.ok("system", "audit", "--limit", "3", json_output=True).json()
+    audit = cli_admin.json("system", "audit", "--limit", "3")
     assert audit["shown"] == 3 and audit["total"] >= 4
-    verify = cli_admin.ok("system", "audit-verify", json_output=True).json()
+    verify = cli_admin.json("system", "audit-verify")
     assert verify["ok"] is True
     bad_limit = cli_admin.run("system", "audit", "--limit", "0")
     assert bad_limit.code == 2
-    commands = cli_admin.ok("system", "commands", json_output=True).json()
+    commands = cli_admin.json("system", "commands")
     assert commands["entities"] >= 2
     assert commands["leaf_commands"] > commands["entities"] * 7

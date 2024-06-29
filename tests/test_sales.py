@@ -150,40 +150,22 @@ def test_receivables_aging_and_expense_approval(seeded: Store) -> None:
 
 
 def test_sales_cli(cli_admin: Cli) -> None:
-    cli_admin.ok("sales", "customer", "add", "--code", "deli", "--name", "Deli Co", actor=MAKER)
-    cli_admin.ok(
-        "sales",
-        "sales-order",
-        "add",
-        "--code",
-        "order-1",
-        "--customer",
-        "deli",
-        "--ordered-on",
-        "2026-09-10",
-        actor=MAKER,
-    )
-    cli_admin.ok(
+    cli_admin.add("sales", "customer", "deli", name="Deli Co")
+    cli_admin.add("sales", "sales-order", "order-1", customer="deli", ordered_on="2026-09-10")
+    cli_admin.add(
         "sales",
         "order-line",
-        "add",
-        "--code",
         "line-1",
-        "--order",
-        "order-1",
-        "--product-name",
-        "Cheddar 500g",
-        "--units",
-        "2",
-        "--unit-price-cents",
-        "900",
-        actor=MAKER,
+        order="order-1",
+        product_name="Cheddar 500g",
+        units="2",
+        unit_price_cents="900",
     )
-    total = cli_admin.ok("sales", "order-total", "order-1", json_output=True).json()
+    total = cli_admin.json("sales", "order-total", "order-1")
     assert total["total_cents"] == 1_800
     short = cli_admin.run("sales", "fulfil", "order-1", actor=MAKER)
     assert short.code == 1 and "order_not_confirmed" in short.err
-    summary = cli_admin.ok("sales", "summary", json_output=True).json()
+    summary = cli_admin.json("sales", "summary")
     assert summary["orders_by_status"]["draft"] == 1
-    report = cli_admin.ok("sales", "receivables", "--on", "2026-10-01", json_output=True).json()
+    report = cli_admin.json("sales", "receivables", "--on", "2026-10-01")
     assert report["total_outstanding_cents"] == 0

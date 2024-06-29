@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from conftest import MAKER, Cli, make, move, refuses
+from conftest import Cli, make, move, refuses
 from test_moulding import seed_run
 
 from creamline.domain_aging import wheel_info
@@ -82,21 +82,10 @@ def test_wheel_info_weight_loss(seeded: Store) -> None:
 
 
 def test_aging_cli(cli_admin: Cli) -> None:
-    cli_admin.ok(
-        "aging",
-        "aging-room",
-        "add",
-        "--code",
-        "cave-1",
-        "--name",
-        "Cave 1",
-        "--capacity-wheels",
-        "100",
-        actor=MAKER,
-    )
-    summary = cli_admin.ok("aging", "summary", json_output=True).json()
+    cli_admin.add("aging", "aging-room", "cave-1", name="Cave 1", capacity_wheels="100")
+    summary = cli_admin.json("aging", "summary")
     assert summary["rooms"][0]["utilisation_bp"] == 0
-    due = cli_admin.ok("aging", "due-tasks", "--on", "2026-06-10", json_output=True).json()
+    due = cli_admin.json("aging", "due-tasks", "--on", "2026-06-10")
     assert due["count"] == 0
     missing = cli_admin.run("aging", "wheel-info", "ghost")
     assert missing.code == 1

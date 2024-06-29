@@ -182,11 +182,11 @@ def test_token_revoke_and_expiry(cli_admin: Cli) -> None:
 
 
 def test_posture_and_checklist(cli_admin: Cli) -> None:
-    posture = cli_admin.ok("access", "posture", json_output=True).json()
+    posture = cli_admin.json("access", "posture")
     assert posture["active_admins"] == 1
     assert posture["ready_for_shared_host"] is False
     assert any("strict actors off" in gap for gap in posture["gaps"])
-    checklist = cli_admin.ok("access", "setup-checklist", json_output=True).json()
+    checklist = cli_admin.json("access", "setup-checklist")
     assert checklist["total"] == 6
     assert checklist["done"] >= 1
 

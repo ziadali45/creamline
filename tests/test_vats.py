@@ -117,52 +117,22 @@ def test_culture_dosing_decrements_and_guards(seeded: Store) -> None:
 
 
 def test_vats_cli(cli_admin: Cli) -> None:
-    cli_admin.ok(
-        "vats",
-        "cheese-vat",
-        "add",
-        "--code",
-        "vat-1",
-        "--name",
-        "Vat 1",
-        "--capacity-ml",
-        "5000000",
-        actor=MAKER,
-    )
-    cli_admin.ok(
+    cli_admin.add("vats", "cheese-vat", "vat-1", name="Vat 1", capacity_ml="5000000")
+    cli_admin.add(
         "vats",
         "vat-batch",
-        "add",
-        "--code",
         "batch-1",
-        "--vat",
-        "vat-1",
-        "--cheese-style",
-        "cheddar",
-        "--started-on",
-        "2026-06-02",
-        "--milk-volume-ml",
-        "4000000",
-        "--expected-yield-bp",
-        "1000",
-        actor=MAKER,
+        vat="vat-1",
+        cheese_style="cheddar",
+        started_on="2026-06-02",
+        milk_volume_ml="4000000",
+        expected_yield_bp="1000",
     )
-    result = cli_admin.ok("vats", "yield", "batch-1", json_output=True).json()
+    result = cli_admin.json("vats", "yield", "batch-1")
     assert result["expected_cheese_grams"] == 400_000
-    summary = cli_admin.ok("vats", "summary", json_output=True).json()
+    summary = cli_admin.json("vats", "summary")
     assert summary["batches_by_status"]["planned"] == 1
-    cli_admin.ok(
-        "vats",
-        "make-sheet",
-        "add",
-        "--code",
-        "sheet-1",
-        "--batch",
-        "batch-1",
-        "--maker",
-        MAKER,
-        actor=MAKER,
-    )
-    steps = cli_admin.ok("vats", "steps", "sheet-1", json_output=True).json()
+    cli_admin.add("vats", "make-sheet", "sheet-1", batch="batch-1", maker=MAKER)
+    steps = cli_admin.json("vats", "steps", "sheet-1")
     assert steps["total"] == 0
     assert QA  # fixture actors exist for verification flows

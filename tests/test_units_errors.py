@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
+from conftest import refuses
 
 from creamline import units
 from creamline.errors import (
@@ -53,13 +54,13 @@ def test_formatters_are_exact() -> None:
 
 def test_dates() -> None:
     assert units.parse_date("2026-06-01", "received_on") == date(2026, 6, 1)
-    with pytest.raises(ValidationError):
+    with refuses():
         units.parse_date("2026-13-01", "received_on")
-    with pytest.raises(ValidationError):
+    with refuses():
         units.parse_date("01/06/2026", "received_on")
     assert units.date_of("2026-06-01") == date(2026, 6, 1)
     assert units.date_of(None) is None
-    with pytest.raises(ValidationError):
+    with refuses():
         units.date_of("not-a-date")
     assert units.add_days(date(2026, 1, 31), 1) == date(2026, 2, 1)
     assert units.days_between(date(2026, 1, 1), date(2026, 1, 31)) == 30
@@ -78,9 +79,9 @@ def test_apply_bp_and_weighted_average() -> None:
     assert units.apply_bp(10_000, 390) == 390
     assert units.apply_bp(999, 5000) == 500  # 499.5 rounds half-up
     assert units.weighted_average_bp([(100, 390), (300, 410)]) == 405
-    with pytest.raises(ValidationError):
+    with refuses():
         units.weighted_average_bp([])
-    with pytest.raises(ValidationError):
+    with refuses():
         units.weighted_average_bp([(0, 390)])
 
 
@@ -88,11 +89,11 @@ def test_split_exact_largest_remainder() -> None:
     assert units.split_exact(100, [1, 1, 1]) == [34, 33, 33]
     assert units.split_exact(101, [2, 1]) == [67, 34]
     assert sum(units.split_exact(99991, [7, 11, 13, 17])) == 99991
-    with pytest.raises(ValidationError):
+    with refuses():
         units.split_exact(100, [])
-    with pytest.raises(ValidationError):
+    with refuses():
         units.split_exact(100, [0, 0])
-    with pytest.raises(ValidationError):
+    with refuses():
         units.split_exact(100, [1, -1])
 
 
