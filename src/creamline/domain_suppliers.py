@@ -9,27 +9,16 @@ so through its premium rates; the floor is the base price.
 
 from __future__ import annotations
 
-import re
 from datetime import date
 from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.units import apply_bp, date_of
+from creamline.units import apply_bp, date_of, minutes_of_day
 
 if TYPE_CHECKING:
     from creamline.store import Store
-
-_TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
-
-
-def _minutes(raw: object, field: str) -> int:
-    text = str(raw or "")
-    if not _TIME_RE.match(text):
-        raise ValidationError("invalid_time", f"{field} must be HH:MM, got {text!r}")
-    hours, minutes = text.split(":")
-    return int(hours) * 60 + int(minutes)
 
 
 def _contract_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -58,8 +47,8 @@ def _contract_validate(store: Store, values: Record, existing: Record | None) ->
 
 
 def _slot_validate(store: Store, values: Record, existing: Record | None) -> None:
-    start = _minutes(values.get("window_start"), "window_start")
-    end = _minutes(values.get("window_end"), "window_end")
+    start = minutes_of_day(values.get("window_start"), "window_start")
+    end = minutes_of_day(values.get("window_end"), "window_end")
     if end <= start:
         raise ValidationError(
             "slot_window",
@@ -76,8 +65,8 @@ def _slot_validate(store: Store, values: Record, existing: Record | None) -> Non
         if code == own_code:
             continue
         if (
-            start < _minutes(other_end, "window_end")
-            and _minutes(other_start, "window_start") < end
+            start < minutes_of_day(other_end, "window_end")
+            and minutes_of_day(other_start, "window_start") < end
         ):
             raise conflict(
                 "slot_overlap",

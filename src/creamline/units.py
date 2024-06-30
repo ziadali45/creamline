@@ -88,6 +88,18 @@ def parse_date(raw: str, field: str) -> date:
         raise ValidationError("invalid_date", f"{field} is not a real date: {raw!r}") from None
 
 
+_TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+def minutes_of_day(raw: object, field: str) -> int:
+    """Parse an HH:MM wall-clock time to minutes since midnight."""
+    text = str(raw or "")
+    if not _TIME_RE.match(text):
+        raise ValidationError("invalid_time", f"{field} must be HH:MM, got {text!r}")
+    hours, minutes = text.split(":")
+    return int(hours) * 60 + int(minutes)
+
+
 def date_of(value: object) -> date | None:
     """Coerce a stored date string to a date; missing stays missing."""
     if value is None or value == "":
