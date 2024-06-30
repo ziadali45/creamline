@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, add_active_supplier, make, refuses
+from conftest import ADMIN, MAKER, Cli, add_active_supplier, refuses
 
 from creamline.domain_suppliers import active_contract, price_cents_per_litre
 from creamline.store import Store
@@ -74,8 +74,7 @@ def test_pricing_exact(seeded: Store) -> None:
 
 def test_slot_overlap_and_window(seeded: Store) -> None:
     seed_supplier(seeded)
-    make(
-        seeded,
+    seeded.make(
         "delivery_slot",
         "mon-am",
         supplier="hill-farm",
@@ -85,8 +84,7 @@ def test_slot_overlap_and_window(seeded: Store) -> None:
         capacity_ml=5000000,
     )
     with refuses("slot_overlap"):
-        make(
-            seeded,
+        seeded.make(
             "delivery_slot",
             "mon-mid",
             supplier="hill-farm",
@@ -95,8 +93,7 @@ def test_slot_overlap_and_window(seeded: Store) -> None:
             window_end="08:00",
         )
     # Adjacent window and another weekday are fine.
-    make(
-        seeded,
+    seeded.make(
         "delivery_slot",
         "mon-late",
         supplier="hill-farm",
@@ -105,8 +102,7 @@ def test_slot_overlap_and_window(seeded: Store) -> None:
         window_end="09:00",
     )
     with refuses("slot_window"):
-        make(
-            seeded,
+        seeded.make(
             "delivery_slot",
             "bad",
             supplier="hill-farm",
@@ -115,8 +111,7 @@ def test_slot_overlap_and_window(seeded: Store) -> None:
             window_end="09:00",
         )
     with refuses():
-        make(
-            seeded,
+        seeded.make(
             "delivery_slot",
             "bad2",
             supplier="hill-farm",

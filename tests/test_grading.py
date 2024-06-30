@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, QA, Cli, make, move, refuses
+from conftest import MAKER, QA, Cli, refuses
 from test_aging import seed_wheel
 
 from creamline.domain_grading import expected_grade
@@ -27,12 +27,12 @@ def test_assessment_grade_must_match_band(seeded: Store) -> None:
         "flavour_score": 92,
     }
     with refuses("grade_band_mismatch") as caught:
-        make(seeded, "grade_assessment", "ga-1", **scores, grade="first")
+        seeded.make("grade_assessment", "ga-1", **scores, grade="first")
     assert "premium" in str(caught.value)
-    make(seeded, "grade_assessment", "ga-1", **scores, grade="premium")
+    seeded.make("grade_assessment", "ga-1", **scores, grade="premium")
     with refuses():
-        move(seeded, "grade_assessment", "ga-1", "verified", MAKER)
-    assert move(seeded, "grade_assessment", "ga-1", "verified", QA)["status"] == "verified"
+        seeded.move("grade_assessment", "ga-1", "verified", MAKER)
+    assert seeded.move("grade_assessment", "ga-1", "verified", QA)["status"] == "verified"
 
 
 def test_yield_record_exactness(seeded: Store) -> None:
@@ -45,11 +45,10 @@ def test_yield_record_exactness(seeded: Store) -> None:
         "whey_ml": 3_500_000,
     }
     with refuses("yield_mismatch"):
-        make(seeded, "yield_record", "yr-1", **measured, yield_bp=900)
-    make(seeded, "yield_record", "yr-1", **measured, yield_bp=1050)
+        seeded.make("yield_record", "yr-1", **measured, yield_bp=900)
+    seeded.make("yield_record", "yr-1", **measured, yield_bp=1050)
     with refuses("mass_balance"):
-        make(
-            seeded,
+        seeded.make(
             "yield_record",
             "yr-2",
             batch="batch-1",
@@ -64,8 +63,8 @@ def test_cut_mass(seeded: Store) -> None:
     seed_wheel(seeded, current_weight_grams=9_400)
     cut = {"wheel": "wheel-1", "cut_on": "2026-09-02", "pieces": 20, "waste_grams": 200}
     with refuses("cut_exceeds_wheel"):
-        make(seeded, "wheel_cut", "cut-1", **cut, total_grams=9_300)
-    make(seeded, "wheel_cut", "cut-1", **cut, total_grams=9_200)
+        seeded.make("wheel_cut", "cut-1", **cut, total_grams=9_300)
+    seeded.make("wheel_cut", "cut-1", **cut, total_grams=9_200)
 
 
 def test_grading_cli(cli_admin: Cli) -> None:

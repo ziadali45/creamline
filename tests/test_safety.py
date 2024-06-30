@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import MAKER, QA, Cli, make, move, refuses
+from conftest import MAKER, QA, Cli, refuses
 from test_packaging import seed_lot
 
 from creamline.domain_safety import safety_summary, trace_scope
@@ -12,8 +12,7 @@ from creamline.store import Store
 
 
 def test_lab_pass_flag_must_match_limit(seeded: Store) -> None:
-    make(
-        seeded,
+    seeded.make(
         "lab_sample",
         "sample-1",
         source_type="lot",
@@ -22,8 +21,7 @@ def test_lab_pass_flag_must_match_limit(seeded: Store) -> None:
         sampler=QA,
     )
     with refuses("lab_pass_mismatch"):
-        make(
-            seeded,
+        seeded.make(
             "lab_result",
             "res-1",
             sample="sample-1",
@@ -33,8 +31,7 @@ def test_lab_pass_flag_must_match_limit(seeded: Store) -> None:
             unit="cfu/g",
             passed=1,
         )
-    make(
-        seeded,
+    seeded.make(
         "lab_result",
         "res-1",
         sample="sample-1",
@@ -44,8 +41,7 @@ def test_lab_pass_flag_must_match_limit(seeded: Store) -> None:
         unit="cfu/g",
         passed=0,
     )
-    make(
-        seeded,
+    seeded.make(
         "lab_result",
         "res-2",
         sample="sample-1",
@@ -62,8 +58,7 @@ def test_lab_pass_flag_must_match_limit(seeded: Store) -> None:
 
 
 def test_haccp_completion_and_recurrence(seeded: Store) -> None:
-    make(
-        seeded,
+    seeded.make(
         "haccp_check",
         "past-temp-1",
         checkpoint="past-temp",
@@ -72,14 +67,14 @@ def test_haccp_completion_and_recurrence(seeded: Store) -> None:
         interval_days=1,
     )
     with refuses("haccp_result_required"):
-        move(seeded, "haccp_check", "past-temp-1", "done")
+        seeded.move("haccp_check", "past-temp-1", "done")
     seeded.update("haccp_check", "past-temp-1", {"result": "fail"}, MAKER)
     with refuses("corrective_action_required"):
-        move(seeded, "haccp_check", "past-temp-1", "done")
+        seeded.move("haccp_check", "past-temp-1", "done")
     seeded.update(
         "haccp_check", "past-temp-1", {"corrective_action": "diverted and re-pasteurised"}, MAKER
     )
-    move(seeded, "haccp_check", "past-temp-1", "done")
+    seeded.move("haccp_check", "past-temp-1", "done")
     done = seeded.get("haccp_check", "past-temp-1")
     assert done["checked_on"] == date.today().isoformat()
     pending = seeded.all_records("haccp_check", filters={"status": "pending"})
@@ -100,8 +95,7 @@ def test_recall_moves_lot_and_trace_scope_walks(seeded: Store) -> None:
         ("link-6", "finished_lot", "lot-1", "customer", "deli", "shipped_to"),
     ]
     for code, from_type, from_code, to_type, to_code, relation in links:
-        make(
-            seeded,
+        seeded.make(
             "trace_link",
             code,
             from_type=from_type,
@@ -112,8 +106,7 @@ def test_recall_moves_lot_and_trace_scope_walks(seeded: Store) -> None:
             linked_on="2026-09-06",
         )
     with refuses("trace_link_duplicate"):
-        make(
-            seeded,
+        seeded.make(
             "trace_link",
             "link-dupe",
             from_type="supplier",
@@ -124,8 +117,7 @@ def test_recall_moves_lot_and_trace_scope_walks(seeded: Store) -> None:
             linked_on="2026-09-07",
         )
     with refuses():
-        make(
-            seeded,
+        seeded.make(
             "trace_link",
             "link-self",
             from_type="silo",
@@ -138,8 +130,7 @@ def test_recall_moves_lot_and_trace_scope_walks(seeded: Store) -> None:
     scope = trace_scope(seeded, "lot-1")
     reached = {row["code"] for row in scope["reached"]}  # type: ignore[union-attr]
     assert reached == {"hill-farm", "load-001", "silo-1", "batch-1", "wheel-1", "deli"}
-    make(
-        seeded,
+    seeded.make(
         "recall_case",
         "recall-1",
         lot="lot-1",
@@ -148,7 +139,7 @@ def test_recall_moves_lot_and_trace_scope_walks(seeded: Store) -> None:
         severity="high",
     )
     assert seeded.get("finished_lot", "lot-1")["status"] == "recalled"
-    assert move(seeded, "recall_case", "recall-1", "contained")["status"] == "contained"
+    assert seeded.move("recall_case", "recall-1", "contained")["status"] == "contained"
 
 
 def test_safety_cli(cli_admin: Cli) -> None:

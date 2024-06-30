@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, QA, Cli, make, refuses
+from conftest import MAKER, QA, Cli, refuses
 
 from creamline.domain_vats import batch_yield, expected_cheese_grams
 from creamline.store import Store
@@ -69,13 +69,12 @@ def test_step_ordering(seeded: Store) -> None:
     done = seeded.transition("make_step", "step-3", "done", MAKER)
     assert done["status"] == "done"
     with refuses("sequence_duplicate"):
-        make(seeded, "make_step", "step-dupe", sheet="sheet-1", step_name="cut", sequence=3)
+        seeded.make("make_step", "step-dupe", sheet="sheet-1", step_name="cut", sequence=3)
 
 
 def test_culture_dosing_decrements_and_guards(seeded: Store) -> None:
     seed_vat_batch(seeded)
-    make(
-        seeded,
+    seeded.make(
         "starter_culture",
         "cult-1",
         name="Mesophilic",
@@ -83,8 +82,7 @@ def test_culture_dosing_decrements_and_guards(seeded: Store) -> None:
         expires_on="2026-12-01",
         doses=5,
     )
-    make(
-        seeded,
+    seeded.make(
         "culture_dose",
         "dose-1",
         batch="batch-1",
@@ -94,8 +92,7 @@ def test_culture_dosing_decrements_and_guards(seeded: Store) -> None:
     )
     assert seeded.get("starter_culture", "cult-1")["doses"] == 3
     with refuses("culture_doses_short"):
-        make(
-            seeded,
+        seeded.make(
             "culture_dose",
             "dose-2",
             batch="batch-1",
@@ -104,8 +101,7 @@ def test_culture_dosing_decrements_and_guards(seeded: Store) -> None:
             dosed_on="2026-06-02",
         )
     with refuses("culture_expired"):
-        make(
-            seeded,
+        seeded.make(
             "culture_dose",
             "dose-3",
             batch="batch-1",

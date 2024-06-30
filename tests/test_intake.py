@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import ADMIN, MAKER, QA, Cli, add_active_supplier, make, refuses
+from conftest import ADMIN, MAKER, QA, Cli, add_active_supplier, refuses
 from test_suppliers import seed_contract, seed_supplier
 
 from creamline.domain_intake import acceptance_failures, load_value_cents
@@ -69,8 +69,7 @@ def test_rejection_requires_notice(seeded: Store) -> None:
     seed_load(seeded, "load-hot", temperature_mdeg=12000)
     with refuses("rejection_notice_required"):
         seeded.transition("milk_intake", "load-hot", "rejected", QA)
-    make(
-        seeded,
+    seeded.make(
         "rejection_notice",
         "rej-1",
         intake="load-hot",
@@ -86,8 +85,7 @@ def test_rejection_requires_notice(seeded: Store) -> None:
 def test_intake_test_verification_segregation(seeded: Store) -> None:
     seed_supplier(seeded)
     seed_load(seeded)
-    make(
-        seeded,
+    seeded.make(
         "intake_test",
         "t-fat",
         intake="load-001",

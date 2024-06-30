@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, QA, Cli, make, refuses
+from conftest import MAKER, QA, Cli, refuses
 from test_intake import seed_load
 from test_suppliers import seed_supplier
 
@@ -27,8 +27,7 @@ def accepted_load(store: Store) -> None:
 def test_fill_moves_balance_and_guards_overdraw(seeded: Store) -> None:
     accepted_load(seeded)
     seed_silo(seeded)
-    make(
-        seeded,
+    seeded.make(
         "silo_transfer",
         "fill-1",
         to_silo="silo-1",
@@ -38,8 +37,7 @@ def test_fill_moves_balance_and_guards_overdraw(seeded: Store) -> None:
     )
     seeded.transition("silo_transfer", "fill-1", "completed", MAKER)
     assert seeded.get("silo", "silo-1")["current_ml"] == 4_200_000
-    make(
-        seeded,
+    seeded.make(
         "silo_transfer",
         "fill-2",
         to_silo="silo-1",
@@ -56,8 +54,7 @@ def test_unaccepted_milk_cannot_enter_silo(seeded: Store) -> None:
     seed_supplier(seeded)
     seed_load(seeded)
     seed_silo(seeded)
-    make(
-        seeded,
+    seeded.make(
         "silo_transfer",
         "fill-x",
         to_silo="silo-1",
@@ -72,8 +69,7 @@ def test_unaccepted_milk_cannot_enter_silo(seeded: Store) -> None:
 def test_capacity_and_underflow(seeded: Store) -> None:
     accepted_load(seeded)
     seed_silo(seeded, "small", capacity=1_000_000)
-    make(
-        seeded,
+    seeded.make(
         "silo_transfer",
         "fill-big",
         to_silo="small",
@@ -84,8 +80,7 @@ def test_capacity_and_underflow(seeded: Store) -> None:
     with refuses("silo_capacity"):
         seeded.transition("silo_transfer", "fill-big", "completed", MAKER)
     seed_silo(seeded, "silo-2")
-    make(
-        seeded,
+    seeded.make(
         "silo_transfer",
         "move-1",
         from_silo="small",
@@ -96,8 +91,7 @@ def test_capacity_and_underflow(seeded: Store) -> None:
     with refuses("silo_underflow"):
         seeded.transition("silo_transfer", "move-1", "completed", MAKER)
     with refuses():
-        make(
-            seeded,
+        seeded.make(
             "silo_transfer",
             "self",
             from_silo="small",
@@ -109,8 +103,7 @@ def test_capacity_and_underflow(seeded: Store) -> None:
 
 def test_pasteurisation_minima(seeded: Store) -> None:
     seed_silo(seeded)
-    make(
-        seeded,
+    seeded.make(
         "pasteurisation_run",
         "run-1",
         silo="silo-1",
@@ -125,8 +118,7 @@ def test_pasteurisation_minima(seeded: Store) -> None:
         seeded.transition("pasteurisation_run", "run-1", "completed", MAKER)
     assert "divert" in str(caught.value)
     seeded.transition("pasteurisation_run", "run-1", "diverted", MAKER)
-    make(
-        seeded,
+    seeded.make(
         "pasteurisation_run",
         "run-2",
         silo="silo-1",
@@ -143,8 +135,7 @@ def test_pasteurisation_minima(seeded: Store) -> None:
 
 def test_culture_expiry_validation(seeded: Store) -> None:
     with refuses("expiry_before_receipt"):
-        make(
-            seeded,
+        seeded.make(
             "starter_culture",
             "cult-1",
             name="Mesophilic",

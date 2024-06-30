@@ -37,10 +37,9 @@ def seed_lot(store: Store, code: str = "lot-1", **overrides: object) -> None:
 
 def test_label_spoilage_allowance(seeded: Store) -> None:
     seed_run(seeded)
-    make(seeded, "label_batch", "labels-1", run="pack-1", label_count=105, printed_on="2026-09-05")
+    seeded.make("label_batch", "labels-1", run="pack-1", label_count=105, printed_on="2026-09-05")
     with refuses("label_overprint"):
-        make(
-            seeded,
+        seeded.make(
             "label_batch",
             "labels-2",
             run="pack-1",
@@ -61,10 +60,10 @@ def test_lot_expiry_matches_shelf_life(seeded: Store) -> None:
 
 def test_pallet_totals(seeded: Store) -> None:
     seed_lot(seeded)
-    make(seeded, "pallet", "pallet-1", lot="lot-1", location="cold-store A", units=60)
+    seeded.make("pallet", "pallet-1", lot="lot-1", location="cold-store A", units=60)
     with refuses("pallet_exceeds_lot"):
-        make(seeded, "pallet", "pallet-2", lot="lot-1", location="cold-store B", units=41)
-    make(seeded, "pallet", "pallet-2", lot="lot-1", location="cold-store B", units=40)
+        seeded.make("pallet", "pallet-2", lot="lot-1", location="cold-store B", units=41)
+    seeded.make("pallet", "pallet-2", lot="lot-1", location="cold-store B", units=40)
 
 
 def test_packaging_cli(cli_admin: Cli) -> None:

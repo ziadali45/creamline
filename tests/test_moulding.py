@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, Cli, make, refuses
+from conftest import MAKER, Cli, refuses
 from test_vats import seed_vat_batch
 
 from creamline.store import Store
@@ -67,8 +67,7 @@ def test_press_cycle_order(seeded: Store) -> None:
 def test_brine_immersion_rules(seeded: Store) -> None:
     seed_run(seeded)
     seed_brine(seeded)
-    make(
-        seeded,
+    seeded.make(
         "brine_immersion",
         "imm-1",
         brine="brine-a",
@@ -84,8 +83,7 @@ def test_brine_immersion_rules(seeded: Store) -> None:
     removed = seeded.transition("brine_immersion", "imm-1", "removed", MAKER)
     assert removed["status"] == "removed"
     with refuses("immersion_exceeds_run"):
-        make(
-            seeded,
+        seeded.make(
             "brine_immersion",
             "imm-2",
             brine="brine-a",
@@ -100,8 +98,7 @@ def test_brine_band_and_reuse_limit(seeded: Store) -> None:
     seed_run(seeded)
     seed_brine(seeded, concentration_bp=1200)
     with refuses("brine_concentration"):
-        make(
-            seeded,
+        seeded.make(
             "brine_immersion",
             "imm-1",
             brine="brine-a",
@@ -125,8 +122,7 @@ def test_brine_band_and_reuse_limit(seeded: Store) -> None:
             MAKER,
         )
     with refuses("brine_spent"):
-        make(
-            seeded,
+        seeded.make(
             "brine_immersion",
             "imm-3",
             brine="brine-a",

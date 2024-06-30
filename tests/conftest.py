@@ -36,12 +36,24 @@ def store(tmp_path: Path) -> Iterator[Store]:
     instance.close()
 
 
+class SeedStore(Store):
+    """Store with bound seeding verbs, so tests state only what varies."""
+
+    def make(self, entity: str, code: str, actor: str = MAKER, **values: Any) -> Any:
+        return self.create(entity, code, values, actor)
+
+    def move(self, entity: str, code: str, target: str, actor: str = MAKER) -> Any:
+        return self.transition(entity, code, target, actor)
+
+
 @pytest.fixture()
-def seeded(store: Store) -> Store:
+def seeded(tmp_path: Path) -> Iterator[SeedStore]:
     """Store with an admin, a maker, a QA actor, and a viewer."""
+    instance = SeedStore(tmp_path / "creamline.db")
     for code, role in ((ADMIN, "admin"), (MAKER, "maker"), (QA, "qa"), (VIEWER, "viewer")):
-        store.create("actor", code, {"display_name": code.title(), "role": role}, "bootstrap")
-    return store
+        instance.create("actor", code, {"display_name": code.title(), "role": role}, "bootstrap")
+    yield instance
+    instance.close()
 
 
 @dataclass

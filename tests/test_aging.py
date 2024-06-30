@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from conftest import Cli, make, move, refuses
+from conftest import Cli, make, refuses
 from test_moulding import seed_run
 
 from creamline.domain_aging import wheel_info
@@ -47,16 +47,15 @@ def test_minimum_age_gate(seeded: Store) -> None:
     recent = (date.today() - timedelta(days=10)).isoformat()
     seed_wheel(seeded, made_on=recent, min_age_days=60)
     with refuses("wheel_underage"):
-        move(seeded, "cheese_wheel", "wheel-1", "ready")
+        seeded.move("cheese_wheel", "wheel-1", "ready")
     old = (date.today() - timedelta(days=90)).isoformat()
     seed_wheel(seeded, "wheel-2", made_on=old, min_age_days=60)
-    assert move(seeded, "cheese_wheel", "wheel-2", "ready")["status"] == "ready"
+    assert seeded.move("cheese_wheel", "wheel-2", "ready")["status"] == "ready"
 
 
 def test_affinage_recurrence(seeded: Store) -> None:
     seed_wheel(seeded)
-    make(
-        seeded,
+    seeded.make(
         "affinage_task",
         "turn-1",
         wheel="wheel-1",
@@ -64,7 +63,7 @@ def test_affinage_recurrence(seeded: Store) -> None:
         due_on="2026-06-10",
         interval_days=7,
     )
-    move(seeded, "affinage_task", "turn-1", "done")
+    seeded.move("affinage_task", "turn-1", "done")
     done = seeded.get("affinage_task", "turn-1")
     assert done["done_on"] == date.today().isoformat()
     pending = seeded.all_records("affinage_task", filters={"status": "pending"})
@@ -99,10 +98,10 @@ def test_recurrence_suffixes_when_derived_code_is_taken(seeded: Store) -> None:
         "due_on": "2026-06-10",
         "interval_days": 7,
     }
-    make(seeded, "affinage_task", "turn-1", **task)
+    seeded.make("affinage_task", "turn-1", **task)
     # A manually created sibling already owns the derived next code.
-    make(seeded, "affinage_task", "wheel-1-turn-3", **task)
-    move(seeded, "affinage_task", "turn-1", "done")
+    seeded.make("affinage_task", "wheel-1-turn-3", **task)
+    seeded.move("affinage_task", "turn-1", "done")
     successor = seeded.get("affinage_task", "wheel-1-turn-3-2")
     assert successor["status"] == "pending"
     assert successor["due_on"] == "2026-06-17"

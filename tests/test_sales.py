@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, make, move, refuses
+from conftest import ADMIN, MAKER, Cli, make, refuses
 from test_packaging import seed_lot
 
 from creamline.domain_sales import fulfil_order, invoice_order, receivables
@@ -42,10 +42,9 @@ def test_fulfil_allocates_fefo_and_invoices(seeded: Store) -> None:
     seed_order(seeded)
     with refuses("order_not_confirmed"):
         fulfil_order(seeded, "order-1", MAKER)
-    move(seeded, "sales_order", "order-1", "confirmed")
+    seeded.move("sales_order", "order-1", "confirmed")
     with refuses("order_not_draft"):
-        make(
-            seeded,
+        seeded.make(
             "order_line",
             "line-2",
             order="order-1",
@@ -72,7 +71,7 @@ def test_fulfil_allocates_fefo_and_invoices(seeded: Store) -> None:
 def test_fulfil_insufficient_stock_is_atomic(seeded: Store) -> None:
     seed_stock(seeded)
     seed_order(seeded, units=81)
-    move(seeded, "sales_order", "order-1", "confirmed")
+    seeded.move("sales_order", "order-1", "confirmed")
     with refuses("insufficient_stock"):
         fulfil_order(seeded, "order-1", MAKER)
     assert seeded.get("finished_lot", "lot-early")["units"] == 30
@@ -83,11 +82,10 @@ def test_fulfil_insufficient_stock_is_atomic(seeded: Store) -> None:
 def test_payments_update_invoice_and_refuse_overpay(seeded: Store) -> None:
     seed_stock(seeded)
     seed_order(seeded)
-    move(seeded, "sales_order", "order-1", "confirmed")
+    seeded.move("sales_order", "order-1", "confirmed")
     fulfil_order(seeded, "order-1", MAKER)
     invoice_order(seeded, "order-1", "inv-1", date(2026, 9, 12), MAKER)
-    make(
-        seeded,
+    seeded.make(
         "payment",
         "pay-1",
         invoice="inv-1",
@@ -98,19 +96,18 @@ def test_payments_update_invoice_and_refuse_overpay(seeded: Store) -> None:
     invoice = seeded.get("invoice", "inv-1")
     assert (invoice["paid_cents"], invoice["status"]) == (10_000, "part_paid")
     with refuses("payment_exceeds_outstanding"):
-        make(seeded, "payment", "pay-2", invoice="inv-1", paid_on="2026-09-21", amount_cents=26_001)
-    make(seeded, "payment", "pay-2", invoice="inv-1", paid_on="2026-09-21", amount_cents=26_000)
+        seeded.make("payment", "pay-2", invoice="inv-1", paid_on="2026-09-21", amount_cents=26_001)
+    seeded.make("payment", "pay-2", invoice="inv-1", paid_on="2026-09-21", amount_cents=26_000)
     assert seeded.get("invoice", "inv-1")["status"] == "paid"
     with refuses("invoice_not_open"):
-        make(seeded, "payment", "pay-3", invoice="inv-1", paid_on="2026-09-22", amount_cents=1)
+        seeded.make("payment", "pay-3", invoice="inv-1", paid_on="2026-09-22", amount_cents=1)
     report = receivables(seeded, date(2026, 10, 30))
     assert report["total_outstanding_cents"] == 0
 
 
 def test_receivables_aging_and_expense_approval(seeded: Store) -> None:
-    make(seeded, "customer", "deli", name="Deli Co")
-    make(
-        seeded,
+    seeded.make("customer", "deli", name="Deli Co")
+    seeded.make(
         "invoice",
         "inv-old",
         customer="deli",
@@ -118,8 +115,7 @@ def test_receivables_aging_and_expense_approval(seeded: Store) -> None:
         due_on="2026-08-15",
         amount_cents=5_000,
     )
-    make(
-        seeded,
+    seeded.make(
         "invoice",
         "inv-new",
         customer="deli",
@@ -136,8 +132,7 @@ def test_receivables_aging_and_expense_approval(seeded: Store) -> None:
         "over_60_days": 0,
     }
     assert report["total_outstanding_cents"] == 10_000
-    make(
-        seeded,
+    seeded.make(
         "expense",
         "exp-1",
         category="cultures",
@@ -145,8 +140,8 @@ def test_receivables_aging_and_expense_approval(seeded: Store) -> None:
         amount_cents=12_500,
     )
     with refuses():
-        move(seeded, "expense", "exp-1", "approved", MAKER)
-    assert move(seeded, "expense", "exp-1", "approved", ADMIN)["status"] == "approved"
+        seeded.move("expense", "exp-1", "approved", MAKER)
+    assert seeded.move("expense", "exp-1", "approved", ADMIN)["status"] == "approved"
 
 
 def test_sales_cli(cli_admin: Cli) -> None:
