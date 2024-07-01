@@ -124,7 +124,7 @@ def _shift_validate(store: Store, values: Record, existing: Record | None) -> No
 
 def maintenance_due(store: Store, on: date) -> list[dict[str, object]]:
     """Pending maintenance due on or before a date, oldest first."""
-    due = [
+    due: list[dict[str, object]] = [
         {
             "code": row["code"],
             "equipment": row["equipment"],
