@@ -145,6 +145,23 @@ def cli_admin(cli: Cli) -> Cli:
     return cli
 
 
+def seed(
+    store: Store,
+    entity: str,
+    code: str,
+    defaults: dict[str, Any],
+    overrides: dict[str, Any] | None = None,
+    actor: str = MAKER,
+) -> Any:
+    """Seed one record from a defaults table plus per-test overrides.
+
+    Area seed helpers state their defaults once through this; call
+    sites then name only what varies, instead of repeating the full
+    field list at every seeding.
+    """
+    return store.create(entity, code, {**defaults, **(overrides or {})}, actor)
+
+
 def make(store: Store, entity: str, code: str, actor: str = MAKER, **values: Any) -> Any:
     """One-line record seeding through the store's real create path."""
     return store.create(entity, code, values, actor)

@@ -4,11 +4,45 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import MAKER, QA, Cli, refuses
+from conftest import MAKER, QA, Cli, SeedStore, refuses, seed
 from test_packaging import seed_lot
 
 from creamline.domain_safety import safety_summary, trace_scope
 from creamline.store import Store
+
+
+def seed_result(seeded: SeedStore, code: str, **overrides: object) -> None:
+    seed(
+        seeded,
+        "lab_result",
+        code,
+        {
+            "sample": "sample-1",
+            "analyte": "listeria",
+            "result_value": 10,
+            "limit_value": 0,
+            "unit": "cfu/g",
+            "passed": 0,
+        },
+        overrides,
+    )
+
+
+def seed_link(seeded: SeedStore, code: str, **overrides: object) -> None:
+    seed(
+        seeded,
+        "trace_link",
+        code,
+        {
+            "from_type": "supplier",
+            "from_code": "hill-farm",
+            "to_type": "milk_intake",
+            "to_code": "load-001",
+            "relation": "supplied_into",
+            "linked_on": "2026-09-06",
+        },
+        overrides,
+    )
 
 
 def test_lab_pass_flag_must_match_limit(seeded: Store) -> None:
@@ -21,36 +55,9 @@ def test_lab_pass_flag_must_match_limit(seeded: Store) -> None:
         sampler=QA,
     )
     with refuses("lab_pass_mismatch"):
-        seeded.make(
-            "lab_result",
-            "res-1",
-            sample="sample-1",
-            analyte="listeria",
-            result_value=10,
-            limit_value=0,
-            unit="cfu/g",
-            passed=1,
-        )
-    seeded.make(
-        "lab_result",
-        "res-1",
-        sample="sample-1",
-        analyte="listeria",
-        result_value=10,
-        limit_value=0,
-        unit="cfu/g",
-        passed=0,
-    )
-    seeded.make(
-        "lab_result",
-        "res-2",
-        sample="sample-1",
-        analyte="ecoli",
-        result_value=5,
-        limit_value=100,
-        unit="cfu/g",
-        passed=1,
-    )
+        seed_result(seeded, "res-1", passed=1)
+    seed_result(seeded, "res-1")
+    seed_result(seeded, "res-2", analyte="ecoli", result_value=5, limit_value=100, passed=1)
     summary = safety_summary(seeded, date(2026, 9, 7))
     failures = summary["lab_failures"]
     assert isinstance(failures, list) and len(failures) == 1
@@ -95,30 +102,20 @@ def test_recall_moves_lot_and_trace_scope_walks(seeded: Store) -> None:
         ("link-6", "finished_lot", "lot-1", "customer", "deli", "shipped_to"),
     ]
     for code, from_type, from_code, to_type, to_code, relation in links:
-        seeded.make(
-            "trace_link",
+        seed_link(
+            seeded,
             code,
             from_type=from_type,
             from_code=from_code,
             to_type=to_type,
             to_code=to_code,
             relation=relation,
-            linked_on="2026-09-06",
         )
     with refuses("trace_link_duplicate"):
-        seeded.make(
-            "trace_link",
-            "link-dupe",
-            from_type="supplier",
-            from_code="hill-farm",
-            to_type="milk_intake",
-            to_code="load-001",
-            relation="supplied_into",
-            linked_on="2026-09-07",
-        )
+        seed_link(seeded, "link-dupe", linked_on="2026-09-07")
     with refuses():
-        seeded.make(
-            "trace_link",
+        seed_link(
+            seeded,
             "link-self",
             from_type="silo",
             from_code="silo-1",
