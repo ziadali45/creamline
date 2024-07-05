@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from conftest import MAKER, QA, Cli, SeedStore, refuses
+from conftest import MAKER, QA, Cli, SeedStore, refuses, seed
 
 from creamline.domain_operations import cip_failures, operations_summary
 
@@ -18,21 +18,28 @@ COMPLIANT = {
 
 
 def seed_equipment(seeded: SeedStore, code: str = "past-1", **overrides: object) -> None:
-    values: dict[str, object] = {
-        "name": "Pasteuriser 1",
-        "kind": "pasteuriser",
-        "location": "make room",
-        "service_interval_days": 90,
-    }
-    values.update(overrides)
-    seeded.make("equipment", code, **values)
+    seed(
+        seeded,
+        "equipment",
+        code,
+        {
+            "name": "Pasteuriser 1",
+            "kind": "pasteuriser",
+            "location": "make room",
+            "service_interval_days": 90,
+        },
+        overrides,
+    )
 
 
 def seed_cycle(seeded: SeedStore, code: str = "cip-1", **overrides: object) -> None:
-    values: dict[str, object] = {"equipment": "past-1", "cycle_on": "2026-06-01"}
-    values.update(COMPLIANT)
-    values.update(overrides)
-    seeded.make("cip_cycle", code, **values)
+    seed(
+        seeded,
+        "cip_cycle",
+        code,
+        {"equipment": "past-1", "cycle_on": "2026-06-01", **COMPLIANT},
+        overrides,
+    )
 
 
 def test_compliant_cip_verifies_with_second_actor(seeded: SeedStore) -> None:

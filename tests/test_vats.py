@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, QA, Cli, refuses
+from conftest import MAKER, QA, Cli, refuses, seed
 
 from creamline.domain_vats import batch_yield, expected_cheese_grams
 from creamline.store import Store
@@ -11,17 +11,21 @@ from creamline.store import Store
 def seed_vat_batch(store: Store, **overrides: object) -> None:
     if store.find("cheese_vat", "vat-1") is None:
         store.create("cheese_vat", "vat-1", {"name": "Vat 1", "capacity_ml": 5_000_000}, MAKER)
-    values: dict[str, object] = {
-        "vat": "vat-1",
-        "cheese_style": "cheddar",
-        "started_on": "2026-06-02",
-        "milk_volume_ml": 4_000_000,
-        "milk_fat_bp": 390,
-        "milk_protein_bp": 330,
-        "expected_yield_bp": 1000,
-    }
-    values.update(overrides)
-    store.create("vat_batch", "batch-1", values, MAKER)  # type: ignore[arg-type]
+    seed(
+        store,
+        "vat_batch",
+        "batch-1",
+        {
+            "vat": "vat-1",
+            "cheese_style": "cheddar",
+            "started_on": "2026-06-02",
+            "milk_volume_ml": 4_000_000,
+            "milk_fat_bp": 390,
+            "milk_protein_bp": 330,
+            "expected_yield_bp": 1000,
+        },
+        overrides,
+    )
 
 
 def test_vat_capacity_and_mass_balance(seeded: Store) -> None:

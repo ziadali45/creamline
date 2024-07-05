@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, make, refuses
+from conftest import ADMIN, MAKER, Cli, SeedStore, make, refuses, seed
 from test_packaging import seed_lot
 
 from creamline.domain_sales import fulfil_order, invoice_order, receivables
@@ -21,14 +21,41 @@ def seed_order(store: Store, units: int = 40) -> None:
         ordered_on="2026-09-10",
         due_on="2026-09-17",
     )
-    make(
+    seed_line(store, "line-1", units=units)
+
+
+def seed_line(store: Store, code: str, **overrides: object) -> None:
+    seed(
         store,
         "order_line",
-        "line-1",
-        order="order-1",
-        product_name="Cheddar 500g",
-        units=units,
-        unit_price_cents=900,
+        code,
+        {"order": "order-1", "product_name": "Cheddar 500g", "units": 40, "unit_price_cents": 900},
+        overrides,
+    )
+
+
+def seed_payment(seeded: SeedStore, code: str, **overrides: object) -> None:
+    seed(
+        seeded,
+        "payment",
+        code,
+        {"invoice": "inv-1", "paid_on": "2026-09-20", "amount_cents": 10_000, "method": "bank"},
+        overrides,
+    )
+
+
+def seed_invoice(seeded: SeedStore, code: str, **overrides: object) -> None:
+    seed(
+        seeded,
+        "invoice",
+        code,
+        {
+            "customer": "deli",
+            "issued_on": "2026-08-01",
+            "due_on": "2026-08-15",
+            "amount_cents": 5_000,
+        },
+        overrides,
     )
 
 
@@ -44,14 +71,7 @@ def test_fulfil_allocates_fefo_and_invoices(seeded: Store) -> None:
         fulfil_order(seeded, "order-1", MAKER)
     seeded.move("sales_order", "order-1", "confirmed")
     with refuses("order_not_draft"):
-        seeded.make(
-            "order_line",
-            "line-2",
-            order="order-1",
-            product_name="Cheddar 500g",
-            units=1,
-            unit_price_cents=900,
-        )
+        seed_line(seeded, "line-2", units=1)
     result = fulfil_order(seeded, "order-1", MAKER)
     allocations = result["allocations"]
     assert [(row["lot"], row["units"]) for row in allocations] == [
@@ -85,40 +105,25 @@ def test_payments_update_invoice_and_refuse_overpay(seeded: Store) -> None:
     seeded.move("sales_order", "order-1", "confirmed")
     fulfil_order(seeded, "order-1", MAKER)
     invoice_order(seeded, "order-1", "inv-1", date(2026, 9, 12), MAKER)
-    seeded.make(
-        "payment",
-        "pay-1",
-        invoice="inv-1",
-        paid_on="2026-09-20",
-        amount_cents=10_000,
-        method="bank",
-    )
+    seed_payment(seeded, "pay-1")
     invoice = seeded.get("invoice", "inv-1")
     assert (invoice["paid_cents"], invoice["status"]) == (10_000, "part_paid")
     with refuses("payment_exceeds_outstanding"):
-        seeded.make("payment", "pay-2", invoice="inv-1", paid_on="2026-09-21", amount_cents=26_001)
-    seeded.make("payment", "pay-2", invoice="inv-1", paid_on="2026-09-21", amount_cents=26_000)
+        seed_payment(seeded, "pay-2", paid_on="2026-09-21", amount_cents=26_001)
+    seed_payment(seeded, "pay-2", paid_on="2026-09-21", amount_cents=26_000)
     assert seeded.get("invoice", "inv-1")["status"] == "paid"
     with refuses("invoice_not_open"):
-        seeded.make("payment", "pay-3", invoice="inv-1", paid_on="2026-09-22", amount_cents=1)
+        seed_payment(seeded, "pay-3", paid_on="2026-09-22", amount_cents=1)
     report = receivables(seeded, date(2026, 10, 30))
     assert report["total_outstanding_cents"] == 0
 
 
 def test_receivables_aging_and_expense_approval(seeded: Store) -> None:
     seeded.make("customer", "deli", name="Deli Co")
-    seeded.make(
-        "invoice",
-        "inv-old",
-        customer="deli",
-        issued_on="2026-08-01",
-        due_on="2026-08-15",
-        amount_cents=5_000,
-    )
-    seeded.make(
-        "invoice",
+    seed_invoice(seeded, "inv-old")
+    seed_invoice(
+        seeded,
         "inv-new",
-        customer="deli",
         issued_on="2026-09-20",
         due_on="2026-10-04",
         amount_cents=7_000,

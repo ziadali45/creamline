@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, add_active_supplier, refuses
+from conftest import ADMIN, MAKER, Cli, add_active_supplier, refuses, seed
 
 from creamline.domain_suppliers import active_contract, price_cents_per_litre
 from creamline.store import Store
@@ -16,18 +16,22 @@ def seed_supplier(store: Store, code: str = "hill-farm") -> None:
 
 
 def seed_contract(store: Store, code: str = "hill-2026", **overrides: object) -> None:
-    values: dict[str, object] = {
-        "supplier": "hill-farm",
-        "starts_on": "2026-01-01",
-        "ends_on": "2026-12-31",
-        "base_price_cents_per_litre": 42,
-        "base_fat_bp": 370,
-        "base_protein_bp": 320,
-        "fat_premium_bp": 10,
-        "protein_premium_bp": 20,
-    }
-    values.update(overrides)
-    store.create("contract", code, values, MAKER)  # type: ignore[arg-type]
+    seed(
+        store,
+        "contract",
+        code,
+        {
+            "supplier": "hill-farm",
+            "starts_on": "2026-01-01",
+            "ends_on": "2026-12-31",
+            "base_price_cents_per_litre": 42,
+            "base_fat_bp": 370,
+            "base_protein_bp": 320,
+            "fat_premium_bp": 10,
+            "protein_premium_bp": 20,
+        },
+        overrides,
+    )
 
 
 def test_contract_approval_segregation(seeded: Store) -> None:

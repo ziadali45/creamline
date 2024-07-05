@@ -2,37 +2,45 @@
 
 from __future__ import annotations
 
-from conftest import Cli, make, refuses
+from conftest import Cli, refuses, seed
 
 from creamline.store import Store
 
 
 def seed_run(store: Store, **overrides: object) -> None:
-    values: dict[str, object] = {
-        "product_name": "Cheddar 500g",
-        "packed_on": "2026-09-05",
-        "units": 100,
-        "unit_weight_grams": 500,
-        "shelf_life_days": 90,
-    }
-    values.update(overrides)
-    make(store, "packaging_run", "pack-1", **values)
+    seed(
+        store,
+        "packaging_run",
+        "pack-1",
+        {
+            "product_name": "Cheddar 500g",
+            "packed_on": "2026-09-05",
+            "units": 100,
+            "unit_weight_grams": 500,
+            "shelf_life_days": 90,
+        },
+        overrides,
+    )
 
 
 def seed_lot(store: Store, code: str = "lot-1", **overrides: object) -> None:
     if store.find("packaging_run", "pack-1") is None:
         seed_run(store)
-    values: dict[str, object] = {
-        "run": "pack-1",
-        "product_name": "Cheddar 500g",
-        "units": 100,
-        "unit_weight_grams": 500,
-        "packed_on": "2026-09-05",
-        "expires_on": "2026-12-04",
-        "unit_price_cents": 850,
-    }
-    values.update(overrides)
-    make(store, "finished_lot", code, **values)
+    seed(
+        store,
+        "finished_lot",
+        code,
+        {
+            "run": "pack-1",
+            "product_name": "Cheddar 500g",
+            "units": 100,
+            "unit_weight_grams": 500,
+            "packed_on": "2026-09-05",
+            "expires_on": "2026-12-04",
+            "unit_price_cents": 850,
+        },
+        overrides,
+    )
 
 
 def test_label_spoilage_allowance(seeded: Store) -> None:

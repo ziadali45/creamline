@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from conftest import Cli, make, refuses
+from conftest import Cli, make, refuses, seed
 from test_moulding import seed_run
 
 from creamline.domain_aging import wheel_info
@@ -24,16 +24,20 @@ def seed_wheel(store: Store, code: str = "wheel-1", **overrides: object) -> None
             temperature_mdeg=12000,
             humidity_bp=9000,
         )
-    values: dict[str, object] = {
-        "run": "run-1",
-        "room": "cave-1",
-        "weight_grams": 10_000,
-        "made_on": "2026-06-03",
-        "min_age_days": 60,
-        "style": "cheddar",
-    }
-    values.update(overrides)
-    make(store, "cheese_wheel", code, **values)
+    seed(
+        store,
+        "cheese_wheel",
+        code,
+        {
+            "run": "run-1",
+            "room": "cave-1",
+            "weight_grams": 10_000,
+            "made_on": "2026-06-03",
+            "min_age_days": 60,
+            "style": "cheddar",
+        },
+        overrides,
+    )
 
 
 def test_room_capacity(seeded: Store) -> None:
