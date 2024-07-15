@@ -23,7 +23,7 @@ Requires Python 3.10 or newer.
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements.lock
+.venv/bin/pip install -r requirements.txt
 .venv/bin/pip install -e . --no-deps
 ```
 

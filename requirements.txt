@@ -1,6 +1,6 @@
-# Pinned runtime dependency set (pip install -r requirements.lock).
+# Pinned runtime dependency set (pip install -r requirements.txt).
 # The production image installs only this file; development and CI
-# use requirements-dev.lock, which pins the full toolchain as well.
+# use requirements-dev.txt, which pins the full toolchain as well.
 # Regenerate both from the project venv when dependencies change.
 attrs==26.1.0
 certifi==2026.11.20

@@ -1,6 +1,6 @@
 # Pinned development dependency set: runtime plus test/lint/type/audit
-# toolchain (pip install -r requirements-dev.lock). The production
-# image installs requirements.lock only.
+# toolchain (pip install -r requirements-dev.txt). The production
+# image installs requirements.txt only.
 # Regenerate from the project venv when dependencies change.
 ast_serialize==0.13.1
 attrs==26.1.0

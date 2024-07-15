@@ -6,10 +6,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-COPY requirements.lock pyproject.toml README.md ./
+COPY requirements.txt pyproject.toml README.md ./
 COPY src ./src
 
-RUN pip install --no-cache-dir -r requirements.lock \
+RUN pip install --no-cache-dir -r requirements.txt \
     && pip install --no-cache-dir -e . --no-deps \
     && useradd --create-home creamline \
     && mkdir -p /data \
