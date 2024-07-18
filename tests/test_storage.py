@@ -139,3 +139,68 @@ def test_storage_cli(cli_admin: Cli) -> None:
         actor=MAKER,
     )
     assert bad.code == 2  # unknown intake reference
+
+
+def test_storage_fill_and_transfer_cli(cli_admin: Cli) -> None:
+    from conftest import QA
+
+    cli_admin.add("suppliers", "supplier", "hill-farm", name="Hill Farm")
+    cli_admin.ok("suppliers", "supplier", "transition", "hill-farm", "active")
+    cli_admin.add(
+        "intake",
+        "milk-intake",
+        "load-001",
+        supplier="hill-farm",
+        received_on="2026-06-01",
+        volume_ml=4_200_000,
+        temperature_mdeg=4200,
+        fat_bp=390,
+        protein_bp=330,
+        somatic_cell_count=180_000,
+        bacterial_count=40_000,
+        antibiotic="negative",
+    )
+    cli_admin.ok("intake", "milk-intake", "transition", "load-001", "accepted", actor=QA)
+    for code in ("silo-1", "silo-2"):
+        cli_admin.add(
+            "storage",
+            "silo",
+            code,
+            name=code,
+            capacity_ml=10_000_000,
+            contents="raw_milk",
+        )
+    filled = cli_admin.json(
+        "storage",
+        "fill",
+        "--code",
+        "fill-1",
+        "--silo",
+        "silo-1",
+        "--intake",
+        "load-001",
+        "--volume-ml",
+        "4200000",
+        "--on",
+        "2026-06-01",
+        actor=MAKER,
+    )
+    assert filled["status"] == "completed"
+    assert filled["current_ml"] == 4_200_000
+    moved = cli_admin.json(
+        "storage",
+        "transfer",
+        "--code",
+        "move-1",
+        "--from-silo",
+        "silo-1",
+        "--to-silo",
+        "silo-2",
+        "--volume-ml",
+        "1000000",
+        "--on",
+        "2026-06-02",
+        actor=MAKER,
+    )
+    assert moved["from_current_ml"] == 3_200_000
+    assert moved["to_current_ml"] == 1_000_000
