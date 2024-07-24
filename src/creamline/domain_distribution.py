@@ -74,7 +74,7 @@ def _shipment_validate(store: Store, values: Record, existing: Record | None) ->
 def excursions(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
     """Excursion logs in the window, newest first."""
     since = (today - timedelta(days=within_days)).isoformat()
-    rows = [
+    rows: list[dict[str, object]] = [
         {
             "code": row["code"],
             "cold_store": row["cold_store"],
