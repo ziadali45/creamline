@@ -1,0 +1,125 @@
+"""Distribution area: excursions, vehicle readiness, runs, shipments."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from conftest import MAKER, Cli, SeedStore, refuses, seed
+from test_packaging import seed_lot
+
+
+def seed_store_room(seeded: SeedStore, code: str = "cold-1", **overrides: object) -> None:
+    seed(
+        seeded,
+        "cold_store",
+        code,
+        {"name": "Cold Store 1", "capacity_pallets": 40, "target_mdeg": 4000},
+        overrides,
+    )
+
+
+def seed_vehicle(seeded: SeedStore, code: str = "van-1", **overrides: object) -> None:
+    seed(
+        seeded,
+        "vehicle",
+        code,
+        {"registration": "ABC-123", "kind": "refrigerated_van", "capacity_grams": 800_000},
+        overrides,
+    )
+
+
+def seed_run(seeded: SeedStore, code: str = "run-1", **overrides: object) -> None:
+    seed(
+        seeded,
+        "delivery_run",
+        code,
+        {"vehicle": "van-1", "run_on": "2026-06-10", "driver": "mia", "route_name": "north loop"},
+        overrides,
+    )
+
+
+def test_excursion_log_needs_corrective_action(seeded: SeedStore) -> None:
+    seed_store_room(seeded)
+    log = {"cold_store": "cold-1", "logged_on": "2026-06-10", "logger": "mia"}
+    seeded.make("temperature_log", "log-1", temperature_mdeg=4500, **log)
+    seeded.make("temperature_log", "log-2", temperature_mdeg=8000, **log)
+    with refuses("excursion_action_required"):
+        seeded.make("temperature_log", "log-3", temperature_mdeg=9500, **log)
+    seeded.make(
+        "temperature_log",
+        "log-3",
+        temperature_mdeg=9500,
+        corrective_action="moved pallets to cold-2, engineer called",
+        **log,
+    )
+    assert seeded.get("temperature_log", "log-3")["status"] == "recorded"
+
+
+def test_run_needs_active_vehicle_and_return_temperature(seeded: SeedStore) -> None:
+    seed_vehicle(seeded)
+    seeded.move("vehicle", "van-1", "maintenance")
+    with refuses("vehicle_not_active"):
+        seed_run(seeded)
+    seeded.move("vehicle", "van-1", "active")
+    seed_run(seeded)
+    seeded.move("delivery_run", "run-1", "departed")
+    with refuses("return_temperature_required"):
+        seeded.move("delivery_run", "run-1", "returned")
+    seeded.update("delivery_run", "run-1", {"return_temperature_mdeg": 5200}, MAKER)
+    assert seeded.move("delivery_run", "run-1", "returned")["status"] == "returned"
+
+
+def test_shipment_units_bounded_by_lot(seeded: SeedStore) -> None:
+    seed_vehicle(seeded)
+    seed_run(seeded)
+    seed_lot(seeded, units=30)
+    seeded.make("customer", "deli", name="Deli Co")
+    shipment = {"delivery_run": "run-1", "customer": "deli", "finished_lot": "lot-1"}
+    with refuses("shipment_exceeds_lot"):
+        seeded.make("shipment", "ship-x", units=31, **shipment)
+    seeded.make("shipment", "ship-1", units=30, **shipment)
+    seeded.move("shipment", "ship-1", "delivered")
+    assert seeded.get("shipment", "ship-1")["status"] == "delivered"
+
+
+def test_distribution_cli(cli_admin: Cli) -> None:
+    today = date.today()
+    cli_admin.add("distribution", "cold-store", "cold-1", name="Cold Store 1", capacity_pallets=40)
+    cli_admin.add(
+        "distribution",
+        "temperature-log",
+        "log-1",
+        cold_store="cold-1",
+        logged_on=today.isoformat(),
+        temperature_mdeg=9800,
+        corrective_action="door seal replaced",
+    )
+    cli_admin.add(
+        "distribution",
+        "temperature-log",
+        "log-old",
+        cold_store="cold-1",
+        logged_on=(today - timedelta(days=30)).isoformat(),
+        temperature_mdeg=9900,
+        corrective_action="compressor serviced",
+    )
+    report = cli_admin.json("distribution", "excursions", "--within-days", "7")
+    assert report["count"] == 1
+    assert report["excursions"][0]["code"] == "log-1"
+    cli_admin.add(
+        "distribution", "vehicle", "van-1", registration="ABC-123", kind="refrigerated_van"
+    )
+    cli_admin.add(
+        "distribution",
+        "delivery-run",
+        "run-1",
+        vehicle="van-1",
+        run_on=today.isoformat(),
+        driver="mia",
+    )
+    sheet = cli_admin.json("distribution", "run-sheet", "run-1")
+    assert sheet["total_units"] == 0
+    assert sheet["return_excursion"] is False
+    summary = cli_admin.json("distribution", "summary")
+    assert summary["excursions_7d"] == 1
+    assert summary["vehicles_by_status"]["active"] == 1
