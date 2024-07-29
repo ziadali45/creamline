@@ -42,6 +42,36 @@ def seed_cycle(seeded: SeedStore, code: str = "cip-1", **overrides: object) -> N
     )
 
 
+def seed_maintenance(seeded: SeedStore, code: str, **overrides: object) -> None:
+    seed(
+        seeded,
+        "maintenance_task",
+        code,
+        {
+            "equipment": "past-1",
+            "task_type": "inspect",
+            "due_on": "2026-06-10",
+            "interval_days": 30,
+        },
+        overrides,
+    )
+
+
+def seed_utility(seeded: SeedStore, code: str, **overrides: object) -> None:
+    seed(
+        seeded,
+        "utility_reading",
+        code,
+        {
+            "utility": "electricity_kwh",
+            "reading_on": "2026-06-01",
+            "quantity": 1200,
+            "cost_cents": 18_000,
+        },
+        overrides,
+    )
+
+
 def test_compliant_cip_verifies_with_second_actor(seeded: SeedStore) -> None:
     seed_equipment(seeded)
     seed_cycle(seeded)
@@ -79,15 +109,7 @@ def test_cip_band_failures_are_named_and_block_verification(
 
 def test_maintenance_recurrence_stamps_equipment(seeded: SeedStore) -> None:
     seed_equipment(seeded)
-    seeded.make(
-        "maintenance_task",
-        "cal-1",
-        equipment="past-1",
-        task_type="calibrate",
-        due_on="2026-06-10",
-        interval_days=30,
-        cost_cents=12_500,
-    )
+    seed_maintenance(seeded, "cal-1", task_type="calibrate", cost_cents=12_500)
     seeded.move("maintenance_task", "cal-1", "done")
     done = seeded.get("maintenance_task", "cal-1")
     assert done["done_on"] == date.today().isoformat()
@@ -99,14 +121,7 @@ def test_maintenance_recurrence_stamps_equipment(seeded: SeedStore) -> None:
 
 def test_retired_equipment_gets_no_recurrence(seeded: SeedStore) -> None:
     seed_equipment(seeded)
-    seeded.make(
-        "maintenance_task",
-        "fix-1",
-        equipment="past-1",
-        task_type="repair",
-        due_on="2026-06-10",
-        interval_days=30,
-    )
+    seed_maintenance(seeded, "fix-1", task_type="repair")
     seeded.move("equipment", "past-1", "retired")
     seeded.move("maintenance_task", "fix-1", "done")
     assert seeded.all_records("maintenance_task", filters={"status": "pending"}) == []
@@ -141,29 +156,9 @@ def test_operations_summary_aggregates(seeded: SeedStore) -> None:
     seed_equipment(seeded)
     seed_cycle(seeded)
     seed_cycle(seeded, "cip-2", caustic_bp=100)
-    seeded.make(
-        "maintenance_task",
-        "insp-1",
-        equipment="past-1",
-        task_type="inspect",
-        due_on="2026-06-01",
-    )
-    seeded.make(
-        "utility_reading",
-        "elec-1",
-        utility="electricity_kwh",
-        reading_on="2026-06-01",
-        quantity=1200,
-        cost_cents=18_000,
-    )
-    seeded.make(
-        "utility_reading",
-        "water-1",
-        utility="water_litres",
-        reading_on="2026-06-01",
-        quantity=50_000,
-        cost_cents=4_500,
-    )
+    seed_maintenance(seeded, "insp-1", due_on="2026-06-01", interval_days=0)
+    seed_utility(seeded, "elec-1")
+    seed_utility(seeded, "water-1", utility="water_litres", quantity=50_000, cost_cents=4_500)
     summary = operations_summary(seeded, date(2026, 6, 2))
     assert summary["cip_cycles"] == 2
     assert summary["cip_compliant_bp"] == 5000

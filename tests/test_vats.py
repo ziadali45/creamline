@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, QA, Cli, refuses, seed
+from conftest import MAKER, QA, Cli, SeedStore, refuses, seed
 
 from creamline.domain_vats import batch_yield, expected_cheese_grams
 from creamline.store import Store
@@ -24,6 +24,16 @@ def seed_vat_batch(store: Store, **overrides: object) -> None:
             "milk_protein_bp": 330,
             "expected_yield_bp": 1000,
         },
+        overrides,
+    )
+
+
+def seed_dose(seeded: SeedStore, code: str, **overrides: object) -> None:
+    seed(
+        seeded,
+        "culture_dose",
+        code,
+        {"batch": "batch-1", "culture": "cult-1", "doses": 2, "dosed_on": "2026-06-02"},
         overrides,
     )
 
@@ -86,33 +96,12 @@ def test_culture_dosing_decrements_and_guards(seeded: Store) -> None:
         expires_on="2026-12-01",
         doses=5,
     )
-    seeded.make(
-        "culture_dose",
-        "dose-1",
-        batch="batch-1",
-        culture="cult-1",
-        doses=2,
-        dosed_on="2026-06-02",
-    )
+    seed_dose(seeded, "dose-1")
     assert seeded.get("starter_culture", "cult-1")["doses"] == 3
     with refuses("culture_doses_short"):
-        seeded.make(
-            "culture_dose",
-            "dose-2",
-            batch="batch-1",
-            culture="cult-1",
-            doses=4,
-            dosed_on="2026-06-02",
-        )
+        seed_dose(seeded, "dose-2", doses=4)
     with refuses("culture_expired"):
-        seeded.make(
-            "culture_dose",
-            "dose-3",
-            batch="batch-1",
-            culture="cult-1",
-            doses=1,
-            dosed_on="2027-01-15",
-        )
+        seed_dose(seeded, "dose-3", doses=1, dosed_on="2027-01-15")
     assert seeded.get("starter_culture", "cult-1")["doses"] == 3
 
 

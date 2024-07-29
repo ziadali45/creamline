@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, add_active_supplier, refuses, seed
+from conftest import ADMIN, MAKER, Cli, SeedStore, add_active_supplier, refuses, seed
 
 from creamline.domain_suppliers import active_contract, price_cents_per_litre
 from creamline.store import Store
@@ -29,6 +29,21 @@ def seed_contract(store: Store, code: str = "hill-2026", **overrides: object) ->
             "base_protein_bp": 320,
             "fat_premium_bp": 10,
             "protein_premium_bp": 20,
+        },
+        overrides,
+    )
+
+
+def seed_slot(seeded: SeedStore, code: str, **overrides: object) -> None:
+    seed(
+        seeded,
+        "delivery_slot",
+        code,
+        {
+            "supplier": "hill-farm",
+            "weekday": "monday",
+            "window_start": "05:00",
+            "window_end": "07:00",
         },
         overrides,
     )
@@ -78,51 +93,15 @@ def test_pricing_exact(seeded: Store) -> None:
 
 def test_slot_overlap_and_window(seeded: Store) -> None:
     seed_supplier(seeded)
-    seeded.make(
-        "delivery_slot",
-        "mon-am",
-        supplier="hill-farm",
-        weekday="monday",
-        window_start="05:00",
-        window_end="07:00",
-        capacity_ml=5000000,
-    )
+    seed_slot(seeded, "mon-am", capacity_ml=5_000_000)
     with refuses("slot_overlap"):
-        seeded.make(
-            "delivery_slot",
-            "mon-mid",
-            supplier="hill-farm",
-            weekday="monday",
-            window_start="06:30",
-            window_end="08:00",
-        )
+        seed_slot(seeded, "mon-mid", window_start="06:30", window_end="08:00")
     # Adjacent window and another weekday are fine.
-    seeded.make(
-        "delivery_slot",
-        "mon-late",
-        supplier="hill-farm",
-        weekday="monday",
-        window_start="07:00",
-        window_end="09:00",
-    )
+    seed_slot(seeded, "mon-late", window_start="07:00", window_end="09:00")
     with refuses("slot_window"):
-        seeded.make(
-            "delivery_slot",
-            "bad",
-            supplier="hill-farm",
-            weekday="tuesday",
-            window_start="09:00",
-            window_end="09:00",
-        )
+        seed_slot(seeded, "bad", weekday="tuesday", window_start="09:00", window_end="09:00")
     with refuses():
-        seeded.make(
-            "delivery_slot",
-            "bad2",
-            supplier="hill-farm",
-            weekday="tuesday",
-            window_start="9am",
-            window_end="10:00",
-        )
+        seed_slot(seeded, "bad2", weekday="tuesday", window_start="9am", window_end="10:00")
 
 
 def test_suppliers_cli(cli_admin: Cli) -> None:
