@@ -18,6 +18,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.scheduling import schedule_next, stamp_completion
+from creamline.summaries import by_status
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -156,7 +157,7 @@ def safety_summary(store: Store, today: date) -> dict[str, object]:
         if str(row["due_on"]) < today.isoformat()
     ]
     return {
-        "samples_by_status": store.count_by_status("lab_sample"),
+        **by_status(store, samples="lab_sample", recalls="recall_case"),
         "lab_failures": [
             {
                 "code": row["code"],
@@ -169,7 +170,6 @@ def safety_summary(store: Store, today: date) -> dict[str, object]:
             if not row["passed"] and row["status"] != "void"
         ],
         "haccp_overdue": overdue,
-        "recalls_by_status": store.count_by_status("recall_case"),
         "trace_links": len(store.all_records("trace_link")),
     }
 

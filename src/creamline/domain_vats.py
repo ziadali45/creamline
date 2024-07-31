@@ -17,6 +17,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.ordering import check_earlier_settled, check_sequence_unique
+from creamline.summaries import by_status
 from creamline.units import apply_bp, ratio_bp
 
 if TYPE_CHECKING:
@@ -117,8 +118,7 @@ def vats_summary(store: Store) -> dict[str, object]:
     batches = store.all_records("vat_batch")
     completed = [row for row in batches if row["status"] == "completed"]
     return {
-        "vats_by_status": store.count_by_status("cheese_vat"),
-        "batches_by_status": store.count_by_status("vat_batch"),
+        **by_status(store, vats="cheese_vat", batches="vat_batch"),
         "completed_batches": len(completed),
         "cheese_grams_completed": sum(int(row["actual_cheese_grams"] or 0) for row in completed),
         "whey_ml_completed": sum(int(row["whey_ml"] or 0) for row in completed),

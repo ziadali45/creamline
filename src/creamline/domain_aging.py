@@ -16,6 +16,7 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import Hooks, register
 from creamline.scheduling import schedule_next, stamp_completion
+from creamline.summaries import by_status
 from creamline.units import date_of, days_between, ratio_bp
 
 if TYPE_CHECKING:
@@ -124,7 +125,7 @@ def aging_summary(store: Store, today: date) -> dict[str, object]:
     ]
     return {
         "rooms": rooms,
-        "wheels_by_status": store.count_by_status("cheese_wheel"),
+        **by_status(store, wheels="cheese_wheel"),
         "tasks_due": due,
         "tasks_due_count": len(due),
     }

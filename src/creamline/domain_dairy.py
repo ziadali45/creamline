@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
+from creamline.summaries import by_status
 from creamline.units import ratio_bp
 
 if TYPE_CHECKING:
@@ -111,10 +112,9 @@ def dairy_summary(store: Store) -> dict[str, object]:
         key = str(row["disposition"])
         whey[key] = whey.get(key, 0) + int(row["volume_ml"] or 0)
     return {
-        "cream_by_status": store.count_by_status("cream_batch"),
+        **by_status(store, cream="cream_batch", yoghurt="yoghurt_batch"),
         "butter_grams_total": sum(int(row["butter_grams"] or 0) for row in churns),
         "churns": len(churns),
-        "yoghurt_by_status": store.count_by_status("yoghurt_batch"),
         "whey_ml_by_disposition": whey,
     }
 

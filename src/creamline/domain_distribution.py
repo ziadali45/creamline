@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
+from creamline.summaries import by_status
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -118,11 +119,14 @@ def run_sheet(store: Store, code: str) -> dict[str, object]:
 def distribution_summary(store: Store, today: date) -> dict[str, object]:
     recent = excursions(store, today, 7)
     return {
-        "cold_stores_by_status": store.count_by_status("cold_store"),
-        "vehicles_by_status": store.count_by_status("vehicle"),
-        "runs_by_status": store.count_by_status("delivery_run"),
+        **by_status(
+            store,
+            cold_stores="cold_store",
+            vehicles="vehicle",
+            runs="delivery_run",
+            shipments="shipment",
+        ),
         "excursions_7d": len(recent),
-        "shipments_by_status": store.count_by_status("shipment"),
         "units_delivered": sum(
             int(row["units"] or 0)
             for row in store.all_records("shipment", filters={"status": "delivered"})

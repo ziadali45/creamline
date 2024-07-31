@@ -18,6 +18,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.ordering import check_earlier_settled, check_sequence_unique
+from creamline.summaries import by_status
 from creamline.units import date_of
 
 if TYPE_CHECKING:
@@ -126,9 +127,8 @@ def moulding_summary(store: Store) -> dict[str, object]:
     runs = store.all_records("moulding_run")
     immersions = store.all_records("brine_immersion", filters={"status": "immersed"})
     return {
-        "runs_by_status": store.count_by_status("moulding_run"),
+        **by_status(store, runs="moulding_run", brine="brine_batch"),
         "wheels_moulded": sum(int(row["mould_count"] or 0) for row in runs),
-        "brine_by_status": store.count_by_status("brine_batch"),
         "immersed_now": [
             {"code": row["code"], "run": row["run"], "due_on": immersion_due_on(row)}
             for row in immersions

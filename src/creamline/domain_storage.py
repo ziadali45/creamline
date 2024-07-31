@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
+from creamline.summaries import by_status
 from creamline.units import date_of, ratio_bp
 
 if TYPE_CHECKING:
@@ -137,9 +138,12 @@ def storage_summary(store: Store) -> dict[str, object]:
     return {
         "silos": silos,
         "total_current_ml": sum(int(str(s["current_ml"])) for s in silos),
-        "pasteurisation_by_status": store.count_by_status("pasteurisation_run"),
-        "cultures_by_status": store.count_by_status("starter_culture"),
-        "rennet_by_status": store.count_by_status("rennet_lot"),
+        **by_status(
+            store,
+            pasteurisation="pasteurisation_run",
+            cultures="starter_culture",
+            rennet="rennet_lot",
+        ),
     }
 
 

@@ -17,6 +17,7 @@ from creamline.declarations import Record
 from creamline.domain_suppliers import active_contract, price_cents_per_litre
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
+from creamline.summaries import by_status
 from creamline.units import date_of, weighted_average_bp
 
 if TYPE_CHECKING:
@@ -126,7 +127,7 @@ def quality_report(store: Store) -> dict[str, object]:
     return {
         "received_loads_flagged": flagged,
         "flagged_count": len(flagged),
-        "tests_by_status": store.count_by_status("intake_test"),
+        **by_status(store, tests="intake_test"),
         "tests_failed": sum(1 for row in tests if not row["passed"]),
         "limits": {
             "max_temperature_mdeg": MAX_TEMPERATURE_MDEG,

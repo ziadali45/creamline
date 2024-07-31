@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
+from creamline.summaries import by_status
 from creamline.units import apply_bp, date_of, minutes_of_day
 
 if TYPE_CHECKING:
@@ -114,9 +115,9 @@ def expiring_contracts(store: Store, today: date, within_days: int) -> list[Reco
 
 def suppliers_summary(store: Store) -> dict[str, object]:
     return {
-        "suppliers_by_status": store.count_by_status("supplier"),
-        "contracts_by_status": store.count_by_status("contract"),
-        "delivery_slots_by_status": store.count_by_status("delivery_slot"),
+        **by_status(
+            store, suppliers="supplier", contracts="contract", delivery_slots="delivery_slot"
+        ),
         "active_suppliers": [
             row["code"] for row in store.all_records("supplier", filters={"status": "active"})
         ],

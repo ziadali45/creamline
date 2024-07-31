@@ -16,6 +16,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.scheduling import schedule_next, stamp_completion
+from creamline.summaries import by_status
 from creamline.units import minutes_of_day, ratio_bp
 
 if TYPE_CHECKING:
@@ -147,7 +148,7 @@ def operations_summary(store: Store, today: date) -> dict[str, object]:
         bucket["cost_cents"] += int(row["cost_cents"] or 0)
     due = maintenance_due(store, today)
     return {
-        "equipment_by_status": store.count_by_status("equipment"),
+        **by_status(store, equipment="equipment"),
         "maintenance_due": due,
         "maintenance_due_count": len(due),
         "cip_cycles": len(cycles),
