@@ -167,6 +167,7 @@ COMMAND_MODULES: tuple[str, ...] = (
     "commands_operations",
     "commands_dairy",
     "commands_distribution",
+    "commands_market",
 )
 
 _loaded = False
