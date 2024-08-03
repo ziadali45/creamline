@@ -177,6 +177,7 @@ SPEC_MODULES: tuple[str, ...] = (
     "specs_dairy",
     "specs_distribution",
     "specs_market",
+    "specs_procurement",
 )
 
 _loaded = False
