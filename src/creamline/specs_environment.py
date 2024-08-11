@@ -1,0 +1,45 @@
+"""Environment declarations: waste streams, collections, effluent."""
+
+from creamline.declarations import choice, count, date_field, grams, integer, ml, ref, text
+from creamline.registry import REGISTRY
+
+area = REGISTRY.area("environment", "waste streams and collections, effluent discharge samples")
+
+area.declare(
+    "waste_stream",
+    text("name", required=True),
+    choice(
+        "destination",
+        ("recycling", "composting", "animal_feed", "landfill", "hazardous"),
+        required=True,
+    ),
+    text("contractor"),
+    summary="One waste stream leaving the creamery, classified by "
+    "destination so diversion from landfill is measured, not claimed.",
+)
+
+area.declare(
+    "waste_collection",
+    ref("stream", "waste_stream", required=True),
+    date_field("collected_on", required=True),
+    grams("weight_grams", required=True, minimum=1),
+    integer("cost_cents", minimum=0, default=0),
+    text("transfer_note"),
+    flow="recorded>void",
+    summary="One weighed collection of a waste stream with its "
+    "transfer note reference and disposal cost.",
+)
+
+area.declare(
+    "effluent_sample",
+    date_field("sampled_on", required=True),
+    ml("discharge_ml", required=True, minimum=0),
+    count("bod_mg_per_litre", minimum=0),
+    count("cod_mg_per_litre", minimum=0),
+    count("ph_centi", minimum=0, maximum=1400),
+    text("corrective_action"),
+    flow="recorded>void",
+    summary="One effluent discharge sample. Breaching the consent "
+    "bands for BOD, COD, or pH requires a corrective action on "
+    "the sample itself.",
+)
