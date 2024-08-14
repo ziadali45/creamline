@@ -5,14 +5,16 @@ from __future__ import annotations
 from datetime import date
 from typing import cast
 
-from creamline.commands import ON_ARG, Arg, Context, date_value, read_command
+from creamline.commands import ON_ARG, Arg, Context, date_value, read_command, summary_command
 from creamline.declarations import Value
 from creamline.domain_safety import safety_summary, trace_scope
 
-
-@read_command("safety", "summary", "samples, lab failures, overdue HACCP, recalls, trace links")
-def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return safety_summary(ctx.store, date.today())
+summary_command(
+    "safety",
+    "samples, lab failures, overdue HACCP, recalls, trace links",
+    safety_summary,
+    dated=True,
+)
 
 
 @read_command("safety", "overdue-checks", "pending HACCP checks past due on a date", args=(ON_ARG,))

@@ -8,20 +8,19 @@ from creamline.commands import (
     Arg,
     Context,
     read_command,
+    summary_command,
     within_days_arg,
     within_days_value,
 )
 from creamline.declarations import Value
 from creamline.domain_distribution import distribution_summary, excursions, run_sheet
 
-
-@read_command(
+summary_command(
     "distribution",
-    "summary",
     "cold stores, vehicles, runs, excursions, delivered units",
+    distribution_summary,
+    dated=True,
 )
-def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return distribution_summary(ctx.store, date.today())
 
 
 @read_command(

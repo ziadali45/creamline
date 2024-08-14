@@ -10,6 +10,7 @@ from creamline.commands import (
     Context,
     date_value,
     read_command,
+    summary_command,
     within_days_arg,
     within_days_value,
 )
@@ -23,10 +24,7 @@ from creamline.domain_suppliers import (
 from creamline.errors import ValidationError
 from creamline.units import format_cents
 
-
-@read_command("suppliers", "summary", "suppliers, contracts, and slots by status")
-def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return suppliers_summary(ctx.store)
+summary_command("suppliers", "suppliers, contracts, and slots by status", suppliers_summary)
 
 
 @read_command(

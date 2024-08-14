@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import date
-
-from creamline.commands import ON_ARG, Arg, Context, date_value, read_command, write_command
+from creamline.commands import (
+    ON_ARG,
+    Arg,
+    Context,
+    date_value,
+    read_command,
+    summary_command,
+    write_command,
+)
 from creamline.declarations import Value
 from creamline.domain_sales import (
     fulfil_order,
@@ -15,10 +21,9 @@ from creamline.domain_sales import (
 )
 from creamline.units import format_cents
 
-
-@read_command("sales", "summary", "customers, orders, invoices, outstanding, expenses")
-def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return sales_summary(ctx.store, date.today())
+summary_command(
+    "sales", "customers, orders, invoices, outstanding, expenses", sales_summary, dated=True
+)
 
 
 @read_command(

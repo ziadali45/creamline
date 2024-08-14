@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from creamline.commands import ON_ARG, Arg, Context, date_value, read_command
+from creamline.commands import ON_ARG, Arg, Context, date_value, read_command, summary_command
 from creamline.declarations import Value
 from creamline.domain_moulding import (
     BRINE_MAX_BP,
@@ -11,10 +11,7 @@ from creamline.domain_moulding import (
     moulding_summary,
 )
 
-
-@read_command("moulding", "summary", "runs, wheels, brine, current immersions")
-def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return moulding_summary(ctx.store)
+summary_command("moulding", "runs, wheels, brine, current immersions", moulding_summary)
 
 
 @read_command(

@@ -2,14 +2,11 @@
 
 from __future__ import annotations
 
-from creamline.commands import Arg, Context, read_command
+from creamline.commands import Arg, Context, read_command, summary_command
 from creamline.declarations import Value
 from creamline.domain_vats import batch_yield, vats_summary
 
-
-@read_command("vats", "summary", "vats and batches by status, completed output")
-def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return vats_summary(ctx.store)
+summary_command("vats", "vats and batches by status, completed output", vats_summary)
 
 
 @read_command(

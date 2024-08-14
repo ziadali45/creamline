@@ -116,6 +116,27 @@ def read_command(
     return command(group, name, "read", summary, args)
 
 
+def summary_command(
+    group: str,
+    summary: str,
+    fn: Callable[..., dict[str, object]],
+    *,
+    dated: bool = False,
+) -> Handler:
+    """Register an area's read-only summary command in one row.
+
+    Every area summary is the same shape — call the domain summary
+    with the store, and with today when it is date-sensitive — so
+    the shape lives here and area modules state only their row.
+    """
+
+    def handler(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+        return fn(ctx.store, date.today()) if dated else fn(ctx.store)
+
+    read_command(group, "summary", summary)(handler)
+    return handler
+
+
 def write_command(
     group: str, name: str, summary: str, args: tuple[Arg, ...] = ()
 ) -> Callable[[Handler], Handler]:

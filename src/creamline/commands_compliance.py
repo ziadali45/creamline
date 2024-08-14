@@ -7,20 +7,19 @@ from datetime import date
 from creamline.commands import (
     Context,
     read_command,
+    summary_command,
     within_days_arg,
     within_days_value,
 )
 from creamline.declarations import Value
 from creamline.domain_compliance import compliance_summary, expiring_certificates
 
-
-@read_command(
+summary_command(
     "compliance",
-    "summary",
     "inspections, overdue corrective actions, certificates expiring soon",
+    compliance_summary,
+    dated=True,
 )
-def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return compliance_summary(ctx.store, date.today())
 
 
 @read_command(

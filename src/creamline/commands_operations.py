@@ -2,21 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import date
-
-from creamline.commands import ON_ARG, Arg, Context, date_value, read_command
+from creamline.commands import ON_ARG, Arg, Context, date_value, read_command, summary_command
 from creamline.declarations import Value
 from creamline.domain_operations import cip_failures, maintenance_due, operations_summary
 from creamline.units import parse_date
 
-
-@read_command(
+summary_command(
     "operations",
-    "summary",
     "equipment, maintenance due, CIP compliance, utilities, shifts today",
+    operations_summary,
+    dated=True,
 )
-def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return operations_summary(ctx.store, date.today())
 
 
 @read_command(

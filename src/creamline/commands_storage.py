@@ -10,6 +10,7 @@ from creamline.commands import (
     Context,
     date_value,
     read_command,
+    summary_command,
     within_days_arg,
     within_days_value,
     write_command,
@@ -25,9 +26,7 @@ def _on(args: dict[str, Value]) -> str:
     return date_value(args).isoformat()
 
 
-@read_command("storage", "summary", "silo levels and utilisation, runs, cultures")
-def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return storage_summary(ctx.store)
+summary_command("storage", "silo levels and utilisation, runs, cultures", storage_summary)
 
 
 @write_command(

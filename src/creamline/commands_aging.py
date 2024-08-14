@@ -4,14 +4,11 @@ from __future__ import annotations
 
 from datetime import date
 
-from creamline.commands import ON_ARG, Arg, Context, date_value, read_command
+from creamline.commands import ON_ARG, Arg, Context, date_value, read_command, summary_command
 from creamline.declarations import Value
 from creamline.domain_aging import aging_summary, wheel_info
 
-
-@read_command("aging", "summary", "room utilisation, wheels, tasks due today")
-def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return aging_summary(ctx.store, date.today())
+summary_command("aging", "room utilisation, wheels, tasks due today", aging_summary, dated=True)
 
 
 @read_command(

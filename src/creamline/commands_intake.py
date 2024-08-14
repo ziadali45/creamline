@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-from creamline.commands import Arg, Context, read_command, write_command
+from creamline.commands import Arg, Context, read_command, summary_command, write_command
 from creamline.declarations import Value
 from creamline.domain_intake import intake_summary, load_value_cents, quality_report
 from creamline.units import format_cents
 
-
-@read_command("intake", "summary", "loads and volume by status, weighted composition")
-def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return intake_summary(ctx.store)
+summary_command("intake", "loads and volume by status, weighted composition", intake_summary)
 
 
 @read_command(

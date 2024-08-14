@@ -2,18 +2,13 @@
 
 from __future__ import annotations
 
-from creamline.commands import Arg, Context, read_command
+from creamline.commands import Arg, Context, read_command, summary_command
 from creamline.declarations import Value
 from creamline.domain_dairy import churn_yield, dairy_summary
 
-
-@read_command(
-    "dairy",
-    "summary",
-    "cream status, butter totals, yoghurt status, whey by disposition",
+summary_command(
+    "dairy", "cream status, butter totals, yoghurt status, whey by disposition", dairy_summary
 )
-def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return dairy_summary(ctx.store)
 
 
 @read_command(
