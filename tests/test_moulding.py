@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, Cli, SeedStore, refuses, seed
+from conftest import MAKER, Cli, refuses, seed, seeder
 from test_vats import seed_vat_batch
 
 from creamline.store import Store
@@ -48,20 +48,16 @@ def seed_brine(store: Store, **overrides: object) -> None:
     )
 
 
-def seed_immersion(seeded: SeedStore, code: str, **overrides: object) -> None:
-    seed(
-        seeded,
-        "brine_immersion",
-        code,
-        {
-            "brine": "brine-a",
-            "run": "run-1",
-            "wheel_count": 10,
-            "immersed_on": "2026-06-04",
-            "planned_hours": 24,
-        },
-        overrides,
-    )
+seed_immersion = seeder(
+    "brine_immersion",
+    {
+        "brine": "brine-a",
+        "run": "run-1",
+        "wheel_count": 10,
+        "immersed_on": "2026-06-04",
+        "planned_hours": 24,
+    },
+)
 
 
 def test_mass_reconciliation(seeded: Store) -> None:

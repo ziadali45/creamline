@@ -4,42 +4,34 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from conftest import Cli, SeedStore, refuses, seed
+from conftest import Cli, SeedStore, refuses, seeder
 
 from creamline.domain_compliance import compliance_summary, expiring_certificates
 
-
-def seed_inspection(seeded: SeedStore, code: str = "insp-1", **overrides: object) -> None:
-    seed(
-        seeded,
-        "inspection",
-        code,
-        {
-            "inspector": "J. Hart",
-            "authority": "Food Standards",
-            "inspected_on": "2026-06-01",
-            "scope": "make room and cold store",
-            "result": "conditional",
-            "next_due_on": "2027-06-01",
-        },
-        overrides,
-    )
+seed_inspection = seeder(
+    "inspection",
+    {
+        "inspector": "J. Hart",
+        "authority": "Food Standards",
+        "inspected_on": "2026-06-01",
+        "scope": "make room and cold store",
+        "result": "conditional",
+        "next_due_on": "2027-06-01",
+    },
+    code="insp-1",
+)
 
 
-def seed_certificate(seeded: SeedStore, code: str, **overrides: object) -> None:
-    seed(
-        seeded,
-        "certificate",
-        code,
-        {
-            "kind": "food_safety",
-            "issuer": "CertBody",
-            "reference": "CB-1",
-            "issued_on": "2026-01-01",
-            "expires_on": "2027-01-01",
-        },
-        overrides,
-    )
+seed_certificate = seeder(
+    "certificate",
+    {
+        "kind": "food_safety",
+        "issuer": "CertBody",
+        "reference": "CB-1",
+        "issued_on": "2026-01-01",
+        "expires_on": "2027-01-01",
+    },
+)
 
 
 def test_conditional_inspection_closes_only_when_actions_done(

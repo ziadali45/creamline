@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from conftest import Cli, SeedStore, refuses, seed
+from conftest import Cli, SeedStore, refuses, seeder
 
 from creamline.domain_environment import effluent_breaches, environment_summary
 
@@ -14,35 +14,28 @@ def seed_stream(seeded: SeedStore, code: str, destination: str) -> None:
     seeded.make("waste_stream", code, name=code, destination=destination)
 
 
-def seed_collection(seeded: SeedStore, code: str, **overrides: object) -> None:
-    seed(
-        seeded,
-        "waste_collection",
-        code,
-        {
-            "stream": "cardboard",
-            "collected_on": "2026-06-05",
-            "weight_grams": 40_000,
-            "cost_cents": 1200,
-        },
-        overrides,
-    )
+seed_collection = seeder(
+    "waste_collection",
+    {
+        "stream": "cardboard",
+        "collected_on": "2026-06-05",
+        "weight_grams": 40_000,
+        "cost_cents": 1200,
+    },
+)
 
 
-def seed_sample(seeded: SeedStore, code: str = "eff-1", **overrides: object) -> None:
-    seed(
-        seeded,
-        "effluent_sample",
-        code,
-        {
-            "sampled_on": "2026-06-05",
-            "discharge_ml": 2_000_000,
-            "bod_mg_per_litre": 180,
-            "cod_mg_per_litre": 390,
-            "ph_centi": 720,
-        },
-        overrides,
-    )
+seed_sample = seeder(
+    "effluent_sample",
+    {
+        "sampled_on": "2026-06-05",
+        "discharge_ml": 2_000_000,
+        "bod_mg_per_litre": 180,
+        "cod_mg_per_litre": 390,
+        "ph_centi": 720,
+    },
+    code="eff-1",
+)
 
 
 def test_diversion_rate_excludes_landfill(seeded: SeedStore) -> None:

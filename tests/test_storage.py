@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, QA, Cli, SeedStore, refuses, seed
+from conftest import MAKER, QA, Cli, refuses, seeder
 from test_intake import seed_load
 from test_suppliers import seed_supplier
 
@@ -18,36 +18,28 @@ def seed_silo(store: Store, code: str = "silo-1", capacity: int = 10_000_000) ->
     )
 
 
-def seed_transfer(seeded: SeedStore, code: str, **overrides: object) -> None:
-    seed(
-        seeded,
-        "silo_transfer",
-        code,
-        {
-            "to_silo": "silo-1",
-            "intake": "load-001",
-            "volume_ml": 1000,
-            "transferred_on": "2026-06-01",
-        },
-        overrides,
-    )
+seed_transfer = seeder(
+    "silo_transfer",
+    {
+        "to_silo": "silo-1",
+        "intake": "load-001",
+        "volume_ml": 1000,
+        "transferred_on": "2026-06-01",
+    },
+)
 
 
-def seed_pasteurisation(seeded: SeedStore, code: str, **overrides: object) -> None:
-    seed(
-        seeded,
-        "pasteurisation_run",
-        code,
-        {
-            "silo": "silo-1",
-            "run_on": "2026-06-01",
-            "method": "htst",
-            "temperature_mdeg": 72_500,
-            "hold_seconds": 15,
-            "volume_ml": 4_000_000,
-        },
-        overrides,
-    )
+seed_pasteurisation = seeder(
+    "pasteurisation_run",
+    {
+        "silo": "silo-1",
+        "run_on": "2026-06-01",
+        "method": "htst",
+        "temperature_mdeg": 72_500,
+        "hold_seconds": 15,
+        "volume_ml": 4_000_000,
+    },
+)
 
 
 def accepted_load(store: Store) -> None:

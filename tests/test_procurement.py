@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seed
+from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seed, seeder
 
 from creamline.domain_procurement import order_total_cents, procurement_summary
 
@@ -21,19 +21,16 @@ def seed_order(seeded: SeedStore, code: str = "po-1", **overrides: object) -> No
     )
 
 
-def seed_line(seeded: SeedStore, code: str = "line-1", **overrides: object) -> None:
-    seed(
-        seeded,
-        "purchase_line",
-        code,
-        {
-            "purchase_order": "po-1",
-            "description": "Mesophilic culture doses",
-            "units": 100,
-            "unit_price_cents": 250,
-        },
-        overrides,
-    )
+seed_line = seeder(
+    "purchase_line",
+    {
+        "purchase_order": "po-1",
+        "description": "Mesophilic culture doses",
+        "units": 100,
+        "unit_price_cents": 250,
+    },
+    code="line-1",
+)
 
 
 def seed_receipt(seeded: SeedStore, code: str, **overrides: object) -> None:

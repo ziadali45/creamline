@@ -11,7 +11,7 @@ from __future__ import annotations
 import io
 import json
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from dataclasses import dataclass
 from pathlib import Path
@@ -160,6 +160,20 @@ def seed(
     field list at every seeding.
     """
     return store.create(entity, code, {**defaults, **(overrides or {})}, actor)
+
+
+def seeder(entity: str, defaults: dict[str, Any], code: str | None = None) -> Callable[..., Any]:
+    """Build a seed helper from an entity defaults table.
+
+    ``seed_transfer = seeder("silo_transfer", {...}, code="fill-1")``
+    then ``seed_transfer(seeded, volume_ml=5)`` states only what
+    varies. One factory shape instead of a copied helper per entity.
+    """
+
+    def seed_one(store: Store, record_code: str | None = None, **overrides: Any) -> Any:
+        return seed(store, entity, record_code or code or "", defaults, overrides)
+
+    return seed_one
 
 
 def make(store: Store, entity: str, code: str, actor: str = MAKER, **values: Any) -> Any:

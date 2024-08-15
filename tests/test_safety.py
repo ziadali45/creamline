@@ -4,45 +4,36 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import MAKER, QA, Cli, SeedStore, refuses, seed
+from conftest import MAKER, QA, Cli, refuses, seeder
 from test_packaging import seed_lot
 
 from creamline.domain_safety import safety_summary, trace_scope
 from creamline.store import Store
 
-
-def seed_result(seeded: SeedStore, code: str, **overrides: object) -> None:
-    seed(
-        seeded,
-        "lab_result",
-        code,
-        {
-            "sample": "sample-1",
-            "analyte": "listeria",
-            "result_value": 10,
-            "limit_value": 0,
-            "unit": "cfu/g",
-            "passed": 0,
-        },
-        overrides,
-    )
+seed_result = seeder(
+    "lab_result",
+    {
+        "sample": "sample-1",
+        "analyte": "listeria",
+        "result_value": 10,
+        "limit_value": 0,
+        "unit": "cfu/g",
+        "passed": 0,
+    },
+)
 
 
-def seed_link(seeded: SeedStore, code: str, **overrides: object) -> None:
-    seed(
-        seeded,
-        "trace_link",
-        code,
-        {
-            "from_type": "supplier",
-            "from_code": "hill-farm",
-            "to_type": "milk_intake",
-            "to_code": "load-001",
-            "relation": "supplied_into",
-            "linked_on": "2026-09-06",
-        },
-        overrides,
-    )
+seed_link = seeder(
+    "trace_link",
+    {
+        "from_type": "supplier",
+        "from_code": "hill-farm",
+        "to_type": "milk_intake",
+        "to_code": "load-001",
+        "relation": "supplied_into",
+        "linked_on": "2026-09-06",
+    },
+)
 
 
 def test_lab_pass_flag_must_match_limit(seeded: Store) -> None:

@@ -4,41 +4,33 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import MAKER, Cli, SeedStore, refuses, seed
+from conftest import MAKER, Cli, SeedStore, refuses, seed, seeder
 
 from creamline.domain_market import market_summary, send_box, subscriptions_due
 
-
-def seed_stall(seeded: SeedStore, code: str = "stall-1", **overrides: object) -> None:
-    seed(
-        seeded,
-        "market_stall",
-        code,
-        {
-            "name": "Saturday Market",
-            "location": "north square",
-            "market_day": "saturday",
-            "pitch_fee_cents": 2500,
-        },
-        overrides,
-    )
+seed_stall = seeder(
+    "market_stall",
+    {
+        "name": "Saturday Market",
+        "location": "north square",
+        "market_day": "saturday",
+        "pitch_fee_cents": 2500,
+    },
+    code="stall-1",
+)
 
 
-def seed_sale(seeded: SeedStore, code: str, **overrides: object) -> None:
-    seed(
-        seeded,
-        "market_sale",
-        code,
-        {
-            "stall": "stall-1",
-            "sold_on": "2026-06-06",
-            "product_name": "Cheddar 500g",
-            "units": 12,
-            "unit_price_cents": 900,
-            "payment_method": "card",
-        },
-        overrides,
-    )
+seed_sale = seeder(
+    "market_sale",
+    {
+        "stall": "stall-1",
+        "sold_on": "2026-06-06",
+        "product_name": "Cheddar 500g",
+        "units": 12,
+        "unit_price_cents": 900,
+        "payment_method": "card",
+    },
+)
 
 
 def seed_subscription(seeded: SeedStore, code: str = "sub-1", **overrides: object) -> None:

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from conftest import MAKER, QA, Cli, SeedStore, refuses, seed
+from conftest import MAKER, QA, Cli, SeedStore, refuses, seed, seeder
 
 from creamline.domain_operations import cip_failures, operations_summary
 
@@ -17,19 +17,16 @@ COMPLIANT = {
 }
 
 
-def seed_equipment(seeded: SeedStore, code: str = "past-1", **overrides: object) -> None:
-    seed(
-        seeded,
-        "equipment",
-        code,
-        {
-            "name": "Pasteuriser 1",
-            "kind": "pasteuriser",
-            "location": "make room",
-            "service_interval_days": 90,
-        },
-        overrides,
-    )
+seed_equipment = seeder(
+    "equipment",
+    {
+        "name": "Pasteuriser 1",
+        "kind": "pasteuriser",
+        "location": "make room",
+        "service_interval_days": 90,
+    },
+    code="past-1",
+)
 
 
 def seed_cycle(seeded: SeedStore, code: str = "cip-1", **overrides: object) -> None:
@@ -42,34 +39,26 @@ def seed_cycle(seeded: SeedStore, code: str = "cip-1", **overrides: object) -> N
     )
 
 
-def seed_maintenance(seeded: SeedStore, code: str, **overrides: object) -> None:
-    seed(
-        seeded,
-        "maintenance_task",
-        code,
-        {
-            "equipment": "past-1",
-            "task_type": "inspect",
-            "due_on": "2026-06-10",
-            "interval_days": 30,
-        },
-        overrides,
-    )
+seed_maintenance = seeder(
+    "maintenance_task",
+    {
+        "equipment": "past-1",
+        "task_type": "inspect",
+        "due_on": "2026-06-10",
+        "interval_days": 30,
+    },
+)
 
 
-def seed_utility(seeded: SeedStore, code: str, **overrides: object) -> None:
-    seed(
-        seeded,
-        "utility_reading",
-        code,
-        {
-            "utility": "electricity_kwh",
-            "reading_on": "2026-06-01",
-            "quantity": 1200,
-            "cost_cents": 18_000,
-        },
-        overrides,
-    )
+seed_utility = seeder(
+    "utility_reading",
+    {
+        "utility": "electricity_kwh",
+        "reading_on": "2026-06-01",
+        "quantity": 1200,
+        "cost_cents": 18_000,
+    },
+)
 
 
 def test_compliant_cip_verifies_with_second_actor(seeded: SeedStore) -> None:
