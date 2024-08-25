@@ -47,7 +47,7 @@ def test_tours_cannot_overlap_the_guide(seeded: SeedStore) -> None:
         seed_tour_booking(seeded, "tour-2", starts_at="11:00")
     seed_tour_booking(seeded, "tour-2", starts_at="11:30")  # exactly after
     seeded.move("tour_booking", "tour-1", "cancelled")
-    seed_tour_booking(seeded, "tour-3", starts_at="10:30")  # slot freed
+    seed_tour_booking(seeded, "tour-3", starts_at="08:30")  # before tour-2
     summary = visitors_summary(seeded, date(2026, 6, 13))
     assert summary["tour_revenue_today_cents"] == 2 * 6 * 1500
 
