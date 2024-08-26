@@ -1,0 +1,47 @@
+"""Workforce declarations: staff, training, absence."""
+
+from creamline.declarations import choice, date_field, integer, ref, text
+from creamline.registry import REGISTRY
+
+area = REGISTRY.area("workforce", "staff members, training records, absence")
+
+area.declare(
+    "staff_member",
+    text("name", required=True),
+    choice(
+        "role",
+        ("maker", "qa", "packer", "driver", "cleaner", "manager", "office"),
+        required=True,
+    ),
+    date_field("started_on", required=True),
+    integer("hourly_rate_cents", minimum=0, default=0),
+    text("food_hygiene_level"),
+    flow="active>on_leave|left; on_leave>active|left",
+    summary="One employee. Training and absence attach here; "
+    "shifts in operations name the same people on the rota.",
+)
+
+area.declare(
+    "training_record",
+    ref("staff", "staff_member", required=True),
+    text("course", required=True),
+    date_field("completed_on", required=True),
+    date_field("expires_on"),
+    text("provider"),
+    flow="recorded>void",
+    summary="One completed training course. Expiry must follow "
+    "completion; summaries surface records expiring inside a "
+    "window so refresher training is booked in time.",
+)
+
+area.declare(
+    "absence",
+    ref("staff", "staff_member", required=True),
+    choice("kind", ("holiday", "sick", "unpaid", "training"), required=True),
+    date_field("starts_on", required=True),
+    date_field("ends_on", required=True),
+    flow="requested>approved|declined; approved>cancelled",
+    summary="One absence window. Approval needs a second actor; "
+    "the same person may not hold overlapping requested or "
+    "approved absences.",
+)
