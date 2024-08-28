@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import date
-
 from creamline.commands import (
     ON_ARG,
     Arg,
@@ -11,8 +9,7 @@ from creamline.commands import (
     date_value,
     read_command,
     summary_command,
-    within_days_arg,
-    within_days_value,
+    window_command,
 )
 from creamline.declarations import Value
 from creamline.domain_suppliers import (
@@ -58,28 +55,14 @@ def contract_price(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@read_command(
+window_command(
     "suppliers",
     "expiring-contracts",
     "approved/active contracts ending within a window",
-    args=(within_days_arg(30),),
+    "contracts",
+    expiring_contracts,
+    default_days=30,
 )
-def expiring(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    within = within_days_value(args, 30)
-    rows = expiring_contracts(ctx.store, date.today(), within)
-    return {
-        "within_days": within,
-        "contracts": [
-            {
-                "code": row["code"],
-                "supplier": row["supplier"],
-                "ends_on": row["ends_on"],
-                "status": row["status"],
-            }
-            for row in rows
-        ],
-        "count": len(rows),
-    }
 
 
 @read_command(

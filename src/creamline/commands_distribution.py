@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import date
-
 from creamline.commands import (
     Arg,
     Context,
     read_command,
     summary_command,
-    within_days_arg,
-    within_days_value,
+    window_command,
 )
 from creamline.declarations import Value
 from creamline.domain_distribution import distribution_summary, excursions, run_sheet
@@ -23,16 +20,14 @@ summary_command(
 )
 
 
-@read_command(
+window_command(
     "distribution",
     "excursions",
     "cold-store temperature excursions in a recent window",
-    args=(within_days_arg(7),),
+    "excursions",
+    excursions,
+    default_days=7,
 )
-def excursion_report(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    days = within_days_value(args, 7)
-    rows = excursions(ctx.store, date.today(), days)
-    return {"within_days": days, "excursions": rows, "count": len(rows)}
 
 
 @read_command(

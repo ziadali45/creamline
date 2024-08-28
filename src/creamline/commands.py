@@ -137,6 +137,39 @@ def summary_command(
     return handler
 
 
+def window_command(
+    group: str,
+    name: str,
+    summary: str,
+    key: str,
+    fn: Callable[..., list[dict[str, object]]],
+    *,
+    default_days: int,
+    totals: Callable[[list[dict[str, object]]], dict[str, object]] | None = None,
+) -> Handler:
+    """Register a read report over a --within-days window in one row.
+
+    The domain function takes (store, today, days) and returns rows;
+    the envelope is always within_days, the named rows, and count,
+    plus any totals the area derives from its rows.
+    """
+
+    def handler(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+        days = within_days_value(args, default_days)
+        rows = fn(ctx.store, date.today(), days)
+        result: dict[str, object] = {
+            "within_days": days,
+            key: rows,
+            "count": len(rows),
+        }
+        if totals is not None:
+            result.update(totals(rows))
+        return result
+
+    read_command(group, name, summary, args=(within_days_arg(default_days),))(handler)
+    return handler
+
+
 def write_command(
     group: str, name: str, summary: str, args: tuple[Arg, ...] = ()
 ) -> Callable[[Handler], Handler]:

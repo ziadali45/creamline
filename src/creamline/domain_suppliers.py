@@ -100,17 +100,22 @@ def price_cents_per_litre(contract: Record, fat_bp: int, protein_bp: int) -> int
     return base + apply_bp(base, premium_bp)
 
 
-def expiring_contracts(store: Store, today: date, within_days: int) -> list[Record]:
+def expiring_contracts(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
     if within_days < 0:
         raise ValidationError("invalid_window", "within-days must not be negative")
-    rows = store.all_records("contract")
     horizon = date.fromordinal(today.toordinal() + within_days).isoformat()
-    return [
-        row
-        for row in rows
+    rows: list[dict[str, object]] = [
+        {
+            "code": row["code"],
+            "supplier": row["supplier"],
+            "ends_on": row["ends_on"],
+            "status": row["status"],
+        }
+        for row in store.all_records("contract")
         if row["status"] in ("approved", "active")
         and today.isoformat() <= str(row["ends_on"]) <= horizon
     ]
+    return sorted(rows, key=lambda row: str(row["ends_on"]))
 
 
 def suppliers_summary(store: Store) -> dict[str, object]:
