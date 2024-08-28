@@ -83,7 +83,7 @@ def expiring_lots(store: Store, today: date, within_days: int) -> list[dict[str,
     if within_days < 0:
         raise ValidationError("invalid_window", "within-days must not be negative")
     horizon = (today + timedelta(days=within_days)).isoformat()
-    rows = [
+    rows: list[dict[str, object]] = [
         {
             "code": row["code"],
             "product_name": row["product_name"],
