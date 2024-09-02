@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError
 from creamline.hooks import Hooks, register
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 from creamline.units import ratio_bp
 
 if TYPE_CHECKING:
@@ -72,14 +72,20 @@ def environment_summary(store: Store, today: date) -> dict[str, object]:
         for row in store.all_records("effluent_sample", filters={"status": "recorded"})
         if str(row["sampled_on"]) >= since and effluent_breaches(row)
     ]
-    return {
-        **by_status(store, streams="waste_stream", collections="waste_collection"),
-        "waste_grams_by_destination": by_destination,
-        "diversion_bp": (ratio_bp(total_grams - landfill_grams, total_grams) if total_grams else 0),
-        "disposal_cost_cents": disposal_cost,
-        "effluent_breaches_90d": breaches,
-        "effluent_breach_count": len(breaches),
-    }
+    return merged_summary(
+        store,
+        {
+            "waste_grams_by_destination": by_destination,
+            "diversion_bp": (
+                ratio_bp(total_grams - landfill_grams, total_grams) if total_grams else 0
+            ),
+            "disposal_cost_cents": disposal_cost,
+            "effluent_breaches_90d": breaches,
+            "effluent_breach_count": len(breaches),
+        },
+        streams="waste_stream",
+        collections="waste_collection",
+    )
 
 
 register("effluent_sample", Hooks(validate=_effluent_validate))

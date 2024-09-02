@@ -16,7 +16,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.scheduling import schedule_next, stamp_completion
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 from creamline.units import minutes_of_day, ratio_bp
 
 if TYPE_CHECKING:
@@ -147,21 +147,24 @@ def operations_summary(store: Store, today: date) -> dict[str, object]:
         bucket["quantity"] += int(row["quantity"] or 0)
         bucket["cost_cents"] += int(row["cost_cents"] or 0)
     due = maintenance_due(store, today)
-    return {
-        **by_status(store, equipment="equipment"),
-        "maintenance_due": due,
-        "maintenance_due_count": len(due),
-        "cip_cycles": len(cycles),
-        "cip_verified": sum(1 for row in cycles if row["status"] == "verified"),
-        "cip_compliant_bp": ratio_bp(compliant, len(cycles)) if cycles else 0,
-        "utilities": utilities,
-        "utility_cost_cents": sum(b["cost_cents"] for b in utilities.values()),
-        "shifts_today": sum(
-            1
-            for row in store.all_records("shift")
-            if row["shift_on"] == today.isoformat() and row["status"] in ("scheduled", "worked")
-        ),
-    }
+    return merged_summary(
+        store,
+        {
+            "maintenance_due": due,
+            "maintenance_due_count": len(due),
+            "cip_cycles": len(cycles),
+            "cip_verified": sum(1 for row in cycles if row["status"] == "verified"),
+            "cip_compliant_bp": ratio_bp(compliant, len(cycles)) if cycles else 0,
+            "utilities": utilities,
+            "utility_cost_cents": sum(b["cost_cents"] for b in utilities.values()),
+            "shifts_today": sum(
+                1
+                for row in store.all_records("shift")
+                if row["shift_on"] == today.isoformat() and row["status"] in ("scheduled", "worked")
+            ),
+        },
+        equipment="equipment",
+    )
 
 
 register("cip_cycle", Hooks(before_transition=_cip_before_transition))

@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 from creamline.units import date_of
 
 if TYPE_CHECKING:
@@ -256,11 +256,16 @@ def receivables(store: Store, today: date) -> dict[str, object]:
 def sales_summary(store: Store, today: date) -> dict[str, object]:
     report = receivables(store, today)
     expenses = store.all_records("expense", filters={"status": "approved"})
-    return {
-        **by_status(store, customers="customer", orders="sales_order", invoices="invoice"),
-        "outstanding_cents": report["total_outstanding_cents"],
-        "approved_expenses_cents": sum(int(row["amount_cents"] or 0) for row in expenses),
-    }
+    return merged_summary(
+        store,
+        {
+            "outstanding_cents": report["total_outstanding_cents"],
+            "approved_expenses_cents": sum(int(row["amount_cents"] or 0) for row in expenses),
+        },
+        customers="customer",
+        orders="sales_order",
+        invoices="invoice",
+    )
 
 
 register("order_line", Hooks(validate=_line_validate))

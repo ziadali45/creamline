@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -118,20 +118,20 @@ def run_sheet(store: Store, code: str) -> dict[str, object]:
 
 def distribution_summary(store: Store, today: date) -> dict[str, object]:
     recent = excursions(store, today, 7)
-    return {
-        **by_status(
-            store,
-            cold_stores="cold_store",
-            vehicles="vehicle",
-            runs="delivery_run",
-            shipments="shipment",
-        ),
-        "excursions_7d": len(recent),
-        "units_delivered": sum(
-            int(row["units"] or 0)
-            for row in store.all_records("shipment", filters={"status": "delivered"})
-        ),
-    }
+    return merged_summary(
+        store,
+        {
+            "excursions_7d": len(recent),
+            "units_delivered": sum(
+                int(row["units"] or 0)
+                for row in store.all_records("shipment", filters={"status": "delivered"})
+            ),
+        },
+        cold_stores="cold_store",
+        vehicles="vehicle",
+        runs="delivery_run",
+        shipments="shipment",
+    )
 
 
 register("temperature_log", Hooks(validate=_temperature_log_validate))

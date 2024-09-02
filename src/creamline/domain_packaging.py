@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 from creamline.units import date_of
 
 if TYPE_CHECKING:
@@ -99,14 +99,18 @@ def expiring_lots(store: Store, today: date, within_days: int) -> list[dict[str,
 
 def packaging_summary(store: Store, today: date) -> dict[str, object]:
     lots = store.all_records("finished_lot", filters={"status": "available"})
-    return {
-        **by_status(store, runs="packaging_run", lots="finished_lot"),
-        "available_units": sum(int(row["units"] or 0) for row in lots),
-        "available_value_cents": sum(
-            int(row["units"] or 0) * int(row["unit_price_cents"] or 0) for row in lots
-        ),
-        "expiring_within_14_days": expiring_lots(store, today, 14),
-    }
+    return merged_summary(
+        store,
+        {
+            "available_units": sum(int(row["units"] or 0) for row in lots),
+            "available_value_cents": sum(
+                int(row["units"] or 0) * int(row["unit_price_cents"] or 0) for row in lots
+            ),
+            "expiring_within_14_days": expiring_lots(store, today, 14),
+        },
+        runs="packaging_run",
+        lots="finished_lot",
+    )
 
 
 register("label_batch", Hooks(validate=_label_validate))

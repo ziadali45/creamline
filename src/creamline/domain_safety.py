@@ -18,7 +18,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.scheduling import schedule_next, stamp_completion
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -156,22 +156,26 @@ def safety_summary(store: Store, today: date) -> dict[str, object]:
         for row in checks
         if str(row["due_on"]) < today.isoformat()
     ]
-    return {
-        **by_status(store, samples="lab_sample", recalls="recall_case"),
-        "lab_failures": [
-            {
-                "code": row["code"],
-                "sample": row["sample"],
-                "analyte": row["analyte"],
-                "result_value": row["result_value"],
-                "limit_value": row["limit_value"],
-            }
-            for row in results
-            if not row["passed"] and row["status"] != "void"
-        ],
-        "haccp_overdue": overdue,
-        "trace_links": len(store.all_records("trace_link")),
-    }
+    return merged_summary(
+        store,
+        {
+            "lab_failures": [
+                {
+                    "code": row["code"],
+                    "sample": row["sample"],
+                    "analyte": row["analyte"],
+                    "result_value": row["result_value"],
+                    "limit_value": row["limit_value"],
+                }
+                for row in results
+                if not row["passed"] and row["status"] != "void"
+            ],
+            "haccp_overdue": overdue,
+            "trace_links": len(store.all_records("trace_link")),
+        },
+        samples="lab_sample",
+        recalls="recall_case",
+    )
 
 
 register("lab_result", Hooks(validate=_result_validate))

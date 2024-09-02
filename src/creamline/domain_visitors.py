@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 from creamline.units import minutes_of_day
 
 if TYPE_CHECKING:
@@ -139,24 +139,21 @@ def tours_on(store: Store, on: date) -> list[dict[str, object]]:
 
 def visitors_summary(store: Store, today: date) -> dict[str, object]:
     tours = tours_on(store, today)
-    return {
-        **by_status(
-            store,
-            tours="tour_booking",
-            tastings="tasting_session",
-            consignments="export_consignment",
-            documents="export_document",
-        ),
-        "tours_today": tours,
-        "tour_revenue_today_cents": sum(
-            int(row["revenue_cents"])
-            for row in tours  # type: ignore[arg-type]
-        ),
-        "tasting_seats_booked": sum(
-            int(row["booked_seats"] or 0)
-            for row in store.all_records("tasting_session", filters={"status": "scheduled"})
-        ),
-    }
+    return merged_summary(
+        store,
+        {
+            "tours_today": tours,
+            "tour_revenue_today_cents": sum(int(str(row["revenue_cents"])) for row in tours),
+            "tasting_seats_booked": sum(
+                int(row["booked_seats"] or 0)
+                for row in store.all_records("tasting_session", filters={"status": "scheduled"})
+            ),
+        },
+        tours="tour_booking",
+        tastings="tasting_session",
+        consignments="export_consignment",
+        documents="export_document",
+    )
 
 
 register("tour_booking", Hooks(validate=_tour_validate))

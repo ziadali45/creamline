@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -119,20 +119,20 @@ def procurement_summary(store: Store, today: date) -> dict[str, object]:
         for row in store.all_records("purchase_order", filters={"status": "approved"})
         if row["expected_on"] and str(row["expected_on"]) < today.isoformat()
     ]
-    return {
-        **by_status(
-            store,
-            vendors="vendor",
-            orders="purchase_order",
-            lines="purchase_line",
-        ),
-        "overdue_orders": overdue,
-        "overdue_count": len(overdue),
-        "open_order_value_cents": sum(
-            int(row["units"] or 0) * int(row["unit_price_cents"] or 0)
-            for row in store.all_records("purchase_line", filters={"status": "open"})
-        ),
-    }
+    return merged_summary(
+        store,
+        {
+            "overdue_orders": overdue,
+            "overdue_count": len(overdue),
+            "open_order_value_cents": sum(
+                int(row["units"] or 0) * int(row["unit_price_cents"] or 0)
+                for row in store.all_records("purchase_line", filters={"status": "open"})
+            ),
+        },
+        vendors="vendor",
+        orders="purchase_order",
+        lines="purchase_line",
+    )
 
 
 register("purchase_line", Hooks(validate=_line_validate))

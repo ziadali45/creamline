@@ -17,3 +17,8 @@ if TYPE_CHECKING:
 def by_status(store: Store, **entities: str) -> dict[str, dict[str, int]]:
     """Status counts for named entities, keyed ``<key>_by_status``."""
     return {f"{key}_by_status": store.count_by_status(entity) for key, entity in entities.items()}
+
+
+def merged_summary(store: Store, extra: dict[str, object], **entities: str) -> dict[str, object]:
+    """Area summary: status counts merged with the area's figures."""
+    return {**by_status(store, **entities), **extra}

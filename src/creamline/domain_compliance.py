@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 from creamline.units import date_of
 
 if TYPE_CHECKING:
@@ -89,18 +89,18 @@ def compliance_summary(store: Store, today: date) -> dict[str, object]:
         if str(row["due_on"]) < today.isoformat()
     ]
     expiring = expiring_certificates(store, today, 60)
-    return {
-        **by_status(
-            store,
-            inspections="inspection",
-            actions="compliance_action",
-            certificates="certificate",
-        ),
-        "overdue_actions": overdue,
-        "overdue_count": len(overdue),
-        "expiring_60d": expiring,
-        "expiring_count": len(expiring),
-    }
+    return merged_summary(
+        store,
+        {
+            "overdue_actions": overdue,
+            "overdue_count": len(overdue),
+            "expiring_60d": expiring,
+            "expiring_count": len(expiring),
+        },
+        inspections="inspection",
+        actions="compliance_action",
+        certificates="certificate",
+    )
 
 
 register("inspection", Hooks(before_transition=_inspection_before_transition))

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import conflict
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 from creamline.units import date_of
 
 if TYPE_CHECKING:
@@ -91,19 +91,19 @@ def market_summary(store: Store, today: date) -> dict[str, object]:
         by_method[str(row["payment_method"])] = by_method.get(str(row["payment_method"]), 0) + total
         by_stall[str(row["stall"])] = by_stall.get(str(row["stall"]), 0) + total
     due = subscriptions_due(store, today)
-    return {
-        **by_status(
-            store,
-            stalls="market_stall",
-            subscriptions="subscription",
-            boxes="subscription_box",
-        ),
-        "market_sales_cents": sum(by_method.values()),
-        "sales_by_method_cents": by_method,
-        "sales_by_stall_cents": by_stall,
-        "subscriptions_due": due,
-        "subscriptions_due_count": len(due),
-        "box_revenue_cents": sum(
-            int(row["price_cents"] or 0) for row in store.all_records("subscription_box")
-        ),
-    }
+    return merged_summary(
+        store,
+        {
+            "market_sales_cents": sum(by_method.values()),
+            "sales_by_method_cents": by_method,
+            "sales_by_stall_cents": by_stall,
+            "subscriptions_due": due,
+            "subscriptions_due_count": len(due),
+            "box_revenue_cents": sum(
+                int(row["price_cents"] or 0) for row in store.all_records("subscription_box")
+            ),
+        },
+        stalls="market_stall",
+        subscriptions="subscription",
+        boxes="subscription_box",
+    )

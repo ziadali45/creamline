@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 from creamline.units import date_of, days_between
 
 if TYPE_CHECKING:
@@ -91,18 +91,18 @@ def workforce_summary(store: Store, today: date) -> dict[str, object]:
         if str(row["starts_on"]) <= today.isoformat() <= str(row["ends_on"])
     ]
     expiring = training_expiring(store, today, 60)
-    return {
-        **by_status(
-            store,
-            staff="staff_member",
-            training="training_record",
-            absences="absence",
-        ),
-        "away_today": away,
-        "away_count": len(away),
-        "training_expiring_60d": expiring,
-        "training_expiring_count": len(expiring),
-    }
+    return merged_summary(
+        store,
+        {
+            "away_today": away,
+            "away_count": len(away),
+            "training_expiring_60d": expiring,
+            "training_expiring_count": len(expiring),
+        },
+        staff="staff_member",
+        training="training_record",
+        absences="absence",
+    )
 
 
 register("training_record", Hooks(validate=_training_validate))

@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -77,10 +77,14 @@ def scale_recipe(store: Store, recipe_code: str, milk_ml: int) -> dict[str, obje
 
 def recipes_summary(store: Store, today: date) -> dict[str, object]:
     active = store.all_records("cheese_recipe", filters={"status": "active"})
-    return {
-        **by_status(store, recipes="cheese_recipe", ingredients="recipe_ingredient"),
-        "active_styles": sorted({str(row["style"]) for row in active}),
-    }
+    return merged_summary(
+        store,
+        {
+            "active_styles": sorted({str(row["style"]) for row in active}),
+        },
+        recipes="cheese_recipe",
+        ingredients="recipe_ingredient",
+    )
 
 
 register("recipe_ingredient", Hooks(validate=_ingredient_validate))

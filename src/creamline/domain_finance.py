@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -134,18 +134,18 @@ def finance_summary(store: Store, today: date) -> dict[str, object]:
     credits = store.all_records("credit_note", filters={"status": "issued"})
     filed = store.all_records("vat_return", filters={"status": "filed"})
     unmatched = unmatched_bank(store)
-    return {
-        **by_status(
-            store,
-            credit_notes="credit_note",
-            vat_returns="vat_return",
-            bank_lines="bank_transaction",
-        ),
-        "credits_issued_cents": sum(int(row["amount_cents"] or 0) for row in credits),
-        "vat_net_filed_cents": sum(vat_net_cents(row) for row in filed),
-        "unmatched_bank_count": len(unmatched),
-        "unmatched_bank_cents": sum(int(str(row["amount_cents"])) for row in unmatched),
-    }
+    return merged_summary(
+        store,
+        {
+            "credits_issued_cents": sum(int(row["amount_cents"] or 0) for row in credits),
+            "vat_net_filed_cents": sum(vat_net_cents(row) for row in filed),
+            "unmatched_bank_count": len(unmatched),
+            "unmatched_bank_cents": sum(int(str(row["amount_cents"])) for row in unmatched),
+        },
+        credit_notes="credit_note",
+        vat_returns="vat_return",
+        bank_lines="bank_transaction",
+    )
 
 
 register("credit_note", Hooks(before_transition=_credit_before_transition))
