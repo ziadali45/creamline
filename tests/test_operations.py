@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from conftest import MAKER, QA, Cli, SeedStore, refuses, seed, seeder
+from conftest import MAKER, QA, Cli, SeedStore, refuses, seeder
 
 from creamline.domain_operations import cip_failures, operations_summary
 
@@ -29,14 +29,9 @@ seed_equipment = seeder(
 )
 
 
-def seed_cycle(seeded: SeedStore, code: str = "cip-1", **overrides: object) -> None:
-    seed(
-        seeded,
-        "cip_cycle",
-        code,
-        {"equipment": "past-1", "cycle_on": "2026-06-01", **COMPLIANT},
-        overrides,
-    )
+seed_cycle = seeder(
+    "cip_cycle", {"equipment": "past-1", "cycle_on": "2026-06-01", **COMPLIANT}, code="cip-1"
+)
 
 
 seed_maintenance = seeder(

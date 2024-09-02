@@ -4,41 +4,33 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, Cli, SeedStore, refuses, seed
+from conftest import ADMIN, Cli, SeedStore, refuses, seed, seeder
 
 from creamline.domain_visitors import missing_export_documents, visitors_summary
 
-
-def seed_tour_booking(seeded: SeedStore, code: str, **overrides: object) -> None:
-    seed(
-        seeded,
-        "tour_booking",
-        code,
-        {
-            "visitor_name": "Ana",
-            "tour_on": "2026-06-13",
-            "starts_at": "10:00",
-            "party_size": 6,
-            "price_cents_per_person": 1500,
-        },
-        overrides,
-    )
+seed_tour_booking = seeder(
+    "tour_booking",
+    {
+        "visitor_name": "Ana",
+        "tour_on": "2026-06-13",
+        "starts_at": "10:00",
+        "party_size": 6,
+        "price_cents_per_person": 1500,
+    },
+)
 
 
-def seed_session(seeded: SeedStore, code: str = "taste-1", **overrides: object) -> None:
-    seed(
-        seeded,
-        "tasting_session",
-        code,
-        {
-            "session_on": "2026-06-13",
-            "host": "mia",
-            "theme": "aged cheddar",
-            "seats": 10,
-            "price_cents_per_seat": 2500,
-        },
-        overrides,
-    )
+seed_session = seeder(
+    "tasting_session",
+    {
+        "session_on": "2026-06-13",
+        "host": "mia",
+        "theme": "aged cheddar",
+        "seats": 10,
+        "price_cents_per_seat": 2500,
+    },
+    code="taste-1",
+)
 
 
 def test_tours_cannot_overlap_the_guide(seeded: SeedStore) -> None:

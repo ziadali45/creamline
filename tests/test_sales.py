@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, SeedStore, make, refuses, seed, seeder
+from conftest import ADMIN, MAKER, Cli, make, refuses, seeder
 from test_packaging import seed_lot
 
 from creamline.domain_sales import fulfil_order, invoice_order, receivables
@@ -24,24 +24,16 @@ def seed_order(store: Store, units: int = 40) -> None:
     seed_line(store, "line-1", units=units)
 
 
-def seed_line(store: Store, code: str, **overrides: object) -> None:
-    seed(
-        store,
-        "order_line",
-        code,
-        {"order": "order-1", "product_name": "Cheddar 500g", "units": 40, "unit_price_cents": 900},
-        overrides,
-    )
+seed_line = seeder(
+    "order_line",
+    {"order": "order-1", "product_name": "Cheddar 500g", "units": 40, "unit_price_cents": 900},
+)
 
 
-def seed_payment(seeded: SeedStore, code: str, **overrides: object) -> None:
-    seed(
-        seeded,
-        "payment",
-        code,
-        {"invoice": "inv-1", "paid_on": "2026-09-20", "amount_cents": 10_000, "method": "bank"},
-        overrides,
-    )
+seed_payment = seeder(
+    "payment",
+    {"invoice": "inv-1", "paid_on": "2026-09-20", "amount_cents": 10_000, "method": "bank"},
+)
 
 
 seed_invoice = seeder(

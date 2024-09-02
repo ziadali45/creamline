@@ -4,38 +4,28 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from conftest import MAKER, Cli, SeedStore, refuses, seed
+from conftest import MAKER, Cli, SeedStore, refuses, seeder
 from test_packaging import seed_lot
 
-
-def seed_store_room(seeded: SeedStore, code: str = "cold-1", **overrides: object) -> None:
-    seed(
-        seeded,
-        "cold_store",
-        code,
-        {"name": "Cold Store 1", "capacity_pallets": 40, "target_mdeg": 4000},
-        overrides,
-    )
+seed_store_room = seeder(
+    "cold_store",
+    {"name": "Cold Store 1", "capacity_pallets": 40, "target_mdeg": 4000},
+    code="cold-1",
+)
 
 
-def seed_vehicle(seeded: SeedStore, code: str = "van-1", **overrides: object) -> None:
-    seed(
-        seeded,
-        "vehicle",
-        code,
-        {"registration": "ABC-123", "kind": "refrigerated_van", "capacity_grams": 800_000},
-        overrides,
-    )
+seed_vehicle = seeder(
+    "vehicle",
+    {"registration": "ABC-123", "kind": "refrigerated_van", "capacity_grams": 800_000},
+    code="van-1",
+)
 
 
-def seed_run(seeded: SeedStore, code: str = "run-1", **overrides: object) -> None:
-    seed(
-        seeded,
-        "delivery_run",
-        code,
-        {"vehicle": "van-1", "run_on": "2026-06-10", "driver": "mia", "route_name": "north loop"},
-        overrides,
-    )
+seed_run = seeder(
+    "delivery_run",
+    {"vehicle": "van-1", "run_on": "2026-06-10", "driver": "mia", "route_name": "north loop"},
+    code="run-1",
+)
 
 
 def test_excursion_log_needs_corrective_action(seeded: SeedStore) -> None:

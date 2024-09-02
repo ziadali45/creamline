@@ -33,14 +33,9 @@ seed_line = seeder(
 )
 
 
-def seed_receipt(seeded: SeedStore, code: str, **overrides: object) -> None:
-    seed(
-        seeded,
-        "goods_receipt",
-        code,
-        {"purchase_line": "line-1", "received_on": "2026-06-05", "units": 60},
-        overrides,
-    )
+seed_receipt = seeder(
+    "goods_receipt", {"purchase_line": "line-1", "received_on": "2026-06-05", "units": 60}
+)
 
 
 def approved_order(seeded: SeedStore) -> None:

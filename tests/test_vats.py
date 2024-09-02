@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, QA, Cli, SeedStore, refuses, seed
+from conftest import MAKER, QA, Cli, refuses, seed, seeder
 
 from creamline.domain_vats import batch_yield, expected_cheese_grams
 from creamline.store import Store
@@ -28,14 +28,9 @@ def seed_vat_batch(store: Store, **overrides: object) -> None:
     )
 
 
-def seed_dose(seeded: SeedStore, code: str, **overrides: object) -> None:
-    seed(
-        seeded,
-        "culture_dose",
-        code,
-        {"batch": "batch-1", "culture": "cult-1", "doses": 2, "dosed_on": "2026-06-02"},
-        overrides,
-    )
+seed_dose = seeder(
+    "culture_dose", {"batch": "batch-1", "culture": "cult-1", "doses": 2, "dosed_on": "2026-06-02"}
+)
 
 
 def test_vat_capacity_and_mass_balance(seeded: Store) -> None:
