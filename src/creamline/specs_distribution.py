@@ -7,7 +7,7 @@ area = REGISTRY.area(
     "distribution", "cold stores, temperature logs, vehicles, delivery runs, shipments"
 )
 
-area.declare(
+COLD_STORE = area.declare(
     "cold_store",
     text("name", required=True),
     text("location"),
@@ -19,7 +19,7 @@ area.declare(
     "corrective action on the log itself.",
 )
 
-area.declare(
+TEMPERATURE_LOG = area.declare(
     "temperature_log",
     ref("cold_store", "cold_store", required=True),
     date_field("logged_on", required=True),
@@ -32,7 +32,7 @@ area.declare(
     "action, so the record can never silently hide a warm store.",
 )
 
-area.declare(
+VEHICLE = area.declare(
     "vehicle",
     text("registration", required=True, unique=True),
     choice("kind", ("refrigerated_van", "refrigerated_truck", "cargo_bike"), required=True),
@@ -42,7 +42,7 @@ area.declare(
     "vehicle in maintenance or retired cannot take a new run.",
 )
 
-area.declare(
+DELIVERY_RUN = area.declare(
     "delivery_run",
     ref("vehicle", "vehicle", required=True),
     date_field("run_on", required=True),
@@ -56,7 +56,7 @@ area.declare(
     "temperature on return, the cold-chain proof for the round.",
 )
 
-area.declare(
+SHIPMENT = area.declare(
     "shipment",
     ref("delivery_run", "delivery_run", required=True),
     ref("customer", "customer", required=True),

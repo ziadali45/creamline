@@ -5,7 +5,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("environment", "waste streams and collections, effluent discharge samples")
 
-area.declare(
+WASTE_STREAM = area.declare(
     "waste_stream",
     text("name", required=True),
     choice(
@@ -18,7 +18,7 @@ area.declare(
     "destination so diversion from landfill is measured, not claimed.",
 )
 
-area.declare(
+WASTE_COLLECTION = area.declare(
     "waste_collection",
     ref("stream", "waste_stream", required=True),
     date_field("collected_on", required=True),
@@ -30,7 +30,7 @@ area.declare(
     "transfer note reference and disposal cost.",
 )
 
-area.declare(
+EFFLUENT_SAMPLE = area.declare(
     "effluent_sample",
     date_field("sampled_on", required=True),
     ml("discharge_ml", required=True, minimum=0),

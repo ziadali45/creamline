@@ -14,7 +14,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("aging", "aging caves, wheels, affinage, rind care")
 
-area.declare(
+AGING_ROOM = area.declare(
     "aging_room",
     text("name", required=True),
     count("capacity_wheels", required=True, minimum=1),
@@ -25,7 +25,7 @@ area.declare(
     summary="An aging cave or room with wheel capacity and target temperature and humidity.",
 )
 
-area.declare(
+CHEESE_WHEEL = area.declare(
     "cheese_wheel",
     ref("run", "moulding_run", required=True),
     ref("room", "aging_room", required=True),
@@ -40,7 +40,7 @@ area.declare(
     "reported in basis points.",
 )
 
-area.declare(
+AFFINAGE_TASK = area.declare(
     "affinage_task",
     ref("wheel", "cheese_wheel", required=True),
     choice("task_type", ("turn", "wash", "brush", "oil", "inspect"), required=True),
@@ -53,7 +53,7 @@ area.declare(
     "an interval schedules the next occurrence.",
 )
 
-area.declare(
+RIND_TREATMENT = area.declare(
     "rind_treatment",
     ref("wheel", "cheese_wheel", required=True),
     choice("treatment", ("wash", "brine_wipe", "oil", "cloth", "wax"), required=True),

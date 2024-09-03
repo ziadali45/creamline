@@ -15,7 +15,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("vats", "cheese vats, make sheets, culture dosing, yield")
 
-area.declare(
+CHEESE_VAT = area.declare(
     "cheese_vat",
     text("name", required=True),
     ml("capacity_ml", required=True, minimum=1),
@@ -24,7 +24,7 @@ area.declare(
     summary="A cheese-making vat with exact capacity.",
 )
 
-area.declare(
+VAT_BATCH = area.declare(
     "vat_batch",
     ref("vat", "cheese_vat", required=True),
     text("cheese_style", required=True),
@@ -44,7 +44,7 @@ area.declare(
     "recorded at draining so variance is exact, not estimated.",
 )
 
-area.declare(
+MAKE_SHEET = area.declare(
     "make_sheet",
     ref("batch", "vat_batch", required=True),
     text("maker", required=True),
@@ -54,7 +54,7 @@ area.declare(
     "approval state: a second actor signs the sheet.",
 )
 
-area.declare(
+MAKE_STEP = area.declare(
     "make_step",
     ref("sheet", "make_sheet", required=True),
     choice(
@@ -73,7 +73,7 @@ area.declare(
     "complete in sequence; skipping is explicit, never silent.",
 )
 
-area.declare(
+CULTURE_DOSE = area.declare(
     "culture_dose",
     ref("batch", "vat_batch", required=True),
     ref("culture", "starter_culture", required=True),

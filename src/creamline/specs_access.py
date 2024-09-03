@@ -12,7 +12,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("access", "actors, credentials, scoped api tokens, posture")
 
-area.declare(
+ACTOR = area.declare(
     "actor",
     text("display_name", required=True),
     choice("role", ("admin", "manager", "maker", "qa", "viewer"), required=True),
@@ -28,7 +28,7 @@ area.declare(
     "opt-in credential-required mode.",
 )
 
-area.declare(
+API_TOKEN = area.declare(
     "api_token",
     ref("owner", "actor", required=True),
     text("token_hash", required=True, secret=True),

@@ -13,7 +13,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("moulding", "moulding, pressing, brining")
 
-area.declare(
+MOULDING_RUN = area.declare(
     "moulding_run",
     ref("batch", "vat_batch", required=True),
     date_field("moulded_on", required=True),
@@ -27,7 +27,7 @@ area.declare(
     "the total cannot exceed the batch's actual cheese mass.",
 )
 
-area.declare(
+PRESS_CYCLE = area.declare(
     "press_cycle",
     ref("run", "moulding_run", required=True),
     count("sequence", required=True, minimum=1),
@@ -39,7 +39,7 @@ area.declare(
     "Cycles complete in sequence like make steps.",
 )
 
-area.declare(
+BRINE_BATCH = area.declare(
     "brine_batch",
     text("name", required=True),
     bp("concentration_bp", required=True, minimum=0, maximum=3000),
@@ -53,7 +53,7 @@ area.declare(
     "immersion consumes one reuse.",
 )
 
-area.declare(
+BRINE_IMMERSION = area.declare(
     "brine_immersion",
     ref("brine", "brine_batch", required=True),
     ref("run", "moulding_run", required=True),

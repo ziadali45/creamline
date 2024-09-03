@@ -15,7 +15,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("intake", "milk intake, quality testing, rejection")
 
-area.declare(
+MILK_INTAKE = area.declare(
     "milk_intake",
     ref("supplier", "supplier", required=True),
     date_field("received_on", required=True),
@@ -35,7 +35,7 @@ area.declare(
     "the transition, never silently corrected.",
 )
 
-area.declare(
+INTAKE_TEST = area.declare(
     "intake_test",
     ref("intake", "milk_intake", required=True),
     date_field("tested_on", required=True),
@@ -61,7 +61,7 @@ area.declare(
     "Verification is an approval state: a second actor verifies.",
 )
 
-area.declare(
+REJECTION_NOTICE = area.declare(
     "rejection_notice",
     ref("intake", "milk_intake", required=True),
     text("reason", required=True),

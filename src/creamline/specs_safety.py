@@ -12,7 +12,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("safety", "food safety, lab testing, HACCP, recall, traceability")
 
-area.declare(
+LAB_SAMPLE = area.declare(
     "lab_sample",
     choice("source_type", ("intake", "silo", "wheel", "lot", "environment"), required=True),
     text("source_code", required=True),
@@ -23,7 +23,7 @@ area.declare(
     "lot, or the environment, tracked through testing to reporting.",
 )
 
-area.declare(
+LAB_RESULT = area.declare(
     "lab_result",
     ref("sample", "lab_sample", required=True),
     choice(
@@ -50,7 +50,7 @@ area.declare(
     "needs a second actor.",
 )
 
-area.declare(
+HACCP_CHECK = area.declare(
     "haccp_check",
     text("checkpoint", required=True),
     choice(
@@ -69,7 +69,7 @@ area.declare(
     "action. Interval checks reschedule from the due date.",
 )
 
-area.declare(
+RECALL_CASE = area.declare(
     "recall_case",
     ref("lot", "finished_lot", required=True),
     date_field("opened_on", required=True),
@@ -80,7 +80,7 @@ area.declare(
     "moves the lot to recalled in the same transaction.",
 )
 
-area.declare(
+TRACE_LINK = area.declare(
     "trace_link",
     text("from_type", required=True),
     text("from_code", required=True),

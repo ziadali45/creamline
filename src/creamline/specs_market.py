@@ -5,7 +5,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("market", "farmers-market stalls and sales, cheese-club subscriptions")
 
-area.declare(
+MARKET_STALL = area.declare(
     "market_stall",
     text("name", required=True),
     text("location"),
@@ -19,7 +19,7 @@ area.declare(
     "its pitch fee for market-day margin reporting.",
 )
 
-area.declare(
+MARKET_SALE = area.declare(
     "market_sale",
     ref("stall", "market_stall", required=True),
     date_field("sold_on", required=True),
@@ -32,7 +32,7 @@ area.declare(
     "units times unit price in cents; voided lines leave totals.",
 )
 
-area.declare(
+SUBSCRIPTION_PLAN = area.declare(
     "subscription_plan",
     text("name", required=True),
     integer("price_cents", required=True, minimum=1),
@@ -42,7 +42,7 @@ area.declare(
     "Subscriptions snapshot the plan at signup through their boxes.",
 )
 
-area.declare(
+SUBSCRIPTION = area.declare(
     "subscription",
     ref("customer", "customer", required=True),
     ref("plan", "subscription_plan", required=True),
@@ -55,7 +55,7 @@ area.declare(
     "date, so cadence does not drift with late packing.",
 )
 
-area.declare(
+SUBSCRIPTION_BOX = area.declare(
     "subscription_box",
     ref("subscription", "subscription", required=True),
     date_field("packed_on", required=True),

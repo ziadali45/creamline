@@ -5,7 +5,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("operations", "equipment, cleaning-in-place, maintenance, utilities, shifts")
 
-area.declare(
+EQUIPMENT = area.declare(
     "equipment",
     text("name", required=True),
     choice(
@@ -33,7 +33,7 @@ area.declare(
     table="equipment",
 )
 
-area.declare(
+CIP_CYCLE = area.declare(
     "cip_cycle",
     ref("equipment", "equipment", required=True),
     date_field("cycle_on", required=True),
@@ -47,7 +47,7 @@ area.declare(
     "rinse pH must all sit inside their compliance bands.",
 )
 
-area.declare(
+MAINTENANCE_TASK = area.declare(
     "maintenance_task",
     ref("equipment", "equipment", required=True),
     choice(
@@ -65,7 +65,7 @@ area.declare(
     "occurrence from the due date.",
 )
 
-area.declare(
+UTILITY_READING = area.declare(
     "utility_reading",
     choice(
         "utility",
@@ -80,7 +80,7 @@ area.declare(
     "cost in cents, for cost-per-litre and energy reporting.",
 )
 
-area.declare(
+SHIFT = area.declare(
     "shift",
     text("staff_name", required=True),
     choice(

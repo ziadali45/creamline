@@ -13,7 +13,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("storage", "silos, pasteurisation, cultures, rennet")
 
-area.declare(
+SILO = area.declare(
     "silo",
     text("name", required=True),
     ml("capacity_ml", required=True, minimum=1),
@@ -31,7 +31,7 @@ area.declare(
     "transfers and fills, inside the same transaction.",
 )
 
-area.declare(
+SILO_TRANSFER = area.declare(
     "silo_transfer",
     ref("from_silo", "silo"),
     ref("to_silo", "silo", required=True),
@@ -44,7 +44,7 @@ area.declare(
     "silo to silo. The ledger behind every silo balance.",
 )
 
-area.declare(
+PASTEURISATION_RUN = area.declare(
     "pasteurisation_run",
     ref("silo", "silo", required=True),
     date_field("run_on", required=True),
@@ -59,7 +59,7 @@ area.declare(
     "legal minimum; a failed run is diverted, never relabelled.",
 )
 
-area.declare(
+STARTER_CULTURE = area.declare(
     "starter_culture",
     text("name", required=True),
     text("supplier_name"),
@@ -73,7 +73,7 @@ area.declare(
     "Expired cultures cannot be dosed into a vat.",
 )
 
-area.declare(
+RENNET_LOT = area.declare(
     "rennet_lot",
     text("name", required=True),
     count("strength_imcu", minimum=0, default=0),

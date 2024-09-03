@@ -5,7 +5,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("recipes", "cheese formulations scaled to vat volume")
 
-area.declare(
+CHEESE_RECIPE = area.declare(
     "cheese_recipe",
     text("name", required=True),
     text("style", required=True),
@@ -18,7 +18,7 @@ area.declare(
     "active formulation is a controlled document.",
 )
 
-area.declare(
+RECIPE_INGREDIENT = area.declare(
     "recipe_ingredient",
     ref("recipe", "cheese_recipe", required=True),
     choice(

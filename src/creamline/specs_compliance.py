@@ -5,7 +5,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("compliance", "regulatory inspections, corrective actions, certificates")
 
-area.declare(
+INSPECTION = area.declare(
     "inspection",
     text("inspector", required=True),
     text("authority"),
@@ -19,7 +19,7 @@ area.declare(
     "remain open.",
 )
 
-area.declare(
+COMPLIANCE_ACTION = area.declare(
     "compliance_action",
     ref("inspection", "inspection", required=True),
     text("description", required=True),
@@ -31,7 +31,7 @@ area.declare(
     "owner and a due date. Overdue open actions block closure.",
 )
 
-area.declare(
+CERTIFICATE = area.declare(
     "certificate",
     choice(
         "kind",

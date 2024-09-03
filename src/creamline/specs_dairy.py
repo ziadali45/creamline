@@ -5,7 +5,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("dairy", "cream separation, butter churning, yoghurt, whey")
 
-area.declare(
+CREAM_BATCH = area.declare(
     "cream_batch",
     ref("silo", "silo", required=True),
     date_field("separated_on", required=True),
@@ -18,7 +18,7 @@ area.declare(
     "must reconcile exactly with the input volume.",
 )
 
-area.declare(
+BUTTER_CHURN = area.declare(
     "butter_churn",
     ref("cream_batch", "cream_batch", required=True),
     date_field("churned_on", required=True),
@@ -30,7 +30,7 @@ area.declare(
     "the fat in the cream plus a moisture allowance of one quarter.",
 )
 
-area.declare(
+YOGHURT_BATCH = area.declare(
     "yoghurt_batch",
     ref("silo", "silo", required=True),
     ref("culture", "starter_culture"),
@@ -45,7 +45,7 @@ area.declare(
     "discarded, not packed.",
 )
 
-area.declare(
+WHEY_BATCH = area.declare(
     "whey_batch",
     ref("batch", "vat_batch", required=True),
     date_field("collected_on", required=True),

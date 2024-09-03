@@ -13,7 +13,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("packaging", "packaging, labelling, finished lots, pallets")
 
-area.declare(
+PACKAGING_RUN = area.declare(
     "packaging_run",
     text("product_name", required=True),
     ref("wheel", "cheese_wheel"),
@@ -27,7 +27,7 @@ area.declare(
     "with a shelf life. Finished lots inherit expiry from the run.",
 )
 
-area.declare(
+LABEL_BATCH = area.declare(
     "label_batch",
     ref("run", "packaging_run", required=True),
     count("label_count", required=True, minimum=1),
@@ -38,7 +38,7 @@ area.declare(
     "by at most five percent for spoilage; more is a miscount.",
 )
 
-area.declare(
+FINISHED_LOT = area.declare(
     "finished_lot",
     ref("run", "packaging_run", required=True),
     text("product_name", required=True),
@@ -55,7 +55,7 @@ area.declare(
     "cents. Sales allocate first-expired-first-out across lots.",
 )
 
-area.declare(
+PALLET = area.declare(
     "pallet",
     ref("lot", "finished_lot", required=True),
     text("location", required=True),

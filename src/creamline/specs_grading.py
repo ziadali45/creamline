@@ -14,7 +14,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("grading", "grading, yield accounting, cutting, tasting")
 
-area.declare(
+GRADE_ASSESSMENT = area.declare(
     "grade_assessment",
     ref("wheel", "cheese_wheel", required=True),
     date_field("assessed_on", required=True),
@@ -30,7 +30,7 @@ area.declare(
     "actor.",
 )
 
-area.declare(
+YIELD_RECORD = area.declare(
     "yield_record",
     ref("batch", "vat_batch", required=True),
     date_field("recorded_on", required=True),
@@ -43,7 +43,7 @@ area.declare(
     "out. A stated yield must match the exact ratio.",
 )
 
-area.declare(
+WHEEL_CUT = area.declare(
     "wheel_cut",
     ref("wheel", "cheese_wheel", required=True),
     date_field("cut_on", required=True),
@@ -55,7 +55,7 @@ area.declare(
     "and waste. Saleable plus waste cannot exceed the wheel.",
 )
 
-area.declare(
+SAMPLE_TASTING = area.declare(
     "sample_tasting",
     ref("wheel", "cheese_wheel", required=True),
     date_field("tasted_on", required=True),

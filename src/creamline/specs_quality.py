@@ -5,7 +5,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("quality", "competition entries, sensory panels and scores")
 
-area.declare(
+COMPETITION_ENTRY = area.declare(
     "competition_entry",
     ref("wheel", "cheese_wheel", required=True),
     text("competition", required=True),
@@ -18,7 +18,7 @@ area.declare(
     "records the medal awarded, none included.",
 )
 
-area.declare(
+SENSORY_PANEL = area.declare(
     "sensory_panel",
     date_field("held_on", required=True),
     text("product_name", required=True),
@@ -29,7 +29,7 @@ area.declare(
     "reported for held panels only.",
 )
 
-area.declare(
+SENSORY_SCORE = area.declare(
     "sensory_score",
     ref("panel", "sensory_panel", required=True),
     text("panellist", required=True),

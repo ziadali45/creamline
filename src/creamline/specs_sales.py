@@ -12,7 +12,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("sales", "customers, orders, invoicing, payments, expenses")
 
-area.declare(
+CUSTOMER = area.declare(
     "customer",
     text("name", required=True),
     choice("channel", ("wholesale", "retail", "market", "subscription"), default="wholesale"),
@@ -25,7 +25,7 @@ area.declare(
     "(0 means no limit stated).",
 )
 
-area.declare(
+SALES_ORDER = area.declare(
     "sales_order",
     ref("customer", "customer", required=True),
     date_field("ordered_on", required=True),
@@ -36,7 +36,7 @@ area.declare(
     "first-expired-first-out, all-or-nothing, in one transaction.",
 )
 
-area.declare(
+ORDER_LINE = area.declare(
     "order_line",
     ref("order", "sales_order", required=True),
     text("product_name", required=True),
@@ -47,7 +47,7 @@ area.declare(
     "cents. Lines are added while the order is draft.",
 )
 
-area.declare(
+INVOICE = area.declare(
     "invoice",
     ref("customer", "customer", required=True),
     ref("order", "sales_order"),
@@ -62,7 +62,7 @@ area.declare(
     "outstanding balance exactly.",
 )
 
-area.declare(
+PAYMENT = area.declare(
     "payment",
     ref("invoice", "invoice", required=True),
     date_field("paid_on", required=True),
@@ -74,7 +74,7 @@ area.declare(
     "overpayment is refused.",
 )
 
-area.declare(
+EXPENSE = area.declare(
     "expense",
     choice(
         "category",

@@ -5,7 +5,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("workforce", "staff members, training records, absence")
 
-area.declare(
+STAFF_MEMBER = area.declare(
     "staff_member",
     text("name", required=True),
     choice(
@@ -21,7 +21,7 @@ area.declare(
     "shifts in operations name the same people on the rota.",
 )
 
-area.declare(
+TRAINING_RECORD = area.declare(
     "training_record",
     ref("staff", "staff_member", required=True),
     text("course", required=True),
@@ -34,7 +34,7 @@ area.declare(
     "window so refresher training is booked in time.",
 )
 
-area.declare(
+ABSENCE = area.declare(
     "absence",
     ref("staff", "staff_member", required=True),
     choice("kind", ("holiday", "sick", "unpaid", "training"), required=True),

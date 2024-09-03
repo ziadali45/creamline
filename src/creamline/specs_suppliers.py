@@ -14,7 +14,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("suppliers", "milk suppliers, contracts, delivery slots")
 
-area.declare(
+SUPPLIER = area.declare(
     "supplier",
     text("name", required=True),
     text("region"),
@@ -28,7 +28,7 @@ area.declare(
     "active suppliers may deliver into intake.",
 )
 
-area.declare(
+CONTRACT = area.declare(
     "contract",
     ref("supplier", "supplier", required=True),
     date_field("starts_on", required=True),
@@ -47,7 +47,7 @@ area.declare(
     "and a committed volume window. Approval needs a second actor.",
 )
 
-area.declare(
+DELIVERY_SLOT = area.declare(
     "delivery_slot",
     ref("supplier", "supplier", required=True),
     choice(

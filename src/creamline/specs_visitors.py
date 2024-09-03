@@ -5,7 +5,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("visitors", "creamery tours and tastings, export consignments and documents")
 
-area.declare(
+TOUR_BOOKING = area.declare(
     "tour_booking",
     text("visitor_name", required=True),
     text("contact_email"),
@@ -19,7 +19,7 @@ area.declare(
     "tour occupying ninety minutes from its start.",
 )
 
-area.declare(
+TASTING_SESSION = area.declare(
     "tasting_session",
     date_field("session_on", required=True),
     text("host", required=True),
@@ -32,7 +32,7 @@ area.declare(
     "booked_seats through tasting bookings and may not oversell.",
 )
 
-area.declare(
+TASTING_BOOKING = area.declare(
     "tasting_booking",
     ref("session", "tasting_session", required=True),
     text("visitor_name", required=True),
@@ -42,7 +42,7 @@ area.declare(
     "booking reserves the seats atomically; cancelling releases them.",
 )
 
-area.declare(
+EXPORT_CONSIGNMENT = area.declare(
     "export_consignment",
     ref("customer", "customer", required=True),
     text("destination_country", required=True),
@@ -54,7 +54,7 @@ area.declare(
     "reference and every required export document verified.",
 )
 
-area.declare(
+EXPORT_DOCUMENT = area.declare(
     "export_document",
     ref("consignment", "export_consignment", required=True),
     choice(

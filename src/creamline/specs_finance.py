@@ -5,7 +5,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("finance", "credit notes, VAT returns, bank reconciliation")
 
-area.declare(
+CREDIT_NOTE = area.declare(
     "credit_note",
     ref("invoice", "invoice", required=True),
     date_field("issued_on", required=True),
@@ -21,7 +21,7 @@ area.declare(
     "paid; voiding an issued note restores it exactly.",
 )
 
-area.declare(
+VAT_RETURN = area.declare(
     "vat_return",
     text("period", required=True),
     integer("output_tax_cents", minimum=0, default=0),
@@ -33,7 +33,7 @@ area.declare(
     "period: a second draft for the same period is refused.",
 )
 
-area.declare(
+BANK_TRANSACTION = area.declare(
     "bank_transaction",
     date_field("booked_on", required=True),
     integer("amount_cents", required=True),

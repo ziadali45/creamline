@@ -5,7 +5,7 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("procurement", "vendors, purchase orders for cultures and packaging, receipts")
 
-area.declare(
+VENDOR = area.declare(
     "vendor",
     text("name", required=True),
     choice(
@@ -19,7 +19,7 @@ area.declare(
     "equipment, or services to the creamery.",
 )
 
-area.declare(
+PURCHASE_ORDER = area.declare(
     "purchase_order",
     ref("vendor", "vendor", required=True),
     date_field("ordered_on", required=True),
@@ -29,7 +29,7 @@ area.declare(
     "receiving is complete only when every line is fully receipted.",
 )
 
-area.declare(
+PURCHASE_LINE = area.declare(
     "purchase_line",
     ref("purchase_order", "purchase_order", required=True),
     text("description", required=True),
@@ -41,7 +41,7 @@ area.declare(
     "the line completes exactly at the ordered quantity.",
 )
 
-area.declare(
+GOODS_RECEIPT = area.declare(
     "goods_receipt",
     ref("purchase_line", "purchase_line", required=True),
     date_field("received_on", required=True),
