@@ -22,36 +22,40 @@ ATTRIBUTES = ("appearance", "aroma", "flavour", "texture", "overall")
 
 
 def _entry_validate(store: Store, values: Record, existing: Record | None) -> None:
-    rows = store.conn.execute(
-        "SELECT code FROM competition_entries "
-        "WHERE wheel = ? AND competition = ? AND status != 'withdrawn'",
-        (values.get("wheel"), values.get("competition")),
-    ).fetchall()
-    for (code,) in rows:
-        if existing is None or code != existing["code"]:
-            raise conflict(
-                "wheel_already_entered",
-                f"wheel {values.get('wheel')!r} already entered in "
-                f"{values.get('competition')!r} as {code!r}",
-            )
+    code = store.conflicting_code(
+        "competition_entry",
+        {"wheel": values.get("wheel"), "competition": values.get("competition")},
+        exclude_statuses=("withdrawn",),
+        existing_code=str(existing["code"]) if existing else None,
+    )
+    if code is not None:
+        raise conflict(
+            "wheel_already_entered",
+            f"wheel {values.get('wheel')!r} already entered in "
+            f"{values.get('competition')!r} as {code!r}",
+        )
 
 
 def _score_validate(store: Store, values: Record, existing: Record | None) -> None:
     panel = store.find("sensory_panel", str(values.get("panel")))
     if panel is not None and panel["status"] == "cancelled":
         raise conflict("panel_cancelled", f"sensory panel {panel['code']!r} was cancelled")
-    rows = store.conn.execute(
-        "SELECT code FROM sensory_scores WHERE panel = ? AND panellist = ? "
-        "AND attribute = ? AND status = 'recorded'",
-        (values.get("panel"), values.get("panellist"), values.get("attribute")),
-    ).fetchall()
-    for (code,) in rows:
-        if existing is None or code != existing["code"]:
-            raise conflict(
-                "score_already_recorded",
-                f"{values.get('panellist')!r} already scored "
-                f"{values.get('attribute')} on panel {values.get('panel')!r}",
-            )
+    code = store.conflicting_code(
+        "sensory_score",
+        {
+            "panel": values.get("panel"),
+            "panellist": values.get("panellist"),
+            "attribute": values.get("attribute"),
+            "status": "recorded",
+        },
+        existing_code=str(existing["code"]) if existing else None,
+    )
+    if code is not None:
+        raise conflict(
+            "score_already_recorded",
+            f"{values.get('panellist')!r} already scored "
+            f"{values.get('attribute')} on panel {values.get('panel')!r}",
+        )
 
 
 def attribute_averages(store: Store) -> dict[str, dict[str, object]]:

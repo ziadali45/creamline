@@ -31,18 +31,21 @@ def _ingredient_validate(store: Store, values: Record, existing: Record | None) 
             "recipe_not_draft",
             f"recipe {recipe['code']!r} is {recipe['status']}; ingredients change only while draft",
         )
-    rows = store.conn.execute(
-        "SELECT code FROM recipe_ingredients "
-        "WHERE recipe = ? AND ingredient = ? AND status = 'recorded'",
-        (values.get("recipe"), values.get("ingredient")),
-    ).fetchall()
-    for (code,) in rows:
-        if existing is None or code != existing["code"]:
-            raise conflict(
-                "ingredient_already_stated",
-                f"recipe {values.get('recipe')!r} already states "
-                f"{values.get('ingredient')} as {code!r}",
-            )
+    code = store.conflicting_code(
+        "recipe_ingredient",
+        {
+            "recipe": values.get("recipe"),
+            "ingredient": values.get("ingredient"),
+            "status": "recorded",
+        },
+        existing_code=str(existing["code"]) if existing else None,
+    )
+    if code is not None:
+        raise conflict(
+            "ingredient_already_stated",
+            f"recipe {values.get('recipe')!r} already states "
+            f"{values.get('ingredient')} as {code!r}",
+        )
 
 
 def scale_recipe(store: Store, recipe_code: str, milk_ml: int) -> dict[str, object]:

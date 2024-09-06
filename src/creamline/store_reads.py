@@ -66,6 +66,28 @@ class ReadMixin:
         entity = self.entity(entity_name)
         return store_queries.all_records(self.conn, self.registry, entity, filters, search)
 
+    def conflicting_code(
+        self,
+        entity_name: str,
+        filters: dict[str, Value],
+        *,
+        exclude_statuses: tuple[str, ...] = (),
+        existing_code: str | None = None,
+    ) -> str | None:
+        """First other record matching filters, for uniqueness rules.
+
+        Domain validators state which fields must be unique among
+        live records; the scan, status exclusion, and self-skip
+        live here instead of copied SQL in every area.
+        """
+        for row in self.all_records(entity_name, filters=filters):
+            if row["status"] in exclude_statuses:
+                continue
+            if existing_code is not None and row["code"] == existing_code:
+                continue
+            return str(row["code"])
+        return None
+
     def count_by_status(self, entity_name: str) -> dict[str, int]:
         return store_queries.count_by_status(self.conn, self.entity(entity_name))
 

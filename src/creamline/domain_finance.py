@@ -73,16 +73,17 @@ def _credit_before_transition(store: Store, record: Record, target: str, actor: 
 
 
 def _vat_validate(store: Store, values: Record, existing: Record | None) -> None:
-    rows = store.conn.execute(
-        "SELECT code FROM vat_returns WHERE period = ? AND status != 'void'",
-        (values.get("period"),),
-    ).fetchall()
-    for (code,) in rows:
-        if existing is None or code != existing["code"]:
-            raise conflict(
-                "vat_period_taken",
-                f"period {values.get('period')!r} already has return {code!r}",
-            )
+    code = store.conflicting_code(
+        "vat_return",
+        {"period": values.get("period")},
+        exclude_statuses=("void",),
+        existing_code=str(existing["code"]) if existing else None,
+    )
+    if code is not None:
+        raise conflict(
+            "vat_period_taken",
+            f"period {values.get('period')!r} already has return {code!r}",
+        )
 
 
 def _bank_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
@@ -100,16 +101,16 @@ def _bank_before_transition(store: Store, record: Record, target: str, actor: st
             f"bank line {record['amount_cents']} cents does not equal "
             f"payment {record['payment']!r} {payment['amount_cents']} cents",
         )
-    claimed = store.conn.execute(
-        "SELECT code FROM bank_transactions WHERE payment = ? AND status = 'matched'",
-        (record["payment"],),
-    ).fetchall()
-    for (code,) in claimed:
-        if code != record["code"]:
-            raise conflict(
-                "payment_already_matched",
-                f"payment {record['payment']!r} already matched by {code!r}",
-            )
+    code = store.conflicting_code(
+        "bank_transaction",
+        {"payment": record["payment"], "status": "matched"},
+        existing_code=str(record["code"]),
+    )
+    if code is not None:
+        raise conflict(
+            "payment_already_matched",
+            f"payment {record['payment']!r} already matched by {code!r}",
+        )
 
 
 def vat_net_cents(record: Record) -> int:
