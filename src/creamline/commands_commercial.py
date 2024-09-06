@@ -1,0 +1,75 @@
+"""Commercial commands: summary, current price, conversion."""
+
+from creamline.commands import (
+    Arg,
+    Context,
+    read_command,
+    summary_command,
+    write_command,
+)
+from creamline.declarations import Value
+from creamline.domain_commercial import (
+    commercial_summary,
+    convert_quotation,
+    current_price,
+    quotation_total_cents,
+)
+
+summary_command(
+    "commercial",
+    "active prices, quotations, open quoted value",
+    commercial_summary,
+    dated=True,
+)
+
+
+@read_command(
+    "commercial",
+    "current-price",
+    "the one active price for a product on a channel",
+    args=(
+        Arg("product", positional=True, required=True, help="product name"),
+        Arg(
+            "channel",
+            required=True,
+            choices=("wholesale", "retail", "market", "subscription"),
+            help="sales channel",
+        ),
+    ),
+)
+def price(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    cents = current_price(ctx.store, str(args["product"]), str(args["channel"]))
+    return {
+        "product_name": args["product"],
+        "channel": args["channel"],
+        "price_cents": cents,
+        "priced": cents is not None,
+    }
+
+
+@read_command(
+    "commercial",
+    "quotation-total",
+    "exact total of one quotation over its live lines",
+    args=(Arg("quotation", positional=True, required=True, help="quotation code"),),
+)
+def total(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    record = ctx.store.get("quotation", str(args["quotation"]))
+    return {
+        "quotation": record["code"],
+        "status": record["status"],
+        "total_cents": quotation_total_cents(ctx.store, str(record["code"])),
+    }
+
+
+@write_command(
+    "commercial",
+    "convert-quotation",
+    "create one draft sales order from an accepted quotation",
+    args=(
+        Arg("quotation", positional=True, required=True, help="quotation code"),
+        Arg("order", required=True, help="new sales order code"),
+    ),
+)
+def convert(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return convert_quotation(ctx.store, str(args["quotation"]), str(args["order"]), ctx.actor.name)
