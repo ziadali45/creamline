@@ -67,3 +67,17 @@ SHIPMENT = area.declare(
     summary="Units of one finished lot carried on one run to one "
     "customer. Units may not exceed the lot's recorded quantity.",
 )
+
+ROUTE_STOP = area.declare(
+    "route_stop",
+    ref("delivery_run", "delivery_run", required=True),
+    ref("customer", "customer", required=True),
+    count("sequence", required=True, minimum=1),
+    count("planned_units", required=True, minimum=1),
+    count("delivered_units", minimum=0, default=0),
+    text("arrived_at"),
+    flow="pending>delivered|skipped",
+    summary="One customer stop on a delivery run, in route order. "
+    "Sequence is unique among live stops on the run; delivered "
+    "units may not exceed planned units for the stop.",
+)

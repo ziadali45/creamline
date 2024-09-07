@@ -10,7 +10,12 @@ from creamline.commands import (
     window_command,
 )
 from creamline.declarations import Value
-from creamline.domain_distribution import distribution_summary, excursions, run_sheet
+from creamline.domain_distribution import (
+    distribution_summary,
+    excursions,
+    route_sheet,
+    run_sheet,
+)
 
 summary_command(
     "distribution",
@@ -38,3 +43,13 @@ window_command(
 )
 def sheet(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return run_sheet(ctx.store, str(args["run"]))
+
+
+@read_command(
+    "distribution",
+    "route-sheet",
+    "stops in sequence order with planned and delivered totals",
+    args=(Arg("run", positional=True, required=True, help="delivery run code"),),
+)
+def route(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return route_sheet(ctx.store, str(args["run"]))

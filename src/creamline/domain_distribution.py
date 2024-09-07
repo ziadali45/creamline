@@ -134,9 +134,79 @@ def distribution_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
+def _route_stop_validate(store: Store, values: Record, existing: Record | None) -> None:
+    run = store.find("delivery_run", str(values.get("delivery_run")))
+    if (
+        existing is None
+        and run is not None
+        and run["status"]
+        in (
+            "returned",
+            "cancelled",
+        )
+    ):
+        raise conflict(
+            "run_closed",
+            f"delivery run {run['code']!r} is {run['status']}; "
+            "stops are planned before the round closes",
+        )
+    code = store.conflicting_code(
+        "route_stop",
+        {
+            "delivery_run": values.get("delivery_run"),
+            "sequence": values.get("sequence"),
+        },
+        exclude_statuses=("skipped",),
+        existing_code=str(existing["code"]) if existing else None,
+    )
+    if code is not None:
+        raise conflict(
+            "stop_sequence_taken",
+            f"run {values.get('delivery_run')!r} already has stop {code!r} "
+            f"at sequence {values.get('sequence')}",
+        )
+    if int(values.get("delivered_units") or 0) > int(values.get("planned_units") or 0):
+        raise conflict(
+            "stop_over_delivered",
+            f"delivered {values.get('delivered_units')} units exceeds planned "
+            f"{values.get('planned_units')} for this stop",
+        )
+
+
+def route_sheet(store: Store, run_code: str) -> dict[str, object]:
+    """Stops for one run in sequence order with delivery totals."""
+    run = store.get("delivery_run", run_code)
+    stops = [
+        {
+            "code": row["code"],
+            "sequence": row["sequence"],
+            "customer": row["customer"],
+            "planned_units": row["planned_units"],
+            "delivered_units": row["delivered_units"],
+            "status": row["status"],
+            "arrived_at": row["arrived_at"],
+        }
+        for row in store.all_records("route_stop", filters={"delivery_run": run_code})
+    ]
+    stops.sort(key=lambda row: int(str(row["sequence"])))
+    return {
+        "run": run["code"],
+        "run_on": run["run_on"],
+        "status": run["status"],
+        "stops": stops,
+        "planned_units": sum(int(str(row["planned_units"])) for row in stops),
+        "delivered_units": sum(
+            int(str(row["delivered_units"])) for row in stops if row["status"] == "delivered"
+        ),
+        "stops_delivered": sum(1 for row in stops if row["status"] == "delivered"),
+        "stops_skipped": sum(1 for row in stops if row["status"] == "skipped"),
+    }
+
+
 register("temperature_log", Hooks(validate=_temperature_log_validate))
 register(
     "delivery_run",
     Hooks(validate=_run_validate, before_transition=_run_before_transition),
 )
 register("shipment", Hooks(validate=_shipment_validate))
+register("route_stop", Hooks(validate=_route_stop_validate))

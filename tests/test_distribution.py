@@ -113,3 +113,75 @@ def test_distribution_cli(cli_admin: Cli) -> None:
     summary = cli_admin.json("distribution", "summary")
     assert summary["excursions_7d"] == 1
     assert summary["vehicles_by_status"]["active"] == 1
+
+
+seed_stop = seeder(
+    "route_stop",
+    {"delivery_run": "run-1", "customer": "deli", "sequence": 1, "planned_units": 24},
+)
+
+
+def test_route_stop_sequence_and_delivery_totals(seeded: SeedStore) -> None:
+    seed_vehicle(seeded)
+    seed_run(seeded)
+    seeded.make("customer", "deli", name="Deli Co")
+    seeded.make("customer", "cafe", name="Cafe Co")
+    seed_stop(seeded, "stop-1")
+    with refuses("stop_sequence_taken"):
+        seed_stop(seeded, "stop-2", customer="cafe")
+    seed_stop(seeded, "stop-2", customer="cafe", sequence=2, planned_units=12)
+    with refuses("stop_over_delivered"):
+        seeded.update("route_stop", "stop-1", {"delivered_units": 25}, MAKER)
+    seeded.update("route_stop", "stop-1", {"delivered_units": 24}, MAKER)
+    seeded.move("route_stop", "stop-1", "delivered")
+    seeded.move("route_stop", "stop-2", "skipped")
+    from creamline.domain_distribution import route_sheet
+
+    sheet = route_sheet(seeded, "run-1")
+    assert sheet["planned_units"] == 36
+    assert sheet["delivered_units"] == 24
+    assert sheet["stops_delivered"] == 1
+    assert sheet["stops_skipped"] == 1
+    # Skipped stop frees its sequence.
+    seed_stop(seeded, "stop-3", customer="cafe", sequence=2, planned_units=6)
+
+
+def test_route_stop_refused_on_closed_run(seeded: SeedStore) -> None:
+    seed_vehicle(seeded)
+    seed_run(seeded)
+    seeded.make("customer", "deli", name="Deli Co")
+    seeded.move("delivery_run", "run-1", "cancelled")
+    with refuses("run_closed"):
+        seed_stop(seeded, "stop-1")
+
+
+def test_route_sheet_cli(cli_admin: Cli) -> None:
+    cli_admin.add(
+        "distribution",
+        "vehicle",
+        "van-1",
+        registration="ABC-123",
+        kind="refrigerated_van",
+        capacity_grams=800000,
+    )
+    cli_admin.add(
+        "distribution",
+        "delivery-run",
+        "run-1",
+        vehicle="van-1",
+        run_on="2026-06-10",
+        driver="mia",
+    )
+    cli_admin.add("sales", "customer", "deli", name="Deli Co")
+    cli_admin.add(
+        "distribution",
+        "route-stop",
+        "stop-1",
+        delivery_run="run-1",
+        customer="deli",
+        sequence=1,
+        planned_units=24,
+    )
+    sheet = cli_admin.json("distribution", "route-sheet", "run-1")
+    assert sheet["planned_units"] == 24
+    assert sheet["stops"][0]["customer"] == "deli"
