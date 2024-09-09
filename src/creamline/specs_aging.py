@@ -62,3 +62,17 @@ RIND_TREATMENT = area.declare(
     flow="recorded>void",
     summary="A recorded rind treatment applied to a wheel.",
 )
+
+WHEEL_MOVEMENT = area.declare(
+    "wheel_movement",
+    ref("wheel", "cheese_wheel", required=True),
+    ref("from_room", "aging_room", required=True),
+    ref("to_room", "aging_room", required=True),
+    date_field("moved_on", required=True),
+    text("reason"),
+    flow="recorded>void",
+    summary="One wheel moved between aging rooms. Recording the "
+    "movement moves the wheel, bounded by destination capacity; "
+    "voiding moves it back while it still sits in the "
+    "destination room.",
+)

@@ -109,3 +109,82 @@ def test_recurrence_suffixes_when_derived_code_is_taken(seeded: Store) -> None:
     successor = seeded.get("affinage_task", "wheel-1-turn-3-2")
     assert successor["status"] == "pending"
     assert successor["due_on"] == "2026-06-17"
+
+
+def test_wheel_movement_moves_and_void_reverses(seeded: Store) -> None:
+    seed_wheel(seeded)
+    make(
+        seeded,
+        "aging_room",
+        "cave-2",
+        name="Cave 2",
+        capacity_wheels=1,
+        temperature_mdeg=11000,
+        humidity_bp=8800,
+    )
+    with refuses("movement_same_room"):
+        seeded.make(
+            "wheel_movement",
+            "move-0",
+            wheel="wheel-1",
+            from_room="cave-1",
+            to_room="cave-1",
+            moved_on="2026-06-20",
+        )
+    with refuses("wheel_not_in_room"):
+        seeded.make(
+            "wheel_movement",
+            "move-0",
+            wheel="wheel-1",
+            from_room="cave-2",
+            to_room="cave-1",
+            moved_on="2026-06-20",
+        )
+    seeded.make(
+        "wheel_movement",
+        "move-1",
+        wheel="wheel-1",
+        from_room="cave-1",
+        to_room="cave-2",
+        moved_on="2026-06-20",
+        reason="slower affinage",
+    )
+    assert seeded.get("cheese_wheel", "wheel-1")["room"] == "cave-2"
+    from creamline.domain_aging import wheel_history
+
+    history = wheel_history(seeded, "wheel-1")
+    assert history["current_room"] == "cave-2"
+    assert history["count"] == 1
+    seeded.move("wheel_movement", "move-1", "void")
+    assert seeded.get("cheese_wheel", "wheel-1")["room"] == "cave-1"
+
+
+def test_wheel_movement_destination_capacity(seeded: Store) -> None:
+    seed_wheel(seeded)
+    seed_wheel(seeded, "wheel-2")
+    make(
+        seeded,
+        "aging_room",
+        "cave-2",
+        name="Cave 2",
+        capacity_wheels=1,
+        temperature_mdeg=11000,
+        humidity_bp=8800,
+    )
+    seeded.make(
+        "wheel_movement",
+        "move-1",
+        wheel="wheel-1",
+        from_room="cave-1",
+        to_room="cave-2",
+        moved_on="2026-06-20",
+    )
+    with refuses("room_capacity"):
+        seeded.make(
+            "wheel_movement",
+            "move-2",
+            wheel="wheel-2",
+            from_room="cave-1",
+            to_room="cave-2",
+            moved_on="2026-06-21",
+        )

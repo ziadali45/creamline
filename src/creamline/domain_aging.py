@@ -132,4 +132,103 @@ def aging_summary(store: Store, today: date) -> dict[str, object]:
 
 
 register("cheese_wheel", Hooks(validate=_wheel_validate, before_transition=_wheel_transition))
+
+
+def _room_held(store: Store, room_code: str) -> int:
+    return int(
+        store.conn.execute(
+            "SELECT COUNT(*) FROM cheese_wheels WHERE room = ? AND status IN ('aging', 'ready')",
+            (room_code,),
+        ).fetchone()[0]
+    )
+
+
+def _movement_validate(store: Store, values: Record, existing: Record | None) -> None:
+    if existing is not None:
+        return
+    if values.get("from_room") == values.get("to_room"):
+        raise conflict("movement_same_room", "a wheel movement needs two different rooms")
+    wheel = store.find("cheese_wheel", str(values.get("wheel")))
+    if wheel is not None and wheel["room"] != values.get("from_room"):
+        raise conflict(
+            "wheel_not_in_room",
+            f"wheel {wheel['code']!r} sits in {wheel['room']!r}, not {values.get('from_room')!r}",
+        )
+    room = store.find("aging_room", str(values.get("to_room")))
+    if room is None:
+        return
+    if room["status"] != "active":
+        raise conflict("room_not_active", f"room {room['code']!r} is {room['status']}")
+    held = _room_held(store, str(room["code"]))
+    if held >= int(room["capacity_wheels"] or 0):
+        raise conflict(
+            "room_capacity",
+            f"room {room['code']!r} holds {held} of {room['capacity_wheels']} wheels",
+        )
+
+
+def _movement_after_create(store: Store, record: Record, actor: str) -> None:
+    store.adjust(
+        "cheese_wheel",
+        str(record["wheel"]),
+        {"room": record["to_room"]},
+        actor,
+        action="wheel_moved",
+        detail=f"{record['from_room']} to {record['to_room']} via {record['code']}",
+    )
+
+
+def _movement_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
+    if target != "void":
+        return
+    wheel = store.get("cheese_wheel", str(record["wheel"]))
+    if wheel["room"] != record["to_room"]:
+        raise conflict(
+            "movement_superseded",
+            f"wheel {wheel['code']!r} now sits in {wheel['room']!r}; "
+            "this movement no longer describes its position",
+        )
+    store.adjust(
+        "cheese_wheel",
+        str(record["wheel"]),
+        {"room": record["from_room"]},
+        actor,
+        action="wheel_movement_voided",
+        detail=str(record["code"]),
+    )
+
+
+def wheel_history(store: Store, wheel_code: str) -> dict[str, object]:
+    """Room movements for one wheel in recorded order."""
+    wheel = store.get("cheese_wheel", wheel_code)
+    movements = [
+        {
+            "code": row["code"],
+            "from_room": row["from_room"],
+            "to_room": row["to_room"],
+            "moved_on": row["moved_on"],
+            "reason": row["reason"],
+            "status": row["status"],
+        }
+        for row in store.all_records("wheel_movement", filters={"wheel": wheel_code})
+    ]
+    movements.sort(key=lambda row: (str(row["moved_on"]), str(row["code"])))
+    return {
+        "wheel": wheel["code"],
+        "current_room": wheel["room"],
+        "status": wheel["status"],
+        "movements": movements,
+        "count": len(movements),
+    }
+
+
 register("affinage_task", Hooks(after_transition=_task_after_transition))
+
+register(
+    "wheel_movement",
+    Hooks(
+        validate=_movement_validate,
+        after_create=_movement_after_create,
+        before_transition=_movement_before_transition,
+    ),
+)
