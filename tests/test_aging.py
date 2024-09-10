@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from conftest import Cli, make, refuses, seed
+from conftest import Cli, make, refuses, seed, seeder
 from test_moulding import seed_run
 
 from creamline.domain_aging import wheel_info
@@ -111,44 +111,26 @@ def test_recurrence_suffixes_when_derived_code_is_taken(seeded: Store) -> None:
     assert successor["due_on"] == "2026-06-17"
 
 
+seed_cave2 = seeder(
+    "aging_room",
+    {"name": "Cave 2", "capacity_wheels": 1, "temperature_mdeg": 11000, "humidity_bp": 8800},
+    code="cave-2",
+)
+
+seed_movement = seeder(
+    "wheel_movement",
+    {"wheel": "wheel-1", "from_room": "cave-1", "to_room": "cave-2", "moved_on": "2026-06-20"},
+)
+
+
 def test_wheel_movement_moves_and_void_reverses(seeded: Store) -> None:
     seed_wheel(seeded)
-    make(
-        seeded,
-        "aging_room",
-        "cave-2",
-        name="Cave 2",
-        capacity_wheels=1,
-        temperature_mdeg=11000,
-        humidity_bp=8800,
-    )
+    seed_cave2(seeded)
     with refuses("movement_same_room"):
-        seeded.make(
-            "wheel_movement",
-            "move-0",
-            wheel="wheel-1",
-            from_room="cave-1",
-            to_room="cave-1",
-            moved_on="2026-06-20",
-        )
+        seed_movement(seeded, "move-0", to_room="cave-1")
     with refuses("wheel_not_in_room"):
-        seeded.make(
-            "wheel_movement",
-            "move-0",
-            wheel="wheel-1",
-            from_room="cave-2",
-            to_room="cave-1",
-            moved_on="2026-06-20",
-        )
-    seeded.make(
-        "wheel_movement",
-        "move-1",
-        wheel="wheel-1",
-        from_room="cave-1",
-        to_room="cave-2",
-        moved_on="2026-06-20",
-        reason="slower affinage",
-    )
+        seed_movement(seeded, "move-0", from_room="cave-2", to_room="cave-1")
+    seed_movement(seeded, "move-1", reason="slower affinage")
     assert seeded.get("cheese_wheel", "wheel-1")["room"] == "cave-2"
     from creamline.domain_aging import wheel_history
 
@@ -162,32 +144,10 @@ def test_wheel_movement_moves_and_void_reverses(seeded: Store) -> None:
 def test_wheel_movement_destination_capacity(seeded: Store) -> None:
     seed_wheel(seeded)
     seed_wheel(seeded, "wheel-2")
-    make(
-        seeded,
-        "aging_room",
-        "cave-2",
-        name="Cave 2",
-        capacity_wheels=1,
-        temperature_mdeg=11000,
-        humidity_bp=8800,
-    )
-    seeded.make(
-        "wheel_movement",
-        "move-1",
-        wheel="wheel-1",
-        from_room="cave-1",
-        to_room="cave-2",
-        moved_on="2026-06-20",
-    )
+    seed_cave2(seeded)
+    seed_movement(seeded, "move-1")
     with refuses("room_capacity"):
-        seeded.make(
-            "wheel_movement",
-            "move-2",
-            wheel="wheel-2",
-            from_room="cave-1",
-            to_room="cave-2",
-            moved_on="2026-06-21",
-        )
+        seed_movement(seeded, "move-2", wheel="wheel-2", moved_on="2026-06-21")
 
 
 def test_aging_inventory_bands(seeded: Store) -> None:
