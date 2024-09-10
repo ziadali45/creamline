@@ -101,3 +101,60 @@ def test_environment_cli(cli_admin: Cli) -> None:
     assert "BOD" in check["breaches"][0]
     summary = cli_admin.json("environment", "summary")
     assert summary["effluent_breach_count"] == 1
+
+
+seed_carbon = seeder(
+    "carbon_record",
+    {"period": "2026-06", "scope": "scope_1", "source": "gas", "kg_co2e": 1200},
+)
+
+
+def test_carbon_intensity_exact_and_missing_denominator(seeded: SeedStore) -> None:
+    seed_carbon(seeded, "carbon-gas")
+    seed_carbon(seeded, "carbon-power", scope="scope_2", source="electricity", kg_co2e=800)
+    seed_carbon(seeded, "carbon-void", kg_co2e=9999)
+    seeded.move("carbon_record", "carbon-void", "void")
+    from creamline.domain_environment import carbon_intensity
+
+    result = carbon_intensity(seeded, "2026-06")
+    assert result["total_kg_co2e"] == 2000
+    assert result["by_scope_kg"] == {"scope_1": 1200, "scope_2": 800}
+    assert result["grams_co2e_per_kg_cheese"] is None
+    with refuses("invalid_period"):
+        seed_carbon(seeded, "carbon-bad", period="2026/06")
+
+
+def test_carbon_intensity_with_yield(seeded: SeedStore) -> None:
+    seed_carbon(seeded, "carbon-gas")
+    # Yield record needs a vat batch; seed through the vats helper chain.
+    from test_vats import seed_vat_batch
+
+    seed_vat_batch(seeded)
+    seeded.make(
+        "yield_record",
+        "yield-1",
+        batch="batch-1",
+        recorded_on="2026-06-10",
+        milk_volume_ml=4_000_000,
+        cheese_grams=420_000,
+    )
+    from creamline.domain_environment import carbon_intensity
+
+    result = carbon_intensity(seeded, "2026-06")
+    assert result["cheese_grams"] == 420_000
+    assert result["grams_co2e_per_kg_cheese"] == 1200 * 1_000_000 // 420_000
+
+
+def test_carbon_cli(cli_admin: Cli) -> None:
+    cli_admin.add(
+        "environment",
+        "carbon-record",
+        "carbon-gas",
+        period="2026-06",
+        scope="scope_1",
+        source="gas",
+        kg_co2e=1200,
+    )
+    result = cli_admin.json("environment", "carbon-intensity", "2026-06")
+    assert result["total_kg_co2e"] == 1200
+    assert result["by_source_kg"] == {"gas": 1200}

@@ -88,4 +88,54 @@ def environment_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
+def _carbon_validate(store: Store, values: Record, existing: Record | None) -> None:
+    period = str(values.get("period") or "")
+    if len(period) != 7 or period[4] != "-" or not period[:4].isdigit():
+        raise ValidationError("invalid_period", f"period {period!r} is not YYYY-MM")
+
+
+def carbon_intensity(store: Store, period: str) -> dict[str, object]:
+    """Period emissions by scope/source and grams CO2e per kg cheese.
+
+    Cheese mass comes from yield records recorded in the period;
+    with none recorded the intensity is reported as null with the
+    reason, never divided by a guessed denominator.
+    """
+    records = [
+        row
+        for row in store.all_records(
+            "carbon_record", filters={"period": period, "status": "recorded"}
+        )
+    ]
+    by_scope: dict[str, int] = {}
+    by_source: dict[str, int] = {}
+    for row in records:
+        by_scope[str(row["scope"])] = by_scope.get(str(row["scope"]), 0) + int(row["kg_co2e"] or 0)
+        by_source[str(row["source"])] = by_source.get(str(row["source"]), 0) + int(
+            row["kg_co2e"] or 0
+        )
+    total_kg = sum(by_scope.values())
+    cheese_grams = sum(
+        int(row["cheese_grams"] or 0)
+        for row in store.all_records("yield_record")
+        if str(row["recorded_on"]).startswith(period) and row["status"] in ("recorded", "verified")
+    )
+    result: dict[str, object] = {
+        "period": period,
+        "total_kg_co2e": total_kg,
+        "by_scope_kg": by_scope,
+        "by_source_kg": by_source,
+        "cheese_grams": cheese_grams,
+    }
+    if cheese_grams > 0:
+        # grams CO2e per kg cheese = kg_co2e * 1_000_000 / cheese_grams
+        result["grams_co2e_per_kg_cheese"] = total_kg * 1_000_000 // cheese_grams
+    else:
+        result["grams_co2e_per_kg_cheese"] = None
+        result["intensity_note"] = "no yield records in period; denominator unknown"
+    return result
+
+
 register("effluent_sample", Hooks(validate=_effluent_validate))
+
+register("carbon_record", Hooks(validate=_carbon_validate))

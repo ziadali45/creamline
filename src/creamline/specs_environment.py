@@ -43,3 +43,29 @@ EFFLUENT_SAMPLE = area.declare(
     "bands for BOD, COD, or pH requires a corrective action on "
     "the sample itself.",
 )
+
+CARBON_RECORD = area.declare(
+    "carbon_record",
+    text("period", required=True),
+    choice("scope", ("scope_1", "scope_2", "scope_3"), required=True),
+    choice(
+        "source",
+        (
+            "gas",
+            "electricity",
+            "diesel",
+            "refrigerant",
+            "milk_supply",
+            "packaging",
+            "transport",
+            "other",
+        ),
+        required=True,
+    ),
+    count("kg_co2e", required=True, minimum=0),
+    flow="recorded>void",
+    summary="One greenhouse-gas line for a YYYY-MM period by "
+    "scope and source, whole kilograms CO2e. Intensity divides "
+    "period emissions by cheese produced in the period from "
+    "yield records, never by a stated figure.",
+)

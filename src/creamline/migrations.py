@@ -47,6 +47,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (26, "migrations_commercial"),
     (27, "migrations_route_stops"),
     (28, "migrations_wheel_movements"),
+    (29, "migrations_carbon"),
 )
 
 
