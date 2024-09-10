@@ -224,6 +224,43 @@ def wheel_history(store: Store, wheel_code: str) -> dict[str, object]:
 
 register("affinage_task", Hooks(after_transition=_task_after_transition))
 
+
+AGE_BANDS = (
+    (0, 29, "under_30d"),
+    (30, 89, "30_89d"),
+    (90, 179, "90_179d"),
+    (180, None, "180d_plus"),
+)
+
+
+def aging_inventory(store: Store, today: date) -> dict[str, object]:
+    """Aging and ready wheels by style and age band, count and weight."""
+    bands: dict[str, dict[str, dict[str, int]]] = {}
+    total_wheels = 0
+    total_grams = 0
+    for wheel in store.all_records("cheese_wheel"):
+        if wheel["status"] not in ("aging", "ready"):
+            continue
+        made = date_of(wheel["made_on"]) or today
+        age = max(0, days_between(made, today))
+        band = next(
+            name for low, high, name in AGE_BANDS if age >= low and (high is None or age <= high)
+        )
+        style = str(wheel["style"] or "unspecified")
+        cell = bands.setdefault(style, {}).setdefault(band, {"wheels": 0, "weight_grams": 0})
+        weight = int(wheel["current_weight_grams"] or wheel["weight_grams"] or 0)
+        cell["wheels"] += 1
+        cell["weight_grams"] += weight
+        total_wheels += 1
+        total_grams += weight
+    return {
+        "as_of": today.isoformat(),
+        "by_style": bands,
+        "total_wheels": total_wheels,
+        "total_weight_grams": total_grams,
+    }
+
+
 register(
     "wheel_movement",
     Hooks(

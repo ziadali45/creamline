@@ -188,3 +188,16 @@ def test_wheel_movement_destination_capacity(seeded: Store) -> None:
             to_room="cave-2",
             moved_on="2026-06-21",
         )
+
+
+def test_aging_inventory_bands(seeded: Store) -> None:
+    seed_wheel(seeded)  # cheddar, made 2026-06-03, 10000 g
+    seed_wheel(seeded, "wheel-2", made_on="2026-01-01", style="brie", weight_grams=2000)
+    from creamline.domain_aging import aging_inventory
+
+    inventory = aging_inventory(seeded, date(2026, 6, 20))
+    assert inventory["total_wheels"] == 2
+    assert inventory["total_weight_grams"] == 12_000
+    by_style = inventory["by_style"]
+    assert by_style["cheddar"]["under_30d"]["wheels"] == 1  # type: ignore[index]
+    assert by_style["brie"]["90_179d"]["weight_grams"] == 2000  # type: ignore[index]

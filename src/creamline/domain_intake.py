@@ -137,4 +137,52 @@ def quality_report(store: Store) -> dict[str, object]:
     }
 
 
+def supplier_statement(store: Store, supplier_code: str, period: str) -> dict[str, object]:
+    """One supplier's milk statement for a YYYY-MM period.
+
+    Accepted and processed loads are priced under their covering
+    contract exactly as load valuation does; a load with no
+    covering contract is listed unpriced rather than silently
+    valued at zero. Rejected loads are counted, never paid.
+    """
+    supplier = store.get("supplier", supplier_code)
+    if len(period) != 7 or period[4] != "-":
+        raise ValidationError("invalid_period", f"period {period!r} is not YYYY-MM")
+    loads = [
+        row
+        for row in store.all_records("milk_intake", filters={"supplier": supplier_code})
+        if str(row["received_on"]).startswith(period)
+    ]
+    priced: list[dict[str, object]] = []
+    unpriced: list[str] = []
+    for row in loads:
+        if row["status"] not in ("accepted", "processed"):
+            continue
+        try:
+            priced.append(load_value_cents(store, row))
+        except ValidationError:
+            unpriced.append(str(row["code"]))
+    accepted = [row for row in loads if row["status"] in ("accepted", "processed")]
+    rejected = [row for row in loads if row["status"] in ("rejected", "archived")]
+    statement: dict[str, object] = {
+        "supplier": supplier["code"],
+        "period": period,
+        "loads": priced,
+        "unpriced_loads": unpriced,
+        "accepted_loads": len(accepted),
+        "accepted_volume_ml": sum(int(row["volume_ml"] or 0) for row in accepted),
+        "rejected_loads": len(rejected),
+        "rejected_volume_ml": sum(int(row["volume_ml"] or 0) for row in rejected),
+        "total_value_cents": sum(int(str(row["value_cents"])) for row in priced),
+    }
+    if accepted:
+        statement["weighted_fat_bp"] = weighted_average_bp(
+            [(int(row["volume_ml"] or 0), int(row["fat_bp"] or 0)) for row in accepted]
+        )
+        statement["weighted_protein_bp"] = weighted_average_bp(
+            [(int(row["volume_ml"] or 0), int(row["protein_bp"] or 0)) for row in accepted]
+        )
+    return statement
+
+
 register("milk_intake", Hooks(before_transition=_intake_transition))

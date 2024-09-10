@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from creamline.commands import (
     ON_ARG,
     Arg,
@@ -13,6 +15,7 @@ from creamline.commands import (
 )
 from creamline.declarations import Value
 from creamline.domain_sales import (
+    customer_statement,
     fulfil_order,
     invoice_order,
     order_total_cents,
@@ -81,3 +84,13 @@ def invoice(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 def receivables_report(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     on = date_value(args)
     return receivables(ctx.store, on)
+
+
+@read_command(
+    "sales",
+    "customer-statement",
+    "one customer's invoices, payments, credits, and balance",
+    args=(Arg("customer", positional=True, required=True, help="customer code"),),
+)
+def statement(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return customer_statement(ctx.store, str(args["customer"]), date.today())

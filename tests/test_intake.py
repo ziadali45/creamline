@@ -125,3 +125,28 @@ def test_intake_cli(cli_admin: Cli) -> None:
     quality = cli_admin.json("intake", "quality-report")
     assert quality["flagged_count"] == 0
     assert quality["limits"]["max_temperature_mdeg"] == 6000
+
+
+def test_supplier_statement_prices_accepted_loads(seeded: Store) -> None:
+    seed_supplier(seeded)
+    seed_contract(seeded)
+    seeded.transition("contract", "hill-2026", "approved", ADMIN)
+    seed_load(seeded, "load-1")
+    seeded.transition("milk_intake", "load-1", "accepted", QA)
+    seed_load(seeded, "load-2", volume_ml=2_000_000, received_on="2026-06-15")
+    seeded.transition("milk_intake", "load-2", "accepted", QA)
+    seed_load(seeded, "load-3", received_on="2026-07-01")
+    seeded.transition("milk_intake", "load-3", "accepted", QA)
+    from creamline.domain_intake import supplier_statement
+
+    statement = supplier_statement(seeded, "hill-farm", "2026-06")
+    assert statement["accepted_loads"] == 2
+    assert statement["accepted_volume_ml"] == 6_200_000
+    assert statement["unpriced_loads"] == []
+    # load-1: 4200 l at 44c; load-2: 2000 l at 44c.
+    assert statement["total_value_cents"] == 184_800 + 88_000
+    assert statement["weighted_fat_bp"] == 390
+    july = supplier_statement(seeded, "hill-farm", "2026-07")
+    assert july["accepted_loads"] == 1
+    with refuses("invalid_period"):
+        supplier_statement(seeded, "hill-farm", "2026/06")

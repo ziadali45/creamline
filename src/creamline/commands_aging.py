@@ -6,7 +6,12 @@ from datetime import date
 
 from creamline.commands import ON_ARG, Arg, Context, date_value, read_command, summary_command
 from creamline.declarations import Value
-from creamline.domain_aging import aging_summary, wheel_history, wheel_info
+from creamline.domain_aging import (
+    aging_inventory,
+    aging_summary,
+    wheel_history,
+    wheel_info,
+)
 
 summary_command("aging", "room utilisation, wheels, tasks due today", aging_summary, dated=True)
 
@@ -45,3 +50,12 @@ def wheel(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 )
 def history(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return wheel_history(ctx.store, str(args["wheel"]))
+
+
+@read_command(
+    "aging",
+    "inventory",
+    "aging and ready wheels by style and age band",
+)
+def inventory(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return aging_inventory(ctx.store, date.today())

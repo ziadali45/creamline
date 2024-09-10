@@ -270,4 +270,65 @@ def sales_summary(store: Store, today: date) -> dict[str, object]:
 
 register("order_line", Hooks(validate=_line_validate))
 register("invoice", Hooks(validate=_invoice_validate))
+
+
+def customer_statement(store: Store, customer_code: str, today: date) -> dict[str, object]:
+    """One customer's invoices, payments, credits, and balance.
+
+    Invoice amounts already reflect issued credit notes, so the
+    outstanding balance is amount minus paid over open invoices;
+    credits are listed for the paper trail, not double-counted.
+    """
+    customer = store.get("customer", customer_code)
+    invoices = [
+        row
+        for row in store.all_records("invoice", filters={"customer": customer_code})
+        if row["status"] != "void"
+    ]
+    invoice_codes = {str(row["code"]) for row in invoices}
+    payments = [
+        row
+        for row in store.all_records("payment", filters={"status": "recorded"})
+        if str(row["invoice"]) in invoice_codes
+    ]
+    credits = [
+        row
+        for row in store.all_records("credit_note", filters={"status": "issued"})
+        if str(row["invoice"]) in invoice_codes
+    ]
+    open_rows = [row for row in invoices if row["status"] in OPEN_INVOICE_STATES]
+    outstanding = sum(
+        int(row["amount_cents"] or 0) - int(row["paid_cents"] or 0) for row in open_rows
+    )
+    overdue = [
+        row
+        for row in open_rows
+        if (date_of(row["due_on"]) or today) < today
+        and int(row["amount_cents"] or 0) > int(row["paid_cents"] or 0)
+    ]
+    return {
+        "customer": customer["code"],
+        "as_of": today.isoformat(),
+        "invoices": [
+            {
+                "code": row["code"],
+                "issued_on": row["issued_on"],
+                "due_on": row["due_on"],
+                "amount_cents": row["amount_cents"],
+                "paid_cents": row["paid_cents"],
+                "outstanding_cents": int(row["amount_cents"] or 0) - int(row["paid_cents"] or 0),
+                "status": row["status"],
+            }
+            for row in sorted(invoices, key=lambda row: str(row["issued_on"]))
+        ],
+        "payments_cents": sum(int(row["amount_cents"] or 0) for row in payments),
+        "credits_issued_cents": sum(int(row["amount_cents"] or 0) for row in credits),
+        "outstanding_cents": outstanding,
+        "overdue_invoices": [str(row["code"]) for row in overdue],
+        "overdue_cents": sum(
+            int(row["amount_cents"] or 0) - int(row["paid_cents"] or 0) for row in overdue
+        ),
+    }
+
+
 register("payment", Hooks(validate=_payment_validate, after_create=_payment_after_create))

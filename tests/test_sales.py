@@ -157,3 +157,49 @@ def test_sales_cli(cli_admin: Cli) -> None:
     assert summary["orders_by_status"]["draft"] == 1
     report = cli_admin.json("sales", "receivables", "--on", "2026-10-01")
     assert report["total_outstanding_cents"] == 0
+
+
+def test_customer_statement_balance_and_overdue(seeded: Store) -> None:
+    seeded.make("customer", "deli", name="Deli Co")
+    seed_invoice(
+        seeded,
+        "inv-1",
+        issued_on="2026-06-01",
+        due_on="2026-06-15",
+        amount_cents=10_000,
+    )
+    seed_invoice(
+        seeded,
+        "inv-2",
+        issued_on="2026-05-01",
+        due_on="2026-05-15",
+        amount_cents=5_000,
+    )
+    seeded.make(
+        "payment",
+        "pay-1",
+        invoice="inv-1",
+        paid_on="2026-06-10",
+        amount_cents=4000,
+    )
+    seeded.make(
+        "credit_note",
+        "cn-1",
+        invoice="inv-1",
+        issued_on="2026-06-11",
+        amount_cents=1000,
+        reason="damaged",
+    )
+    seeded.move("credit_note", "cn-1", "issued")
+    from creamline.domain_sales import customer_statement
+
+    statement = customer_statement(seeded, "deli", date(2026, 6, 20))
+    # inv-1: 10000 - 1000 credit - 4000 paid = 5000, due 06-15 so also
+    # overdue at 06-20; inv-2: 5000 overdue since 05-15.
+    assert statement["outstanding_cents"] == 10_000
+    assert statement["payments_cents"] == 4000
+    assert statement["credits_issued_cents"] == 1000
+    assert statement["overdue_invoices"] == ["inv-1", "inv-2"]
+    assert statement["overdue_cents"] == 10_000
+    early = customer_statement(seeded, "deli", date(2026, 6, 14))
+    assert early["overdue_invoices"] == ["inv-2"]
