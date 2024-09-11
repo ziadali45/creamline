@@ -97,3 +97,19 @@ TRACE_LINK = area.declare(
     "intake, intake into silo, batch into wheel, wheel into lot, "
     "lot shipped to customer. Recall scope walks these edges.",
 )
+
+ATP_SWAB = area.declare(
+    "atp_swab",
+    ref("equipment", "equipment", required=True),
+    date_field("swabbed_on", required=True),
+    text("surface", required=True),
+    count("rlu", required=True, minimum=0),
+    count("limit_rlu", minimum=1, default=150),
+    boolean("passed", default=0),
+    text("corrective_action"),
+    flow="recorded>void",
+    summary="One ATP hygiene swab after cleaning. Passed must "
+    "match the reading against its limit exactly; a failing "
+    "swab requires a corrective action, normally a re-clean "
+    "and re-swab, recorded on the swab itself.",
+)

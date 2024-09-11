@@ -11,7 +11,7 @@ recall scope walks the link graph in both directions from a code.
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
@@ -184,4 +184,44 @@ register(
     Hooks(before_transition=_check_transition, after_transition=_check_after_transition),
 )
 register("recall_case", Hooks(after_create=_recall_after_create))
+
+
+def _swab_validate(store: Store, values: Record, existing: Record | None) -> None:
+    rlu = int(values.get("rlu") or 0)
+    limit = int(values.get("limit_rlu") or 150)
+    expected = 1 if rlu <= limit else 0
+    if int(values.get("passed") or 0) != expected:
+        raise ValidationError(
+            "swab_pass_mismatch",
+            f"swab reading {rlu} RLU against limit {limit} is "
+            f"{'a pass' if expected else 'a fail'}; passed flag disagrees",
+        )
+    if not expected and not str(values.get("corrective_action") or "").strip():
+        raise conflict(
+            "swab_corrective_action_required",
+            f"failing swab on {values.get('surface')!r} at {rlu} RLU needs a corrective action",
+        )
+
+
+def swab_report(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
+    """Failing ATP swabs inside a recent window, newest first."""
+    earliest = (today - timedelta(days=within_days)).isoformat()
+    rows: list[dict[str, object]] = [
+        {
+            "code": row["code"],
+            "equipment": row["equipment"],
+            "surface": row["surface"],
+            "swabbed_on": row["swabbed_on"],
+            "rlu": row["rlu"],
+            "limit_rlu": row["limit_rlu"],
+            "corrective_action": row["corrective_action"],
+        }
+        for row in store.all_records("atp_swab", filters={"status": "recorded"})
+        if not row["passed"] and str(row["swabbed_on"]) >= earliest
+    ]
+    return sorted(rows, key=lambda row: str(row["swabbed_on"]), reverse=True)
+
+
 register("trace_link", Hooks(validate=_link_validate))
+
+register("atp_swab", Hooks(validate=_swab_validate))

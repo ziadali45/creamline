@@ -5,9 +5,17 @@ from __future__ import annotations
 from datetime import date
 from typing import cast
 
-from creamline.commands import ON_ARG, Arg, Context, date_value, read_command, summary_command
+from creamline.commands import (
+    ON_ARG,
+    Arg,
+    Context,
+    date_value,
+    read_command,
+    summary_command,
+    window_command,
+)
 from creamline.declarations import Value
-from creamline.domain_safety import safety_summary, trace_scope
+from creamline.domain_safety import safety_summary, swab_report, trace_scope
 
 summary_command(
     "safety",
@@ -39,3 +47,13 @@ def lab_failures(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     report = safety_summary(ctx.store, date.today())
     failures = cast(list[dict[str, object]], report["lab_failures"])
     return {"failures": failures, "count": len(failures)}
+
+
+window_command(
+    "safety",
+    "swab-failures",
+    "failing ATP hygiene swabs in a recent window",
+    "swabs",
+    swab_report,
+    default_days=7,
+)

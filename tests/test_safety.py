@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import MAKER, QA, Cli, refuses, seeder
+from conftest import MAKER, QA, Cli, SeedStore, refuses, seeder
 from test_packaging import seed_lot
 
 from creamline.domain_safety import safety_summary, trace_scope
@@ -148,3 +148,66 @@ def test_safety_cli(cli_admin: Cli) -> None:
     assert failures["count"] == 0
     summary = cli_admin.json("safety", "summary")
     assert summary["trace_links"] == 0
+
+
+seed_swab = seeder(
+    "atp_swab",
+    {
+        "equipment": "past-1",
+        "swabbed_on": "2026-06-10",
+        "surface": "filler head",
+        "rlu": 42,
+        "passed": 1,
+    },
+)
+
+
+def test_atp_swab_pass_flag_must_match_reading(seeded: SeedStore) -> None:
+    from test_operations import seed_equipment
+
+    seed_equipment(seeded)
+    seed_swab(seeded, "swab-1")
+    with refuses("swab_pass_mismatch"):
+        seed_swab(seeded, "swab-2", rlu=900, passed=1)
+    with refuses("swab_corrective_action_required"):
+        seed_swab(seeded, "swab-2", rlu=900, passed=0)
+    seed_swab(
+        seeded,
+        "swab-2",
+        rlu=900,
+        passed=0,
+        corrective_action="re-cleaned and re-swabbed",
+    )
+    from datetime import date
+
+    from creamline.domain_safety import swab_report
+
+    failures = swab_report(seeded, date(2026, 6, 12), 7)
+    assert [row["code"] for row in failures] == ["swab-2"]
+    assert swab_report(seeded, date(2026, 7, 1), 7) == []
+
+
+def test_swab_failures_cli(cli_admin: Cli) -> None:
+    cli_admin.add(
+        "operations",
+        "equipment",
+        "past-1",
+        name="Pasteuriser 1",
+        kind="pasteuriser",
+    )
+    from datetime import date
+
+    cli_admin.add(
+        "safety",
+        "atp-swab",
+        "swab-1",
+        equipment="past-1",
+        swabbed_on=date.today().isoformat(),
+        surface="filler head",
+        rlu=900,
+        passed=0,
+        corrective_action="re-cleaned",
+    )
+    report = cli_admin.json("safety", "swab-failures", "--within-days", "7")
+    assert report["count"] == 1
+    assert report["swabs"][0]["rlu"] == 900
