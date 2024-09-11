@@ -16,7 +16,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.summaries import merged_summary
-from creamline.units import apply_bp, date_of, minutes_of_day
+from creamline.units import apply_bp, date_of, minutes_of_day, weighted_average_bp
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -133,4 +133,59 @@ def suppliers_summary(store: Store) -> dict[str, object]:
 
 
 register("contract", Hooks(validate=_contract_validate))
+
+
+def supplier_scorecard(store: Store, period: str) -> dict[str, object]:
+    """Per-supplier intake quality for a YYYY-MM period.
+
+    Rejection rate in basis points of loads, volume-weighted fat
+    and protein over accepted loads, worst somatic cell and
+    bacterial counts seen, and antibiotic positives. Suppliers
+    with no loads in the period are omitted, not zero-filled.
+    """
+    if len(period) != 7 or period[4] != "-":
+        raise ValidationError("invalid_period", f"period {period!r} is not YYYY-MM")
+    loads = [
+        row
+        for row in store.all_records("milk_intake")
+        if str(row["received_on"]).startswith(period)
+    ]
+    suppliers: dict[str, list[Record]] = {}
+    for row in loads:
+        suppliers.setdefault(str(row["supplier"]), []).append(row)
+    rows: list[dict[str, object]] = []
+    for supplier in sorted(suppliers):
+        own = suppliers[supplier]
+        accepted = [r for r in own if r["status"] in ("accepted", "processed")]
+        rejected = [r for r in own if r["status"] in ("rejected", "archived")]
+        rows.append(
+            {
+                "supplier": supplier,
+                "loads": len(own),
+                "accepted_loads": len(accepted),
+                "rejected_loads": len(rejected),
+                "rejection_bp": len(rejected) * 10_000 // len(own) if own else 0,
+                "accepted_volume_ml": sum(int(r["volume_ml"] or 0) for r in accepted),
+                "weighted_fat_bp": weighted_average_bp(
+                    [(int(r["volume_ml"] or 0), int(r["fat_bp"] or 0)) for r in accepted]
+                )
+                if accepted
+                else None,
+                "weighted_protein_bp": weighted_average_bp(
+                    [(int(r["volume_ml"] or 0), int(r["protein_bp"] or 0)) for r in accepted]
+                )
+                if accepted
+                else None,
+                "worst_somatic_cell_count": max(
+                    (int(r["somatic_cell_count"] or 0) for r in own), default=0
+                ),
+                "worst_bacterial_count": max(
+                    (int(r["bacterial_count"] or 0) for r in own), default=0
+                ),
+                "antibiotic_positives": sum(1 for r in own if r["antibiotic"] == "positive"),
+            }
+        )
+    return {"period": period, "suppliers": rows, "count": len(rows)}
+
+
 register("delivery_slot", Hooks(validate=_slot_validate))

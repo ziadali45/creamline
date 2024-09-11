@@ -197,3 +197,71 @@ def test_operations_cli(cli_admin: Cli) -> None:
     assert summary["equipment_by_status"]["active"] == 1
     missing = cli_admin.run("operations", "cip-check", "ghost")
     assert missing.code == 1
+
+
+seed_shift = seeder(
+    "shift",
+    {
+        "staff_name": "Mia Maker",
+        "role": "maker",
+        "shift_on": "2026-06-08",
+        "starts_at": "06:00",
+        "ends_at": "14:00",
+    },
+)
+
+
+def test_labour_cost_prices_named_staff_only(seeded: SeedStore) -> None:
+    seeded.make(
+        "staff_member",
+        "mia",
+        name="Mia Maker",
+        role="maker",
+        started_on="2025-03-01",
+        hourly_rate_cents=1800,
+    )
+    seed_shift(
+        seeded,
+        "shift-1",
+        staff_name="Mia Maker",
+        shift_on="2026-06-08",
+        starts_at="06:00",
+        ends_at="14:00",
+    )
+    seed_shift(
+        seeded,
+        "shift-2",
+        staff_name="Mia Maker",
+        shift_on="2026-06-09",
+        starts_at="06:00",
+        ends_at="10:30",
+    )
+    seed_shift(
+        seeded,
+        "shift-3",
+        staff_name="Agency Temp",
+        shift_on="2026-06-09",
+        starts_at="06:00",
+        ends_at="14:00",
+    )
+    seed_shift(
+        seeded,
+        "shift-4",
+        staff_name="Mia Maker",
+        shift_on="2026-07-01",
+        starts_at="06:00",
+        ends_at="14:00",
+    )
+    for code in ("shift-1", "shift-2", "shift-3", "shift-4"):
+        seeded.move("shift", code, "worked")
+    from creamline.domain_operations import labour_cost
+
+    result = labour_cost(seeded, "2026-06")
+    people = {row["staff_name"]: row for row in result["people"]}  # type: ignore[union-attr]
+    assert people["Mia Maker"]["minutes"] == 480 + 270
+    assert people["Mia Maker"]["cost_cents"] == 750 * 1800 // 60
+    assert people["Agency Temp"]["cost_cents"] is None
+    assert result["unpriced_names"] == ["Agency Temp"]
+    assert result["total_cost_cents"] == 22500
+    with refuses("invalid_period"):
+        labour_cost(seeded, "June 2026")

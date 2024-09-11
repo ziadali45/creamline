@@ -169,4 +169,59 @@ def operations_summary(store: Store, today: date) -> dict[str, object]:
 
 register("cip_cycle", Hooks(before_transition=_cip_before_transition))
 register("maintenance_task", Hooks(after_transition=_maintenance_after_transition))
+
+
+def labour_cost(store: Store, period: str) -> dict[str, object]:
+    """Worked-shift labour cost for a YYYY-MM period.
+
+    Shifts name people as text; the rate comes from the staff
+    member with that exact name. A worked shift whose name matches
+    no staff member is listed unpriced, never costed at a guessed
+    rate. Cost per person is minutes x hourly rate / 60, floored
+    once per person so rounding does not compound per shift.
+    """
+    if len(period) != 7 or period[4] != "-":
+        raise ValidationError("invalid_period", f"period {period!r} is not YYYY-MM")
+    rates = {
+        str(row["name"]): int(row["hourly_rate_cents"] or 0)
+        for row in store.all_records("staff_member")
+        if row["status"] != "left"
+    }
+    minutes: dict[str, int] = {}
+    shifts: dict[str, int] = {}
+    unpriced: list[str] = []
+    for row in store.all_records("shift", filters={"status": "worked"}):
+        if not str(row["shift_on"]).startswith(period):
+            continue
+        name = str(row["staff_name"])
+        span = minutes_of_day(row["ends_at"], "ends_at") - minutes_of_day(
+            row["starts_at"], "starts_at"
+        )
+        minutes[name] = minutes.get(name, 0) + span
+        shifts[name] = shifts.get(name, 0) + 1
+        if name not in rates and name not in unpriced:
+            unpriced.append(name)
+    people: list[dict[str, object]] = []
+    for name in sorted(minutes):
+        rate = rates.get(name)
+        people.append(
+            {
+                "staff_name": name,
+                "shifts": shifts[name],
+                "minutes": minutes[name],
+                "hourly_rate_cents": rate,
+                "cost_cents": minutes[name] * rate // 60 if rate is not None else None,
+            }
+        )
+    return {
+        "period": period,
+        "people": people,
+        "unpriced_names": unpriced,
+        "total_minutes": sum(minutes.values()),
+        "total_cost_cents": sum(
+            int(str(person["cost_cents"])) for person in people if person["cost_cents"] is not None
+        ),
+    }
+
+
 register("shift", Hooks(validate=_shift_validate))

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, add_active_supplier, refuses, seeder
+from conftest import ADMIN, MAKER, QA, Cli, SeedStore, add_active_supplier, refuses, seeder
 
 from creamline.domain_suppliers import active_contract, price_cents_per_litre
 from creamline.store import Store
@@ -131,3 +131,47 @@ def test_suppliers_cli(cli_admin: Cli) -> None:
     assert summary["active_suppliers"] == ["hill-farm"]
     assert summary["contracts_by_status"]["approved"] == 1
     assert cli_admin.json("suppliers", "slots")["count"] == 0
+
+
+def test_supplier_scorecard_quality_by_period(seeded: SeedStore) -> None:
+    seed_supplier(seeded)
+    from test_intake import seed_load
+
+    seed_load(seeded, "load-1")
+    seeded.transition("milk_intake", "load-1", "accepted", QA)
+    seed_load(
+        seeded,
+        "load-2",
+        received_on="2026-06-15",
+        volume_ml=2_000_000,
+        fat_bp=410,
+        somatic_cell_count=390_000,
+    )
+    seeded.transition("milk_intake", "load-2", "accepted", QA)
+    seed_load(
+        seeded,
+        "load-3",
+        received_on="2026-06-20",
+        antibiotic="positive",
+    )
+    seeded.make(
+        "rejection_notice",
+        "notice-1",
+        intake="load-3",
+        notified_on="2026-06-20",
+        reason="antibiotic positive",
+    )
+    seeded.transition("milk_intake", "load-3", "rejected", QA)
+    from creamline.domain_suppliers import supplier_scorecard
+
+    card = supplier_scorecard(seeded, "2026-06")
+    assert card["count"] == 1
+    row = card["suppliers"][0]  # type: ignore[index]
+    assert row["loads"] == 3
+    assert row["rejected_loads"] == 1
+    assert row["rejection_bp"] == 10_000 // 3
+    assert row["antibiotic_positives"] == 1
+    assert row["worst_somatic_cell_count"] == 390_000
+    # Weighted fat: (4.2M x 390 + 2.0M x 410) / 6.2M
+    assert row["weighted_fat_bp"] == (4_200_000 * 390 + 2_000_000 * 410) // 6_200_000
+    assert supplier_scorecard(seeded, "2026-07")["count"] == 0

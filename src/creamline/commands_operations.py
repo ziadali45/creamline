@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from creamline.commands import ON_ARG, Arg, Context, date_value, read_command, summary_command
 from creamline.declarations import Value
-from creamline.domain_operations import cip_failures, maintenance_due, operations_summary
+from creamline.domain_operations import (
+    cip_failures,
+    labour_cost,
+    maintenance_due,
+    operations_summary,
+)
 from creamline.units import parse_date
 
 summary_command(
@@ -73,3 +78,13 @@ def utility_costs(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
         "utilities": totals,
         "total_cost_cents": sum(b["cost_cents"] for b in totals.values()),
     }
+
+
+@read_command(
+    "operations",
+    "labour-cost",
+    "worked-shift minutes and cost per person for a YYYY-MM period",
+    args=(Arg("period", positional=True, required=True, help="period as YYYY-MM"),),
+)
+def labour(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return labour_cost(ctx.store, str(args["period"]))

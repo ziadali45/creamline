@@ -16,6 +16,7 @@ from creamline.domain_suppliers import (
     active_contract,
     expiring_contracts,
     price_cents_per_litre,
+    supplier_scorecard,
     suppliers_summary,
 )
 from creamline.errors import ValidationError
@@ -90,3 +91,13 @@ def slots(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
         ],
         "count": len(rows),
     }
+
+
+@read_command(
+    "suppliers",
+    "scorecard",
+    "per-supplier intake quality for a YYYY-MM period",
+    args=(Arg("period", positional=True, required=True, help="period as YYYY-MM"),),
+)
+def scorecard(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return supplier_scorecard(ctx.store, str(args["period"]))
