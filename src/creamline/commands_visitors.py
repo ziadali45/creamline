@@ -12,6 +12,7 @@ from creamline.commands import (
 )
 from creamline.declarations import Value
 from creamline.domain_visitors import (
+    consignment_manifest,
     missing_export_documents,
     tours_on,
     visitors_summary,
@@ -53,3 +54,13 @@ def consignment_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]
         "missing_documents": missing,
         "ready_to_ship": not missing and bool(str(record["customs_reference"] or "").strip()),
     }
+
+
+@read_command(
+    "visitors",
+    "manifest",
+    "packed lines, weight, and value for one export consignment",
+    args=(Arg("consignment", positional=True, required=True, help="consignment code"),),
+)
+def manifest(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return consignment_manifest(ctx.store, str(args["consignment"]))

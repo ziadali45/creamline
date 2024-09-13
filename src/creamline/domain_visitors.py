@@ -165,4 +165,70 @@ register(
         after_transition=_tasting_booking_after_transition,
     ),
 )
+
+
+def _consignment_line_validate(store: Store, values: Record, existing: Record | None) -> None:
+    consignment = store.find("export_consignment", str(values.get("consignment")))
+    if existing is None and consignment is not None and consignment["status"] != "prepared":
+        raise conflict(
+            "consignment_not_prepared",
+            f"consignment {consignment['code']!r} is {consignment['status']}; "
+            "lines pack while prepared",
+        )
+    lot = store.find("finished_lot", str(values.get("finished_lot")))
+    if lot is None:
+        return
+    if lot["status"] in ("recalled", "expired"):
+        raise conflict(
+            "lot_not_exportable",
+            f"lot {lot['code']!r} is {lot['status']} and cannot be exported",
+        )
+    packed = sum(
+        int(row["units"] or 0)
+        for row in store.all_records("consignment_line", filters={"finished_lot": lot["code"]})
+        if row["status"] == "packed" and (existing is None or row["code"] != existing["code"])
+    )
+    if packed + int(values.get("units") or 0) > int(lot["units"] or 0):
+        raise conflict(
+            "consignment_exceeds_lot",
+            f"packing {values.get('units')} more units exceeds lot "
+            f"{lot['code']!r} quantity {lot['units']} ({packed} already packed)",
+        )
+
+
+def consignment_manifest(store: Store, consignment_code: str) -> dict[str, object]:
+    """Packed lines for one consignment with weight and value totals."""
+    consignment = store.get("export_consignment", consignment_code)
+    lines: list[dict[str, object]] = []
+    for row in store.all_records("consignment_line", filters={"consignment": consignment_code}):
+        if row["status"] != "packed":
+            continue
+        lot = store.get("finished_lot", str(row["finished_lot"]))
+        units = int(row["units"] or 0)
+        lines.append(
+            {
+                "code": row["code"],
+                "finished_lot": row["finished_lot"],
+                "product_name": lot["product_name"],
+                "units": units,
+                "weight_grams": units * int(lot["unit_weight_grams"] or 0),
+                "value_cents": units * int(lot["unit_price_cents"] or 0),
+                "expires_on": lot["expires_on"],
+            }
+        )
+    lines.sort(key=lambda row: str(row["code"]))
+    return {
+        "consignment": consignment["code"],
+        "destination_country": consignment["destination_country"],
+        "status": consignment["status"],
+        "lines": lines,
+        "total_units": sum(int(str(row["units"])) for row in lines),
+        "total_weight_grams": sum(int(str(row["weight_grams"])) for row in lines),
+        "total_value_cents": sum(int(str(row["value_cents"])) for row in lines),
+        "missing_documents": missing_export_documents(store, consignment_code),
+    }
+
+
 register("export_consignment", Hooks(before_transition=_consignment_before_transition))
+
+register("consignment_line", Hooks(validate=_consignment_line_validate))

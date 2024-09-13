@@ -69,3 +69,15 @@ EXPORT_DOCUMENT = area.declare(
     "certificate, origin, invoice, and packing list must all be "
     "verified before the consignment ships.",
 )
+
+CONSIGNMENT_LINE = area.declare(
+    "consignment_line",
+    ref("consignment", "export_consignment", required=True),
+    ref("finished_lot", "finished_lot", required=True),
+    count("units", required=True, minimum=1),
+    flow="packed>removed",
+    summary="Units of one finished lot packed into an export "
+    "consignment. Lines change only while the consignment is "
+    "prepared, and packed units across live lines may not "
+    "exceed the lot's recorded quantity.",
+)
