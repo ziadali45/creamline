@@ -117,27 +117,26 @@ def test_bank_matching_exact_and_unclaimed(seeded: SeedStore) -> None:
 
 
 def test_finance_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "finance",
+    finance_cli = cli_admin.group("finance")
+    finance_cli.add(
         "vat-return",
         "vat-q2",
         period="2026-Q2",
         output_tax_cents=120000,
         input_tax_cents=45000,
     )
-    cli_admin.run("finance", "vat-return", "transition", "vat-q2", "filed")
-    position = cli_admin.json("finance", "vat-position")
+    finance_cli.run("vat-return", "transition", "vat-q2", "filed")
+    position = finance_cli.json("vat-position")
     assert position["net_cents"] == 75000
-    cli_admin.add(
-        "finance",
+    finance_cli.add(
         "bank-transaction",
         "bank-1",
         booked_on="2026-06-04",
         amount_cents=-1500,
         description="BANK FEE",
     )
-    unmatched = cli_admin.json("finance", "unmatched-bank")
+    unmatched = finance_cli.json("unmatched-bank")
     assert unmatched["count"] == 1
     assert unmatched["total_cents"] == -1500
-    summary = cli_admin.json("finance", "summary")
+    summary = finance_cli.json("summary")
     assert summary["vat_net_filed_cents"] == 75000

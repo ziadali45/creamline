@@ -138,10 +138,10 @@ def test_receivables_aging_and_expense_approval(seeded: Store) -> None:
 
 
 def test_sales_cli(cli_admin: Cli) -> None:
-    cli_admin.add("sales", "customer", "deli", name="Deli Co")
-    cli_admin.add("sales", "sales-order", "order-1", customer="deli", ordered_on="2026-09-10")
-    cli_admin.add(
-        "sales",
+    sales_cli = cli_admin.group("sales")
+    sales_cli.add("customer", "deli", name="Deli Co")
+    sales_cli.add("sales-order", "order-1", customer="deli", ordered_on="2026-09-10")
+    sales_cli.add(
         "order-line",
         "line-1",
         order="order-1",
@@ -149,13 +149,13 @@ def test_sales_cli(cli_admin: Cli) -> None:
         units="2",
         unit_price_cents="900",
     )
-    total = cli_admin.json("sales", "order-total", "order-1")
+    total = sales_cli.json("order-total", "order-1")
     assert total["total_cents"] == 1_800
-    short = cli_admin.run("sales", "fulfil", "order-1", actor=MAKER)
+    short = sales_cli.run("fulfil", "order-1", actor=MAKER)
     assert short.code == 1 and "order_not_confirmed" in short.err
-    summary = cli_admin.json("sales", "summary")
+    summary = sales_cli.json("summary")
     assert summary["orders_by_status"]["draft"] == 1
-    report = cli_admin.json("sales", "receivables", "--on", "2026-10-01")
+    report = sales_cli.json("receivables", "--on", "2026-10-01")
     assert report["total_outstanding_cents"] == 0
 
 
@@ -244,9 +244,9 @@ def test_standing_order_due_and_generation(seeded: Store) -> None:
 
 
 def test_standing_order_window_and_cli(cli_admin: Cli) -> None:
-    cli_admin.add("sales", "customer", "deli", name="Deli Co")
-    cli_admin.add(
-        "sales",
+    sales_cli = cli_admin.group("sales")
+    sales_cli.add("customer", "deli", name="Deli Co")
+    sales_cli.add(
         "standing-order",
         "standing-1",
         customer="deli",
@@ -256,10 +256,9 @@ def test_standing_order_window_and_cli(cli_admin: Cli) -> None:
         weekday="monday",
         starts_on="2026-06-01",
     )
-    due = cli_admin.json("sales", "standing-due", "--on", "2026-06-08")
+    due = sales_cli.json("standing-due", "--on", "2026-06-08")
     assert due["count"] == 1
-    generated = cli_admin.json(
-        "sales",
+    generated = sales_cli.json(
         "generate-standing",
         "standing-1",
         "--order",

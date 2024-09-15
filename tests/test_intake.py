@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import ADMIN, MAKER, QA, Cli, add_active_supplier, refuses, seeder
+from conftest import ADMIN, MAKER, QA, Cli, add_active_supplier, add_load, refuses, seeder
 from test_suppliers import seed_contract, seed_supplier
 
 from creamline.domain_intake import acceptance_failures, load_value_cents
@@ -102,27 +102,15 @@ def test_intake_test_verification_segregation(seeded: Store) -> None:
 
 
 def test_intake_cli(cli_admin: Cli) -> None:
+    intake_cli = cli_admin.group("intake")
     add_active_supplier(cli_admin)
-    cli_admin.add(
-        "intake",
-        "milk-intake",
-        "load-001",
-        supplier="hill-farm",
-        received_on="2026-06-01",
-        volume_ml="4200000",
-        temperature_mdeg="4200",
-        fat_bp="390",
-        protein_bp="330",
-        somatic_cell_count="180000",
-        bacterial_count="40000",
-        antibiotic="negative",
-    )
-    accepted = cli_admin.ok("intake", "accept", "load-001", actor=QA)
+    add_load(cli_admin)
+    accepted = intake_cli.ok("accept", "load-001", actor=QA)
     assert "status: accepted" in accepted.out
-    summary = cli_admin.json("intake", "summary")
+    summary = intake_cli.json("summary")
     assert summary["accepted_volume_ml"] == 4_200_000
     assert summary["weighted_fat_bp"] == 390
-    quality = cli_admin.json("intake", "quality-report")
+    quality = intake_cli.json("quality-report")
     assert quality["flagged_count"] == 0
     assert quality["limits"]["max_temperature_mdeg"] == 6000
 

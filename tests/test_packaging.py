@@ -75,8 +75,8 @@ def test_pallet_totals(seeded: Store) -> None:
 
 
 def test_packaging_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "packaging",
+    packaging_cli = cli_admin.group("packaging")
+    packaging_cli.add(
         "packaging-run",
         "pack-1",
         product_name="Cheddar 500g",
@@ -85,8 +85,7 @@ def test_packaging_cli(cli_admin: Cli) -> None:
         unit_weight_grams="500",
         shelf_life_days="90",
     )
-    cli_admin.add(
-        "packaging",
+    packaging_cli.add(
         "finished-lot",
         "lot-1",
         run="pack-1",
@@ -97,9 +96,9 @@ def test_packaging_cli(cli_admin: Cli) -> None:
         expires_on="2026-12-04",
         unit_price_cents="850",
     )
-    summary = cli_admin.json("packaging", "summary")
+    summary = packaging_cli.json("summary")
     assert summary["available_units"] == 100
     assert summary["available_value_cents"] == 85_000
-    expiring = cli_admin.json("packaging", "expiring-lots", "--within-days", "3650")
+    expiring = packaging_cli.json("expiring-lots", "--within-days", "3650")
     assert expiring["count"] == 1
     assert expiring["value_at_risk_cents"] == 85_000

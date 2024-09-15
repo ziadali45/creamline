@@ -89,16 +89,15 @@ def test_cancelled_panel_refuses_scores(seeded: SeedStore) -> None:
 
 
 def test_quality_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "quality",
+    quality_cli = cli_admin.group("quality")
+    quality_cli.add(
         "sensory-panel",
         "panel-1",
         held_on="2026-06-10",
         product_name="cheddar",
         panellists=2,
     )
-    cli_admin.add(
-        "quality",
+    quality_cli.add(
         "sensory-score",
         "score-ana",
         panel="panel-1",
@@ -106,10 +105,10 @@ def test_quality_cli(cli_admin: Cli) -> None:
         attribute="overall",
         score=88,
     )
-    cli_admin.run("quality", "sensory-panel", "transition", "panel-1", "held")
-    averages = cli_admin.json("quality", "attribute-averages")
+    quality_cli.run("sensory-panel", "transition", "panel-1", "held")
+    averages = quality_cli.json("attribute-averages")
     assert averages["attributes"]["overall"]["average_tenths"] == 880
-    medals = cli_admin.json("quality", "medals")
+    medals = quality_cli.json("medals")
     assert medals["judged"] == 0
-    summary = cli_admin.json("quality", "summary")
+    summary = quality_cli.json("summary")
     assert summary["panels_by_status"]["held"] == 1

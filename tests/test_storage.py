@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, QA, Cli, refuses, seeder
+from conftest import MAKER, QA, Cli, add_load, refuses, seeder
 from test_intake import seed_load
 from test_suppliers import seed_supplier
 
@@ -110,15 +110,13 @@ def test_culture_expiry_validation(seeded: Store) -> None:
 
 
 def test_storage_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "storage", "silo", "silo-1", name="Silo 1", capacity_ml="10000000", contents="raw_milk"
-    )
-    summary = cli_admin.json("storage", "summary")
+    storage_cli = cli_admin.group("storage")
+    storage_cli.add("silo", "silo-1", name="Silo 1", capacity_ml="10000000", contents="raw_milk")
+    summary = storage_cli.json("summary")
     assert summary["silos"][0]["utilisation_bp"] == 0
-    expiring = cli_admin.json("storage", "expiring-inputs", "--within-days", "30")
+    expiring = storage_cli.json("expiring-inputs", "--within-days", "30")
     assert expiring == {"starter_culture": [], "rennet_lot": []}
-    bad = cli_admin.run(
-        "storage",
+    bad = storage_cli.run(
         "fill",
         "--code",
         "f1",
@@ -134,36 +132,22 @@ def test_storage_cli(cli_admin: Cli) -> None:
 
 
 def test_storage_fill_and_transfer_cli(cli_admin: Cli) -> None:
+    storage_cli = cli_admin.group("storage")
     from conftest import QA
 
     cli_admin.add("suppliers", "supplier", "hill-farm", name="Hill Farm")
     cli_admin.ok("suppliers", "supplier", "transition", "hill-farm", "active")
-    cli_admin.add(
-        "intake",
-        "milk-intake",
-        "load-001",
-        supplier="hill-farm",
-        received_on="2026-06-01",
-        volume_ml=4_200_000,
-        temperature_mdeg=4200,
-        fat_bp=390,
-        protein_bp=330,
-        somatic_cell_count=180_000,
-        bacterial_count=40_000,
-        antibiotic="negative",
-    )
+    add_load(cli_admin)
     cli_admin.ok("intake", "milk-intake", "transition", "load-001", "accepted", actor=QA)
     for code in ("silo-1", "silo-2"):
-        cli_admin.add(
-            "storage",
+        storage_cli.add(
             "silo",
             code,
             name=code,
             capacity_ml=10_000_000,
             contents="raw_milk",
         )
-    filled = cli_admin.json(
-        "storage",
+    filled = storage_cli.json(
         "fill",
         "--code",
         "fill-1",
@@ -179,8 +163,7 @@ def test_storage_fill_and_transfer_cli(cli_admin: Cli) -> None:
     )
     assert filled["status"] == "completed"
     assert filled["current_ml"] == 4_200_000
-    moved = cli_admin.json(
-        "storage",
+    moved = storage_cli.json(
         "transfer",
         "--code",
         "move-1",

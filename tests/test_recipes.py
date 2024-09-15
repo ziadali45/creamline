@@ -50,8 +50,8 @@ def test_scale_recipe_exact_arithmetic(seeded: SeedStore) -> None:
 
 
 def test_recipes_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "recipes",
+    recipes_cli = cli_admin.group("recipes")
+    recipes_cli.add(
         "cheese-recipe",
         "cheddar-1",
         name="Farmhouse Cheddar",
@@ -59,16 +59,15 @@ def test_recipes_cli(cli_admin: Cli) -> None:
         target_yield_bp=1050,
         min_age_days=90,
     )
-    cli_admin.add(
-        "recipes",
+    recipes_cli.add(
         "recipe-ingredient",
         "ing-salt",
         recipe="cheddar-1",
         ingredient="salt",
         grams_per_100l=2500,
     )
-    scaled = cli_admin.json("recipes", "scale", "cheddar-1", "--milk-ml", "450000")
+    scaled = recipes_cli.json("scale", "cheddar-1", "--milk-ml", "450000")
     assert scaled["ingredients"][0]["grams"] == 11250
     assert scaled["expected_cheese_grams"] == 47250
-    summary = cli_admin.json("recipes", "summary")
+    summary = recipes_cli.json("summary")
     assert summary["recipes_by_status"]["draft"] == 1

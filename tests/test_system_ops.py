@@ -98,14 +98,14 @@ def test_import_status_opt_in(cli_admin: Cli, tmp_path: Path) -> None:
 
 
 def test_backup_restore_and_checksum(cli_admin: Cli, tmp_path: Path) -> None:
+    system_cli = cli_admin.group("system")
     backup_path = tmp_path / "backup.db"
-    manifest = cli_admin.json("system", "backup", "--path", str(backup_path))
+    manifest = system_cli.json("backup", "--path", str(backup_path))
     assert manifest["encrypted"] is False
     assert manifest["bytes"] > 0
     assert len(manifest["sha256"]) == 64
 
-    wrong = cli_admin.run(
-        "system",
+    wrong = system_cli.run(
         "restore",
         "--path",
         str(backup_path),
@@ -116,8 +116,8 @@ def test_backup_restore_and_checksum(cli_admin: Cli, tmp_path: Path) -> None:
 
     # Mutate, then restore back: the mutation must disappear.
     cli_admin.add("access", "actor", "temp", display_name="Temp", role="viewer", actor=ADMIN)
-    restored = cli_admin.json(
-        "system", "restore", "--path", str(backup_path), "--sha256", manifest["sha256"]
+    restored = system_cli.json(
+        "restore", "--path", str(backup_path), "--sha256", manifest["sha256"]
     )
     assert restored["restored_from"] == str(backup_path)
     gone = cli_admin.run("access", "actor", "show", "temp")
@@ -125,39 +125,40 @@ def test_backup_restore_and_checksum(cli_admin: Cli, tmp_path: Path) -> None:
 
 
 def test_encrypted_backup(cli_admin: Cli, tmp_path: Path) -> None:
+    system_cli = cli_admin.group("system")
     from cryptography.fernet import Fernet
 
     key = Fernet.generate_key().decode()
     backup_path = tmp_path / "secret.db"
-    manifest = cli_admin.json(
-        "system", "backup", "--path", str(backup_path), env={"CREAMLINE_BACKUP_KEY": key}
+    manifest = system_cli.json(
+        "backup", "--path", str(backup_path), env={"CREAMLINE_BACKUP_KEY": key}
     )
     assert manifest["encrypted"] is True
     assert manifest["path"].endswith(".enc")
     raw = Path(manifest["path"]).read_bytes()
     assert not raw.startswith(b"SQLite format 3")
-    restored = cli_admin.ok(
-        "system",
+    restored = system_cli.ok(
         "restore",
         "--path",
         manifest["path"],
         env={"CREAMLINE_BACKUP_KEY": key},
     )
     assert "restored_from:" in restored.out
-    no_key = cli_admin.run("system", "restore", "--path", manifest["path"])
+    no_key = system_cli.run("restore", "--path", manifest["path"])
     assert no_key.code == 2
 
 
 def test_metrics_and_audit_commands(cli_admin: Cli) -> None:
-    metrics = cli_admin.ok("system", "metrics")
+    system_cli = cli_admin.group("system")
+    metrics = system_cli.ok("metrics")
     assert "creamline_commands_total" in metrics.out
     assert 'entity="actor"' in metrics.out
-    audit = cli_admin.json("system", "audit", "--limit", "3")
+    audit = system_cli.json("audit", "--limit", "3")
     assert audit["shown"] == 3 and audit["total"] >= 4
-    verify = cli_admin.json("system", "audit-verify")
+    verify = system_cli.json("audit-verify")
     assert verify["ok"] is True
-    bad_limit = cli_admin.run("system", "audit", "--limit", "0")
+    bad_limit = system_cli.run("audit", "--limit", "0")
     assert bad_limit.code == 2
-    commands = cli_admin.json("system", "commands")
+    commands = system_cli.json("commands")
     assert commands["entities"] >= 2
     assert commands["leaf_commands"] > commands["entities"] * 7

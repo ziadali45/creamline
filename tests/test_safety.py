@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import MAKER, QA, Cli, SeedStore, refuses, seeder
+from conftest import MAKER, QA, Cli, SeedStore, add_equipment, refuses, seeder
 from test_packaging import seed_lot
 
 from creamline.domain_safety import safety_summary, trace_scope
@@ -131,8 +131,8 @@ def test_recall_moves_lot_and_trace_scope_walks(seeded: Store) -> None:
 
 
 def test_safety_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "safety",
+    safety_cli = cli_admin.group("safety")
+    safety_cli.add(
         "haccp-check",
         "chk-1",
         checkpoint="cold-store-temp",
@@ -140,13 +140,13 @@ def test_safety_cli(cli_admin: Cli) -> None:
         due_on="2026-09-01",
         actor=QA,
     )
-    overdue = cli_admin.json("safety", "overdue-checks", "--on", "2026-09-10")
+    overdue = safety_cli.json("overdue-checks", "--on", "2026-09-10")
     assert overdue["count"] == 1
-    scope = cli_admin.json("safety", "recall-scope", "lot-unknown")
+    scope = safety_cli.json("recall-scope", "lot-unknown")
     assert scope["reached_count"] == 0
-    failures = cli_admin.json("safety", "lab-failures")
+    failures = safety_cli.json("lab-failures")
     assert failures["count"] == 0
-    summary = cli_admin.json("safety", "summary")
+    summary = safety_cli.json("summary")
     assert summary["trace_links"] == 0
 
 
@@ -188,13 +188,7 @@ def test_atp_swab_pass_flag_must_match_reading(seeded: SeedStore) -> None:
 
 
 def test_swab_failures_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "operations",
-        "equipment",
-        "past-1",
-        name="Pasteuriser 1",
-        kind="pasteuriser",
-    )
+    add_equipment(cli_admin)
     from datetime import date
 
     cli_admin.add(

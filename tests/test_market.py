@@ -98,9 +98,9 @@ def test_paused_subscription_sends_nothing(seeded: SeedStore) -> None:
 
 
 def test_market_cli(cli_admin: Cli) -> None:
+    market_cli = cli_admin.group("market")
     cli_admin.add("sales", "customer", "deli", name="Deli Co")
-    cli_admin.add(
-        "market",
+    market_cli.add(
         "subscription-plan",
         "club-monthly",
         name="Monthly Club",
@@ -109,8 +109,7 @@ def test_market_cli(cli_admin: Cli) -> None:
         units_per_box=4,
     )
     today = date.today().isoformat()
-    cli_admin.add(
-        "market",
+    market_cli.add(
         "subscription",
         "sub-1",
         customer="deli",
@@ -118,11 +117,11 @@ def test_market_cli(cli_admin: Cli) -> None:
         started_on=today,
         next_box_on=today,
     )
-    due = cli_admin.json("market", "subscriptions-due", "--on", today)
+    due = market_cli.json("subscriptions-due", "--on", today)
     assert due["count"] == 1
-    sent = cli_admin.json("market", "send-box", "sub-1", "--on", today, actor=MAKER)
+    sent = market_cli.json("send-box", "sub-1", "--on", today, actor=MAKER)
     assert sent["box"] == "sub-1-box-1"
     assert sent["boxes_sent"] == 1
-    summary = cli_admin.json("market", "summary")
+    summary = market_cli.json("summary")
     assert summary["box_revenue_cents"] == 4500
     assert summary["subscriptions_due_count"] == 0

@@ -57,9 +57,9 @@ def test_budget_and_vat_capacity_bind(seeded: SeedStore) -> None:
 
 
 def test_planning_cli(cli_admin: Cli) -> None:
+    planning_cli = cli_admin.group("planning")
     cli_admin.add("vats", "cheese-vat", "vat-1", name="Vat 1", capacity_ml=2_000_000)
-    cli_admin.add(
-        "planning",
+    planning_cli.add(
         "production-plan",
         "plan-w24",
         week_start="2026-06-08",
@@ -67,9 +67,8 @@ def test_planning_cli(cli_admin: Cli) -> None:
         target_wheels=40,
         milk_budget_ml=4_000_000,
     )
-    cli_admin.run("planning", "production-plan", "transition", "plan-w24", "confirmed")
-    cli_admin.add(
-        "planning",
+    planning_cli.run("production-plan", "transition", "plan-w24", "confirmed")
+    planning_cli.add(
         "plan-allocation",
         "alloc-1",
         plan="plan-w24",
@@ -77,9 +76,9 @@ def test_planning_cli(cli_admin: Cli) -> None:
         planned_on="2026-06-09",
         milk_ml=1_500_000,
     )
-    position = cli_admin.json("planning", "position", "plan-w24")
+    position = planning_cli.json("position", "plan-w24")
     assert position["allocated_ml"] == 1_500_000
     assert position["remaining_ml"] == 2_500_000
-    summary = cli_admin.json("planning", "summary")
+    summary = planning_cli.json("summary")
     assert summary["confirmed_budget_ml"] == 4_000_000
     assert summary["target_wheels"] == 40

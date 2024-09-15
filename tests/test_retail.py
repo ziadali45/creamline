@@ -50,24 +50,23 @@ def test_expired_card_refuses_and_window_validated(seeded: SeedStore) -> None:
 
 
 def test_retail_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "retail",
+    retail_cli = cli_admin.group("retail")
+    retail_cli.add(
         "gift-card",
         "card-1",
         initial_cents=5000,
         sold_on="2026-06-01",
         expires_on="2027-06-01",
     )
-    cli_admin.add(
-        "retail",
+    retail_cli.add(
         "gift-card-redemption",
         "spend-1",
         card="card-1",
         redeemed_on="2026-06-10",
         amount_cents=1850,
     )
-    balance = cli_admin.json("retail", "card-balance", "card-1")
+    balance = retail_cli.json("card-balance", "card-1")
     assert balance["balance_cents"] == 3150
     assert balance["spent_cents"] == 1850
-    summary = cli_admin.json("retail", "summary")
+    summary = retail_cli.json("summary")
     assert summary["outstanding_balance_cents"] == 3150

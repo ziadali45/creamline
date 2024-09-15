@@ -73,10 +73,10 @@ def test_shipment_units_bounded_by_lot(seeded: SeedStore) -> None:
 
 
 def test_distribution_cli(cli_admin: Cli) -> None:
+    distribution_cli = cli_admin.group("distribution")
     today = date.today()
-    cli_admin.add("distribution", "cold-store", "cold-1", name="Cold Store 1", capacity_pallets=40)
-    cli_admin.add(
-        "distribution",
+    distribution_cli.add("cold-store", "cold-1", name="Cold Store 1", capacity_pallets=40)
+    distribution_cli.add(
         "temperature-log",
         "log-1",
         cold_store="cold-1",
@@ -84,8 +84,7 @@ def test_distribution_cli(cli_admin: Cli) -> None:
         temperature_mdeg=9800,
         corrective_action="door seal replaced",
     )
-    cli_admin.add(
-        "distribution",
+    distribution_cli.add(
         "temperature-log",
         "log-old",
         cold_store="cold-1",
@@ -93,24 +92,21 @@ def test_distribution_cli(cli_admin: Cli) -> None:
         temperature_mdeg=9900,
         corrective_action="compressor serviced",
     )
-    report = cli_admin.json("distribution", "excursions", "--within-days", "7")
+    report = distribution_cli.json("excursions", "--within-days", "7")
     assert report["count"] == 1
     assert report["excursions"][0]["code"] == "log-1"
-    cli_admin.add(
-        "distribution", "vehicle", "van-1", registration="ABC-123", kind="refrigerated_van"
-    )
-    cli_admin.add(
-        "distribution",
+    distribution_cli.add("vehicle", "van-1", registration="ABC-123", kind="refrigerated_van")
+    distribution_cli.add(
         "delivery-run",
         "run-1",
         vehicle="van-1",
         run_on=today.isoformat(),
         driver="mia",
     )
-    sheet = cli_admin.json("distribution", "run-sheet", "run-1")
+    sheet = distribution_cli.json("run-sheet", "run-1")
     assert sheet["total_units"] == 0
     assert sheet["return_excursion"] is False
-    summary = cli_admin.json("distribution", "summary")
+    summary = distribution_cli.json("summary")
     assert summary["excursions_7d"] == 1
     assert summary["vehicles_by_status"]["active"] == 1
 
@@ -156,16 +152,15 @@ def test_route_stop_refused_on_closed_run(seeded: SeedStore) -> None:
 
 
 def test_route_sheet_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "distribution",
+    distribution_cli = cli_admin.group("distribution")
+    distribution_cli.add(
         "vehicle",
         "van-1",
         registration="ABC-123",
         kind="refrigerated_van",
         capacity_grams=800000,
     )
-    cli_admin.add(
-        "distribution",
+    distribution_cli.add(
         "delivery-run",
         "run-1",
         vehicle="van-1",
@@ -173,8 +168,7 @@ def test_route_sheet_cli(cli_admin: Cli) -> None:
         driver="mia",
     )
     cli_admin.add("sales", "customer", "deli", name="Deli Co")
-    cli_admin.add(
-        "distribution",
+    distribution_cli.add(
         "route-stop",
         "stop-1",
         delivery_run="run-1",
@@ -182,6 +176,6 @@ def test_route_sheet_cli(cli_admin: Cli) -> None:
         sequence=1,
         planned_units=24,
     )
-    sheet = cli_admin.json("distribution", "route-sheet", "run-1")
+    sheet = distribution_cli.json("route-sheet", "run-1")
     assert sheet["planned_units"] == 24
     assert sheet["stops"][0]["customer"] == "deli"

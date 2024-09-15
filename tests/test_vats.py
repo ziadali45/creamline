@@ -101,9 +101,9 @@ def test_culture_dosing_decrements_and_guards(seeded: Store) -> None:
 
 
 def test_vats_cli(cli_admin: Cli) -> None:
-    cli_admin.add("vats", "cheese-vat", "vat-1", name="Vat 1", capacity_ml="5000000")
-    cli_admin.add(
-        "vats",
+    vats_cli = cli_admin.group("vats")
+    vats_cli.add("cheese-vat", "vat-1", name="Vat 1", capacity_ml="5000000")
+    vats_cli.add(
         "vat-batch",
         "batch-1",
         vat="vat-1",
@@ -112,11 +112,11 @@ def test_vats_cli(cli_admin: Cli) -> None:
         milk_volume_ml="4000000",
         expected_yield_bp="1000",
     )
-    result = cli_admin.json("vats", "yield", "batch-1")
+    result = vats_cli.json("yield", "batch-1")
     assert result["expected_cheese_grams"] == 400_000
-    summary = cli_admin.json("vats", "summary")
+    summary = vats_cli.json("summary")
     assert summary["batches_by_status"]["planned"] == 1
-    cli_admin.add("vats", "make-sheet", "sheet-1", batch="batch-1", maker=MAKER)
-    steps = cli_admin.json("vats", "steps", "sheet-1")
+    vats_cli.add("make-sheet", "sheet-1", batch="batch-1", maker=MAKER)
+    steps = vats_cli.json("steps", "sheet-1")
     assert steps["total"] == 0
     assert QA  # fixture actors exist for verification flows

@@ -98,9 +98,9 @@ def test_slot_overlap_and_window(seeded: Store) -> None:
 
 
 def test_suppliers_cli(cli_admin: Cli) -> None:
+    suppliers_cli = cli_admin.group("suppliers")
     add_active_supplier(cli_admin)
-    cli_admin.add(
-        "suppliers",
+    suppliers_cli.add(
         "contract",
         "hill-2026",
         supplier="hill-farm",
@@ -124,13 +124,13 @@ def test_suppliers_cli(cli_admin: Cli) -> None:
     )
     no_contract = cli_admin.run(*price_args)
     assert no_contract.code == 2 and "no_contract" in no_contract.err
-    cli_admin.ok("suppliers", "contract", "transition", "hill-2026", "approved")
+    suppliers_cli.ok("contract", "transition", "hill-2026", "approved")
     priced = cli_admin.json(*price_args)
     assert priced["price_cents_per_litre"] == 44
-    summary = cli_admin.json("suppliers", "summary")
+    summary = suppliers_cli.json("summary")
     assert summary["active_suppliers"] == ["hill-farm"]
     assert summary["contracts_by_status"]["approved"] == 1
-    assert cli_admin.json("suppliers", "slots")["count"] == 0
+    assert suppliers_cli.json("slots")["count"] == 0
 
 
 def test_supplier_scorecard_quality_by_period(seeded: SeedStore) -> None:

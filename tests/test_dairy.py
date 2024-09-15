@@ -88,11 +88,11 @@ def test_whey_disposition_totals(seeded: SeedStore) -> None:
 
 
 def test_dairy_cli(cli_admin: Cli) -> None:
+    dairy_cli = cli_admin.group("dairy")
     cli_admin.add(
         "storage", "silo", "silo-1", name="Silo 1", capacity_ml="10000000", contents="raw_milk"
     )
-    cli_admin.add(
-        "dairy",
+    dairy_cli.add(
         "cream-batch",
         "cream-1",
         silo="silo-1",
@@ -102,16 +102,15 @@ def test_dairy_cli(cli_admin: Cli) -> None:
         skim_ml=880_000,
         fat_bp=4000,
     )
-    cli_admin.add(
-        "dairy",
+    dairy_cli.add(
         "butter-churn",
         "churn-1",
         cream_batch="cream-1",
         churned_on="2026-06-06",
         butter_grams=54_000,
     )
-    report = cli_admin.json("dairy", "churn-yield", "churn-1")
+    report = dairy_cli.json("churn-yield", "churn-1")
     assert report["ceiling_grams"] == 60_000
-    summary = cli_admin.json("dairy", "summary")
+    summary = dairy_cli.json("summary")
     assert summary["butter_grams_total"] == 54_000
     assert summary["churns"] == 1

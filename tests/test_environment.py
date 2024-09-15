@@ -85,8 +85,8 @@ def test_compliant_effluent_records_cleanly(seeded: SeedStore) -> None:
 
 
 def test_environment_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "environment",
+    environment_cli = cli_admin.group("environment")
+    environment_cli.add(
         "effluent-sample",
         "eff-1",
         sampled_on=date.today().isoformat(),
@@ -96,10 +96,10 @@ def test_environment_cli(cli_admin: Cli) -> None:
         ph_centi=720,
         corrective_action="aeration increased",
     )
-    check = cli_admin.json("environment", "effluent-check", "eff-1")
+    check = environment_cli.json("effluent-check", "eff-1")
     assert check["compliant"] is False
     assert "BOD" in check["breaches"][0]
-    summary = cli_admin.json("environment", "summary")
+    summary = environment_cli.json("summary")
     assert summary["effluent_breach_count"] == 1
 
 

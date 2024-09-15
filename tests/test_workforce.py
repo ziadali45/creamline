@@ -82,8 +82,8 @@ def test_training_window_and_expiry_report(seeded: SeedStore) -> None:
 
 
 def test_workforce_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "workforce",
+    workforce_cli = cli_admin.group("workforce")
+    workforce_cli.add(
         "staff-member",
         "mia",
         name="Mia Maker",
@@ -92,8 +92,7 @@ def test_workforce_cli(cli_admin: Cli) -> None:
         hourly_rate_cents=1850,
     )
     expires = (date.today() + timedelta(days=20)).isoformat()
-    cli_admin.add(
-        "workforce",
+    workforce_cli.add(
         "training-record",
         "tr-1",
         staff="mia",
@@ -101,8 +100,8 @@ def test_workforce_cli(cli_admin: Cli) -> None:
         completed_on="2025-07-01",
         expires_on=expires,
     )
-    report = cli_admin.json("workforce", "training-expiring", "--within-days", "60")
+    report = workforce_cli.json("training-expiring", "--within-days", "60")
     assert report["count"] == 1
-    summary = cli_admin.json("workforce", "summary")
+    summary = workforce_cli.json("summary")
     assert summary["staff_by_status"]["active"] == 1
     assert summary["training_expiring_count"] == 1

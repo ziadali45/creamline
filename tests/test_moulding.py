@@ -113,8 +113,8 @@ def test_brine_band_and_reuse_limit(seeded: Store) -> None:
 
 
 def test_moulding_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "moulding",
+    moulding_cli = cli_admin.group("moulding")
+    moulding_cli.add(
         "brine-batch",
         "brine-a",
         name="Brine A",
@@ -122,9 +122,9 @@ def test_moulding_cli(cli_admin: Cli) -> None:
         volume_ml="2000000",
         made_on="2026-06-01",
     )
-    check = cli_admin.json("moulding", "brine-check", "brine-a")
+    check = moulding_cli.json("brine-check", "brine-a")
     assert check["fit"] is True and check["reuses_left"] == 20
-    summary = cli_admin.json("moulding", "summary")
+    summary = moulding_cli.json("summary")
     assert summary["wheels_moulded"] == 0
-    due = cli_admin.json("moulding", "immersions-due", "--on", "2026-06-10")
+    due = moulding_cli.json("immersions-due", "--on", "2026-06-10")
     assert due["count"] == 0

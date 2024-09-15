@@ -101,9 +101,9 @@ def test_export_needs_customs_reference(seeded: SeedStore) -> None:
 
 
 def test_visitors_cli(cli_admin: Cli) -> None:
+    visitors_cli = cli_admin.group("visitors")
     today = date.today().isoformat()
-    cli_admin.add(
-        "visitors",
+    visitors_cli.add(
         "tour-booking",
         "tour-1",
         visitor_name="Ana",
@@ -112,21 +112,20 @@ def test_visitors_cli(cli_admin: Cli) -> None:
         party_size=6,
         price_cents_per_person=1500,
     )
-    sheet = cli_admin.json("visitors", "tour-sheet", "--on", today)
+    sheet = visitors_cli.json("tour-sheet", "--on", today)
     assert sheet["count"] == 1
     assert sheet["tours"][0]["revenue_cents"] == 9000
     cli_admin.add("sales", "customer", "deli", name="Deli Co")
-    cli_admin.add(
-        "visitors",
+    visitors_cli.add(
         "export-consignment",
         "exp-1",
         customer="deli",
         destination_country="FR",
     )
-    check = cli_admin.json("visitors", "consignment-check", "exp-1")
+    check = visitors_cli.json("consignment-check", "exp-1")
     assert check["ready_to_ship"] is False
     assert len(check["missing_documents"]) == 4
-    summary = cli_admin.json("visitors", "summary")
+    summary = visitors_cli.json("summary")
     assert summary["tour_revenue_today_cents"] == 9000
 
 

@@ -103,8 +103,8 @@ def test_accepted_quotation_converts_once(seeded: SeedStore) -> None:
 
 
 def test_commercial_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "commercial",
+    commercial_cli = cli_admin.group("commercial")
+    commercial_cli.add(
         "price-entry",
         "price-1",
         product_name="cheddar 250g",
@@ -112,21 +112,19 @@ def test_commercial_cli(cli_admin: Cli) -> None:
         price_cents=850,
         effective_from="2026-06-01",
     )
-    cli_admin.run("commercial", "price-entry", "transition", "price-1", "active")
-    price = cli_admin.json("commercial", "current-price", "cheddar 250g", "--channel", "wholesale")
+    commercial_cli.run("price-entry", "transition", "price-1", "active")
+    price = commercial_cli.json("current-price", "cheddar 250g", "--channel", "wholesale")
     assert price["price_cents"] == 850
     cli_admin.add("sales", "customer", "deli", name="Deli Co")
     valid = (date.today() + timedelta(days=30)).isoformat()
-    cli_admin.add(
-        "commercial",
+    commercial_cli.add(
         "quotation",
         "quote-1",
         customer="deli",
         quoted_on=date.today().isoformat(),
         valid_until=valid,
     )
-    cli_admin.add(
-        "commercial",
+    commercial_cli.add(
         "quotation-line",
         "qline-1",
         quotation="quote-1",
@@ -134,11 +132,11 @@ def test_commercial_cli(cli_admin: Cli) -> None:
         units=40,
         unit_price_cents=850,
     )
-    total = cli_admin.json("commercial", "quotation-total", "quote-1")
+    total = commercial_cli.json("quotation-total", "quote-1")
     assert total["total_cents"] == 34000
-    cli_admin.run("commercial", "quotation", "transition", "quote-1", "sent")
-    cli_admin.run("commercial", "quotation", "transition", "quote-1", "accepted")
-    converted = cli_admin.json("commercial", "convert-quotation", "quote-1", "--order", "order-1")
+    commercial_cli.run("quotation", "transition", "quote-1", "sent")
+    commercial_cli.run("quotation", "transition", "quote-1", "accepted")
+    converted = commercial_cli.json("convert-quotation", "quote-1", "--order", "order-1")
     assert converted["order"] == "order-1"
-    summary = cli_admin.json("commercial", "summary")
+    summary = commercial_cli.json("summary")
     assert summary["active_prices"] == 1

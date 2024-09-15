@@ -154,9 +154,9 @@ def test_operations_summary_aggregates(seeded: SeedStore) -> None:
 
 
 def test_operations_cli(cli_admin: Cli) -> None:
-    cli_admin.add("operations", "equipment", "past-1", name="Pasteuriser 1", kind="pasteuriser")
-    cli_admin.add(
-        "operations",
+    operations_cli = cli_admin.group("operations")
+    operations_cli.add("equipment", "past-1", name="Pasteuriser 1", kind="pasteuriser")
+    operations_cli.add(
         "cip-cycle",
         "cip-1",
         equipment="past-1",
@@ -166,11 +166,10 @@ def test_operations_cli(cli_admin: Cli) -> None:
         duration_minutes=30,
         rinse_ph_centi=700,
     )
-    check = cli_admin.json("operations", "cip-check", "cip-1")
+    check = operations_cli.json("cip-check", "cip-1")
     assert check["compliant"] is False
     assert "caustic" in check["failures"][0]
-    cli_admin.add(
-        "operations",
+    operations_cli.add(
         "utility-reading",
         "elec-1",
         utility="electricity_kwh",
@@ -178,8 +177,7 @@ def test_operations_cli(cli_admin: Cli) -> None:
         quantity=100,
         cost_cents=1500,
     )
-    cli_admin.add(
-        "operations",
+    operations_cli.add(
         "utility-reading",
         "elec-2",
         utility="electricity_kwh",
@@ -187,15 +185,13 @@ def test_operations_cli(cli_admin: Cli) -> None:
         quantity=200,
         cost_cents=3000,
     )
-    june = cli_admin.json(
-        "operations", "utility-costs", "--from", "2026-06-01", "--to", "2026-06-30"
-    )
+    june = operations_cli.json("utility-costs", "--from", "2026-06-01", "--to", "2026-06-30")
     assert june["total_cost_cents"] == 1500
-    due = cli_admin.json("operations", "maintenance-due", "--on", "2026-06-02")
+    due = operations_cli.json("maintenance-due", "--on", "2026-06-02")
     assert due["count"] == 0
-    summary = cli_admin.json("operations", "summary")
+    summary = operations_cli.json("summary")
     assert summary["equipment_by_status"]["active"] == 1
-    missing = cli_admin.run("operations", "cip-check", "ghost")
+    missing = operations_cli.run("cip-check", "ghost")
     assert missing.code == 1
 
 

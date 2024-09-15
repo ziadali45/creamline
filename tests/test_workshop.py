@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import Cli, SeedStore, refuses, seeder
+from conftest import Cli, SeedStore, add_equipment, refuses, seeder
 from test_operations import seed_equipment
 
 from creamline.domain_workshop import reorder_report, workshop_summary
@@ -79,15 +79,9 @@ def test_retired_equipment_refuses_work_orders(seeded: SeedStore) -> None:
 
 
 def test_workshop_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "operations",
-        "equipment",
-        "past-1",
-        name="Pasteuriser 1",
-        kind="pasteuriser",
-    )
-    cli_admin.add(
-        "workshop",
+    workshop_cli = cli_admin.group("workshop")
+    add_equipment(cli_admin)
+    workshop_cli.add(
         "spare-part",
         "gasket-1",
         name="Plate gasket",
@@ -96,9 +90,9 @@ def test_workshop_cli(cli_admin: Cli) -> None:
         reorder_level=4,
         unit_cost_cents=1250,
     )
-    reorder = cli_admin.json("workshop", "reorder")
+    reorder = workshop_cli.json("reorder")
     assert reorder["count"] == 1
     assert reorder["reorder_cost_cents"] == 2 * 1250
-    summary = cli_admin.json("workshop", "summary")
+    summary = workshop_cli.json("summary")
     assert summary["stock_value_cents"] == 2500
     assert summary["parts_to_reorder"] == 1

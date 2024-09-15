@@ -127,8 +127,32 @@ class Cli:
         """Run a command and return its parsed JSON payload."""
         return self.ok(*args, actor=actor, json_output=True, env=env).json()
 
+    def group(self, name: str) -> GroupCli:
+        """Bound runner for one command group: ``retail.add(...)``."""
+        return GroupCli(self, name)
+
     def add_actor(self, code: str = ADMIN, role: str = "admin") -> Result:
         return self.add("access", "actor", code, display_name=code.title(), role=role, actor=None)
+
+
+class GroupCli:
+    """CLI calls bound to one group, so tests state the group once."""
+
+    def __init__(self, cli: Cli, group: str) -> None:
+        self._cli = cli
+        self._group = group
+
+    def add(self, entity_name: str, code: str, **fields: Any) -> Result:
+        return self._cli.add(self._group, entity_name, code, **fields)
+
+    def json(self, *args: str, **kwargs: Any) -> Any:
+        return self._cli.json(self._group, *args, **kwargs)
+
+    def run(self, *args: str, **kwargs: Any) -> Result:
+        return self._cli.run(self._group, *args, **kwargs)
+
+    def ok(self, *args: str, **kwargs: Any) -> Result:
+        return self._cli.ok(self._group, *args, **kwargs)
 
 
 @pytest.fixture()
@@ -189,6 +213,28 @@ def add_active_supplier(cli: Cli, code: str = "hill-farm", name: str = "Hill Far
     """Seed one active supplier through the real CLI."""
     cli.add("suppliers", "supplier", code, name=name)
     cli.ok("suppliers", "supplier", "transition", code, "active")
+
+
+def add_equipment(cli: Cli, code: str = "past-1") -> None:
+    """Seed the pasteuriser through the real CLI."""
+    cli.add("operations", "equipment", code, name="Pasteuriser 1", kind="pasteuriser")
+
+
+def add_load(cli: Cli, code: str = "load-001", **fields: Any) -> None:
+    """Seed one acceptable milk load through the real CLI."""
+    values: dict[str, Any] = {
+        "supplier": "hill-farm",
+        "received_on": "2026-06-01",
+        "volume_ml": 4_200_000,
+        "temperature_mdeg": 4200,
+        "fat_bp": 390,
+        "protein_bp": 330,
+        "somatic_cell_count": 180_000,
+        "bacterial_count": 40_000,
+        "antibiotic": "negative",
+    }
+    values.update(fields)
+    cli.add("intake", "milk-intake", code, **values)
 
 
 @contextmanager
