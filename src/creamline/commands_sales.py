@@ -17,10 +17,12 @@ from creamline.declarations import Value
 from creamline.domain_sales import (
     customer_statement,
     fulfil_order,
+    generate_standing_order,
     invoice_order,
     order_total_cents,
     receivables,
     sales_summary,
+    standing_orders_due,
 )
 from creamline.units import format_cents
 
@@ -94,3 +96,40 @@ def receivables_report(ctx: Context, args: dict[str, Value]) -> dict[str, object
 )
 def statement(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return customer_statement(ctx.store, str(args["customer"]), date.today())
+
+
+@read_command(
+    "sales",
+    "standing-due",
+    "active standing orders due on a date",
+    args=(ON_ARG,),
+)
+def standing_due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    on = date_value(args)
+    rows = standing_orders_due(ctx.store, on)
+    return {
+        "on": on.isoformat(),
+        "standing_orders": rows,
+        "count": len(rows),
+        "value_cents": sum(int(str(row["value_cents"])) for row in rows),
+    }
+
+
+@write_command(
+    "sales",
+    "generate-standing",
+    "create one draft order from a standing order due on a date",
+    args=(
+        Arg("standing", positional=True, required=True, help="standing order code"),
+        Arg("order", required=True, help="new sales order code"),
+        ON_ARG,
+    ),
+)
+def generate_standing(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return generate_standing_order(
+        ctx.store,
+        str(args["standing"]),
+        str(args["order"]),
+        date_value(args),
+        ctx.actor.name,
+    )

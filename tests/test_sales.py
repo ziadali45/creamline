@@ -203,3 +203,69 @@ def test_customer_statement_balance_and_overdue(seeded: Store) -> None:
     assert statement["overdue_cents"] == 10_000
     early = customer_statement(seeded, "deli", date(2026, 6, 14))
     assert early["overdue_invoices"] == ["inv-2"]
+
+
+seed_standing = seeder(
+    "standing_order",
+    {
+        "customer": "deli",
+        "product_name": "Cheddar 500g",
+        "units": 24,
+        "unit_price_cents": 850,
+        "weekday": "monday",
+        "starts_on": "2026-06-01",
+    },
+    code="standing-1",
+)
+
+
+def test_standing_order_due_and_generation(seeded: Store) -> None:
+    seeded.make("customer", "deli", name="Deli Co")
+    seed_standing(seeded)
+    from creamline.domain_sales import generate_standing_order, standing_orders_due
+
+    monday = date(2026, 6, 8)
+    assert monday.strftime("%A") == "Monday"
+    due = standing_orders_due(seeded, monday)
+    assert [row["code"] for row in due] == ["standing-1"]
+    assert due[0]["value_cents"] == 24 * 850
+    assert standing_orders_due(seeded, date(2026, 6, 9)) == []
+    with refuses("standing_order_not_due"):
+        generate_standing_order(seeded, "standing-1", "order-x", date(2026, 6, 9), MAKER)
+    result = generate_standing_order(seeded, "standing-1", "order-9", monday, MAKER)
+    assert result["value_cents"] == 24 * 850
+    lines = seeded.all_records("order_line", filters={"order": "order-9"})
+    assert len(lines) == 1
+    assert lines[0]["units"] == 24
+    with refuses("order_code_taken"):
+        generate_standing_order(seeded, "standing-1", "order-9", monday, MAKER)
+    seeded.move("standing_order", "standing-1", "paused")
+    assert standing_orders_due(seeded, date(2026, 6, 15)) == []
+
+
+def test_standing_order_window_and_cli(cli_admin: Cli) -> None:
+    cli_admin.add("sales", "customer", "deli", name="Deli Co")
+    cli_admin.add(
+        "sales",
+        "standing-order",
+        "standing-1",
+        customer="deli",
+        product_name="Cheddar 500g",
+        units=24,
+        unit_price_cents=850,
+        weekday="monday",
+        starts_on="2026-06-01",
+    )
+    due = cli_admin.json("sales", "standing-due", "--on", "2026-06-08")
+    assert due["count"] == 1
+    generated = cli_admin.json(
+        "sales",
+        "generate-standing",
+        "standing-1",
+        "--order",
+        "order-9",
+        "--on",
+        "2026-06-08",
+    )
+    assert generated["order"] == "order-9"
+    assert generated["value_cents"] == 20400

@@ -97,3 +97,23 @@ EXPENSE = area.declare(
     summary="An operating expense by category. Approval is a "
     "segregation state: a second actor approves.",
 )
+
+STANDING_ORDER = area.declare(
+    "standing_order",
+    ref("customer", "customer", required=True),
+    text("product_name", required=True),
+    count("units", required=True, minimum=1),
+    integer("unit_price_cents", required=True, minimum=0),
+    choice(
+        "weekday",
+        ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"),
+        required=True,
+    ),
+    date_field("starts_on", required=True),
+    date_field("ends_on"),
+    flow="active>paused|cancelled; paused>active|cancelled",
+    summary="A recurring weekly order for one customer and "
+    "product. Generating on its weekday inside the window "
+    "creates one draft sales order with the standing line; "
+    "paused or out-of-window standing orders generate nothing.",
+)
