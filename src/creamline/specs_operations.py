@@ -95,3 +95,19 @@ SHIFT = area.declare(
     summary="One staff shift. Windows are HH:MM on one day; the same "
     "person may not hold overlapping scheduled shifts.",
 )
+
+CALIBRATION_RECORD = area.declare(
+    "calibration_record",
+    ref("equipment", "equipment", required=True),
+    date_field("calibrated_on", required=True),
+    date_field("due_on", required=True),
+    choice("result", ("pass", "adjusted", "fail"), required=True),
+    text("certificate_reference"),
+    text("provider"),
+    flow="recorded>void",
+    summary="One instrument calibration: thermometers, scales, "
+    "pH meters, flow meters. Due date follows calibration; "
+    "reports surface equipment whose latest calibration is "
+    "overdue or failed, because measurements from it cannot be "
+    "trusted for acceptance decisions.",
+)

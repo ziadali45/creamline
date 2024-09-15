@@ -17,7 +17,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.scheduling import schedule_next, stamp_completion
 from creamline.summaries import merged_summary
-from creamline.units import minutes_of_day, ratio_bp
+from creamline.units import date_of, minutes_of_day, ratio_bp
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -224,4 +224,57 @@ def labour_cost(store: Store, period: str) -> dict[str, object]:
     }
 
 
+def _calibration_validate(store: Store, values: Record, existing: Record | None) -> None:
+    calibrated = date_of(values.get("calibrated_on"))
+    due = date_of(values.get("due_on"))
+    if calibrated and due and due <= calibrated:
+        raise ValidationError(
+            "calibration_window",
+            f"calibration due {due} on or before calibrated {calibrated}",
+        )
+
+
+def calibration_status(store: Store, today: date) -> dict[str, object]:
+    """Latest calibration per equipment; overdue and failed named.
+
+    Only the newest recorded calibration per machine counts: an
+    old pass does not cover a newer failure, and equipment with
+    no calibration at all is listed separately rather than
+    silently treated as calibrated.
+    """
+    latest: dict[str, Record] = {}
+    for row in store.all_records("calibration_record", filters={"status": "recorded"}):
+        equipment = str(row["equipment"])
+        current = latest.get(equipment)
+        if current is None or str(row["calibrated_on"]) > str(current["calibrated_on"]):
+            latest[equipment] = row
+    overdue: list[dict[str, object]] = []
+    failed: list[dict[str, object]] = []
+    for equipment, row in sorted(latest.items()):
+        entry: dict[str, object] = {
+            "equipment": equipment,
+            "calibrated_on": row["calibrated_on"],
+            "due_on": row["due_on"],
+            "result": row["result"],
+        }
+        if row["result"] == "fail":
+            failed.append(entry)
+        elif str(row["due_on"]) < today.isoformat():
+            overdue.append(entry)
+    uncalibrated = [
+        str(row["code"])
+        for row in store.all_records("equipment")
+        if row["status"] != "retired" and str(row["code"]) not in latest
+    ]
+    return {
+        "as_of": today.isoformat(),
+        "overdue": overdue,
+        "failed": failed,
+        "uncalibrated_equipment": sorted(uncalibrated),
+        "calibrated_count": len(latest) - len(overdue) - len(failed),
+    }
+
+
 register("shift", Hooks(validate=_shift_validate))
+
+register("calibration_record", Hooks(validate=_calibration_validate))

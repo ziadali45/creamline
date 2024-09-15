@@ -265,3 +265,58 @@ def test_labour_cost_prices_named_staff_only(seeded: SeedStore) -> None:
     assert result["total_cost_cents"] == 22500
     with refuses("invalid_period"):
         labour_cost(seeded, "June 2026")
+
+
+seed_calibration = seeder(
+    "calibration_record",
+    {
+        "equipment": "past-1",
+        "calibrated_on": "2026-01-15",
+        "due_on": "2026-07-15",
+        "result": "pass",
+        "certificate_reference": "CAL-100",
+    },
+)
+
+
+def test_calibration_status_latest_wins(seeded: SeedStore) -> None:
+    seed_equipment(seeded)
+    seeded.make("equipment", "scale-1", name="Scale 1", kind="other")
+    seeded.make("equipment", "ph-1", name="pH meter", kind="other")
+    with refuses("calibration_window"):
+        seed_calibration(seeded, "cal-bad", due_on="2026-01-15")
+    seed_calibration(seeded, "cal-1")
+    seed_calibration(
+        seeded,
+        "cal-2",
+        equipment="scale-1",
+        calibrated_on="2025-06-01",
+        due_on="2025-12-01",
+    )
+    seed_calibration(
+        seeded,
+        "cal-3",
+        equipment="ph-1",
+        calibrated_on="2026-06-01",
+        due_on="2026-12-01",
+        result="fail",
+    )
+    from creamline.domain_operations import calibration_status
+
+    status = calibration_status(seeded, date(2026, 6, 20))
+    assert [row["equipment"] for row in status["overdue"]] == ["scale-1"]  # type: ignore[union-attr]
+    assert [row["equipment"] for row in status["failed"]] == ["ph-1"]  # type: ignore[union-attr]
+    assert status["uncalibrated_equipment"] == []
+    assert status["calibrated_count"] == 1
+    # A newer pass supersedes the failure.
+    seed_calibration(
+        seeded,
+        "cal-4",
+        equipment="ph-1",
+        calibrated_on="2026-06-10",
+        due_on="2026-12-10",
+        result="adjusted",
+    )
+    status = calibration_status(seeded, date(2026, 6, 20))
+    assert status["failed"] == []
+    assert status["calibrated_count"] == 2

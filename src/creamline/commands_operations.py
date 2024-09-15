@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from datetime import date
+
 from creamline.commands import ON_ARG, Arg, Context, date_value, read_command, summary_command
 from creamline.declarations import Value
 from creamline.domain_operations import (
+    calibration_status,
     cip_failures,
     labour_cost,
     maintenance_due,
@@ -88,3 +91,12 @@ def utility_costs(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 )
 def labour(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return labour_cost(ctx.store, str(args["period"]))
+
+
+@read_command(
+    "operations",
+    "calibration-status",
+    "equipment with overdue, failed, or missing calibration",
+)
+def calibration(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return calibration_status(ctx.store, date.today())
