@@ -220,21 +220,22 @@ def add_equipment(cli: Cli, code: str = "past-1") -> None:
     cli.add("operations", "equipment", code, name="Pasteuriser 1", kind="pasteuriser")
 
 
+LOAD_DEFAULTS: dict[str, Any] = {
+    "supplier": "hill-farm",
+    "received_on": "2026-06-01",
+    "volume_ml": 4_200_000,
+    "temperature_mdeg": 4200,
+    "fat_bp": 390,
+    "protein_bp": 330,
+    "somatic_cell_count": 180_000,
+    "bacterial_count": 40_000,
+    "antibiotic": "negative",
+}
+
+
 def add_load(cli: Cli, code: str = "load-001", **fields: Any) -> None:
     """Seed one acceptable milk load through the real CLI."""
-    values: dict[str, Any] = {
-        "supplier": "hill-farm",
-        "received_on": "2026-06-01",
-        "volume_ml": 4_200_000,
-        "temperature_mdeg": 4200,
-        "fat_bp": 390,
-        "protein_bp": 330,
-        "somatic_cell_count": 180_000,
-        "bacterial_count": 40_000,
-        "antibiotic": "negative",
-    }
-    values.update(fields)
-    cli.add("intake", "milk-intake", code, **values)
+    cli.add("intake", "milk-intake", code, **{**LOAD_DEFAULTS, **fields})
 
 
 @contextmanager

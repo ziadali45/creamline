@@ -2,27 +2,23 @@
 
 from __future__ import annotations
 
-from conftest import ADMIN, MAKER, QA, Cli, add_active_supplier, add_load, refuses, seeder
+from conftest import (
+    ADMIN,
+    LOAD_DEFAULTS,
+    MAKER,
+    QA,
+    Cli,
+    add_active_supplier,
+    add_load,
+    refuses,
+    seeder,
+)
 from test_suppliers import seed_contract, seed_supplier
 
 from creamline.domain_intake import acceptance_failures, load_value_cents
 from creamline.store import Store
 
-seed_load = seeder(
-    "milk_intake",
-    {
-        "supplier": "hill-farm",
-        "received_on": "2026-06-01",
-        "volume_ml": 4_200_000,
-        "temperature_mdeg": 4200,
-        "fat_bp": 390,
-        "protein_bp": 330,
-        "somatic_cell_count": 180_000,
-        "bacterial_count": 40_000,
-        "antibiotic": "negative",
-    },
-    code="load-001",
-)
+seed_load = seeder("milk_intake", LOAD_DEFAULTS, code="load-001")
 
 
 def test_accept_happy_path_and_value(seeded: Store) -> None:
