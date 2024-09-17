@@ -133,4 +133,72 @@ def vats_summary(store: Store) -> dict[str, object]:
 
 register("vat_batch", Hooks(validate=_batch_validate))
 register("make_step", Hooks(validate=_step_validate, before_transition=_step_transition))
+
+
+def yield_variance(store: Store, period: str) -> dict[str, object]:
+    """Completed-batch yield variance for a YYYY-MM period by style.
+
+    Expected cheese applies each batch's expected yield basis
+    points to its milk volume; variance is actual against
+    expected in basis points, signed. The worst batch by absolute
+    variance is named so investigation starts from evidence.
+    """
+    if len(period) != 7 or period[4] != "-":
+        raise ValidationError("invalid_period", f"period {period!r} is not YYYY-MM")
+    batches = [
+        row
+        for row in store.all_records("vat_batch", filters={"status": "completed"})
+        if str(row["started_on"]).startswith(period) and int(row["actual_cheese_grams"] or 0) > 0
+    ]
+    styles: dict[str, dict[str, int]] = {}
+    worst: dict[str, object] | None = None
+    for row in batches:
+        expected = expected_cheese_grams(row)
+        actual = int(row["actual_cheese_grams"] or 0)
+        cell = styles.setdefault(
+            str(row["cheese_style"]),
+            {"batches": 0, "milk_volume_ml": 0, "expected_grams": 0, "actual_grams": 0},
+        )
+        cell["batches"] += 1
+        cell["milk_volume_ml"] += int(row["milk_volume_ml"] or 0)
+        cell["expected_grams"] += expected
+        cell["actual_grams"] += actual
+        variance = ratio_bp(actual - expected, expected) if expected else 0
+        if worst is None or abs(variance) > abs(int(str(worst["variance_bp"]))):
+            worst = {
+                "batch": row["code"],
+                "cheese_style": row["cheese_style"],
+                "expected_grams": expected,
+                "actual_grams": actual,
+                "variance_bp": variance,
+            }
+    by_style: dict[str, dict[str, object]] = {}
+    for style, cell in sorted(styles.items()):
+        by_style[style] = {
+            **cell,
+            "variance_bp": ratio_bp(
+                cell["actual_grams"] - cell["expected_grams"],
+                cell["expected_grams"],
+            )
+            if cell["expected_grams"]
+            else 0,
+            "actual_yield_bp": ratio_bp(cell["actual_grams"], cell["milk_volume_ml"])
+            if cell["milk_volume_ml"]
+            else 0,
+        }
+    total_expected = sum(cell["expected_grams"] for cell in styles.values())
+    total_actual = sum(cell["actual_grams"] for cell in styles.values())
+    return {
+        "period": period,
+        "completed_batches": len(batches),
+        "by_style": by_style,
+        "expected_grams": total_expected,
+        "actual_grams": total_actual,
+        "variance_bp": ratio_bp(total_actual - total_expected, total_expected)
+        if total_expected
+        else 0,
+        "worst_batch": worst,
+    }
+
+
 register("culture_dose", Hooks(validate=_dose_validate, after_create=_dose_after_create))

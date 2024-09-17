@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from creamline.commands import Arg, Context, read_command, summary_command
 from creamline.declarations import Value
-from creamline.domain_vats import batch_yield, vats_summary
+from creamline.domain_vats import batch_yield, vats_summary, yield_variance
 
 summary_command("vats", "vats and batches by status, completed output", vats_summary)
 
@@ -46,3 +46,13 @@ def steps(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
         "done": sum(1 for row in rows if row["status"] == "done"),
         "total": len(rows),
     }
+
+
+@read_command(
+    "vats",
+    "yield-variance",
+    "completed-batch yield variance by style for a YYYY-MM period",
+    args=(Arg("period", positional=True, required=True, help="period as YYYY-MM"),),
+)
+def variance(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return yield_variance(ctx.store, str(args["period"]))

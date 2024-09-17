@@ -120,3 +120,52 @@ def test_vats_cli(cli_admin: Cli) -> None:
     steps = vats_cli.json("steps", "sheet-1")
     assert steps["total"] == 0
     assert QA  # fixture actors exist for verification flows
+
+
+def complete_batch(seeded: Store, code: str, actual: int, whey: int) -> None:
+    seeded.update(
+        "vat_batch",
+        code,
+        {"actual_cheese_grams": actual, "whey_ml": whey},
+        MAKER,
+    )
+    for target in ("filling", "ripening", "cutting", "cooking", "draining", "completed"):
+        seeded.move("vat_batch", code, target)
+
+
+def test_yield_variance_by_style_and_worst_batch(seeded: Store) -> None:
+    seed_vat_batch(seeded)  # cheddar, 4.0M ml, expected 1000 bp -> 400 kg
+    complete_batch(seeded, "batch-1", 420_000, 3_500_000)
+    seeded.make(
+        "vat_batch",
+        "batch-2",
+        vat="vat-1",
+        cheese_style="brie",
+        started_on="2026-06-05",
+        milk_volume_ml=2_000_000,
+        expected_yield_bp=1200,
+    )
+    complete_batch(seeded, "batch-2", 216_000, 1_700_000)  # expected 240 kg
+    seeded.make(
+        "vat_batch",
+        "batch-3",
+        vat="vat-1",
+        cheese_style="cheddar",
+        started_on="2026-07-01",
+        milk_volume_ml=4_000_000,
+        expected_yield_bp=1000,
+    )
+    complete_batch(seeded, "batch-3", 400_000, 3_500_000)
+    from creamline.domain_vats import yield_variance
+
+    report = yield_variance(seeded, "2026-06")
+    assert report["completed_batches"] == 2
+    assert report["expected_grams"] == 640_000
+    assert report["actual_grams"] == 636_000
+    assert report["variance_bp"] == -63  # -4000/640000 bp, half-up
+    by_style = report["by_style"]
+    assert by_style["cheddar"]["variance_bp"] == 500  # type: ignore[index]
+    assert by_style["brie"]["variance_bp"] == -1000  # type: ignore[index]
+    assert report["worst_batch"]["batch"] == "batch-2"  # type: ignore[index]
+    with refuses("invalid_period"):
+        yield_variance(seeded, "2026/06")

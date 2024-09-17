@@ -107,3 +107,48 @@ def market_summary(store: Store, today: date) -> dict[str, object]:
         subscriptions="subscription",
         boxes="subscription_box",
     )
+
+
+def subscription_retention(store: Store, today: date) -> dict[str, object]:
+    """Cheese-club retention: status mix, churn, monthly revenue.
+
+    Monthly revenue annualises each active subscription's plan
+    price over its interval (price x 30 / interval days, floored
+    per subscription). Churn is cancelled over every subscription
+    ever started, in basis points. Cohorts count starts by month
+    so a shrinking intake is visible before churn moves.
+    """
+    subscriptions = store.all_records("subscription")
+    plans = {str(row["code"]): row for row in store.all_records("subscription_plan")}
+    by_status: dict[str, int] = {}
+    cohorts: dict[str, int] = {}
+    monthly_cents = 0
+    for row in subscriptions:
+        by_status[str(row["status"])] = by_status.get(str(row["status"]), 0) + 1
+        month = str(row["started_on"])[:7]
+        cohorts[month] = cohorts.get(month, 0) + 1
+        if row["status"] == "active":
+            plan = plans.get(str(row["plan"]))
+            if plan is not None:
+                monthly_cents += (
+                    int(plan["price_cents"] or 0) * 30 // max(1, int(plan["interval_days"] or 1))
+                )
+    total = len(subscriptions)
+    cancelled = by_status.get("cancelled", 0)
+    active = by_status.get("active", 0)
+    return {
+        "as_of": today.isoformat(),
+        "by_status": by_status,
+        "total_subscriptions": total,
+        "churn_bp": cancelled * 10_000 // total if total else 0,
+        "monthly_revenue_cents": monthly_cents,
+        "boxes_sent_total": sum(int(row["boxes_sent"] or 0) for row in subscriptions),
+        "average_boxes_per_active_tenths": (
+            sum(int(row["boxes_sent"] or 0) for row in subscriptions if row["status"] == "active")
+            * 10
+            // active
+            if active
+            else 0
+        ),
+        "cohorts_by_start_month": dict(sorted(cohorts.items())),
+    }

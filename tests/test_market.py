@@ -125,3 +125,22 @@ def test_market_cli(cli_admin: Cli) -> None:
     summary = market_cli.json("summary")
     assert summary["box_revenue_cents"] == 4500
     assert summary["subscriptions_due_count"] == 0
+
+
+def test_subscription_retention_churn_and_revenue(seeded: SeedStore) -> None:
+    seed_subscription(seeded, "sub-1")
+    seed_subscription(seeded, "sub-2", started_on="2026-05-01")
+    seed_subscription(seeded, "sub-3", started_on="2026-05-15")
+    seeded.move("subscription", "sub-2", "cancelled")
+    seeded.move("subscription", "sub-3", "paused")
+    seeded.update("subscription", "sub-1", {"boxes_sent": 5}, "mia")
+    from creamline.domain_market import subscription_retention
+
+    report = subscription_retention(seeded, date(2026, 6, 20))
+    assert report["by_status"] == {"active": 1, "cancelled": 1, "paused": 1}
+    assert report["churn_bp"] == 10_000 // 3
+    # One active monthly plan at 4500 cents per 30 days.
+    assert report["monthly_revenue_cents"] == 4500
+    assert report["boxes_sent_total"] == 5
+    assert report["average_boxes_per_active_tenths"] == 50
+    assert report["cohorts_by_start_month"] == {"2026-05": 2, "2026-06": 1}
