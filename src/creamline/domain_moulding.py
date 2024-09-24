@@ -142,6 +142,62 @@ def moulding_summary(store: Store) -> dict[str, object]:
 
 register("moulding_run", Hooks(validate=_run_validate))
 register("press_cycle", Hooks(validate=_cycle_validate, before_transition=_cycle_transition))
+
+BRINE_TARGET_BP = 2000
+
+
+def salt_needed_grams(volume_ml: int, current_bp: int, target_bp: int = BRINE_TARGET_BP) -> int:
+    """Salt to restore brine strength, exact integer grams.
+
+    Concentration basis points read as grams per litre x 10
+    (2000 bp = 20% = 200 g/L), so the deficit over the tank
+    volume is volume_ml x deficit_bp / 10000 grams, rounded up
+    so the tank reaches target rather than falling a gram short.
+    """
+    deficit = target_bp - current_bp
+    if deficit <= 0:
+        return 0
+    return (volume_ml * deficit + 9_999) // 10_000
+
+
+def brine_health(store: Store) -> dict[str, object]:
+    """Latest test per active brine tank with salt correction."""
+    latest: dict[str, Record] = {}
+    for row in store.all_records("brine_test", filters={"status": "recorded"}):
+        brine = str(row["brine"])
+        current = latest.get(brine)
+        if current is None or str(row["tested_on"]) > str(current["tested_on"]):
+            latest[brine] = row
+    tanks: list[dict[str, object]] = []
+    for tank in store.all_records("brine_batch", filters={"status": "active"}):
+        test = latest.get(str(tank["code"]))
+        concentration = (
+            int(test["concentration_bp"] or 0)
+            if test is not None
+            else int(tank["concentration_bp"] or 0)
+        )
+        tanks.append(
+            {
+                "brine": tank["code"],
+                "name": tank["name"],
+                "volume_ml": tank["volume_ml"],
+                "concentration_bp": concentration,
+                "tested_on": test["tested_on"] if test is not None else None,
+                "in_band": 1600 <= concentration <= 2600,
+                "salt_needed_grams": salt_needed_grams(int(tank["volume_ml"] or 0), concentration),
+                "reuse_count": tank["reuse_count"],
+                "max_reuses": tank["max_reuses"],
+                "reuses_remaining": int(tank["max_reuses"] or 0) - int(tank["reuse_count"] or 0),
+            }
+        )
+    tanks.sort(key=lambda row: str(row["brine"]))
+    return {
+        "target_bp": BRINE_TARGET_BP,
+        "tanks": tanks,
+        "out_of_band": [str(row["brine"]) for row in tanks if not row["in_band"]],
+    }
+
+
 register(
     "brine_immersion",
     Hooks(

@@ -128,3 +128,42 @@ def test_moulding_cli(cli_admin: Cli) -> None:
     assert summary["wheels_moulded"] == 0
     due = moulding_cli.json("immersions-due", "--on", "2026-06-10")
     assert due["count"] == 0
+
+
+def test_brine_health_salt_correction(seeded: Store) -> None:
+    seed_brine(seeded)  # brine-a, 2000 bp, 2,000,000 ml
+    from creamline.domain_moulding import brine_health, salt_needed_grams
+
+    assert salt_needed_grams(2_000_000, 2000) == 0
+    assert salt_needed_grams(2_000_000, 1800) == 40_000
+    assert salt_needed_grams(1_500_000, 1999) == 150
+    health = brine_health(seeded)
+    assert health["out_of_band"] == []
+    assert health["tanks"][0]["salt_needed_grams"] == 0  # type: ignore[index]
+    seeded.make(
+        "brine_test",
+        "test-1",
+        brine="brine-a",
+        tested_on="2026-06-10",
+        concentration_bp=1500,
+        ph_centi=520,
+        action="salt_added",
+        salt_added_grams=100_000,
+    )
+    health = brine_health(seeded)
+    tank = health["tanks"][0]  # type: ignore[index]
+    assert tank["concentration_bp"] == 1500
+    assert tank["in_band"] is False
+    assert tank["salt_needed_grams"] == 100_000
+    assert health["out_of_band"] == ["brine-a"]
+    seeded.make(
+        "brine_test",
+        "test-2",
+        brine="brine-a",
+        tested_on="2026-06-11",
+        concentration_bp=2050,
+        action="none",
+    )
+    health = brine_health(seeded)
+    assert health["tanks"][0]["concentration_bp"] == 2050  # type: ignore[index]
+    assert health["out_of_band"] == []

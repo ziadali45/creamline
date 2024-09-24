@@ -2,9 +2,11 @@
 
 from creamline.declarations import (
     bp,
+    choice,
     count,
     date_field,
     grams,
+    mdeg,
     ml,
     ref,
     text,
@@ -65,4 +67,24 @@ BRINE_IMMERSION = area.declare(
     summary="Wheels from one moulding run immersed in brine for a "
     "planned number of hours. Brine must be active, in the "
     "concentration band, and inside its reuse limit.",
+)
+
+BRINE_TEST = area.declare(
+    "brine_test",
+    ref("brine", "brine_batch", required=True),
+    date_field("tested_on", required=True),
+    bp("concentration_bp", required=True, minimum=0, maximum=3000),
+    count("ph_centi", minimum=0, maximum=1400),
+    mdeg("temperature_mdeg", minimum=-5000, maximum=40000),
+    choice(
+        "action",
+        ("none", "salt_added", "water_added", "replaced"),
+        default="none",
+    ),
+    grams("salt_added_grams", minimum=0, default=0),
+    flow="recorded>void",
+    summary="One brine strength check. Concentration drifts as "
+    "wheels give up moisture; the report computes salt needed "
+    "to restore the 2000 bp target from tank volume and the "
+    "latest reading, instead of topping up by guess.",
 )

@@ -7,6 +7,7 @@ from creamline.declarations import Value
 from creamline.domain_moulding import (
     BRINE_MAX_BP,
     BRINE_MIN_BP,
+    brine_health,
     immersion_due_on,
     moulding_summary,
 )
@@ -59,3 +60,12 @@ def immersions_due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
         if immersion_due_on(row) <= on
     ]
     return {"on": on, "due": due, "count": len(due)}
+
+
+@read_command(
+    "moulding",
+    "brine-health",
+    "latest brine test per tank with salt needed to restore target",
+)
+def health(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return brine_health(ctx.store)
