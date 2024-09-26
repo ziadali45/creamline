@@ -14,7 +14,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.summaries import merged_summary
-from creamline.units import ratio_bp
+from creamline.units import date_of, ratio_bp
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -128,4 +128,54 @@ register(
     "butter_churn",
     Hooks(validate=_churn_validate, after_create=_churn_after_create),
 )
+
+
+def _whey_contract_validate(store: Store, values: Record, existing: Record | None) -> None:
+    starts, ends = date_of(values.get("starts_on")), date_of(values.get("ends_on"))
+    if starts and ends and ends < starts:
+        raise ValidationError(
+            "whey_contract_window",
+            f"whey contract ends {ends} before it starts {starts}",
+        )
+
+
+def whey_value(store: Store, period: str) -> dict[str, object]:
+    """Used animal-feed whey in a period priced under its contract.
+
+    Value is volume x price per 1000 litres, exact integer cents
+    floored once on the period total. With no active contract
+    covering the period the volume is reported unpriced.
+    """
+    if len(period) != 7 or period[4] != "-":
+        raise ValidationError("invalid_period", f"period {period!r} is not YYYY-MM")
+    volume_ml = sum(
+        int(row["volume_ml"] or 0)
+        for row in store.all_records("whey_batch", filters={"status": "used"})
+        if row["disposition"] == "animal_feed" and str(row["collected_on"]).startswith(period)
+    )
+    period_start = f"{period}-01"
+    contract = None
+    for row in store.all_records("whey_contract", filters={"status": "active"}):
+        if str(row["starts_on"]) <= period_start <= str(row["ends_on"]):
+            contract = row
+            break
+    result: dict[str, object] = {
+        "period": period,
+        "animal_feed_volume_ml": volume_ml,
+        "contract": contract["code"] if contract is not None else None,
+    }
+    if contract is None:
+        result["value_cents"] = None
+        result["note"] = "no active whey contract covers this period"
+        return result
+    result["price_cents_per_1000l"] = contract["price_cents_per_1000l"]
+    result["value_cents"] = volume_ml * int(contract["price_cents_per_1000l"] or 0) // 1_000_000
+    minimum = int(contract["min_monthly_ml"] or 0)
+    result["min_monthly_ml"] = minimum
+    result["shortfall_ml"] = max(0, minimum - volume_ml)
+    return result
+
+
 register("yoghurt_batch", Hooks(before_transition=_yoghurt_before_transition))
+
+register("whey_contract", Hooks(validate=_whey_contract_validate))

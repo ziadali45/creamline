@@ -1,6 +1,17 @@
 """Dairy declarations: cream separation, butter, yoghurt, whey."""
 
-from creamline.declarations import bp, choice, count, date_field, grams, mdeg, ml, ref
+from creamline.declarations import (
+    bp,
+    choice,
+    count,
+    date_field,
+    grams,
+    integer,
+    mdeg,
+    ml,
+    ref,
+    text,
+)
 from creamline.registry import REGISTRY
 
 area = REGISTRY.area("dairy", "cream separation, butter churning, yoghurt, whey")
@@ -59,4 +70,19 @@ WHEY_BATCH = area.declare(
     flow="collected>used|disposed",
     summary="Whey drained from one vat batch, tracked to a "
     "disposition so effluent load is accounted, not assumed.",
+)
+
+WHEY_CONTRACT = area.declare(
+    "whey_contract",
+    text("buyer", required=True),
+    integer("price_cents_per_1000l", required=True, minimum=0),
+    date_field("starts_on", required=True),
+    date_field("ends_on", required=True),
+    ml("min_monthly_ml", minimum=0, default=0),
+    flow="draft>active|terminated; active>terminated",
+    summary="A whey offtake contract: buyer, price per thousand "
+    "litres, window, and optional monthly minimum. Period "
+    "value prices used animal-feed whey under the active "
+    "contract covering the period, and flags a shortfall "
+    "against the minimum instead of hiding it.",
 )
