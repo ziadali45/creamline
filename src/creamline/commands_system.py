@@ -9,6 +9,7 @@ from creamline import audit as audit_log
 from creamline import backup as backup_ops
 from creamline import interchange, observability
 from creamline.commands import Arg, Context, admin_command, leaf_count, read_command
+from creamline.completion import render_completion
 from creamline.declarations import Value
 from creamline.errors import ValidationError
 from creamline.store_queries import registry_counts
@@ -138,3 +139,21 @@ def commands(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
         "entities": len(registry.entities),
         "leaf_commands": leaf_count(len(registry.entities)),
     }
+
+
+@read_command(
+    "system",
+    "completion",
+    "shell completion script generated from the command registry",
+    args=(
+        Arg(
+            "shell",
+            positional=True,
+            required=True,
+            choices=("bash", "zsh"),
+            help="shell to generate completion for",
+        ),
+    ),
+)
+def completion(ctx: Context, args: dict[str, Value]) -> str:
+    return render_completion(str(args["shell"]), ctx.store.registry)

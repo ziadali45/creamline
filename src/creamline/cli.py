@@ -18,6 +18,7 @@ from creamline.access import record_token_use, require_category, resolve_actor
 from creamline.cli_generic import (
     ACTION_CATEGORIES,
     ACTIONS,
+    QuietParser,
     build_entity_parser,
     cli_name,
     run_entity,
@@ -92,7 +93,7 @@ def _group_help(store: Store, group: str) -> str:
 
 
 def _special_parser(command: Command) -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = QuietParser(
         prog=f"creamline {command.group} {command.name}", description=command.summary
     )
     for arg in command.args:

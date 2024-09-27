@@ -10,6 +10,7 @@ parser per entity. Categories: reads are ``read``, mutations are
 from __future__ import annotations
 
 import argparse
+from typing import NoReturn
 from pathlib import Path
 
 from creamline.commands import Context
@@ -30,6 +31,19 @@ ACTION_CATEGORIES = {
     "export-csv": "read",
 }
 _INT_KINDS = frozenset({"int", "ml", "grams", "bp", "mdeg", "count"})
+
+
+class QuietParser(argparse.ArgumentParser):
+    """Argument parser that refuses through the typed error contract.
+
+    Stock argparse prints usage and raises SystemExit, bypassing
+    the exit-code and JSON error envelope every other refusal
+    uses. Raising ValidationError keeps unusable input at exit 2
+    with a stable code, in text and JSON modes alike.
+    """
+
+    def error(self, message: str) -> NoReturn:
+        raise ValidationError("invalid_arguments", message)
 
 
 def cli_name(entity_name: str) -> str:
@@ -59,7 +73,7 @@ def _add_field_flags(parser: argparse.ArgumentParser, entity: Entity) -> None:
 
 
 def build_entity_parser(entity: Entity) -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
+    parser = QuietParser(
         prog=f"creamline {entity.group} {cli_name(entity.name)}",
         description=entity.summary or f"{entity.name} records",
     )
