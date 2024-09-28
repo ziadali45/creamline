@@ -84,3 +84,17 @@ RENNET_LOT = area.declare(
     flow="active>expired|used_up|archived; expired>archived; used_up>archived",
     summary="A rennet lot with strength and remaining volume.",
 )
+
+CULTURE_PROPAGATION = area.declare(
+    "culture_propagation",
+    ref("parent", "starter_culture", required=True),
+    text("child_code", required=True),
+    date_field("propagated_on", required=True),
+    count("doses_produced", required=True, minimum=1),
+    date_field("child_expires_on", required=True),
+    flow="recorded>void",
+    summary="One mother-culture propagation: a dose of an active, "
+    "unexpired parent culture grows a child lot with its own "
+    "doses and expiry, created in the same transaction. "
+    "Voiding archives the child lot.",
+)

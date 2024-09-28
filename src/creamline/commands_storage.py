@@ -16,7 +16,12 @@ from creamline.commands import (
     write_command,
 )
 from creamline.declarations import Value
-from creamline.domain_storage import complete_transfer, expiring_inputs, storage_summary
+from creamline.domain_storage import (
+    complete_transfer,
+    culture_lineage,
+    expiring_inputs,
+    storage_summary,
+)
 
 _CODE = Arg("code", required=True, help="transfer code")
 _VOLUME = Arg("volume-ml", "int", required=True, help="millilitres to move")
@@ -104,3 +109,13 @@ def transfer(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 def expiring(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     within = within_days_value(args, 30)
     return expiring_inputs(ctx.store, date.today(), within)
+
+
+@read_command(
+    "storage",
+    "culture-lineage",
+    "propagation ancestry, generation, and descendants of a culture",
+    args=(Arg("culture", positional=True, required=True, help="starter culture code"),),
+)
+def lineage(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return culture_lineage(ctx.store, str(args["culture"]))

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, QA, Cli, add_load, refuses, seeder
+from conftest import MAKER, QA, Cli, SeedStore, add_load, refuses, seeder
 from test_intake import seed_load
 from test_suppliers import seed_supplier
 
@@ -179,3 +179,70 @@ def test_storage_fill_and_transfer_cli(cli_admin: Cli) -> None:
     )
     assert moved["from_current_ml"] == 3_200_000
     assert moved["to_current_ml"] == 1_000_000
+
+
+seed_culture = seeder(
+    "starter_culture",
+    {
+        "name": "Mesophilic MM100",
+        "supplier_name": "Culture Co",
+        "received_on": "2026-06-01",
+        "expires_on": "2026-09-01",
+        "doses": 10,
+        "strain": "Lactococcus lactis",
+    },
+    code="culture-1",
+)
+
+seed_propagation = seeder(
+    "culture_propagation",
+    {
+        "parent": "culture-1",
+        "child_code": "culture-1a",
+        "propagated_on": "2026-06-10",
+        "doses_produced": 8,
+        "child_expires_on": "2026-07-10",
+    },
+)
+
+
+def test_culture_propagation_creates_child_and_lineage(seeded: SeedStore) -> None:
+    seed_culture(seeded)
+    seed_propagation(seeded, "prop-1")
+    parent = seeded.get("starter_culture", "culture-1")
+    child = seeded.get("starter_culture", "culture-1a")
+    assert parent["doses"] == 9
+    assert child["doses"] == 8
+    assert child["strain"] == "Lactococcus lactis"
+    assert child["status"] == "active"
+    with refuses("child_code_taken"):
+        seed_propagation(seeded, "prop-2")
+    seed_propagation(
+        seeded,
+        "prop-2",
+        parent="culture-1a",
+        child_code="culture-1b",
+        propagated_on="2026-06-20",
+        child_expires_on="2026-07-20",
+    )
+    from creamline.domain_storage import culture_lineage
+
+    lineage = culture_lineage(seeded, "culture-1b")
+    assert lineage["ancestry"] == ["culture-1a", "culture-1"]
+    assert lineage["generation"] == 2
+    root = culture_lineage(seeded, "culture-1")
+    assert root["descendants"] == ["culture-1a", "culture-1b"]
+    seeded.move("culture_propagation", "prop-2", "void")
+    assert seeded.get("starter_culture", "culture-1b")["status"] == "archived"
+
+
+def test_propagation_refuses_expired_or_empty_parent(seeded: SeedStore) -> None:
+    seed_culture(seeded, doses=1)
+    with refuses("culture_expired"):
+        seed_propagation(
+            seeded, "prop-1", propagated_on="2026-09-02", child_expires_on="2026-10-01"
+        )
+    seed_propagation(seeded, "prop-1")
+    assert seeded.get("starter_culture", "culture-1")["doses"] == 0
+    with refuses("culture_no_doses"):
+        seed_propagation(seeded, "prop-2", child_code="culture-1c")

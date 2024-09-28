@@ -176,3 +176,122 @@ def complete_transfer(store: Store, code: str, values: Record, actor: str) -> Re
     with store.transaction():
         store.create("silo_transfer", code, values, actor)
         return store.transition("silo_transfer", code, "completed", actor)
+
+
+def _propagation_validate(store: Store, values: Record, existing: Record | None) -> None:
+    if existing is not None:
+        return
+    parent = store.find("starter_culture", str(values.get("parent")))
+    if parent is None:
+        return
+    if parent["status"] != "active":
+        raise conflict(
+            "culture_not_active",
+            f"parent culture {parent['code']!r} is {parent['status']}",
+        )
+    propagated = date_of(values.get("propagated_on"))
+    parent_expiry = date_of(parent["expires_on"])
+    if propagated and parent_expiry and propagated > parent_expiry:
+        raise conflict(
+            "culture_expired",
+            f"parent culture {parent['code']!r} expired {parent_expiry}; "
+            f"cannot propagate on {propagated}",
+        )
+    if int(parent["doses"] or 0) < 1:
+        raise conflict(
+            "culture_no_doses",
+            f"parent culture {parent['code']!r} has no doses left to propagate",
+        )
+    child_expiry = date_of(values.get("child_expires_on"))
+    if propagated and child_expiry and child_expiry <= propagated:
+        raise ValidationError(
+            "child_expiry_window",
+            f"child culture expires {child_expiry} on or before propagation {propagated}",
+        )
+    if store.find("starter_culture", str(values.get("child_code"))) is not None:
+        raise conflict(
+            "child_code_taken",
+            f"starter culture {values.get('child_code')!r} already exists",
+        )
+
+
+def _propagation_after_create(store: Store, record: Record, actor: str) -> None:
+    parent = store.get("starter_culture", str(record["parent"]))
+    store.adjust(
+        "starter_culture",
+        str(record["parent"]),
+        {},
+        actor,
+        action="culture_propagated",
+        detail=f"child {record['child_code']} via {record['code']}",
+        increments={"doses": -1},
+    )
+    store.create(
+        "starter_culture",
+        str(record["child_code"]),
+        {
+            "name": f"{parent['name']} (propagated)",
+            "supplier_name": parent["supplier_name"],
+            "received_on": record["propagated_on"],
+            "expires_on": record["child_expires_on"],
+            "doses": record["doses_produced"],
+            "storage_temperature_mdeg": parent["storage_temperature_mdeg"],
+            "strain": parent["strain"],
+        },
+        actor,
+    )
+
+
+def _propagation_after_transition(store: Store, record: Record, actor: str) -> None:
+    if record["status"] != "void":
+        return
+    child = store.find("starter_culture", str(record["child_code"]))
+    if child is not None and child["status"] == "active":
+        store.transition("starter_culture", str(record["child_code"]), "archived", actor)
+
+
+def culture_lineage(store: Store, culture_code: str) -> dict[str, object]:
+    """Propagation ancestry and descendants for one culture lot."""
+    culture = store.get("starter_culture", culture_code)
+    propagations = store.all_records("culture_propagation")
+    parent_of = {
+        str(row["child_code"]): str(row["parent"])
+        for row in propagations
+        if row["status"] == "recorded"
+    }
+    children_of: dict[str, list[str]] = {}
+    for row in propagations:
+        if row["status"] == "recorded":
+            children_of.setdefault(str(row["parent"]), []).append(str(row["child_code"]))
+    ancestry: list[str] = []
+    cursor = culture_code
+    while cursor in parent_of and parent_of[cursor] not in ancestry:
+        cursor = parent_of[cursor]
+        ancestry.append(cursor)
+    descendants: list[str] = []
+    frontier = [culture_code]
+    while frontier:
+        current = frontier.pop()
+        for child in children_of.get(current, []):
+            if child not in descendants:
+                descendants.append(child)
+                frontier.append(child)
+    return {
+        "culture": culture["code"],
+        "name": culture["name"],
+        "status": culture["status"],
+        "doses": culture["doses"],
+        "ancestry": ancestry,
+        "generation": len(ancestry),
+        "descendants": sorted(descendants),
+    }
+
+
+register(
+    "culture_propagation",
+    Hooks(
+        validate=_propagation_validate,
+        after_create=_propagation_after_create,
+        after_transition=_propagation_after_transition,
+    ),
+)
