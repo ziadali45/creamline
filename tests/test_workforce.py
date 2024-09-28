@@ -105,3 +105,64 @@ def test_workforce_cli(cli_admin: Cli) -> None:
     summary = workforce_cli.json("summary")
     assert summary["staff_by_status"]["active"] == 1
     assert summary["training_expiring_count"] == 1
+
+
+def test_training_matrix_gaps(seeded: SeedStore) -> None:
+    seed_staff(seeded)  # mia
+    seeded.make(
+        "staff_member",
+        "ben",
+        name="Ben Packer",
+        role="packer",
+        started_on="2025-06-01",
+        hourly_rate_cents=1500,
+    )
+    for index, course in enumerate(("Food hygiene", "HACCP awareness", "Manual handling")):
+        seeded.make(
+            "training_record",
+            f"mia-{index}",
+            staff="mia",
+            course=course,
+            completed_on="2026-01-10",
+            expires_on="2027-01-10",
+        )
+    seeded.make(
+        "training_record",
+        "ben-0",
+        staff="ben",
+        course="Food hygiene",
+        completed_on="2024-01-10",
+        expires_on="2025-01-10",
+    )
+    seeded.make(
+        "training_record",
+        "ben-1",
+        staff="ben",
+        course="HACCP awareness",
+        completed_on="2026-02-01",
+        expires_on="2027-02-01",
+    )
+    from creamline.domain_workforce import training_matrix
+
+    matrix = training_matrix(seeded, date(2026, 6, 20))
+    assert matrix["staff_count"] == 2
+    assert matrix["compliant_count"] == 1
+    assert matrix["compliance_bp"] == 5000
+    people = {row["staff"]: row for row in matrix["people"]}  # type: ignore[union-attr]
+    assert people["mia"]["compliant"] is True
+    assert people["ben"]["expired"] == ["Food hygiene"]
+    assert people["ben"]["missing"] == ["Manual handling"]
+    assert people["ben"]["held"] == ["HACCP awareness"]
+    # A refresher supersedes the expired record.
+    seeded.make(
+        "training_record",
+        "ben-2",
+        staff="ben",
+        course="Food hygiene",
+        completed_on="2026-06-01",
+        expires_on="2027-06-01",
+    )
+    matrix = training_matrix(seeded, date(2026, 6, 20))
+    people = {row["staff"]: row for row in matrix["people"]}  # type: ignore[union-attr]
+    assert people["ben"]["expired"] == []
+    assert people["ben"]["missing"] == ["Manual handling"]

@@ -1,7 +1,19 @@
-"""Workforce commands: summary and training expiry report."""
+"""Workforce commands: summary, training expiry, training matrix."""
 
-from creamline.commands import summary_command, window_command
-from creamline.domain_workforce import training_expiring, workforce_summary
+from datetime import date
+
+from creamline.commands import (
+    Context,
+    read_command,
+    summary_command,
+    window_command,
+)
+from creamline.declarations import Value
+from creamline.domain_workforce import (
+    training_expiring,
+    training_matrix,
+    workforce_summary,
+)
 
 summary_command(
     "workforce",
@@ -18,3 +30,12 @@ window_command(
     training_expiring,
     default_days=60,
 )
+
+
+@read_command(
+    "workforce",
+    "training-matrix",
+    "per-person held, expired, and missing required courses",
+)
+def matrix(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return training_matrix(ctx.store, date.today())

@@ -106,4 +106,64 @@ def workforce_summary(store: Store, today: date) -> dict[str, object]:
 
 
 register("training_record", Hooks(validate=_training_validate))
+
+REQUIRED_COURSES = ("Food hygiene", "HACCP awareness", "Manual handling")
+
+
+def training_matrix(
+    store: Store, today: date, required: tuple[str, ...] = REQUIRED_COURSES
+) -> dict[str, object]:
+    """Per-person training gaps against the required course set.
+
+    A course counts as held when the latest recorded record for
+    it has not expired; expired and never-taken are reported
+    separately because the fix differs (refresher vs initial).
+    Staff who have left are omitted.
+    """
+    latest: dict[tuple[str, str], Record] = {}
+    for row in store.all_records("training_record", filters={"status": "recorded"}):
+        key = (str(row["staff"]), str(row["course"]))
+        current = latest.get(key)
+        if current is None or str(row["completed_on"]) > str(current["completed_on"]):
+            latest[key] = row
+    people: list[dict[str, object]] = []
+    compliant = 0
+    for member in store.all_records("staff_member"):
+        if member["status"] == "left":
+            continue
+        held: list[str] = []
+        expired: list[str] = []
+        missing: list[str] = []
+        for course in required:
+            record = latest.get((str(member["code"]), course))
+            if record is None:
+                missing.append(course)
+            elif record["expires_on"] and str(record["expires_on"]) < today.isoformat():
+                expired.append(course)
+            else:
+                held.append(course)
+        if not expired and not missing:
+            compliant += 1
+        people.append(
+            {
+                "staff": member["code"],
+                "name": member["name"],
+                "role": member["role"],
+                "held": held,
+                "expired": expired,
+                "missing": missing,
+                "compliant": not expired and not missing,
+            }
+        )
+    people.sort(key=lambda row: str(row["staff"]))
+    return {
+        "as_of": today.isoformat(),
+        "required_courses": list(required),
+        "people": people,
+        "compliant_count": compliant,
+        "staff_count": len(people),
+        "compliance_bp": compliant * 10_000 // len(people) if people else 0,
+    }
+
+
 register("absence", Hooks(validate=_absence_validate))
