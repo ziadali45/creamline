@@ -115,4 +115,83 @@ def packaging_summary(store: Store, today: date) -> dict[str, object]:
 
 register("label_batch", Hooks(validate=_label_validate))
 register("finished_lot", Hooks(validate=_lot_validate))
+
+
+def _pallet_movement_validate(store: Store, values: Record, existing: Record | None) -> None:
+    if existing is not None:
+        return
+    if values.get("from_location") == values.get("to_location"):
+        raise conflict("movement_same_location", "a pallet movement needs two locations")
+    pallet = store.find("pallet", str(values.get("pallet")))
+    if pallet is None:
+        return
+    if pallet["status"] != "stored":
+        raise conflict(
+            "pallet_not_stored",
+            f"pallet {pallet['code']!r} is {pallet['status']}",
+        )
+    if pallet["location"] != values.get("from_location"):
+        raise conflict(
+            "pallet_not_at_location",
+            f"pallet {pallet['code']!r} sits at {pallet['location']!r}, "
+            f"not {values.get('from_location')!r}",
+        )
+
+
+def _pallet_movement_after_create(store: Store, record: Record, actor: str) -> None:
+    store.adjust(
+        "pallet",
+        str(record["pallet"]),
+        {"location": record["to_location"]},
+        actor,
+        action="pallet_moved",
+        detail=f"{record['from_location']} to {record['to_location']}",
+    )
+
+
+def _pallet_movement_before_transition(
+    store: Store, record: Record, target: str, actor: str
+) -> None:
+    if target != "void":
+        return
+    pallet = store.get("pallet", str(record["pallet"]))
+    if pallet["location"] != record["to_location"]:
+        raise conflict(
+            "movement_superseded",
+            f"pallet {pallet['code']!r} now sits at {pallet['location']!r}; "
+            "this movement no longer describes its position",
+        )
+    store.adjust(
+        "pallet",
+        str(record["pallet"]),
+        {"location": record["from_location"]},
+        actor,
+        action="pallet_movement_voided",
+        detail=str(record["code"]),
+    )
+
+
+def pallet_locations(store: Store) -> dict[str, object]:
+    """Stored pallets grouped by location with unit totals."""
+    locations: dict[str, dict[str, int]] = {}
+    for row in store.all_records("pallet", filters={"status": "stored"}):
+        cell = locations.setdefault(str(row["location"]), {"pallets": 0, "units": 0})
+        cell["pallets"] += 1
+        cell["units"] += int(row["units"] or 0)
+    return {
+        "locations": dict(sorted(locations.items())),
+        "total_pallets": sum(cell["pallets"] for cell in locations.values()),
+        "total_units": sum(cell["units"] for cell in locations.values()),
+    }
+
+
 register("pallet", Hooks(validate=_pallet_validate))
+
+register(
+    "pallet_movement",
+    Hooks(
+        validate=_pallet_movement_validate,
+        after_create=_pallet_movement_after_create,
+        before_transition=_pallet_movement_before_transition,
+    ),
+)

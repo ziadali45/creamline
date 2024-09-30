@@ -102,3 +102,48 @@ def test_packaging_cli(cli_admin: Cli) -> None:
     expiring = packaging_cli.json("expiring-lots", "--within-days", "3650")
     assert expiring["count"] == 1
     assert expiring["value_at_risk_cents"] == 85_000
+
+
+def test_pallet_movement_moves_and_void_reverses(seeded: Store) -> None:
+    seed_lot(seeded, "lot-1", units=100)
+    seeded.make("pallet", "pallet-1", lot="lot-1", location="cold-store-a", units=60)
+    seeded.make("pallet", "pallet-2", lot="lot-1", location="cold-store-a", units=40)
+    with refuses("pallet_not_at_location"):
+        seeded.make(
+            "pallet_movement",
+            "move-0",
+            pallet="pallet-1",
+            from_location="cold-store-b",
+            to_location="dispatch",
+            moved_on="2026-06-10",
+        )
+    seeded.make(
+        "pallet_movement",
+        "move-1",
+        pallet="pallet-1",
+        from_location="cold-store-a",
+        to_location="dispatch",
+        moved_on="2026-06-10",
+        reason="order picking",
+    )
+    assert seeded.get("pallet", "pallet-1")["location"] == "dispatch"
+    from creamline.domain_packaging import pallet_locations
+
+    locations = pallet_locations(seeded)
+    assert locations["locations"] == {
+        "cold-store-a": {"pallets": 1, "units": 40},
+        "dispatch": {"pallets": 1, "units": 60},
+    }
+    assert locations["total_units"] == 100
+    seeded.move("pallet_movement", "move-1", "void")
+    assert seeded.get("pallet", "pallet-1")["location"] == "cold-store-a"
+    seeded.move("pallet", "pallet-2", "shipped")
+    with refuses("pallet_not_stored"):
+        seeded.make(
+            "pallet_movement",
+            "move-2",
+            pallet="pallet-2",
+            from_location="cold-store-a",
+            to_location="dispatch",
+            moved_on="2026-06-11",
+        )

@@ -16,7 +16,7 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import Hooks, register
 from creamline.scheduling import schedule_next, stamp_completion
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 from creamline.units import date_of, days_between, ratio_bp
 
 if TYPE_CHECKING:
@@ -123,12 +123,11 @@ def aging_summary(store: Store, today: date) -> dict[str, object]:
         for row in store.all_records("affinage_task", filters={"status": "pending"})
         if str(row["due_on"]) <= today.isoformat()
     ]
-    return {
-        "rooms": rooms,
-        **by_status(store, wheels="cheese_wheel"),
-        "tasks_due": due,
-        "tasks_due_count": len(due),
-    }
+    return merged_summary(
+        store,
+        {"rooms": rooms, "tasks_due": due, "tasks_due_count": len(due)},
+        wheels="cheese_wheel",
+    )
 
 
 register("cheese_wheel", Hooks(validate=_wheel_validate, before_transition=_wheel_transition))

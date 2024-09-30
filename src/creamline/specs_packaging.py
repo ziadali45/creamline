@@ -64,3 +64,18 @@ PALLET = area.declare(
     summary="Units of one lot stored on a pallet at a location. "
     "Pallet units across a lot cannot exceed the lot.",
 )
+
+PALLET_MOVEMENT = area.declare(
+    "pallet_movement",
+    ref("pallet", "pallet", required=True),
+    text("from_location", required=True),
+    text("to_location", required=True),
+    date_field("moved_on", required=True),
+    text("reason"),
+    flow="recorded>void",
+    summary="One pallet moved between storage locations. "
+    "Recording the movement moves the pallet; the stated "
+    "origin must match where the pallet actually sits, and "
+    "voiding moves it back while it still sits at the "
+    "destination.",
+)

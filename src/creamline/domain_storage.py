@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 from creamline.units import date_of, ratio_bp
 
 if TYPE_CHECKING:
@@ -135,16 +135,16 @@ def storage_summary(store: Store) -> dict[str, object]:
                 "utilisation_bp": ratio_bp(current, capacity) if capacity else 0,
             }
         )
-    return {
-        "silos": silos,
-        "total_current_ml": sum(int(str(s["current_ml"])) for s in silos),
-        **by_status(
-            store,
-            pasteurisation="pasteurisation_run",
-            cultures="starter_culture",
-            rennet="rennet_lot",
-        ),
-    }
+    return merged_summary(
+        store,
+        {
+            "silos": silos,
+            "total_current_ml": sum(int(str(s["current_ml"])) for s in silos),
+        },
+        pasteurisation="pasteurisation_run",
+        cultures="starter_culture",
+        rennet="rennet_lot",
+    )
 
 
 def expiring_inputs(store: Store, today: date, within_days: int) -> dict[str, object]:

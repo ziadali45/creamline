@@ -17,7 +17,7 @@ from creamline.declarations import Record
 from creamline.domain_suppliers import active_contract, price_cents_per_litre
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import by_status
+from creamline.summaries import merged_summary
 from creamline.units import date_of, weighted_average_bp
 
 if TYPE_CHECKING:
@@ -124,17 +124,20 @@ def quality_report(store: Store) -> dict[str, object]:
         if failures and row["status"] == "received":
             flagged.append({"code": row["code"], "failures": failures})
     tests = store.all_records("intake_test")
-    return {
-        "received_loads_flagged": flagged,
-        "flagged_count": len(flagged),
-        **by_status(store, tests="intake_test"),
-        "tests_failed": sum(1 for row in tests if not row["passed"]),
-        "limits": {
-            "max_temperature_mdeg": MAX_TEMPERATURE_MDEG,
-            "max_somatic_cell_count": MAX_SOMATIC_CELL,
-            "max_bacterial_count": MAX_BACTERIAL,
+    return merged_summary(
+        store,
+        {
+            "received_loads_flagged": flagged,
+            "flagged_count": len(flagged),
+            "tests_failed": sum(1 for row in tests if not row["passed"]),
+            "limits": {
+                "max_temperature_mdeg": MAX_TEMPERATURE_MDEG,
+                "max_somatic_cell_count": MAX_SOMATIC_CELL,
+                "max_bacterial_count": MAX_BACTERIAL,
+            },
         },
-    }
+        tests="intake_test",
+    )
 
 
 def supplier_statement(store: Store, supplier_code: str, period: str) -> dict[str, object]:
