@@ -18,7 +18,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.ordering import check_earlier_settled, check_sequence_unique
 from creamline.summaries import merged_summary
-from creamline.units import apply_bp, ratio_bp
+from creamline.units import apply_bp, period_bounds, ratio_bp
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -143,8 +143,7 @@ def yield_variance(store: Store, period: str) -> dict[str, object]:
     expected in basis points, signed. The worst batch by absolute
     variance is named so investigation starts from evidence.
     """
-    if len(period) != 7 or period[4] != "-":
-        raise ValidationError("invalid_period", f"period {period!r} is not YYYY-MM")
+    period_bounds(period)
     batches = [
         row
         for row in store.all_records("vat_batch", filters={"status": "completed"})

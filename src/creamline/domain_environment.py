@@ -16,7 +16,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError
 from creamline.hooks import Hooks, register
 from creamline.summaries import merged_summary
-from creamline.units import ratio_bp
+from creamline.units import period_bounds, ratio_bp
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -90,8 +90,7 @@ def environment_summary(store: Store, today: date) -> dict[str, object]:
 
 def _carbon_validate(store: Store, values: Record, existing: Record | None) -> None:
     period = str(values.get("period") or "")
-    if len(period) != 7 or period[4] != "-" or not period[:4].isdigit():
-        raise ValidationError("invalid_period", f"period {period!r} is not YYYY-MM")
+    period_bounds(period)
 
 
 def carbon_intensity(store: Store, period: str) -> dict[str, object]:

@@ -18,7 +18,7 @@ from creamline.domain_suppliers import active_contract, price_cents_per_litre
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.summaries import merged_summary
-from creamline.units import date_of, weighted_average_bp
+from creamline.units import date_of, period_bounds, weighted_average_bp
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -149,8 +149,7 @@ def supplier_statement(store: Store, supplier_code: str, period: str) -> dict[st
     valued at zero. Rejected loads are counted, never paid.
     """
     supplier = store.get("supplier", supplier_code)
-    if len(period) != 7 or period[4] != "-":
-        raise ValidationError("invalid_period", f"period {period!r} is not YYYY-MM")
+    period_bounds(period)
     loads = [
         row
         for row in store.all_records("milk_intake", filters={"supplier": supplier_code})

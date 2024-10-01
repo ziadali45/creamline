@@ -14,7 +14,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.summaries import merged_summary
-from creamline.units import date_of, ratio_bp
+from creamline.units import date_of, period_bounds, ratio_bp
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -146,8 +146,7 @@ def whey_value(store: Store, period: str) -> dict[str, object]:
     floored once on the period total. With no active contract
     covering the period the volume is reported unpriced.
     """
-    if len(period) != 7 or period[4] != "-":
-        raise ValidationError("invalid_period", f"period {period!r} is not YYYY-MM")
+    period_bounds(period)
     volume_ml = sum(
         int(row["volume_ml"] or 0)
         for row in store.all_records("whey_batch", filters={"status": "used"})

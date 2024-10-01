@@ -10,6 +10,7 @@ of rounding them silently.
 from __future__ import annotations
 
 import re
+from calendar import monthrange
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
@@ -86,6 +87,25 @@ def parse_date(raw: str, field: str) -> date:
         return date.fromisoformat(text)
     except ValueError:
         raise ValidationError("invalid_date", f"{field} is not a real date: {raw!r}") from None
+
+
+_PERIOD_RE = re.compile(r"^(\d{4})-(\d{2})$")
+
+
+def period_bounds(period: str) -> tuple[date, date]:
+    """Inclusive first and last day of a YYYY-MM period.
+
+    One home for period validation: a shape check alone would
+    accept 2026-13, so the month must be a real calendar month
+    and the bounds come from the calendar, leap years included.
+    """
+    match = _PERIOD_RE.match(period)
+    if match is None:
+        raise ValidationError("invalid_period", f"period {period!r} is not YYYY-MM")
+    year, month = int(match.group(1)), int(match.group(2))
+    if not 1 <= month <= 12:
+        raise ValidationError("invalid_period", f"period {period!r} is not YYYY-MM")
+    return date(year, month, 1), date(year, month, monthrange(year, month)[1])
 
 
 _TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")

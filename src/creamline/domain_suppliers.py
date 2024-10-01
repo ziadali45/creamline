@@ -16,7 +16,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.summaries import merged_summary
-from creamline.units import apply_bp, date_of, minutes_of_day, weighted_average_bp
+from creamline.units import apply_bp, date_of, minutes_of_day, period_bounds, weighted_average_bp
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -143,8 +143,7 @@ def supplier_scorecard(store: Store, period: str) -> dict[str, object]:
     bacterial counts seen, and antibiotic positives. Suppliers
     with no loads in the period are omitted, not zero-filled.
     """
-    if len(period) != 7 or period[4] != "-":
-        raise ValidationError("invalid_period", f"period {period!r} is not YYYY-MM")
+    period_bounds(period)
     loads = [
         row
         for row in store.all_records("milk_intake")

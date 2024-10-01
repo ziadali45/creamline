@@ -17,7 +17,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.scheduling import schedule_next, stamp_completion
 from creamline.summaries import merged_summary
-from creamline.units import date_of, minutes_of_day, ratio_bp
+from creamline.units import date_of, minutes_of_day, period_bounds, ratio_bp
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -180,8 +180,7 @@ def labour_cost(store: Store, period: str) -> dict[str, object]:
     rate. Cost per person is minutes x hourly rate / 60, floored
     once per person so rounding does not compound per shift.
     """
-    if len(period) != 7 or period[4] != "-":
-        raise ValidationError("invalid_period", f"period {period!r} is not YYYY-MM")
+    period_bounds(period)
     rates = {
         str(row["name"]): int(row["hourly_rate_cents"] or 0)
         for row in store.all_records("staff_member")

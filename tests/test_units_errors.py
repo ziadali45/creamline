@@ -114,3 +114,16 @@ def test_error_exit_contract() -> None:
     err = CreamlineError("stable_code", "message")
     assert err.code == "stable_code"
     assert str(err) == "message"
+
+
+def test_period_bounds_are_real_calendar_months() -> None:
+    from datetime import date
+
+    from creamline.units import period_bounds
+
+    assert period_bounds("2026-06") == (date(2026, 6, 1), date(2026, 6, 30))
+    assert period_bounds("2028-02") == (date(2028, 2, 1), date(2028, 2, 29))
+    assert period_bounds("2026-12") == (date(2026, 12, 1), date(2026, 12, 31))
+    for bad in ("2026-13", "2026-00", "2026-6", "June 2026", "202606"):
+        with refuses("invalid_period"):
+            period_bounds(bad)
