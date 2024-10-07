@@ -316,3 +316,86 @@ def test_calibration_status_latest_wins(seeded: SeedStore) -> None:
     status = calibration_status(seeded, date(2026, 6, 20))
     assert status["failed"] == []
     assert status["calibrated_count"] == 2
+
+
+seed_energy_contract = seeder(
+    "energy_contract",
+    {
+        "supplier_name": "Grid Co",
+        "meter_reference": "meter-elec-1",
+        "utility": "electricity_kwh",
+        "unit_price_milli_cents": 24_500,
+        "standing_charge_cents_per_day": 120,
+        "renewable_bp": 8000,
+        "starts_on": "2026-01-01",
+        "ends_on": "2026-08-15",
+    },
+)
+
+
+def test_energy_cost_prices_readings_and_standing_charge(seeded: SeedStore) -> None:
+    seed_energy_contract(seeded, "elec-2026")
+    seeded.move("energy_contract", "elec-2026", "active")
+    seed_utility(seeded, "elec-june-1")  # 1200 kWh on 2026-06-01, 18000c recorded
+    seed_utility(
+        seeded,
+        "elec-june-2",
+        reading_on="2026-06-15",
+        quantity=800,
+        cost_cents=13_000,
+    )
+    seed_utility(
+        seeded,
+        "water-june",
+        utility="water_litres",
+        reading_on="2026-06-10",
+        quantity=50_000,
+        cost_cents=4_500,
+    )
+    seed_utility(seeded, "elec-may", reading_on="2026-05-31", quantity=999)
+    from creamline.domain_operations import energy_cost
+
+    result = energy_cost(seeded, "2026-06")
+    utilities = result["utilities"]  # type: ignore[assignment]
+    assert utilities["electricity_kwh"]["quantity"] == 2000
+    assert utilities["electricity_kwh"]["priced_quantity"] == 2000
+    # 2000 kWh x 24.5c, rounded once per utility.
+    assert utilities["electricity_kwh"]["usage_cost_cents"] == 49_000
+    assert utilities["water_litres"]["unpriced_quantity"] == 50_000
+    assert result["unpriced_readings"] == ["water-june"]
+    assert result["usage_cost_cents"] == 49_000
+    assert result["standing_charge_cents"] == 30 * 120
+    assert result["estimated_total_cents"] == 49_000 + 3_600
+    assert result["recorded_cost_cents"] == 18_000 + 13_000 + 4_500
+    assert result["priced_recorded_cost_cents"] == 31_000
+    assert result["variance_cents"] == 49_000 - 31_000
+    assert result["renewable_bp_priced"] == 8000
+    assert result["expiring_within_90_days"] == ["elec-2026"]
+    with refuses("invalid_period"):
+        energy_cost(seeded, "2026-13")
+
+
+def test_energy_contract_overlap_and_ambiguity(seeded: SeedStore) -> None:
+    with refuses("contract_window"):
+        seed_energy_contract(seeded, "bad-window", starts_on="2026-06-01", ends_on="2026-05-01")
+    seed_energy_contract(seeded, "elec-a")
+    seeded.move("energy_contract", "elec-a", "active")
+    seed_energy_contract(seeded, "elec-b", supplier_name="Other Grid")
+    with refuses("energy_contract_overlap"):
+        seeded.move("energy_contract", "elec-b", "active")
+    # A second meter may hold its own contract, but readings carry
+    # no meter, so a reading both cover is ambiguous, not guessed.
+    seed_energy_contract(seeded, "elec-c", meter_reference="meter-elec-2")
+    seeded.move("energy_contract", "elec-c", "active")
+    seed_utility(seeded, "elec-june")
+    from creamline.domain_operations import energy_cost
+
+    result = energy_cost(seeded, "2026-06")
+    utilities = result["utilities"]  # type: ignore[assignment]
+    assert utilities["electricity_kwh"]["ambiguous_quantity"] == 1200
+    assert utilities["electricity_kwh"]["usage_cost_cents"] == 0
+    assert result["unpriced_readings"] == ["elec-june"]
+    # Sequential contracts on one meter do not overlap.
+    seed_energy_contract(seeded, "elec-next", starts_on="2026-08-16", ends_on="2027-08-15")
+    seeded.move("energy_contract", "elec-next", "active")
+    assert seeded.get("energy_contract", "elec-next")["status"] == "active"

@@ -5,6 +5,8 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("operations", "equipment, cleaning-in-place, maintenance, utilities, shifts")
 
+UTILITIES = ("electricity_kwh", "water_litres", "steam_kg", "gas_m3", "refrigerant_kg")
+
 EQUIPMENT = area.declare(
     "equipment",
     text("name", required=True),
@@ -67,11 +69,7 @@ MAINTENANCE_TASK = area.declare(
 
 UTILITY_READING = area.declare(
     "utility_reading",
-    choice(
-        "utility",
-        ("electricity_kwh", "water_litres", "steam_kg", "gas_m3", "refrigerant_kg"),
-        required=True,
-    ),
+    choice("utility", UTILITIES, required=True),
     date_field("reading_on", required=True),
     count("quantity", required=True, minimum=0),
     integer("cost_cents", required=True, minimum=0),
@@ -110,4 +108,23 @@ CALIBRATION_RECORD = area.declare(
     "reports surface equipment whose latest calibration is "
     "overdue or failed, because measurements from it cannot be "
     "trusted for acceptance decisions.",
+)
+
+
+ENERGY_CONTRACT = area.declare(
+    "energy_contract",
+    text("supplier_name", required=True),
+    text("meter_reference", required=True),
+    choice("utility", UTILITIES, required=True),
+    integer("unit_price_milli_cents", required=True, minimum=0),
+    integer("standing_charge_cents_per_day", minimum=0, default=0),
+    bp("renewable_bp", minimum=0, maximum=10000, default=0),
+    date_field("starts_on", required=True),
+    date_field("ends_on", required=True),
+    flow="draft>active|terminated; active>expired|terminated; expired>terminated",
+    summary="One utility supply contract for one meter: unit price "
+    "in milli-cents per utility unit (24500 is 24.5 cents per "
+    "kWh), a daily standing charge, and the renewable share. "
+    "Two active contracts cannot cover the same meter and "
+    "utility over overlapping dates.",
 )

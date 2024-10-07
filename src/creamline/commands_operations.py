@@ -9,6 +9,7 @@ from creamline.declarations import Value
 from creamline.domain_operations import (
     calibration_status,
     cip_failures,
+    energy_cost,
     labour_cost,
     maintenance_due,
     operations_summary,
@@ -100,3 +101,13 @@ def labour(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 )
 def calibration(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return calibration_status(ctx.store, date.today())
+
+
+@read_command(
+    "operations",
+    "energy-cost",
+    "contract-priced utility usage, standing charges, and variance for a YYYY-MM period",
+    args=(Arg("period", positional=True, required=True, help="period as YYYY-MM"),),
+)
+def energy(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return energy_cost(ctx.store, str(args["period"]))
