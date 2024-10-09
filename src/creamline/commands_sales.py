@@ -14,14 +14,18 @@ from creamline.commands import (
     write_command,
 )
 from creamline.declarations import Value
-from creamline.domain_sales import (
+from creamline.domain_receivables import (
     customer_statement,
-    fulfil_order,
-    generate_standing_order,
-    invoice_order,
-    order_total_cents,
     receivables,
     sales_summary,
+)
+from creamline.domain_sales import (
+    fulfil_order,
+    invoice_order,
+    order_total_cents,
+)
+from creamline.domain_standing_orders import (
+    generate_standing_order,
     standing_orders_due,
 )
 from creamline.units import format_cents

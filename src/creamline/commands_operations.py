@@ -6,10 +6,10 @@ from datetime import date
 
 from creamline.commands import ON_ARG, Arg, Context, date_value, read_command, summary_command
 from creamline.declarations import Value
+from creamline.domain_energy import energy_cost
 from creamline.domain_operations import (
     calibration_status,
     cip_failures,
-    energy_cost,
     labour_cost,
     maintenance_due,
     operations_summary,

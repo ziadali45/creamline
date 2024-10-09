@@ -12,13 +12,11 @@ from creamline.commands import (
     write_command,
 )
 from creamline.declarations import Value
-from creamline.domain_finance import (
+from creamline.domain_finance import finance_summary, unmatched_bank, vat_net_cents
+from creamline.domain_payment_plans import (
     create_payment_plan,
-    finance_summary,
     pay_instalment,
     plan_position,
-    unmatched_bank,
-    vat_net_cents,
 )
 
 summary_command(

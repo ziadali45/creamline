@@ -7,7 +7,8 @@ from datetime import date
 from conftest import ADMIN, MAKER, Cli, make, refuses, seeder
 from test_packaging import seed_lot
 
-from creamline.domain_sales import fulfil_order, invoice_order, receivables
+from creamline.domain_receivables import receivables
+from creamline.domain_sales import fulfil_order, invoice_order
 from creamline.store import Store
 
 
@@ -191,7 +192,7 @@ def test_customer_statement_balance_and_overdue(seeded: Store) -> None:
         reason="damaged",
     )
     seeded.move("credit_note", "cn-1", "issued")
-    from creamline.domain_sales import customer_statement
+    from creamline.domain_receivables import customer_statement
 
     statement = customer_statement(seeded, "deli", date(2026, 6, 20))
     # inv-1: 10000 - 1000 credit - 4000 paid = 5000, due 06-15 so also
@@ -222,7 +223,7 @@ seed_standing = seeder(
 def test_standing_order_due_and_generation(seeded: Store) -> None:
     seeded.make("customer", "deli", name="Deli Co")
     seed_standing(seeded)
-    from creamline.domain_sales import generate_standing_order, standing_orders_due
+    from creamline.domain_standing_orders import generate_standing_order, standing_orders_due
 
     monday = date(2026, 6, 8)
     assert monday.strftime("%A") == "Monday"

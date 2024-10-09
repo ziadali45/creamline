@@ -153,7 +153,7 @@ def test_payment_plan_split_pay_and_complete(seeded: SeedStore) -> None:
     )
     from datetime import date
 
-    from creamline.domain_finance import (
+    from creamline.domain_payment_plans import (
         create_payment_plan,
         pay_instalment,
         plan_position,

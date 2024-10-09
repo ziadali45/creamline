@@ -353,7 +353,7 @@ def test_energy_cost_prices_readings_and_standing_charge(seeded: SeedStore) -> N
         cost_cents=4_500,
     )
     seed_utility(seeded, "elec-may", reading_on="2026-05-31", quantity=999)
-    from creamline.domain_operations import energy_cost
+    from creamline.domain_energy import energy_cost
 
     result = energy_cost(seeded, "2026-06")
     utilities = result["utilities"]  # type: ignore[assignment]
@@ -388,7 +388,7 @@ def test_energy_contract_overlap_and_ambiguity(seeded: SeedStore) -> None:
     seed_energy_contract(seeded, "elec-c", meter_reference="meter-elec-2")
     seeded.move("energy_contract", "elec-c", "active")
     seed_utility(seeded, "elec-june")
-    from creamline.domain_operations import energy_cost
+    from creamline.domain_energy import energy_cost
 
     result = energy_cost(seeded, "2026-06")
     utilities = result["utilities"]  # type: ignore[assignment]
