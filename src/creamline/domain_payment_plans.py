@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 
 from creamline.domain_sales import OPEN_INVOICE_STATES
 from creamline.errors import conflict
+from creamline.summaries import pick
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -170,12 +171,7 @@ def plan_position(store: Store, plan_code: str, today: date) -> dict[str, object
     plan = store.get("payment_plan", plan_code)
     instalments = [
         {
-            "code": row["code"],
-            "sequence": row["sequence"],
-            "due_on": row["due_on"],
-            "amount_cents": row["amount_cents"],
-            "paid_cents": row["paid_cents"],
-            "status": row["status"],
+            **pick(row, "code", "sequence", "due_on", "amount_cents", "paid_cents", "status"),
             "overdue": row["status"] in ("due", "missed")
             and str(row["due_on"]) < today.isoformat(),
         }

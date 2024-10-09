@@ -18,6 +18,7 @@ from creamline.domain_payment_plans import (
     pay_instalment,
     plan_position,
 )
+from creamline.summaries import pick
 
 summary_command(
     "finance",
@@ -49,10 +50,7 @@ def unmatched(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 def vat_position(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     rows = [
         {
-            "code": row["code"],
-            "period": row["period"],
-            "output_tax_cents": row["output_tax_cents"],
-            "input_tax_cents": row["input_tax_cents"],
+            **pick(row, "code", "period", "output_tax_cents", "input_tax_cents"),
             "net_cents": vat_net_cents(row),
         }
         for row in ctx.store.all_records("vat_return", filters={"status": "filed"})

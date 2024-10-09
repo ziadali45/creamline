@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -76,13 +76,7 @@ def excursions(store: Store, today: date, within_days: int) -> list[dict[str, ob
     """Excursion logs in the window, newest first."""
     since = (today - timedelta(days=within_days)).isoformat()
     rows: list[dict[str, object]] = [
-        {
-            "code": row["code"],
-            "cold_store": row["cold_store"],
-            "logged_on": row["logged_on"],
-            "temperature_mdeg": row["temperature_mdeg"],
-            "corrective_action": row["corrective_action"],
-        }
+        pick(row, "code", "cold_store", "logged_on", "temperature_mdeg", "corrective_action")
         for row in store.all_records("temperature_log", filters={"status": "recorded"})
         if str(row["logged_on"]) >= since and is_excursion(row["temperature_mdeg"])
     ]
@@ -100,14 +94,7 @@ def run_sheet(store: Store, code: str) -> dict[str, object]:
         "return_temperature_mdeg": run["return_temperature_mdeg"],
         "return_excursion": is_excursion(run["return_temperature_mdeg"]),
         "shipments": [
-            {
-                "code": row["code"],
-                "customer": row["customer"],
-                "finished_lot": row["finished_lot"],
-                "units": row["units"],
-                "status": row["status"],
-            }
-            for row in shipments
+            pick(row, "code", "customer", "finished_lot", "units", "status") for row in shipments
         ],
         "total_units": sum(int(row["units"] or 0) for row in shipments),
         "delivered_units": sum(
@@ -177,15 +164,16 @@ def route_sheet(store: Store, run_code: str) -> dict[str, object]:
     """Stops for one run in sequence order with delivery totals."""
     run = store.get("delivery_run", run_code)
     stops = [
-        {
-            "code": row["code"],
-            "sequence": row["sequence"],
-            "customer": row["customer"],
-            "planned_units": row["planned_units"],
-            "delivered_units": row["delivered_units"],
-            "status": row["status"],
-            "arrived_at": row["arrived_at"],
-        }
+        pick(
+            row,
+            "code",
+            "sequence",
+            "customer",
+            "planned_units",
+            "delivered_units",
+            "status",
+            "arrived_at",
+        )
         for row in store.all_records("route_stop", filters={"delivery_run": run_code})
     ]
     stops.sort(key=lambda row: int(str(row["sequence"])))

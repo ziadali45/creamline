@@ -28,6 +28,7 @@ from creamline.domain_standing_orders import (
     generate_standing_order,
     standing_orders_due,
 )
+from creamline.summaries import pick
 from creamline.units import format_cents
 
 summary_command(
@@ -74,10 +75,7 @@ def invoice(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     )
     return {
         "invoice": record["code"],
-        "customer": record["customer"],
-        "amount_cents": record["amount_cents"],
-        "due_on": record["due_on"],
-        "status": record["status"],
+        **pick(record, "customer", "amount_cents", "due_on", "status"),
     }
 
 

@@ -16,7 +16,7 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import Hooks, register
 from creamline.scheduling import schedule_next, stamp_completion
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 from creamline.units import date_of, days_between, ratio_bp
 
 if TYPE_CHECKING:
@@ -114,12 +114,7 @@ def aging_summary(store: Store, today: date) -> dict[str, object]:
             }
         )
     due = [
-        {
-            "code": row["code"],
-            "wheel": row["wheel"],
-            "task_type": row["task_type"],
-            "due_on": row["due_on"],
-        }
+        pick(row, "code", "wheel", "task_type", "due_on")
         for row in store.all_records("affinage_task", filters={"status": "pending"})
         if str(row["due_on"]) <= today.isoformat()
     ]
@@ -201,14 +196,7 @@ def wheel_history(store: Store, wheel_code: str) -> dict[str, object]:
     """Room movements for one wheel in recorded order."""
     wheel = store.get("cheese_wheel", wheel_code)
     movements = [
-        {
-            "code": row["code"],
-            "from_room": row["from_room"],
-            "to_room": row["to_room"],
-            "moved_on": row["moved_on"],
-            "reason": row["reason"],
-            "status": row["status"],
-        }
+        pick(row, "code", "from_room", "to_room", "moved_on", "reason", "status")
         for row in store.all_records("wheel_movement", filters={"wheel": wheel_code})
     ]
     movements.sort(key=lambda row: (str(row["moved_on"]), str(row["code"])))

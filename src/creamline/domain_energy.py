@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
+from creamline.summaries import pick
 from creamline.units import date_of, period_bounds, weighted_average_bp
 
 if TYPE_CHECKING:
@@ -126,11 +127,14 @@ def energy_cost(store: Store, period: str) -> dict[str, object]:
     for utility in sorted(buckets):
         bucket = buckets[utility]
         utilities[utility] = {
-            "quantity": bucket["quantity"],
-            "priced_quantity": bucket["priced_quantity"],
-            "unpriced_quantity": bucket["unpriced_quantity"],
-            "ambiguous_quantity": bucket["ambiguous_quantity"],
-            "recorded_cost_cents": bucket["recorded_cost_cents"],
+            **pick(
+                bucket,
+                "quantity",
+                "priced_quantity",
+                "unpriced_quantity",
+                "ambiguous_quantity",
+                "recorded_cost_cents",
+            ),
             "usage_cost_cents": (bucket["usage_milli_cents"] + 500) // 1000,
         }
     contract_rows: list[dict[str, object]] = []

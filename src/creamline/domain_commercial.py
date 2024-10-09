@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 from creamline.units import date_of
 
 if TYPE_CHECKING:
@@ -131,12 +131,7 @@ def convert_quotation(
             store.create(
                 "order_line",
                 f"{order_code}-line-{index}",
-                {
-                    "order": order_code,
-                    "product_name": line["product_name"],
-                    "units": line["units"],
-                    "unit_price_cents": line["unit_price_cents"],
-                },
+                {"order": order_code, **pick(line, "product_name", "units", "unit_price_cents")},
                 actor,
             )
         return {

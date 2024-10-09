@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 from creamline.units import apply_bp, date_of, minutes_of_day, period_bounds, weighted_average_bp
 
 if TYPE_CHECKING:
@@ -105,12 +105,7 @@ def expiring_contracts(store: Store, today: date, within_days: int) -> list[dict
         raise ValidationError("invalid_window", "within-days must not be negative")
     horizon = date.fromordinal(today.toordinal() + within_days).isoformat()
     rows: list[dict[str, object]] = [
-        {
-            "code": row["code"],
-            "supplier": row["supplier"],
-            "ends_on": row["ends_on"],
-            "status": row["status"],
-        }
+        pick(row, "code", "supplier", "ends_on", "status")
         for row in store.all_records("contract")
         if row["status"] in ("approved", "active")
         and today.isoformat() <= str(row["ends_on"]) <= horizon

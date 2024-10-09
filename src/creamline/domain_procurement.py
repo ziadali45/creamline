@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -111,11 +111,7 @@ def order_total_cents(store: Store, code: str) -> dict[str, object]:
 
 def procurement_summary(store: Store, today: date) -> dict[str, object]:
     overdue = [
-        {
-            "code": row["code"],
-            "vendor": row["vendor"],
-            "expected_on": row["expected_on"],
-        }
+        pick(row, "code", "vendor", "expected_on")
         for row in store.all_records("purchase_order", filters={"status": "approved"})
         if row["expected_on"] and str(row["expected_on"]) < today.isoformat()
     ]

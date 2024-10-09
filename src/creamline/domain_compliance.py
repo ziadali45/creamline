@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 from creamline.units import date_of
 
 if TYPE_CHECKING:
@@ -64,12 +64,7 @@ def expiring_certificates(store: Store, today: date, within_days: int) -> list[d
     """Active certificates expiring inside the window, soonest first."""
     horizon = (today + timedelta(days=within_days)).isoformat()
     rows: list[dict[str, object]] = [
-        {
-            "code": row["code"],
-            "kind": row["kind"],
-            "issuer": row["issuer"],
-            "expires_on": row["expires_on"],
-        }
+        pick(row, "code", "kind", "issuer", "expires_on")
         for row in store.all_records("certificate", filters={"status": "active"})
         if today.isoformat() <= str(row["expires_on"]) <= horizon
     ]
@@ -78,13 +73,7 @@ def expiring_certificates(store: Store, today: date, within_days: int) -> list[d
 
 def compliance_summary(store: Store, today: date) -> dict[str, object]:
     overdue = [
-        {
-            "code": row["code"],
-            "inspection": row["inspection"],
-            "description": row["description"],
-            "due_on": row["due_on"],
-            "owner": row["owner"],
-        }
+        pick(row, "code", "inspection", "description", "due_on", "owner")
         for row in store.all_records("compliance_action", filters={"status": "open"})
         if str(row["due_on"]) < today.isoformat()
     ]

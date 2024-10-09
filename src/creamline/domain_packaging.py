@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 from creamline.units import date_of, ratio_bp
 
 if TYPE_CHECKING:
@@ -85,10 +85,7 @@ def expiring_lots(store: Store, today: date, within_days: int) -> list[dict[str,
     horizon = (today + timedelta(days=within_days)).isoformat()
     rows: list[dict[str, object]] = [
         {
-            "code": row["code"],
-            "product_name": row["product_name"],
-            "units": row["units"],
-            "expires_on": row["expires_on"],
+            **pick(row, "code", "product_name", "units", "expires_on"),
             "value_cents": int(row["units"] or 0) * int(row["unit_price_cents"] or 0),
         }
         for row in store.all_records("finished_lot", filters={"status": "available"})

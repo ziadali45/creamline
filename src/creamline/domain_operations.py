@@ -16,7 +16,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.scheduling import schedule_next, stamp_completion
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 from creamline.units import (
     date_of,
     minutes_of_day,
@@ -131,12 +131,7 @@ def _shift_validate(store: Store, values: Record, existing: Record | None) -> No
 def maintenance_due(store: Store, on: date) -> list[dict[str, object]]:
     """Pending maintenance due on or before a date, oldest first."""
     due: list[dict[str, object]] = [
-        {
-            "code": row["code"],
-            "equipment": row["equipment"],
-            "task_type": row["task_type"],
-            "due_on": row["due_on"],
-        }
+        pick(row, "code", "equipment", "task_type", "due_on")
         for row in store.all_records("maintenance_task", filters={"status": "pending"})
         if str(row["due_on"]) <= on.isoformat()
     ]
@@ -257,9 +252,7 @@ def calibration_status(store: Store, today: date) -> dict[str, object]:
     for equipment, row in sorted(latest.items()):
         entry: dict[str, object] = {
             "equipment": equipment,
-            "calibrated_on": row["calibrated_on"],
-            "due_on": row["due_on"],
-            "result": row["result"],
+            **pick(row, "calibrated_on", "due_on", "result"),
         }
         if row["result"] == "fail":
             failed.append(entry)

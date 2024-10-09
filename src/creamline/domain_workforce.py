@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 from creamline.units import date_of, days_between
 
 if TYPE_CHECKING:
@@ -57,12 +57,7 @@ def training_expiring(store: Store, today: date, within_days: int) -> list[dict[
     """Training records expiring inside the window, soonest first."""
     horizon = (today + timedelta(days=within_days)).isoformat()
     rows: list[dict[str, object]] = [
-        {
-            "code": row["code"],
-            "staff": row["staff"],
-            "course": row["course"],
-            "expires_on": row["expires_on"],
-        }
+        pick(row, "code", "staff", "course", "expires_on")
         for row in store.all_records("training_record", filters={"status": "recorded"})
         if row["expires_on"] and today.isoformat() <= str(row["expires_on"]) <= horizon
     ]
@@ -79,14 +74,7 @@ def absence_days(record: Record) -> int:
 
 def workforce_summary(store: Store, today: date) -> dict[str, object]:
     away = [
-        {
-            "code": row["code"],
-            "staff": row["staff"],
-            "kind": row["kind"],
-            "starts_on": row["starts_on"],
-            "ends_on": row["ends_on"],
-            "days": absence_days(row),
-        }
+        {**pick(row, "code", "staff", "kind", "starts_on", "ends_on"), "days": absence_days(row)}
         for row in store.all_records("absence", filters={"status": "approved"})
         if str(row["starts_on"]) <= today.isoformat() <= str(row["ends_on"])
     ]

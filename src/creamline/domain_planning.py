@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 from creamline.units import date_of
 
 if TYPE_CHECKING:
@@ -68,13 +68,7 @@ def plan_position(store: Store, plan_code: str) -> dict[str, object]:
     allocated = allocated_ml(store, plan_code)
     budget = int(plan["milk_budget_ml"] or 0)
     rows = [
-        {
-            "code": row["code"],
-            "vat": row["vat"],
-            "planned_on": row["planned_on"],
-            "milk_ml": row["milk_ml"],
-            "status": row["status"],
-        }
+        pick(row, "code", "vat", "planned_on", "milk_ml", "status")
         for row in store.all_records("plan_allocation", filters={"plan": plan_code})
         if row["status"] != "cancelled"
     ]

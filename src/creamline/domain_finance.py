@@ -16,7 +16,7 @@ from creamline.declarations import Record
 from creamline.domain_sales import OPEN_INVOICE_STATES
 from creamline.errors import conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -119,12 +119,7 @@ def vat_net_cents(record: Record) -> int:
 
 def unmatched_bank(store: Store) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = [
-        {
-            "code": row["code"],
-            "booked_on": row["booked_on"],
-            "amount_cents": row["amount_cents"],
-            "description": row["description"],
-        }
+        pick(row, "code", "booked_on", "amount_cents", "description")
         for row in store.all_records("bank_transaction", filters={"status": "unmatched"})
     ]
     return sorted(rows, key=lambda row: str(row["booked_on"]))

@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
+from creamline.summaries import pick
 from creamline.units import date_of
 
 if TYPE_CHECKING:
@@ -62,11 +63,7 @@ def standing_orders_due(store: Store, on: date) -> list[dict[str, object]]:
             continue
         rows.append(
             {
-                "code": row["code"],
-                "customer": row["customer"],
-                "product_name": row["product_name"],
-                "units": row["units"],
-                "unit_price_cents": row["unit_price_cents"],
+                **pick(row, "code", "customer", "product_name", "units", "unit_price_cents"),
                 "value_cents": int(row["units"] or 0) * int(row["unit_price_cents"] or 0),
             }
         )
@@ -102,12 +99,7 @@ def generate_standing_order(
         store.create(
             "order_line",
             f"{order_code}-line-1",
-            {
-                "order": order_code,
-                "product_name": standing["product_name"],
-                "units": standing["units"],
-                "unit_price_cents": standing["unit_price_cents"],
-            },
+            {"order": order_code, **pick(standing, "product_name", "units", "unit_price_cents")},
             actor,
         )
         return {

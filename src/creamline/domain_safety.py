@@ -18,7 +18,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.scheduling import schedule_next, stamp_completion
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -147,12 +147,7 @@ def safety_summary(store: Store, today: date) -> dict[str, object]:
     results = store.all_records("lab_result")
     checks = store.all_records("haccp_check", filters={"status": "pending"})
     overdue = [
-        {
-            "code": row["code"],
-            "checkpoint": row["checkpoint"],
-            "area": row["area"],
-            "due_on": row["due_on"],
-        }
+        pick(row, "code", "checkpoint", "area", "due_on")
         for row in checks
         if str(row["due_on"]) < today.isoformat()
     ]
@@ -160,13 +155,7 @@ def safety_summary(store: Store, today: date) -> dict[str, object]:
         store,
         {
             "lab_failures": [
-                {
-                    "code": row["code"],
-                    "sample": row["sample"],
-                    "analyte": row["analyte"],
-                    "result_value": row["result_value"],
-                    "limit_value": row["limit_value"],
-                }
+                pick(row, "code", "sample", "analyte", "result_value", "limit_value")
                 for row in results
                 if not row["passed"] and row["status"] != "void"
             ],
@@ -207,15 +196,16 @@ def swab_report(store: Store, today: date, within_days: int) -> list[dict[str, o
     """Failing ATP swabs inside a recent window, newest first."""
     earliest = (today - timedelta(days=within_days)).isoformat()
     rows: list[dict[str, object]] = [
-        {
-            "code": row["code"],
-            "equipment": row["equipment"],
-            "surface": row["surface"],
-            "swabbed_on": row["swabbed_on"],
-            "rlu": row["rlu"],
-            "limit_rlu": row["limit_rlu"],
-            "corrective_action": row["corrective_action"],
-        }
+        pick(
+            row,
+            "code",
+            "equipment",
+            "surface",
+            "swabbed_on",
+            "rlu",
+            "limit_rlu",
+            "corrective_action",
+        )
         for row in store.all_records("atp_swab", filters={"status": "recorded"})
         if not row["passed"] and str(row["swabbed_on"]) >= earliest
     ]

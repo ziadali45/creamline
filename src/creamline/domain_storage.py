@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 from creamline.units import date_of, ratio_bp
 
 if TYPE_CHECKING:
@@ -127,9 +127,7 @@ def storage_summary(store: Store) -> dict[str, object]:
         current = int(row["current_ml"] or 0)
         silos.append(
             {
-                "code": row["code"],
-                "status": row["status"],
-                "contents": row["contents"],
+                **pick(row, "code", "status", "contents"),
                 "current_ml": current,
                 "capacity_ml": capacity,
                 "utilisation_bp": ratio_bp(current, capacity) if capacity else 0,
@@ -154,7 +152,7 @@ def expiring_inputs(store: Store, today: date, within_days: int) -> dict[str, ob
     result: dict[str, object] = {}
     for entity in ("starter_culture", "rennet_lot"):
         rows = [
-            {"code": row["code"], "name": row["name"], "expires_on": row["expires_on"]}
+            pick(row, "code", "name", "expires_on")
             for row in store.all_records(entity, filters={"status": "active"})
             if str(row["expires_on"]) <= horizon
         ]

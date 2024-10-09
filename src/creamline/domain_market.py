@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import conflict
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 from creamline.units import date_of
 
 if TYPE_CHECKING:
@@ -24,13 +24,7 @@ if TYPE_CHECKING:
 def subscriptions_due(store: Store, on: date) -> list[dict[str, object]]:
     """Active subscriptions whose next box is due on or before a date."""
     due: list[dict[str, object]] = [
-        {
-            "code": row["code"],
-            "customer": row["customer"],
-            "plan": row["plan"],
-            "next_box_on": row["next_box_on"],
-            "boxes_sent": row["boxes_sent"],
-        }
+        pick(row, "code", "customer", "plan", "next_box_on", "boxes_sent")
         for row in store.all_records("subscription", filters={"status": "active"})
         if str(row["next_box_on"]) <= on.isoformat()
     ]

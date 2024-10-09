@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import Hooks, register
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 from creamline.units import minutes_of_day
 
 if TYPE_CHECKING:
@@ -124,11 +124,7 @@ def _consignment_before_transition(store: Store, record: Record, target: str, ac
 def tours_on(store: Store, on: date) -> list[dict[str, object]]:
     rows: list[dict[str, object]] = [
         {
-            "code": row["code"],
-            "visitor_name": row["visitor_name"],
-            "starts_at": row["starts_at"],
-            "party_size": row["party_size"],
-            "status": row["status"],
+            **pick(row, "code", "visitor_name", "starts_at", "party_size", "status"),
             "revenue_cents": int(row["party_size"] or 0) * int(row["price_cents_per_person"] or 0),
         }
         for row in store.all_records("tour_booking")
