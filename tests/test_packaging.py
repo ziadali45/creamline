@@ -147,3 +147,74 @@ def test_pallet_movement_moves_and_void_reverses(seeded: Store) -> None:
             to_location="dispatch",
             moved_on="2026-06-11",
         )
+
+
+def test_label_reprints_bounded_by_original_batch(seeded: Store) -> None:
+    seed_run(seeded)
+    seeded.make(
+        "label_batch",
+        "labels-1",
+        run="pack-1",
+        label_count=105,
+        printed_on="2026-09-05",
+    )
+    with refuses("reprint_before_print"):
+        seeded.make(
+            "label_reprint",
+            "reprint-0",
+            label_batch="labels-1",
+            units=5,
+            reason="damaged",
+            reprinted_on="2026-09-04",
+        )
+    seeded.make(
+        "label_reprint",
+        "reprint-1",
+        label_batch="labels-1",
+        units=12,
+        reason="damaged",
+        reprinted_on="2026-09-06",
+    )
+    seeded.make(
+        "label_reprint",
+        "reprint-2",
+        label_batch="labels-1",
+        units=3,
+        reason="misprinted",
+        reprinted_on="2026-09-07",
+    )
+    with refuses("label_reprint_exceeds_batch"):
+        seeded.make(
+            "label_reprint",
+            "reprint-3",
+            label_batch="labels-1",
+            units=91,
+            reason="lost",
+            reprinted_on="2026-09-08",
+        )
+    from creamline.domain_packaging import label_reprints
+
+    result = label_reprints(seeded)
+    assert result["total_reprinted_units"] == 15
+    assert result["by_reason"] == {"damaged": 12, "misprinted": 3}
+    batch = result["batches"][0]  # type: ignore[index]
+    assert batch["original_labels"] == 105
+    assert batch["reprinted_units"] == 15
+    assert batch["reprints"] == 2
+    assert batch["reprint_bp"] == 1429
+    assert batch["headroom_units"] == 90
+    # Voiding a reprint frees headroom and leaves the report.
+    seeded.move("label_reprint", "reprint-2", "void")
+    result = label_reprints(seeded)
+    assert result["total_reprinted_units"] == 12
+    assert result["by_reason"] == {"damaged": 12}
+    seeded.move("label_batch", "labels-1", "void")
+    with refuses("label_batch_void"):
+        seeded.make(
+            "label_reprint",
+            "reprint-4",
+            label_batch="labels-1",
+            units=1,
+            reason="damaged",
+            reprinted_on="2026-09-09",
+        )

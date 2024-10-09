@@ -16,7 +16,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.summaries import merged_summary
-from creamline.units import date_of
+from creamline.units import date_of, ratio_bp
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -187,6 +187,83 @@ def pallet_locations(store: Store) -> dict[str, object]:
 
 register("pallet", Hooks(validate=_pallet_validate))
 
+
+def _label_reprint_validate(store: Store, values: Record, existing: Record | None) -> None:
+    if existing is not None:
+        return
+    batch = store.find("label_batch", str(values.get("label_batch")))
+    if batch is None:
+        return
+    if batch["status"] == "void":
+        raise conflict(
+            "label_batch_void",
+            f"label batch {batch['code']!r} is void; print a new batch",
+        )
+    reprinted_on = date_of(values.get("reprinted_on"))
+    printed_on = date_of(batch["printed_on"])
+    if reprinted_on and printed_on and reprinted_on < printed_on:
+        raise ValidationError(
+            "reprint_before_print",
+            f"reprinted {reprinted_on} before batch {batch['code']!r} was printed {printed_on}",
+        )
+    already = sum(
+        int(row["units"] or 0)
+        for row in store.all_records(
+            "label_reprint",
+            filters={"label_batch": batch["code"], "status": "recorded"},
+        )
+    )
+    if already + int(values.get("units") or 0) > int(batch["label_count"] or 0):
+        raise conflict(
+            "label_reprint_exceeds_batch",
+            f"batch {batch['code']!r} printed {batch['label_count']} labels; "
+            f"{already} already reprinted, cannot reprint "
+            f"{values.get('units')} more",
+        )
+
+
+def label_reprints(store: Store) -> dict[str, object]:
+    """Reprint pressure per label batch, worst first.
+
+    A batch whose reprints approach its original count signals
+    a printer or template problem, not bad luck; the basis
+    point share makes that visible across batch sizes. Voided
+    reprints and batches with none are omitted.
+    """
+    by_batch: dict[str, dict[str, object]] = {}
+    by_reason: dict[str, int] = {}
+    for row in store.all_records("label_reprint", filters={"status": "recorded"}):
+        units = int(row["units"] or 0)
+        by_reason[str(row["reason"])] = by_reason.get(str(row["reason"]), 0) + units
+        cell = by_batch.setdefault(str(row["label_batch"]), {"reprinted_units": 0, "reprints": 0})
+        cell["reprinted_units"] = int(str(cell["reprinted_units"])) + units
+        cell["reprints"] = int(str(cell["reprints"])) + 1
+    batches: list[dict[str, object]] = []
+    for code, cell in by_batch.items():
+        batch = store.get("label_batch", code)
+        original = int(batch["label_count"] or 0)
+        reprinted = int(str(cell["reprinted_units"]))
+        batches.append(
+            {
+                "label_batch": code,
+                "run": batch["run"],
+                "status": batch["status"],
+                "original_labels": original,
+                "reprinted_units": reprinted,
+                "reprints": cell["reprints"],
+                "reprint_bp": ratio_bp(reprinted, original) if original else 0,
+                "headroom_units": original - reprinted,
+            }
+        )
+    batches.sort(key=lambda row: (-int(str(row["reprint_bp"])), str(row["label_batch"])))
+    return {
+        "batches": batches,
+        "by_reason": dict(sorted(by_reason.items())),
+        "total_reprinted_units": sum(by_reason.values()),
+        "batches_with_reprints": len(batches),
+    }
+
+
 register(
     "pallet_movement",
     Hooks(
@@ -195,3 +272,5 @@ register(
         before_transition=_pallet_movement_before_transition,
     ),
 )
+
+register("label_reprint", Hooks(validate=_label_reprint_validate))

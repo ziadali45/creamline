@@ -79,3 +79,22 @@ PALLET_MOVEMENT = area.declare(
     "voiding moves it back while it still sits at the "
     "destination.",
 )
+
+LABEL_REPRINT = area.declare(
+    "label_reprint",
+    ref("label_batch", "label_batch", required=True),
+    count("units", required=True, minimum=1),
+    choice(
+        "reason",
+        ("damaged", "misprinted", "lost", "template_change"),
+        required=True,
+    ),
+    date_field("reprinted_on", required=True),
+    text("note"),
+    flow="recorded>void",
+    summary="Labels reprinted against one original batch because "
+    "the first printing was damaged, misprinted, or lost. "
+    "Cumulative reprints cannot exceed the original print "
+    "count: beyond that the batch itself is wrong and must be "
+    "voided and reprinted whole, not patched.",
+)
