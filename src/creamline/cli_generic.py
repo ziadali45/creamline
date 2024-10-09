@@ -10,8 +10,8 @@ parser per entity. Categories: reads are ``read``, mutations are
 from __future__ import annotations
 
 import argparse
-from typing import NoReturn
 from pathlib import Path
+from typing import NoReturn
 
 from creamline.commands import Context
 from creamline.declarations import Entity, Field, Value
