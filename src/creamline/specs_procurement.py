@@ -10,7 +10,12 @@ VENDOR = area.declare(
     text("name", required=True),
     choice(
         "supplies",
-        ("cultures", "rennet", "packaging", "ingredients", "equipment", "services"),
+        "cultures",
+        "rennet",
+        "packaging",
+        "ingredients",
+        "equipment",
+        "services",
         required=True,
     ),
     text("contact_email"),

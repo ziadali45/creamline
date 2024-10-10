@@ -11,7 +11,7 @@ INSPECTION = area.declare(
     text("authority"),
     date_field("inspected_on", required=True),
     text("scope", required=True),
-    choice("result", ("pass", "conditional", "fail"), required=True),
+    choice("result", "pass", "conditional", "fail", required=True),
     date_field("next_due_on"),
     flow="recorded>closed|void",
     summary="One regulatory or customer inspection. A fail or "
@@ -34,9 +34,7 @@ COMPLIANCE_ACTION = area.declare(
 CERTIFICATE = area.declare(
     "certificate",
     choice(
-        "kind",
-        ("food_safety", "organic", "export_health", "animal_welfare", "other"),
-        required=True,
+        "kind", "food_safety", "organic", "export_health", "animal_welfare", "other", required=True
     ),
     text("issuer", required=True),
     text("reference"),

@@ -11,6 +11,7 @@ from creamline.declarations import (
     text,
 )
 from creamline.registry import REGISTRY
+from creamline.units import WEEKDAYS
 
 area = REGISTRY.area("suppliers", "milk suppliers, contracts, delivery slots")
 
@@ -50,11 +51,7 @@ CONTRACT = area.declare(
 DELIVERY_SLOT = area.declare(
     "delivery_slot",
     ref("supplier", "supplier", required=True),
-    choice(
-        "weekday",
-        ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"),
-        required=True,
-    ),
+    choice("weekday", *WEEKDAYS, required=True),
     text("window_start", required=True),
     text("window_end", required=True),
     ml("capacity_ml", minimum=0, default=0),

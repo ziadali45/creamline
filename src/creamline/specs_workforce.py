@@ -9,9 +9,7 @@ STAFF_MEMBER = area.declare(
     "staff_member",
     text("name", required=True),
     choice(
-        "role",
-        ("maker", "qa", "packer", "driver", "cleaner", "manager", "office"),
-        required=True,
+        "role", "maker", "qa", "packer", "driver", "cleaner", "manager", "office", required=True
     ),
     date_field("started_on", required=True),
     integer("hourly_rate_cents", minimum=0, default=0),
@@ -37,7 +35,7 @@ TRAINING_RECORD = area.declare(
 ABSENCE = area.declare(
     "absence",
     ref("staff", "staff_member", required=True),
-    choice("kind", ("holiday", "sick", "unpaid", "training"), required=True),
+    choice("kind", "holiday", "sick", "unpaid", "training", required=True),
     date_field("starts_on", required=True),
     date_field("ends_on", required=True),
     flow="requested>approved|declined; approved>cancelled",

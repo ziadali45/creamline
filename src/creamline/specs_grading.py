@@ -21,7 +21,7 @@ GRADE_ASSESSMENT = area.declare(
     count("appearance_score", required=True, minimum=0, maximum=100),
     count("texture_score", required=True, minimum=0, maximum=100),
     count("flavour_score", required=True, minimum=0, maximum=100),
-    choice("grade", ("premium", "first", "second", "reject"), required=True),
+    choice("grade", "premium", "first", "second", "reject", required=True),
     text("notes"),
     flow="draft>verified|void",
     summary="A scored assessment of one wheel. The recorded grade "

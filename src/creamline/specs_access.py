@@ -15,7 +15,7 @@ area = REGISTRY.area("access", "actors, credentials, scoped api tokens, posture"
 ACTOR = area.declare(
     "actor",
     text("display_name", required=True),
-    choice("role", ("admin", "manager", "maker", "qa", "viewer"), required=True),
+    choice("role", "admin", "manager", "maker", "qa", "viewer", required=True),
     text("email"),
     text("credential_hash", secret=True),
     date_field("credential_set_on"),
@@ -32,7 +32,7 @@ API_TOKEN = area.declare(
     "api_token",
     ref("owner", "actor", required=True),
     text("token_hash", required=True, secret=True),
-    choice("scope", ("read", "write", "admin"), required=True),
+    choice("scope", "read", "write", "admin", required=True),
     date_field("expires_on"),
     count("allowance", minimum=0, default=0),
     count("use_count", minimum=0, default=0),

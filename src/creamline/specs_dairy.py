@@ -62,11 +62,7 @@ WHEY_BATCH = area.declare(
     date_field("collected_on", required=True),
     ml("volume_ml", required=True, minimum=1),
     bp("protein_bp", minimum=0, maximum=10000),
-    choice(
-        "disposition",
-        ("animal_feed", "ricotta", "fertiliser", "disposal"),
-        required=True,
-    ),
+    choice("disposition", "animal_feed", "ricotta", "fertiliser", "disposal", required=True),
     flow="collected>used|disposed",
     summary="Whey drained from one vat batch, tracked to a "
     "disposition so effluent load is accounted, not assumed.",

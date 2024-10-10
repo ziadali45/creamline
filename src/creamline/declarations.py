@@ -168,7 +168,13 @@ date_field = _constructor("date")
 boolean = _constructor("bool")
 
 
-def choice(name: str, choices: tuple[str, ...], **kw: Unpack[FieldOptions]) -> Field:
+def choice(name: str, *choices: str, **kw: Unpack[FieldOptions]) -> Field:
+    """A choice field; values are stated inline, not as a tuple.
+
+    ``choice("channel", "wholesale", "retail", default="retail")``
+    reads as the declaration table it is, and a shared tuple
+    constant unpacks the same way: ``choice("utility", *UTILITIES)``.
+    """
     return _field(name, "choice", choices=choices, **kw)
 
 

@@ -16,20 +16,10 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import Hooks, register
 from creamline.summaries import pick
-from creamline.units import date_of
+from creamline.units import WEEKDAYS, date_of
 
 if TYPE_CHECKING:
     from creamline.store import Store
-
-WEEKDAYS = (
-    "monday",
-    "tuesday",
-    "wednesday",
-    "thursday",
-    "friday",
-    "saturday",
-    "sunday",
-)
 
 
 def _standing_order_validate(store: Store, values: Record, existing: Record | None) -> None:

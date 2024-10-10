@@ -10,11 +10,7 @@ CREDIT_NOTE = area.declare(
     ref("invoice", "invoice", required=True),
     date_field("issued_on", required=True),
     integer("amount_cents", required=True, minimum=1),
-    choice(
-        "reason",
-        ("damaged", "short_delivery", "quality", "pricing", "other"),
-        required=True,
-    ),
+    choice("reason", "damaged", "short_delivery", "quality", "pricing", "other", required=True),
     flow="draft>issued|void; issued>void",
     summary="A credit against one invoice. Issuing reduces the "
     "invoice amount by the credit, never below what is already "

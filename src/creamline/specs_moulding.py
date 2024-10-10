@@ -76,11 +76,7 @@ BRINE_TEST = area.declare(
     bp("concentration_bp", required=True, minimum=0, maximum=3000),
     count("ph_centi", minimum=0, maximum=1400),
     mdeg("temperature_mdeg", minimum=-5000, maximum=40000),
-    choice(
-        "action",
-        ("none", "salt_added", "water_added", "replaced"),
-        default="none",
-    ),
+    choice("action", "none", "salt_added", "water_added", "replaced", default="none"),
     grams("salt_added_grams", minimum=0, default=0),
     flow="recorded>void",
     summary="One brine strength check. Concentration drifts as "

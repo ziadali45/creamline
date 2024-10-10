@@ -47,7 +47,7 @@ FINISHED_LOT = area.declare(
     date_field("packed_on", required=True),
     date_field("expires_on", required=True),
     integer("unit_price_cents", required=True, minimum=0),
-    choice("channel", ("wholesale", "retail", "market", "subscription"), default="wholesale"),
+    choice("channel", "wholesale", "retail", "market", "subscription", default="wholesale"),
     flow="available>reserved|shipped|expired|recalled; "
     "reserved>available|shipped|recalled; shipped>recalled; "
     "expired>recalled",
@@ -84,11 +84,7 @@ LABEL_REPRINT = area.declare(
     "label_reprint",
     ref("label_batch", "label_batch", required=True),
     count("units", required=True, minimum=1),
-    choice(
-        "reason",
-        ("damaged", "misprinted", "lost", "template_change"),
-        required=True,
-    ),
+    choice("reason", "damaged", "misprinted", "lost", "template_change", required=True),
     date_field("reprinted_on", required=True),
     text("note"),
     flow="recorded>void",

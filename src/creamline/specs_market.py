@@ -2,6 +2,7 @@
 
 from creamline.declarations import choice, count, date_field, integer, ref, text
 from creamline.registry import REGISTRY
+from creamline.units import WEEKDAYS
 
 area = REGISTRY.area("market", "farmers-market stalls and sales, cheese-club subscriptions")
 
@@ -9,11 +10,7 @@ MARKET_STALL = area.declare(
     "market_stall",
     text("name", required=True),
     text("location"),
-    choice(
-        "market_day",
-        ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"),
-        required=True,
-    ),
+    choice("market_day", *WEEKDAYS, required=True),
     integer("pitch_fee_cents", minimum=0, default=0),
     summary="One farmers-market pitch held on a fixed weekday, with "
     "its pitch fee for market-day margin reporting.",
@@ -26,7 +23,7 @@ MARKET_SALE = area.declare(
     text("product_name", required=True),
     count("units", required=True, minimum=1),
     integer("unit_price_cents", required=True, minimum=0),
-    choice("payment_method", ("cash", "card"), required=True),
+    choice("payment_method", "cash", "card", required=True),
     flow="recorded>void",
     summary="One product line sold at a stall. Totals are exact "
     "units times unit price in cents; voided lines leave totals.",

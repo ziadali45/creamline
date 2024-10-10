@@ -11,7 +11,7 @@ COMPETITION_ENTRY = area.declare(
     text("competition", required=True),
     text("category", required=True),
     date_field("entered_on", required=True),
-    choice("medal", ("none", "bronze", "silver", "gold"), default="none"),
+    choice("medal", "none", "bronze", "silver", "gold", default="none"),
     flow="entered>judged|withdrawn",
     summary="One wheel entered in one competition category. A "
     "wheel holds one live entry per competition, and judging "
@@ -33,11 +33,7 @@ SENSORY_SCORE = area.declare(
     "sensory_score",
     ref("panel", "sensory_panel", required=True),
     text("panellist", required=True),
-    choice(
-        "attribute",
-        ("appearance", "aroma", "flavour", "texture", "overall"),
-        required=True,
-    ),
+    choice("attribute", "appearance", "aroma", "flavour", "texture", "overall", required=True),
     count("score", required=True, minimum=0, maximum=100),
     flow="recorded>void",
     summary="One panellist's score for one attribute, 0 to 100. "

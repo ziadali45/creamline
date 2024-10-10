@@ -9,13 +9,14 @@ from creamline.declarations import (
     text,
 )
 from creamline.registry import REGISTRY
+from creamline.units import WEEKDAYS
 
 area = REGISTRY.area("sales", "customers, orders, invoicing, payments, expenses")
 
 CUSTOMER = area.declare(
     "customer",
     text("name", required=True),
-    choice("channel", ("wholesale", "retail", "market", "subscription"), default="wholesale"),
+    choice("channel", "wholesale", "retail", "market", "subscription", default="wholesale"),
     text("email"),
     count("payment_terms_days", minimum=0, maximum=365, default=14),
     integer("credit_limit_cents", minimum=0, default=0),
@@ -67,7 +68,7 @@ PAYMENT = area.declare(
     ref("invoice", "invoice", required=True),
     date_field("paid_on", required=True),
     integer("amount_cents", required=True, minimum=1),
-    choice("method", ("bank", "card", "cash"), default="bank"),
+    choice("method", "bank", "card", "cash", default="bank"),
     flow="recorded>void",
     summary="A payment against an invoice. Recording a payment "
     "updates the invoice balance and status in the same transaction; "
@@ -78,15 +79,13 @@ EXPENSE = area.declare(
     "expense",
     choice(
         "category",
-        (
-            "cultures",
-            "packaging",
-            "utilities",
-            "maintenance",
-            "labour",
-            "transport",
-            "other",
-        ),
+        "cultures",
+        "packaging",
+        "utilities",
+        "maintenance",
+        "labour",
+        "transport",
+        "other",
         required=True,
     ),
     date_field("incurred_on", required=True),
@@ -104,11 +103,7 @@ STANDING_ORDER = area.declare(
     text("product_name", required=True),
     count("units", required=True, minimum=1),
     integer("unit_price_cents", required=True, minimum=0),
-    choice(
-        "weekday",
-        ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"),
-        required=True,
-    ),
+    choice("weekday", *WEEKDAYS, required=True),
     date_field("starts_on", required=True),
     date_field("ends_on"),
     flow="active>paused|cancelled; paused>active|cancelled",

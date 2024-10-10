@@ -14,7 +14,7 @@ WIDGET = entity(
     (
         text("name", required=True),
         count("size", minimum=1, maximum=10, default=3),
-        choice("colour", ("red", "blue"), default="red"),
+        choice("colour", "red", "blue", default="red"),
     ),
 )
 

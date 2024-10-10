@@ -59,7 +59,10 @@ EXPORT_DOCUMENT = area.declare(
     ref("consignment", "export_consignment", required=True),
     choice(
         "kind",
-        ("health_certificate", "certificate_of_origin", "invoice", "packing_list"),
+        "health_certificate",
+        "certificate_of_origin",
+        "invoice",
+        "packing_list",
         required=True,
     ),
     text("reference", required=True),

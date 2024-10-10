@@ -35,7 +35,7 @@ TEMPERATURE_LOG = area.declare(
 VEHICLE = area.declare(
     "vehicle",
     text("registration", required=True, unique=True),
-    choice("kind", ("refrigerated_van", "refrigerated_truck", "cargo_bike"), required=True),
+    choice("kind", "refrigerated_van", "refrigerated_truck", "cargo_bike", required=True),
     grams("capacity_grams", minimum=0, default=0),
     flow="active>maintenance|retired; maintenance>active|retired",
     summary="One delivery vehicle. Delivery runs attach here; a "

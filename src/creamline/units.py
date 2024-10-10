@@ -16,6 +16,8 @@ from decimal import Decimal, InvalidOperation
 
 from creamline.errors import ValidationError
 
+WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+
 _INT_RE = re.compile(r"^-?\d+$")
 _MONEY_RE = re.compile(r"^-?\d+(\.\d{1,2})?$")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")

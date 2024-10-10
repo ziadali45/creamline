@@ -43,7 +43,7 @@ CHEESE_WHEEL = area.declare(
 AFFINAGE_TASK = area.declare(
     "affinage_task",
     ref("wheel", "cheese_wheel", required=True),
-    choice("task_type", ("turn", "wash", "brush", "oil", "inspect"), required=True),
+    choice("task_type", "turn", "wash", "brush", "oil", "inspect", required=True),
     date_field("due_on", required=True),
     count("interval_days", minimum=0, default=7),
     date_field("done_on"),
@@ -56,7 +56,7 @@ AFFINAGE_TASK = area.declare(
 RIND_TREATMENT = area.declare(
     "rind_treatment",
     ref("wheel", "cheese_wheel", required=True),
-    choice("treatment", ("wash", "brine_wipe", "oil", "cloth", "wax"), required=True),
+    choice("treatment", "wash", "brine_wipe", "oil", "cloth", "wax", required=True),
     date_field("treated_on", required=True),
     text("notes"),
     flow="recorded>void",

@@ -8,11 +8,7 @@ area = REGISTRY.area("commercial", "channel price lists and customer quotations"
 PRICE_ENTRY = area.declare(
     "price_entry",
     text("product_name", required=True),
-    choice(
-        "channel",
-        ("wholesale", "retail", "market", "subscription"),
-        required=True,
-    ),
+    choice("channel", "wholesale", "retail", "market", "subscription", required=True),
     integer("price_cents", required=True, minimum=0),
     date_field("effective_from", required=True),
     flow="draft>active|retired; active>retired",

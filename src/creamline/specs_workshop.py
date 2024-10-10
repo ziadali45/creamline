@@ -22,7 +22,7 @@ WORK_ORDER = area.declare(
     "work_order",
     ref("equipment", "equipment", required=True),
     text("title", required=True),
-    choice("priority", ("low", "normal", "high", "urgent"), default="normal"),
+    choice("priority", "low", "normal", "high", "urgent", default="normal"),
     date_field("opened_on", required=True),
     date_field("due_on"),
     date_field("completed_on"),
