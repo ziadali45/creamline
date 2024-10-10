@@ -43,9 +43,7 @@ def max_butter_grams(cream: Record) -> int:
     return fat_grams * 5 // 4
 
 
-def _churn_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _churn_validate(store: Store, values: Record) -> None:
     cream = store.find("cream_batch", str(values.get("cream_batch")))
     if cream is None:
         return
@@ -126,7 +124,7 @@ def dairy_summary(store: Store) -> dict[str, object]:
 register("cream_batch", Hooks(validate=_cream_validate))
 register(
     "butter_churn",
-    Hooks(validate=_churn_validate, after_create=_churn_after_create),
+    Hooks(validate_create=_churn_validate, after_create=_churn_after_create),
 )
 
 

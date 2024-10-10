@@ -56,9 +56,7 @@ def _work_order_before_transition(store: Store, record: Record, target: str, act
     )
 
 
-def _part_issue_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _part_issue_validate(store: Store, values: Record) -> None:
     order = store.find("work_order", str(values.get("work_order")))
     if order is not None and order["status"] in ("done", "cancelled"):
         raise conflict(
@@ -150,7 +148,7 @@ register(
 register(
     "part_issue",
     Hooks(
-        validate=_part_issue_validate,
+        validate_create=_part_issue_validate,
         after_create=_part_issue_after_create,
         after_transition=_part_issue_after_transition,
     ),

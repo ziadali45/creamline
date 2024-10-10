@@ -47,9 +47,7 @@ def _card_after_create(store: Store, record: Record, actor: str) -> None:
         )
 
 
-def _redemption_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _redemption_validate(store: Store, values: Record) -> None:
     card = store.find("gift_card", str(values.get("card")))
     if card is None:
         return
@@ -133,7 +131,7 @@ register("gift_card", Hooks(validate=_card_validate, after_create=_card_after_cr
 register(
     "gift_card_redemption",
     Hooks(
-        validate=_redemption_validate,
+        validate_create=_redemption_validate,
         after_create=_redemption_after_create,
         after_transition=_redemption_after_transition,
     ),

@@ -58,9 +58,7 @@ def _cycle_transition(store: Store, record: Record, target: str, actor: str) -> 
         check_earlier_settled(store, "press_cycle", "run", record, label_field="pressure_kpa")
 
 
-def _immersion_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _immersion_validate(store: Store, values: Record) -> None:
     brine = store.find("brine_batch", str(values.get("brine")))
     if brine is None:
         return
@@ -201,7 +199,7 @@ def brine_health(store: Store) -> dict[str, object]:
 register(
     "brine_immersion",
     Hooks(
-        validate=_immersion_validate,
+        validate_create=_immersion_validate,
         after_create=_immersion_after_create,
         before_transition=_immersion_transition,
     ),

@@ -24,9 +24,7 @@ if TYPE_CHECKING:
 LABEL_SPOILAGE_BP = 500
 
 
-def _label_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _label_validate(store: Store, values: Record) -> None:
     run = store.find("packaging_run", str(values.get("run")))
     if run is None:
         return
@@ -61,9 +59,7 @@ def _lot_validate(store: Store, values: Record, existing: Record | None) -> None
             )
 
 
-def _pallet_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _pallet_validate(store: Store, values: Record) -> None:
     lot = store.find("finished_lot", str(values.get("lot")))
     if lot is None:
         return
@@ -110,13 +106,11 @@ def packaging_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("label_batch", Hooks(validate=_label_validate))
+register("label_batch", Hooks(validate_create=_label_validate))
 register("finished_lot", Hooks(validate=_lot_validate))
 
 
-def _pallet_movement_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _pallet_movement_validate(store: Store, values: Record) -> None:
     if values.get("from_location") == values.get("to_location"):
         raise conflict("movement_same_location", "a pallet movement needs two locations")
     pallet = store.find("pallet", str(values.get("pallet")))
@@ -182,12 +176,10 @@ def pallet_locations(store: Store) -> dict[str, object]:
     }
 
 
-register("pallet", Hooks(validate=_pallet_validate))
+register("pallet", Hooks(validate_create=_pallet_validate))
 
 
-def _label_reprint_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _label_reprint_validate(store: Store, values: Record) -> None:
     batch = store.find("label_batch", str(values.get("label_batch")))
     if batch is None:
         return
@@ -264,10 +256,10 @@ def label_reprints(store: Store) -> dict[str, object]:
 register(
     "pallet_movement",
     Hooks(
-        validate=_pallet_movement_validate,
+        validate_create=_pallet_movement_validate,
         after_create=_pallet_movement_after_create,
         before_transition=_pallet_movement_before_transition,
     ),
 )
 
-register("label_reprint", Hooks(validate=_label_reprint_validate))
+register("label_reprint", Hooks(validate_create=_label_reprint_validate))

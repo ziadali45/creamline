@@ -25,9 +25,7 @@ if TYPE_CHECKING:
 OPEN_INVOICE_STATES = ("issued", "part_paid", "overdue")
 
 
-def _line_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _line_validate(store: Store, values: Record) -> None:
     order = store.find("sales_order", str(values.get("order")))
     if order is not None and order["status"] != "draft":
         raise conflict(
@@ -51,9 +49,7 @@ def _invoice_validate(store: Store, values: Record, existing: Record | None) -> 
             )
 
 
-def _payment_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _payment_validate(store: Store, values: Record) -> None:
     invoice = store.find("invoice", str(values.get("invoice")))
     if invoice is None:
         return
@@ -212,8 +208,8 @@ def invoice_order(
         )
 
 
-register("order_line", Hooks(validate=_line_validate))
+register("order_line", Hooks(validate_create=_line_validate))
 register("invoice", Hooks(validate=_invoice_validate))
 
 
-register("payment", Hooks(validate=_payment_validate, after_create=_payment_after_create))
+register("payment", Hooks(validate_create=_payment_validate, after_create=_payment_after_create))

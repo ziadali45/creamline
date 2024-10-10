@@ -66,9 +66,7 @@ def _yield_validate(store: Store, values: Record, existing: Record | None) -> No
             )
 
 
-def _cut_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _cut_validate(store: Store, values: Record) -> None:
     wheel = store.find("cheese_wheel", str(values.get("wheel")))
     if wheel is None:
         return
@@ -106,4 +104,4 @@ def grading_summary(store: Store) -> dict[str, object]:
 
 register("grade_assessment", Hooks(validate=_assessment_validate))
 register("yield_record", Hooks(validate=_yield_validate))
-register("wheel_cut", Hooks(validate=_cut_validate))
+register("wheel_cut", Hooks(validate_create=_cut_validate))

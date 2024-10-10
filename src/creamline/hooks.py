@@ -21,6 +21,11 @@ if TYPE_CHECKING:
 # validate(store, values, existing) -> None, raising typed errors.
 # ``existing`` is None on create and the stored record on update.
 ValidateHook = Callable[["Store", dict[str, Value], Record | None], None]
+# validate_create(store, values) -> None: rules that only bind at
+# creation (capacity, cumulative totals against siblings) state
+# that in the registration instead of re-checking ``existing``
+# in every validator body.
+ValidateCreateHook = Callable[["Store", dict[str, Value]], None]
 # transition(store, record, target_state, actor) -> None.
 TransitionHook = Callable[["Store", Record, str, str], None]
 # after(store, record, actor) -> None, still inside the transaction.
@@ -30,6 +35,7 @@ AfterHook = Callable[["Store", Record, str], None]
 @dataclass
 class Hooks:
     validate: ValidateHook | None = None
+    validate_create: ValidateCreateHook | None = None
     before_transition: TransitionHook | None = None
     after_create: AfterHook | None = None
     after_transition: AfterHook | None = None

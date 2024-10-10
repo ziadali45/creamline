@@ -28,9 +28,7 @@ def ready_on(wheel: Record) -> date:
     return made + timedelta(days=int(wheel["min_age_days"] or 0))
 
 
-def _wheel_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _wheel_validate(store: Store, values: Record) -> None:
     room = store.find("aging_room", str(values.get("room")))
     if room is None:
         return
@@ -125,7 +123,9 @@ def aging_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("cheese_wheel", Hooks(validate=_wheel_validate, before_transition=_wheel_transition))
+register(
+    "cheese_wheel", Hooks(validate_create=_wheel_validate, before_transition=_wheel_transition)
+)
 
 
 def _room_held(store: Store, room_code: str) -> int:
@@ -137,9 +137,7 @@ def _room_held(store: Store, room_code: str) -> int:
     )
 
 
-def _movement_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _movement_validate(store: Store, values: Record) -> None:
     if values.get("from_room") == values.get("to_room"):
         raise conflict("movement_same_room", "a wheel movement needs two different rooms")
     wheel = store.find("cheese_wheel", str(values.get("wheel")))
@@ -251,7 +249,7 @@ def aging_inventory(store: Store, today: date) -> dict[str, object]:
 register(
     "wheel_movement",
     Hooks(
-        validate=_movement_validate,
+        validate_create=_movement_validate,
         after_create=_movement_after_create,
         before_transition=_movement_before_transition,
     ),

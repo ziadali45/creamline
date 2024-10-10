@@ -39,9 +39,7 @@ def _temperature_log_validate(store: Store, values: Record, existing: Record | N
         )
 
 
-def _run_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _run_validate(store: Store, values: Record) -> None:
     vehicle = store.find("vehicle", str(values.get("vehicle")))
     if vehicle is not None and vehicle["status"] != "active":
         raise conflict(
@@ -58,9 +56,7 @@ def _run_before_transition(store: Store, record: Record, target: str, actor: str
         )
 
 
-def _shipment_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _shipment_validate(store: Store, values: Record) -> None:
     lot = store.find("finished_lot", str(values.get("finished_lot")))
     if lot is None:
         return
@@ -194,7 +190,7 @@ def route_sheet(store: Store, run_code: str) -> dict[str, object]:
 register("temperature_log", Hooks(validate=_temperature_log_validate))
 register(
     "delivery_run",
-    Hooks(validate=_run_validate, before_transition=_run_before_transition),
+    Hooks(validate_create=_run_validate, before_transition=_run_before_transition),
 )
-register("shipment", Hooks(validate=_shipment_validate))
+register("shipment", Hooks(validate_create=_shipment_validate))
 register("route_stop", Hooks(validate=_route_stop_validate))

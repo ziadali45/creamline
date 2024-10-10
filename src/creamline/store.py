@@ -130,6 +130,8 @@ class Store(ReadMixin, WriteMixin):
             hooks = hooks_for(entity_name)
             if hooks.validate is not None:
                 hooks.validate(self, cleaned, None)
+            if hooks.validate_create is not None:
+                hooks.validate_create(self, cleaned)
             if self.find(entity_name, code) is not None:
                 raise ConflictError("duplicate_code", f"{entity_name} {code!r} already exists")
             now = audit_log.now_iso()

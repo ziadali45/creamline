@@ -48,9 +48,7 @@ def _tour_validate(store: Store, values: Record, existing: Record | None) -> Non
             )
 
 
-def _tasting_booking_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _tasting_booking_validate(store: Store, values: Record) -> None:
     session = store.find("tasting_session", str(values.get("session")))
     if session is None:
         return
@@ -156,7 +154,7 @@ register("tour_booking", Hooks(validate=_tour_validate))
 register(
     "tasting_booking",
     Hooks(
-        validate=_tasting_booking_validate,
+        validate_create=_tasting_booking_validate,
         after_create=_tasting_booking_after_create,
         after_transition=_tasting_booking_after_transition,
     ),

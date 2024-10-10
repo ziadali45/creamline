@@ -176,9 +176,7 @@ def complete_transfer(store: Store, code: str, values: Record, actor: str) -> Re
         return store.transition("silo_transfer", code, "completed", actor)
 
 
-def _propagation_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _propagation_validate(store: Store, values: Record) -> None:
     parent = store.find("starter_culture", str(values.get("parent")))
     if parent is None:
         return
@@ -288,7 +286,7 @@ def culture_lineage(store: Store, culture_code: str) -> dict[str, object]:
 register(
     "culture_propagation",
     Hooks(
-        validate=_propagation_validate,
+        validate_create=_propagation_validate,
         after_create=_propagation_after_create,
         after_transition=_propagation_after_transition,
     ),

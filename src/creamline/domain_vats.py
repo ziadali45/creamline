@@ -55,9 +55,7 @@ def _step_transition(store: Store, record: Record, target: str, actor: str) -> N
         check_earlier_settled(store, "make_step", "sheet", record)
 
 
-def _dose_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _dose_validate(store: Store, values: Record) -> None:
     culture = store.find("starter_culture", str(values.get("culture")))
     if culture is None:
         return
@@ -200,4 +198,4 @@ def yield_variance(store: Store, period: str) -> dict[str, object]:
     }
 
 
-register("culture_dose", Hooks(validate=_dose_validate, after_create=_dose_after_create))
+register("culture_dose", Hooks(validate_create=_dose_validate, after_create=_dose_after_create))

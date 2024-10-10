@@ -38,9 +38,7 @@ def _actor_transition(store: Store, record: Record, target: str, actor: str) -> 
         )
 
 
-def _token_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _token_validate(store: Store, values: Record) -> None:
     if not values.get("expires_on") and not str(values.get("purpose") or "").strip():
         raise conflict(
             "token_unbounded",
@@ -80,4 +78,4 @@ def access_summary(conn: sqlite3.Connection) -> dict[str, object]:
 
 
 register("actor", Hooks(before_transition=_actor_transition))
-register("api_token", Hooks(validate=_token_validate))
+register("api_token", Hooks(validate_create=_token_validate))

@@ -90,9 +90,7 @@ def _quotation_before_transition(store: Store, record: Record, target: str, acto
         )
 
 
-def _line_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _line_validate(store: Store, values: Record) -> None:
     quotation = store.find("quotation", str(values.get("quotation")))
     if quotation is not None and quotation["status"] != "draft":
         raise conflict(
@@ -167,4 +165,4 @@ register(
         before_transition=_quotation_before_transition,
     ),
 )
-register("quotation_line", Hooks(validate=_line_validate))
+register("quotation_line", Hooks(validate_create=_line_validate))

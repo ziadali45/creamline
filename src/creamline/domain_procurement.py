@@ -21,9 +21,7 @@ if TYPE_CHECKING:
     from creamline.store import Store
 
 
-def _line_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _line_validate(store: Store, values: Record) -> None:
     order = store.find("purchase_order", str(values.get("purchase_order")))
     if order is not None and order["status"] != "draft":
         raise conflict(
@@ -32,9 +30,7 @@ def _line_validate(store: Store, values: Record, existing: Record | None) -> Non
         )
 
 
-def _receipt_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _receipt_validate(store: Store, values: Record) -> None:
     line = store.find("purchase_line", str(values.get("purchase_line")))
     if line is None:
         return
@@ -131,9 +127,9 @@ def procurement_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("purchase_line", Hooks(validate=_line_validate))
+register("purchase_line", Hooks(validate_create=_line_validate))
 register(
     "goods_receipt",
-    Hooks(validate=_receipt_validate, after_create=_receipt_after_create),
+    Hooks(validate_create=_receipt_validate, after_create=_receipt_after_create),
 )
 register("purchase_order", Hooks(before_transition=_order_before_transition))

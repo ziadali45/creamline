@@ -72,9 +72,7 @@ def _recall_after_create(store: Store, record: Record, actor: str) -> None:
         store.transition("finished_lot", str(record["lot"]), "recalled", actor)
 
 
-def _link_validate(store: Store, values: Record, existing: Record | None) -> None:
-    if existing is not None:
-        return
+def _link_validate(store: Store, values: Record) -> None:
     if (values.get("from_type"), values.get("from_code")) == (
         values.get("to_type"),
         values.get("to_code"),
@@ -212,6 +210,6 @@ def swab_report(store: Store, today: date, within_days: int) -> list[dict[str, o
     return sorted(rows, key=lambda row: str(row["swabbed_on"]), reverse=True)
 
 
-register("trace_link", Hooks(validate=_link_validate))
+register("trace_link", Hooks(validate_create=_link_validate))
 
 register("atp_swab", Hooks(validate=_swab_validate))
