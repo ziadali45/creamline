@@ -16,10 +16,7 @@ from creamline.domain_workforce import (
 )
 
 summary_command(
-    "workforce",
-    "staff, who is away today, training expiring soon",
-    workforce_summary,
-    dated=True,
+    "workforce", "staff, who is away today, training expiring soon", workforce_summary, dated=True
 )
 
 window_command(

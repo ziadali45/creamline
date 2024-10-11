@@ -11,8 +11,7 @@ seed_card = seeder(
 )
 
 seed_redemption = seeder(
-    "gift_card_redemption",
-    {"card": "card-1", "redeemed_on": "2026-06-10", "amount_cents": 1850},
+    "gift_card_redemption", {"card": "card-1", "redeemed_on": "2026-06-10", "amount_cents": 1850}
 )
 
 

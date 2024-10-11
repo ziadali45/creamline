@@ -198,8 +198,7 @@ def _label_reprint_validate(store: Store, values: Record) -> None:
     already = sum(
         int(row["units"] or 0)
         for row in store.all_records(
-            "label_reprint",
-            filters={"label_batch": batch["code"], "status": "recorded"},
+            "label_reprint", filters={"label_batch": batch["code"], "status": "recorded"}
         )
     )
     if already + int(values.get("units") or 0) > int(batch["label_count"] or 0):

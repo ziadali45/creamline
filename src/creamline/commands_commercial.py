@@ -17,10 +17,7 @@ from creamline.domain_commercial import (
 )
 
 summary_command(
-    "commercial",
-    "active prices, quotations, open quoted value",
-    commercial_summary,
-    dated=True,
+    "commercial", "active prices, quotations, open quoted value", commercial_summary, dated=True
 )
 
 

@@ -4,12 +4,7 @@ from creamline.commands import Arg, Context, code_arg, read_command, summary_com
 from creamline.declarations import Value
 from creamline.domain_recipes import recipes_summary, scale_recipe
 
-summary_command(
-    "recipes",
-    "formulations by status and active styles",
-    recipes_summary,
-    dated=True,
-)
+summary_command("recipes", "formulations by status and active styles", recipes_summary, dated=True)
 
 
 @read_command(

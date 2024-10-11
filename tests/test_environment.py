@@ -104,8 +104,7 @@ def test_environment_cli(cli_admin: Cli) -> None:
 
 
 seed_carbon = seeder(
-    "carbon_record",
-    {"period": "2026-06", "scope": "scope_1", "source": "gas", "kg_co2e": 1200},
+    "carbon_record", {"period": "2026-06", "scope": "scope_1", "source": "gas", "kg_co2e": 1200}
 )
 
 

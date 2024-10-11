@@ -36,9 +36,7 @@ def _bash_case(words: dict[str, list[str]]) -> str:
     return "\n".join(lines)
 
 
-def _shell_words(
-    registry: Registry | None,
-) -> tuple[dict[str, list[str]], str, str, str]:
+def _shell_words(registry: Registry | None) -> tuple[dict[str, list[str]], str, str, str]:
     """Word lists both shells render: groups, actions, flags."""
     words = command_words(registry or load_all())
     return words, " ".join(words), " ".join(ACTIONS), " ".join(GLOBAL_FLAGS)

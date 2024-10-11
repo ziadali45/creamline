@@ -104,12 +104,7 @@ def parse_flow(spec: str) -> tuple[tuple[str, ...], str, tuple[tuple[str, tuple[
 
 
 def entity(
-    name: str,
-    fields: tuple[Field, ...],
-    *,
-    flow: str = "",
-    summary: str = "",
-    table: str = "",
+    name: str, fields: tuple[Field, ...], *, flow: str = "", summary: str = "", table: str = ""
 ) -> Entity:
     """Declare an entity compactly; the area registrar fills the group.
 
@@ -142,12 +137,7 @@ class AreaRegistrar:
         return self._registry.add(replace(declared, group=self._group))
 
     def declare(
-        self,
-        name: str,
-        *fields: Field,
-        flow: str = "",
-        summary: str = "",
-        table: str = "",
+        self, name: str, *fields: Field, flow: str = "", summary: str = "", table: str = ""
     ) -> Entity:
         """Declare one entity: name, its fields, lifecycle, summary.
 

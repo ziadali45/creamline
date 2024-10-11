@@ -58,10 +58,7 @@ class ReadMixin:
         )
 
     def all_records(
-        self,
-        entity_name: str,
-        filters: dict[str, Value] | None = None,
-        search: str = "",
+        self, entity_name: str, filters: dict[str, Value] | None = None, search: str = ""
     ) -> list[Record]:
         entity = self.entity(entity_name)
         return store_queries.all_records(self.conn, self.registry, entity, filters, search)

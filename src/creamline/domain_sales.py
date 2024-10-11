@@ -113,8 +113,7 @@ def fulfil_order(store: Store, order_code: str, actor: str) -> dict[str, object]
             lots = [
                 row
                 for row in store.all_records(
-                    "finished_lot",
-                    filters={"status": "available", "product_name": product},
+                    "finished_lot", filters={"status": "available", "product_name": product}
                 )
                 if int(row["units"] or 0) > 0
             ]

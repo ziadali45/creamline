@@ -111,11 +111,7 @@ def row_schema(entity: Entity) -> dict[str, object]:
 
 
 def import_bundle(
-    store: Store,
-    bundle: dict[str, object],
-    actor: str,
-    *,
-    allow_status_import: bool = False,
+    store: Store, bundle: dict[str, object], actor: str, *, allow_status_import: bool = False
 ) -> dict[str, object]:
     """Apply a bundle; typed row failures are reported, not hidden.
 

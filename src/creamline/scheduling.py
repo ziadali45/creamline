@@ -34,13 +34,7 @@ def stamp_completion(
 
 
 def schedule_next(
-    store: Store,
-    entity: str,
-    record: Record,
-    actor: str,
-    *,
-    code: str,
-    values: dict[str, Value],
+    store: Store, entity: str, record: Record, actor: str, *, code: str, values: dict[str, Value]
 ) -> Record | None:
     """Create the next occurrence one interval after the due date."""
     interval = int(record["interval_days"] or 0)
@@ -55,8 +49,5 @@ def schedule_next(
     code = candidate
     due = (date_of(record["due_on"]) or date.today()) + timedelta(days=interval)
     return store.create(
-        entity,
-        code,
-        {**values, "due_on": due.isoformat(), "interval_days": interval},
-        actor,
+        entity, code, {**values, "due_on": due.isoformat(), "interval_days": interval}, actor
     )

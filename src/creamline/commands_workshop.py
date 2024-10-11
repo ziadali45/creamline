@@ -5,10 +5,7 @@ from creamline.declarations import Value
 from creamline.domain_workshop import reorder_report, workshop_summary
 
 summary_command(
-    "workshop",
-    "spare parts, overdue work orders, stock value",
-    workshop_summary,
-    dated=True,
+    "workshop", "spare parts, overdue work orders, stock value", workshop_summary, dated=True
 )
 
 

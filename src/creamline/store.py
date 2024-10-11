@@ -189,12 +189,7 @@ class Store(ReadMixin, WriteMixin):
             if not cleaned:
                 return existing
             return self.adjust(
-                entity_name,
-                code,
-                cleaned,
-                actor,
-                action="update",
-                detail=",".join(sorted(cleaned)),
+                entity_name, code, cleaned, actor, action="update", detail=",".join(sorted(cleaned))
             )
 
     def transition(self, entity_name: str, code: str, target: str, actor: str) -> Record:

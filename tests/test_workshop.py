@@ -34,8 +34,7 @@ seed_order = seeder(
 )
 
 seed_issue = seeder(
-    "part_issue",
-    {"work_order": "wo-1", "part": "gasket-1", "units": 4, "issued_on": "2026-06-09"},
+    "part_issue", {"work_order": "wo-1", "part": "gasket-1", "units": 4, "issued_on": "2026-06-09"}
 )
 
 

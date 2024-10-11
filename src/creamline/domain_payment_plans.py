@@ -104,11 +104,7 @@ def create_payment_plan(
 
 
 def pay_instalment(
-    store: Store,
-    instalment_code: str,
-    amount_cents: int,
-    paid_on: date,
-    actor: str,
+    store: Store, instalment_code: str, amount_cents: int, paid_on: date, actor: str
 ) -> dict[str, object]:
     """Pay toward one instalment, recording a real invoice payment."""
     with store.transaction():

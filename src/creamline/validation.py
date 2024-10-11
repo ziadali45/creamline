@@ -72,10 +72,7 @@ def _check_scalar(entity: Entity, item: Field, value: Value) -> Value:
 
 
 def validate_values(
-    entity: Entity,
-    values: dict[str, Value],
-    *,
-    partial: bool = False,
+    entity: Entity, values: dict[str, Value], *, partial: bool = False
 ) -> dict[str, Value]:
     """Check and normalise caller values against the declaration.
 
@@ -104,10 +101,7 @@ def validate_values(
 
 
 def check_references(
-    conn: sqlite3.Connection,
-    registry: Registry,
-    entity: Entity,
-    values: dict[str, Value],
+    conn: sqlite3.Connection, registry: Registry, entity: Entity, values: dict[str, Value]
 ) -> None:
     """Resolve ref fields to existing record codes, batched by table.
 

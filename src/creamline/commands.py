@@ -107,11 +107,7 @@ def register(command: Command) -> Command:
 
 
 def command(
-    group: str,
-    name: str,
-    category: str,
-    summary: str,
-    args: tuple[Arg, ...] = (),
+    group: str, name: str, category: str, summary: str, args: tuple[Arg, ...] = ()
 ) -> Callable[[Handler], Handler]:
     def decorator(handler: Handler) -> Handler:
         register(Command(group, name, category, summary, handler, args))
@@ -128,11 +124,7 @@ def read_command(
 
 
 def summary_command(
-    group: str,
-    summary: str,
-    fn: Callable[..., dict[str, object]],
-    *,
-    dated: bool = False,
+    group: str, summary: str, fn: Callable[..., dict[str, object]], *, dated: bool = False
 ) -> Handler:
     """Register an area's read-only summary command in one row.
 

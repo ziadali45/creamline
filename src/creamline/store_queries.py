@@ -26,10 +26,7 @@ def escape_like(text: str) -> str:
 
 
 def _where(
-    registry: Registry,
-    entity: Entity,
-    filters: dict[str, Value],
-    search: str,
+    registry: Registry, entity: Entity, filters: dict[str, Value], search: str
 ) -> tuple[str, list[Value]]:
     clauses: list[str] = []
     params: list[Value] = []

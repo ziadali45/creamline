@@ -108,8 +108,7 @@ def test_distribution_cli(cli_admin: Cli) -> None:
 
 
 seed_stop = seeder(
-    "route_stop",
-    {"delivery_run": "run-1", "customer": "deli", "sequence": 1, "planned_units": 24},
+    "route_stop", {"delivery_run": "run-1", "customer": "deli", "sequence": 1, "planned_units": 24}
 )
 
 

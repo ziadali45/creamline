@@ -5,10 +5,7 @@ from creamline.declarations import Value
 from creamline.domain_retail import retail_summary
 
 summary_command(
-    "retail",
-    "gift cards, outstanding balance, cards expiring soon",
-    retail_summary,
-    dated=True,
+    "retail", "gift cards, outstanding balance, cards expiring soon", retail_summary, dated=True
 )
 
 

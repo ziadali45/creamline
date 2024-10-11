@@ -22,10 +22,7 @@ from creamline.domain_payment_plans import (
 from creamline.summaries import pick
 
 summary_command(
-    "finance",
-    "credits issued, VAT net filed, unmatched bank lines",
-    finance_summary,
-    dated=True,
+    "finance", "credits issued, VAT net filed, unmatched bank lines", finance_summary, dated=True
 )
 
 
