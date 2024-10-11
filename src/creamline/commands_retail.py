@@ -1,6 +1,6 @@
 """Retail commands: gift-card summary and balance check."""
 
-from creamline.commands import Arg, Context, read_command, summary_command
+from creamline.commands import Context, code_arg, read_command, summary_command
 from creamline.declarations import Value
 from creamline.domain_retail import retail_summary
 
@@ -16,7 +16,7 @@ summary_command(
     "retail",
     "card-balance",
     "balance and status for one gift card",
-    args=(Arg("card", positional=True, required=True, help="gift card code"),),
+    args=(code_arg("card", "gift card code"),),
 )
 def balance(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     record = ctx.store.get("gift_card", str(args["card"]))

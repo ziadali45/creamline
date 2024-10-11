@@ -6,6 +6,7 @@ from creamline.commands import (
     ON_ARG,
     Arg,
     Context,
+    code_arg,
     date_value,
     read_command,
     summary_command,
@@ -68,7 +69,7 @@ def vat_position(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "create-plan",
     "split one open invoice's outstanding balance into instalments",
     args=(
-        Arg("plan", positional=True, required=True, help="new payment plan code"),
+        code_arg("plan", "new payment plan code"),
         Arg("invoice", required=True, help="invoice code"),
         Arg("instalments", required=True, kind="int", help="number of instalments"),
         Arg("first-due", required=True, kind="date", help="first due date YYYY-MM-DD"),
@@ -92,7 +93,7 @@ def create_plan(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "pay-instalment",
     "pay toward one instalment, recording a real invoice payment",
     args=(
-        Arg("instalment", positional=True, required=True, help="instalment code"),
+        code_arg("instalment"),
         Arg("amount-cents", required=True, kind="int", help="payment in cents"),
         ON_ARG,
     ),
@@ -111,7 +112,7 @@ def pay(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "finance",
     "plan-position",
     "instalment schedule, paid total, and overdue instalments",
-    args=(Arg("plan", positional=True, required=True, help="payment plan code"),),
+    args=(code_arg("plan", "payment plan code"),),
 )
 def position(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return plan_position(ctx.store, str(args["plan"]), date.today())

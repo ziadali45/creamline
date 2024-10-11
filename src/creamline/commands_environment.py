@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from creamline.commands import Arg, Context, read_command, summary_command
+from creamline.commands import PERIOD_ARG, Context, code_arg, read_command, summary_command
 from creamline.declarations import Value
 from creamline.domain_environment import (
     carbon_intensity,
@@ -22,7 +22,7 @@ summary_command(
     "environment",
     "effluent-check",
     "consent bands one effluent sample breaches, named",
-    args=(Arg("sample", positional=True, required=True, help="effluent sample code"),),
+    args=(code_arg("sample", "effluent sample code"),),
 )
 def effluent_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     record = ctx.store.get("effluent_sample", str(args["sample"]))
@@ -39,7 +39,7 @@ def effluent_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "environment",
     "carbon-intensity",
     "period emissions by scope and source, per kg of cheese made",
-    args=(Arg("period", positional=True, required=True, help="period as YYYY-MM"),),
+    args=(PERIOD_ARG,),
 )
 def carbon(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return carbon_intensity(ctx.store, str(args["period"]))

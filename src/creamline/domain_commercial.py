@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary, pick
 from creamline.units import date_of
 
@@ -157,12 +157,6 @@ def commercial_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("price_entry", Hooks(before_transition=_price_before_transition))
-register(
-    "quotation",
-    Hooks(
-        validate=_quotation_validate,
-        before_transition=_quotation_before_transition,
-    ),
-)
-register("quotation_line", Hooks(validate_create=_line_validate))
+register("price_entry", before_transition=_price_before_transition)
+register("quotation", validate=_quotation_validate, before_transition=_quotation_before_transition)
+register("quotation_line", validate_create=_line_validate)

@@ -6,8 +6,8 @@ from datetime import date
 
 from creamline.commands import (
     ON_ARG,
-    Arg,
     Context,
+    code_arg,
     date_value,
     read_command,
     summary_command,
@@ -46,7 +46,7 @@ def due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "send-box",
     "pack and send the due subscription box, advancing the cadence",
     args=(
-        Arg("subscription", positional=True, required=True, help="subscription code"),
+        code_arg("subscription"),
         ON_ARG,
     ),
 )

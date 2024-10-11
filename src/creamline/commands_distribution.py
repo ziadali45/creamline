@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from creamline.commands import (
-    Arg,
     Context,
+    code_arg,
     read_command,
     summary_command,
     window_command,
@@ -39,7 +39,7 @@ window_command(
     "distribution",
     "run-sheet",
     "shipments, totals, and return temperature for one delivery run",
-    args=(Arg("run", positional=True, required=True, help="delivery run code"),),
+    args=(code_arg("run", "delivery run code"),),
 )
 def sheet(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return run_sheet(ctx.store, str(args["run"]))
@@ -49,7 +49,7 @@ def sheet(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "distribution",
     "route-sheet",
     "stops in sequence order with planned and delivered totals",
-    args=(Arg("run", positional=True, required=True, help="delivery run code"),),
+    args=(code_arg("run", "delivery run code"),),
 )
 def route(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return route_sheet(ctx.store, str(args["run"]))

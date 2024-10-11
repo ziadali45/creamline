@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.units import ratio_bp
 
 if TYPE_CHECKING:
@@ -102,6 +102,6 @@ def grading_summary(store: Store) -> dict[str, object]:
     }
 
 
-register("grade_assessment", Hooks(validate=_assessment_validate))
-register("yield_record", Hooks(validate=_yield_validate))
-register("wheel_cut", Hooks(validate_create=_cut_validate))
+register("grade_assessment", validate=_assessment_validate)
+register("yield_record", validate=_yield_validate)
+register("wheel_cut", validate_create=_cut_validate)

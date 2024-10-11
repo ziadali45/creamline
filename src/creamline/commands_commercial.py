@@ -3,6 +3,7 @@
 from creamline.commands import (
     Arg,
     Context,
+    code_arg,
     read_command,
     summary_command,
     write_command,
@@ -51,7 +52,7 @@ def price(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "commercial",
     "quotation-total",
     "exact total of one quotation over its live lines",
-    args=(Arg("quotation", positional=True, required=True, help="quotation code"),),
+    args=(code_arg("quotation"),),
 )
 def total(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     record = ctx.store.get("quotation", str(args["quotation"]))
@@ -67,7 +68,7 @@ def total(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "convert-quotation",
     "create one draft sales order from an accepted quotation",
     args=(
-        Arg("quotation", positional=True, required=True, help="quotation code"),
+        code_arg("quotation"),
         Arg("order", required=True, help="new sales order code"),
     ),
 )

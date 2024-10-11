@@ -63,6 +63,17 @@ class Command:
 # Argument shapes repeated across areas have one home here, so help
 # text and defaults cannot drift between commands.
 ON_ARG = Arg("on", help="date YYYY-MM-DD, default today")
+PERIOD_ARG = Arg("period", positional=True, required=True, help="period as YYYY-MM")
+
+
+def code_arg(name: str, help: str = "") -> Arg:
+    """A required positional record-code argument.
+
+    Most special commands take one record code positionally;
+    the shape is stated once here instead of repeating
+    positional/required/help at every command row.
+    """
+    return Arg(name, positional=True, required=True, help=help or f"{name} code")
 
 
 def within_days_arg(default: int) -> Arg:

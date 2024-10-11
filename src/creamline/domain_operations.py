@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.scheduling import schedule_next, stamp_completion
 from creamline.summaries import merged_summary, pick
 from creamline.units import (
@@ -167,8 +167,8 @@ def operations_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("cip_cycle", Hooks(before_transition=_cip_before_transition))
-register("maintenance_task", Hooks(after_transition=_maintenance_after_transition))
+register("cip_cycle", before_transition=_cip_before_transition)
+register("maintenance_task", after_transition=_maintenance_after_transition)
 
 
 def labour_cost(store: Store, period: str) -> dict[str, object]:
@@ -272,6 +272,6 @@ def calibration_status(store: Store, today: date) -> dict[str, object]:
     }
 
 
-register("shift", Hooks(validate=_shift_validate))
+register("shift", validate=_shift_validate)
 
-register("calibration_record", Hooks(validate=_calibration_validate))
+register("calibration_record", validate=_calibration_validate)

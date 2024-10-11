@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.ordering import check_earlier_settled, check_sequence_unique
 from creamline.summaries import merged_summary
 from creamline.units import apply_bp, period_bounds, ratio_bp
@@ -129,8 +129,8 @@ def vats_summary(store: Store) -> dict[str, object]:
     )
 
 
-register("vat_batch", Hooks(validate=_batch_validate))
-register("make_step", Hooks(validate=_step_validate, before_transition=_step_transition))
+register("vat_batch", validate=_batch_validate)
+register("make_step", validate=_step_validate, before_transition=_step_transition)
 
 
 def yield_variance(store: Store, period: str) -> dict[str, object]:
@@ -198,4 +198,4 @@ def yield_variance(store: Store, period: str) -> dict[str, object]:
     }
 
 
-register("culture_dose", Hooks(validate_create=_dose_validate, after_create=_dose_after_create))
+register("culture_dose", validate_create=_dose_validate, after_create=_dose_after_create)

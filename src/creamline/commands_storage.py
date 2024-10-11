@@ -8,6 +8,7 @@ from creamline.commands import (
     ON_ARG,
     Arg,
     Context,
+    code_arg,
     date_value,
     read_command,
     summary_command,
@@ -115,7 +116,7 @@ def expiring(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "storage",
     "culture-lineage",
     "propagation ancestry, generation, and descendants of a culture",
-    args=(Arg("culture", positional=True, required=True, help="starter culture code"),),
+    args=(code_arg("culture", "starter culture code"),),
 )
 def lineage(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return culture_lineage(ctx.store, str(args["culture"]))

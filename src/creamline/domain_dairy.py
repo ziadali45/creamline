@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary
 from creamline.units import date_of, period_bounds, ratio_bp
 
@@ -121,11 +121,8 @@ def dairy_summary(store: Store) -> dict[str, object]:
     )
 
 
-register("cream_batch", Hooks(validate=_cream_validate))
-register(
-    "butter_churn",
-    Hooks(validate_create=_churn_validate, after_create=_churn_after_create),
-)
+register("cream_batch", validate=_cream_validate)
+register("butter_churn", validate_create=_churn_validate, after_create=_churn_after_create)
 
 
 def _whey_contract_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -173,6 +170,6 @@ def whey_value(store: Store, period: str) -> dict[str, object]:
     return result
 
 
-register("yoghurt_batch", Hooks(before_transition=_yoghurt_before_transition))
+register("yoghurt_batch", before_transition=_yoghurt_before_transition)
 
-register("whey_contract", Hooks(validate=_whey_contract_validate))
+register("whey_contract", validate=_whey_contract_validate)

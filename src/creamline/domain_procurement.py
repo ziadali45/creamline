@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary, pick
 
 if TYPE_CHECKING:
@@ -127,9 +127,6 @@ def procurement_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("purchase_line", Hooks(validate_create=_line_validate))
-register(
-    "goods_receipt",
-    Hooks(validate_create=_receipt_validate, after_create=_receipt_after_create),
-)
-register("purchase_order", Hooks(before_transition=_order_before_transition))
+register("purchase_line", validate_create=_line_validate)
+register("goods_receipt", validate_create=_receipt_validate, after_create=_receipt_after_create)
+register("purchase_order", before_transition=_order_before_transition)

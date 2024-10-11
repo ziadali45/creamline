@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary
 
 if TYPE_CHECKING:
@@ -90,4 +90,4 @@ def recipes_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("recipe_ingredient", Hooks(validate=_ingredient_validate))
+register("recipe_ingredient", validate=_ingredient_validate)

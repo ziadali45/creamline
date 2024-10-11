@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from creamline.commands import Arg, Context, read_command, summary_command
+from creamline.commands import PERIOD_ARG, Context, code_arg, read_command, summary_command
 from creamline.declarations import Value
 from creamline.domain_vats import batch_yield, vats_summary, yield_variance
 
@@ -13,7 +13,7 @@ summary_command("vats", "vats and batches by status, completed output", vats_sum
     "vats",
     "yield",
     "expected vs actual yield for one batch",
-    args=(Arg("batch", positional=True, required=True, help="batch code"),),
+    args=(code_arg("batch"),),
 )
 def yield_(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return batch_yield(ctx.store.get("vat_batch", str(args["batch"])))
@@ -23,7 +23,7 @@ def yield_(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "vats",
     "steps",
     "make steps for a sheet in sequence order",
-    args=(Arg("sheet", positional=True, required=True, help="make sheet code"),),
+    args=(code_arg("sheet", "make sheet code"),),
 )
 def steps(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     ctx.store.get("make_sheet", str(args["sheet"]))
@@ -52,7 +52,7 @@ def steps(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "vats",
     "yield-variance",
     "completed-batch yield variance by style for a YYYY-MM period",
-    args=(Arg("period", positional=True, required=True, help="period as YYYY-MM"),),
+    args=(PERIOD_ARG,),
 )
 def variance(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return yield_variance(ctx.store, str(args["period"]))

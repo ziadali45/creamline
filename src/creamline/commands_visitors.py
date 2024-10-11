@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from creamline.commands import (
     ON_ARG,
-    Arg,
     Context,
+    code_arg,
     date_value,
     read_command,
     summary_command,
@@ -42,7 +42,7 @@ def tour_sheet(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "visitors",
     "consignment-check",
     "export documents still missing verification for one consignment",
-    args=(Arg("consignment", positional=True, required=True, help="consignment code"),),
+    args=(code_arg("consignment"),),
 )
 def consignment_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     record = ctx.store.get("export_consignment", str(args["consignment"]))
@@ -60,7 +60,7 @@ def consignment_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]
     "visitors",
     "manifest",
     "packed lines, weight, and value for one export consignment",
-    args=(Arg("consignment", positional=True, required=True, help="consignment code"),),
+    args=(code_arg("consignment"),),
 )
 def manifest(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return consignment_manifest(ctx.store, str(args["consignment"]))

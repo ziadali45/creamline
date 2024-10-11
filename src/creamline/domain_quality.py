@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary
 
 if TYPE_CHECKING:
@@ -97,5 +97,5 @@ def quality_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("competition_entry", Hooks(validate=_entry_validate))
-register("sensory_score", Hooks(validate=_score_validate))
+register("competition_entry", validate=_entry_validate)
+register("sensory_score", validate=_score_validate)

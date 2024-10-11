@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary, pick
 
 if TYPE_CHECKING:
@@ -187,10 +187,7 @@ def route_sheet(store: Store, run_code: str) -> dict[str, object]:
     }
 
 
-register("temperature_log", Hooks(validate=_temperature_log_validate))
-register(
-    "delivery_run",
-    Hooks(validate_create=_run_validate, before_transition=_run_before_transition),
-)
-register("shipment", Hooks(validate_create=_shipment_validate))
-register("route_stop", Hooks(validate=_route_stop_validate))
+register("temperature_log", validate=_temperature_log_validate)
+register("delivery_run", validate_create=_run_validate, before_transition=_run_before_transition)
+register("shipment", validate_create=_shipment_validate)
+register("route_stop", validate=_route_stop_validate)

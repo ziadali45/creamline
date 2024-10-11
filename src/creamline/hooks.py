@@ -44,11 +44,31 @@ class Hooks:
 _HOOKS: dict[str, Hooks] = {}
 
 
-def register(entity: str, hooks: Hooks) -> None:
-    """Attach hooks to an entity; double registration is a bug."""
+def register(
+    entity: str,
+    *,
+    validate: ValidateHook | None = None,
+    validate_create: ValidateCreateHook | None = None,
+    before_transition: TransitionHook | None = None,
+    after_create: AfterHook | None = None,
+    after_transition: AfterHook | None = None,
+) -> None:
+    """Attach hooks to an entity; double registration is a bug.
+
+    Hooks are named at the registration row —
+    ``register("pallet", validate_create=_pallet_validate)`` —
+    so an area states which seams it binds without wrapping
+    every row in a Hooks(...) construction.
+    """
     if entity in _HOOKS:
         raise ValueError(f"hooks already registered for {entity!r}")
-    _HOOKS[entity] = hooks
+    _HOOKS[entity] = Hooks(
+        validate=validate,
+        validate_create=validate_create,
+        before_transition=before_transition,
+        after_create=after_create,
+        after_transition=after_transition,
+    )
 
 
 def hooks_for(entity: str) -> Hooks:

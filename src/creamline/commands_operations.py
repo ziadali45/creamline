@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from datetime import date
 
-from creamline.commands import ON_ARG, Arg, Context, date_value, read_command, summary_command
+from creamline.commands import (
+    ON_ARG,
+    PERIOD_ARG,
+    Arg,
+    Context,
+    code_arg,
+    date_value,
+    read_command,
+    summary_command,
+)
 from creamline.declarations import Value
 from creamline.domain_energy import energy_cost
 from creamline.domain_operations import (
@@ -40,7 +49,7 @@ def due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "operations",
     "cip-check",
     "compliance bands one CIP cycle misses, named",
-    args=(Arg("cycle", positional=True, required=True, help="cip cycle code"),),
+    args=(code_arg("cycle", "cip cycle code"),),
 )
 def cip_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     record = ctx.store.get("cip_cycle", str(args["cycle"]))
@@ -88,7 +97,7 @@ def utility_costs(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "operations",
     "labour-cost",
     "worked-shift minutes and cost per person for a YYYY-MM period",
-    args=(Arg("period", positional=True, required=True, help="period as YYYY-MM"),),
+    args=(PERIOD_ARG,),
 )
 def labour(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return labour_cost(ctx.store, str(args["period"]))
@@ -107,7 +116,7 @@ def calibration(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "operations",
     "energy-cost",
     "contract-priced utility usage, standing charges, and variance for a YYYY-MM period",
-    args=(Arg("period", positional=True, required=True, help="period as YYYY-MM"),),
+    args=(PERIOD_ARG,),
 )
 def energy(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return energy_cost(ctx.store, str(args["period"]))

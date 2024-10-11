@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.ordering import check_earlier_settled, check_sequence_unique
 from creamline.summaries import merged_summary
 from creamline.units import date_of
@@ -138,8 +138,8 @@ def moulding_summary(store: Store) -> dict[str, object]:
     )
 
 
-register("moulding_run", Hooks(validate=_run_validate))
-register("press_cycle", Hooks(validate=_cycle_validate, before_transition=_cycle_transition))
+register("moulding_run", validate=_run_validate)
+register("press_cycle", validate=_cycle_validate, before_transition=_cycle_transition)
 
 BRINE_TARGET_BP = 2000
 
@@ -198,9 +198,7 @@ def brine_health(store: Store) -> dict[str, object]:
 
 register(
     "brine_immersion",
-    Hooks(
-        validate_create=_immersion_validate,
-        after_create=_immersion_after_create,
-        before_transition=_immersion_transition,
-    ),
+    validate_create=_immersion_validate,
+    after_create=_immersion_after_create,
+    before_transition=_immersion_transition,
 )

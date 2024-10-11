@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.domain_suppliers import active_contract, price_cents_per_litre
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary
 from creamline.units import date_of, period_bounds, weighted_average_bp
 
@@ -187,4 +187,4 @@ def supplier_statement(store: Store, supplier_code: str, period: str) -> dict[st
     return statement
 
 
-register("milk_intake", Hooks(before_transition=_intake_transition))
+register("milk_intake", before_transition=_intake_transition)

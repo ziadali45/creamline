@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import pick
 from creamline.units import WEEKDAYS, date_of
 
@@ -100,4 +100,4 @@ def generate_standing_order(
         }
 
 
-register("standing_order", Hooks(validate=_standing_order_validate))
+register("standing_order", validate=_standing_order_validate)

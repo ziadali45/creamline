@@ -36,12 +36,16 @@ def _bash_case(words: dict[str, list[str]]) -> str:
     return "\n".join(lines)
 
 
+def _shell_words(
+    registry: Registry | None,
+) -> tuple[dict[str, list[str]], str, str, str]:
+    """Word lists both shells render: groups, actions, flags."""
+    words = command_words(registry or load_all())
+    return words, " ".join(words), " ".join(ACTIONS), " ".join(GLOBAL_FLAGS)
+
+
 def render_bash(registry: Registry | None = None) -> str:
-    registry = registry or load_all()
-    words = command_words(registry)
-    groups = " ".join(words)
-    actions = " ".join(ACTIONS)
-    flags = " ".join(GLOBAL_FLAGS)
+    words, groups, actions, flags = _shell_words(registry)
     return f"""# creamline bash completion — generated from the command registry.
 # Install: creamline system completion bash > ~/.local/share/bash-completion/completions/creamline
 _creamline() {{
@@ -76,11 +80,7 @@ def _zsh_case(words: dict[str, list[str]]) -> str:
 
 
 def render_zsh(registry: Registry | None = None) -> str:
-    registry = registry or load_all()
-    words = command_words(registry)
-    groups = " ".join(words)
-    actions = " ".join(ACTIONS)
-    flags = " ".join(GLOBAL_FLAGS)
+    words, groups, actions, flags = _shell_words(registry)
     return f"""#compdef creamline
 # creamline zsh completion — generated from the command registry.
 # Install: creamline system completion zsh > "${{fpath[1]}}/_creamline"

@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary
 from creamline.units import date_of
 
@@ -139,17 +139,11 @@ def workshop_summary(store: Store, today: date) -> dict[str, object]:
 
 
 register(
-    "work_order",
-    Hooks(
-        validate=_work_order_validate,
-        before_transition=_work_order_before_transition,
-    ),
+    "work_order", validate=_work_order_validate, before_transition=_work_order_before_transition
 )
 register(
     "part_issue",
-    Hooks(
-        validate_create=_part_issue_validate,
-        after_create=_part_issue_after_create,
-        after_transition=_part_issue_after_transition,
-    ),
+    validate_create=_part_issue_validate,
+    after_create=_part_issue_after_create,
+    after_transition=_part_issue_after_transition,
 )

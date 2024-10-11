@@ -8,6 +8,7 @@ from creamline.commands import (
     ON_ARG,
     Arg,
     Context,
+    code_arg,
     date_value,
     read_command,
     summary_command,
@@ -40,7 +41,7 @@ summary_command(
     "sales",
     "order-total",
     "exact total of one order in cents",
-    args=(Arg("order", positional=True, required=True, help="order code"),),
+    args=(code_arg("order"),),
 )
 def order_total(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     ctx.store.get("sales_order", str(args["order"]))
@@ -52,7 +53,7 @@ def order_total(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "sales",
     "fulfil",
     "allocate finished lots FEFO to a confirmed order, all-or-nothing",
-    args=(Arg("order", positional=True, required=True, help="order code"),),
+    args=(code_arg("order"),),
 )
 def fulfil(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return fulfil_order(ctx.store, str(args["order"]), ctx.actor.name)
@@ -63,7 +64,7 @@ def fulfil(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "invoice-order",
     "raise an invoice for a fulfilled order on customer terms",
     args=(
-        Arg("order", positional=True, required=True, help="order code"),
+        code_arg("order"),
         Arg("invoice", required=True, help="new invoice code"),
         Arg("issued-on", help="date YYYY-MM-DD, default today"),
     ),
@@ -94,7 +95,7 @@ def receivables_report(ctx: Context, args: dict[str, Value]) -> dict[str, object
     "sales",
     "customer-statement",
     "one customer's invoices, payments, credits, and balance",
-    args=(Arg("customer", positional=True, required=True, help="customer code"),),
+    args=(code_arg("customer"),),
 )
 def statement(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return customer_statement(ctx.store, str(args["customer"]), date.today())
@@ -122,7 +123,7 @@ def standing_due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "generate-standing",
     "create one draft order from a standing order due on a date",
     args=(
-        Arg("standing", positional=True, required=True, help="standing order code"),
+        code_arg("standing", "standing order code"),
         Arg("order", required=True, help="new sales order code"),
         ON_ARG,
     ),

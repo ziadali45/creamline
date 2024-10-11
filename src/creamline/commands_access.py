@@ -7,7 +7,7 @@ import os
 from creamline import access as access_ops
 from creamline import credentials
 from creamline import posture as posture_ops
-from creamline.commands import Arg, Context, admin_command, read_command
+from creamline.commands import Arg, Context, admin_command, code_arg, read_command
 from creamline.declarations import Value
 from creamline.domain_access import access_summary
 from creamline.errors import ValidationError
@@ -17,7 +17,7 @@ from creamline.errors import ValidationError
     "access",
     "set-credential",
     "set an actor password from CREAMLINE_NEW_PASSWORD (never an argument)",
-    args=(Arg("actor", positional=True, required=True, help="actor code"),),
+    args=(code_arg("actor"),),
 )
 def set_credential(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     candidate = os.environ.get("CREAMLINE_NEW_PASSWORD", "")
@@ -72,7 +72,7 @@ def issue_token(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "access",
     "revoke-token",
     "revoke an api token immediately",
-    args=(Arg("token", positional=True, required=True, help="token code"),),
+    args=(code_arg("token"),),
 )
 def revoke_token(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     record = ctx.store.transition("api_token", str(args["token"]), "revoked", ctx.actor.name)

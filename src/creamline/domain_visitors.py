@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary, pick
 from creamline.units import minutes_of_day
 
@@ -150,14 +150,12 @@ def visitors_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("tour_booking", Hooks(validate=_tour_validate))
+register("tour_booking", validate=_tour_validate)
 register(
     "tasting_booking",
-    Hooks(
-        validate_create=_tasting_booking_validate,
-        after_create=_tasting_booking_after_create,
-        after_transition=_tasting_booking_after_transition,
-    ),
+    validate_create=_tasting_booking_validate,
+    after_create=_tasting_booking_after_create,
+    after_transition=_tasting_booking_after_transition,
 )
 
 
@@ -223,6 +221,6 @@ def consignment_manifest(store: Store, consignment_code: str) -> dict[str, objec
     }
 
 
-register("export_consignment", Hooks(before_transition=_consignment_before_transition))
+register("export_consignment", before_transition=_consignment_before_transition)
 
-register("consignment_line", Hooks(validate=_consignment_line_validate))
+register("consignment_line", validate=_consignment_line_validate)

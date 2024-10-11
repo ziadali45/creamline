@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import pick
 from creamline.units import date_of, period_bounds, weighted_average_bp
 
@@ -187,8 +187,6 @@ def energy_cost(store: Store, period: str) -> dict[str, object]:
 
 register(
     "energy_contract",
-    Hooks(
-        validate=_energy_contract_validate,
-        before_transition=_energy_contract_before_transition,
-    ),
+    validate=_energy_contract_validate,
+    before_transition=_energy_contract_before_transition,
 )

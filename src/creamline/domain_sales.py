@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.units import date_of
 
 if TYPE_CHECKING:
@@ -208,8 +208,8 @@ def invoice_order(
         )
 
 
-register("order_line", Hooks(validate_create=_line_validate))
-register("invoice", Hooks(validate=_invoice_validate))
+register("order_line", validate_create=_line_validate)
+register("invoice", validate=_invoice_validate)
 
 
-register("payment", Hooks(validate_create=_payment_validate, after_create=_payment_after_create))
+register("payment", validate_create=_payment_validate, after_create=_payment_after_create)

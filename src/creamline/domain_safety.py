@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.scheduling import schedule_next, stamp_completion
 from creamline.summaries import merged_summary, pick
 
@@ -165,12 +165,11 @@ def safety_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("lab_result", Hooks(validate=_result_validate))
+register("lab_result", validate=_result_validate)
 register(
-    "haccp_check",
-    Hooks(before_transition=_check_transition, after_transition=_check_after_transition),
+    "haccp_check", before_transition=_check_transition, after_transition=_check_after_transition
 )
-register("recall_case", Hooks(after_create=_recall_after_create))
+register("recall_case", after_create=_recall_after_create)
 
 
 def _swab_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -210,6 +209,6 @@ def swab_report(store: Store, today: date, within_days: int) -> list[dict[str, o
     return sorted(rows, key=lambda row: str(row["swabbed_on"]), reverse=True)
 
 
-register("trace_link", Hooks(validate_create=_link_validate))
+register("trace_link", validate_create=_link_validate)
 
-register("atp_swab", Hooks(validate=_swab_validate))
+register("atp_swab", validate=_swab_validate)

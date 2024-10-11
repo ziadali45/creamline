@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary
 from creamline.units import period_bounds, ratio_bp
 
@@ -135,6 +135,6 @@ def carbon_intensity(store: Store, period: str) -> dict[str, object]:
     return result
 
 
-register("effluent_sample", Hooks(validate=_effluent_validate))
+register("effluent_sample", validate=_effluent_validate)
 
-register("carbon_record", Hooks(validate=_carbon_validate))
+register("carbon_record", validate=_carbon_validate)

@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary, pick
 from creamline.units import date_of, ratio_bp
 
@@ -160,12 +160,10 @@ def expiring_inputs(store: Store, today: date, within_days: int) -> dict[str, ob
     return result
 
 
-register(
-    "silo_transfer", Hooks(validate=_transfer_validate, before_transition=_transfer_transition)
-)
-register("pasteurisation_run", Hooks(before_transition=_run_transition))
-register("starter_culture", Hooks(validate=_expiry_validate))
-register("rennet_lot", Hooks(validate=_expiry_validate))
+register("silo_transfer", validate=_transfer_validate, before_transition=_transfer_transition)
+register("pasteurisation_run", before_transition=_run_transition)
+register("starter_culture", validate=_expiry_validate)
+register("rennet_lot", validate=_expiry_validate)
 
 
 def complete_transfer(store: Store, code: str, values: Record, actor: str) -> Record:
@@ -285,9 +283,7 @@ def culture_lineage(store: Store, culture_code: str) -> dict[str, object]:
 
 register(
     "culture_propagation",
-    Hooks(
-        validate_create=_propagation_validate,
-        after_create=_propagation_after_create,
-        after_transition=_propagation_after_transition,
-    ),
+    validate_create=_propagation_validate,
+    after_create=_propagation_after_create,
+    after_transition=_propagation_after_transition,
 )

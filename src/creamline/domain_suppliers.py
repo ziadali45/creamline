@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary, pick
 from creamline.units import apply_bp, date_of, minutes_of_day, period_bounds, weighted_average_bp
 
@@ -127,7 +127,7 @@ def suppliers_summary(store: Store) -> dict[str, object]:
     )
 
 
-register("contract", Hooks(validate=_contract_validate))
+register("contract", validate=_contract_validate)
 
 
 def supplier_scorecard(store: Store, period: str) -> dict[str, object]:
@@ -182,4 +182,4 @@ def supplier_scorecard(store: Store, period: str) -> dict[str, object]:
     return {"period": period, "suppliers": rows, "count": len(rows)}
 
 
-register("delivery_slot", Hooks(validate=_slot_validate))
+register("delivery_slot", validate=_slot_validate)

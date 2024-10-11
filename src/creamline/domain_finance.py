@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING
 from creamline.declarations import Record
 from creamline.domain_sales import OPEN_INVOICE_STATES
 from creamline.errors import conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary, pick
 
 if TYPE_CHECKING:
@@ -143,8 +143,8 @@ def finance_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("credit_note", Hooks(before_transition=_credit_before_transition))
-register("vat_return", Hooks(validate=_vat_validate))
+register("credit_note", before_transition=_credit_before_transition)
+register("vat_return", validate=_vat_validate)
 
 
-register("bank_transaction", Hooks(before_transition=_bank_before_transition))
+register("bank_transaction", before_transition=_bank_before_transition)

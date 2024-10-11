@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from creamline.commands import Arg, Context, read_command, summary_command, write_command
+from creamline.commands import Arg, Context, code_arg, read_command, summary_command, write_command
 from creamline.declarations import Value
 from creamline.domain_intake import (
     intake_summary,
@@ -19,7 +19,7 @@ summary_command("intake", "loads and volume by status, weighted composition", in
     "intake",
     "value",
     "exact payment value of one load under its contract",
-    args=(Arg("intake", positional=True, required=True, help="intake code"),),
+    args=(code_arg("intake"),),
 )
 def value(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     record = ctx.store.get("milk_intake", str(args["intake"]))
@@ -37,7 +37,7 @@ def quality(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "intake",
     "accept",
     "accept a load if every quality limit passes (named failures otherwise)",
-    args=(Arg("intake", positional=True, required=True, help="intake code"),),
+    args=(code_arg("intake"),),
 )
 def accept(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     record = ctx.store.transition("milk_intake", str(args["intake"]), "accepted", ctx.actor.name)
@@ -49,7 +49,7 @@ def accept(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "supplier-statement",
     "one supplier's priced loads and totals for a YYYY-MM period",
     args=(
-        Arg("supplier", positional=True, required=True, help="supplier code"),
+        code_arg("supplier"),
         Arg("period", required=True, help="period as YYYY-MM"),
     ),
 )

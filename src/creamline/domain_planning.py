@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary, pick
 from creamline.units import date_of
 
@@ -102,4 +102,4 @@ def planning_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("plan_allocation", Hooks(validate=_allocation_validate))
+register("plan_allocation", validate=_allocation_validate)

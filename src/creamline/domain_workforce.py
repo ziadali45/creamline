@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary, pick
 from creamline.units import date_of, days_between
 
@@ -93,7 +93,7 @@ def workforce_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("training_record", Hooks(validate=_training_validate))
+register("training_record", validate=_training_validate)
 
 REQUIRED_COURSES = ("Food hygiene", "HACCP awareness", "Manual handling")
 
@@ -154,4 +154,4 @@ def training_matrix(
     }
 
 
-register("absence", Hooks(validate=_absence_validate))
+register("absence", validate=_absence_validate)

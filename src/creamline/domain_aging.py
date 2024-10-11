@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.scheduling import schedule_next, stamp_completion
 from creamline.summaries import merged_summary, pick
 from creamline.units import date_of, days_between, ratio_bp
@@ -123,9 +123,7 @@ def aging_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register(
-    "cheese_wheel", Hooks(validate_create=_wheel_validate, before_transition=_wheel_transition)
-)
+register("cheese_wheel", validate_create=_wheel_validate, before_transition=_wheel_transition)
 
 
 def _room_held(store: Store, room_code: str) -> int:
@@ -207,7 +205,7 @@ def wheel_history(store: Store, wheel_code: str) -> dict[str, object]:
     }
 
 
-register("affinage_task", Hooks(after_transition=_task_after_transition))
+register("affinage_task", after_transition=_task_after_transition)
 
 
 AGE_BANDS = (
@@ -248,9 +246,7 @@ def aging_inventory(store: Store, today: date) -> dict[str, object]:
 
 register(
     "wheel_movement",
-    Hooks(
-        validate_create=_movement_validate,
-        after_create=_movement_after_create,
-        before_transition=_movement_before_transition,
-    ),
+    validate_create=_movement_validate,
+    after_create=_movement_after_create,
+    before_transition=_movement_before_transition,
 )

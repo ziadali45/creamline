@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 
 if TYPE_CHECKING:
     from creamline.store import Store
@@ -77,5 +77,5 @@ def access_summary(conn: sqlite3.Connection) -> dict[str, object]:
     }
 
 
-register("actor", Hooks(before_transition=_actor_transition))
-register("api_token", Hooks(validate_create=_token_validate))
+register("actor", before_transition=_actor_transition)
+register("api_token", validate_create=_token_validate)

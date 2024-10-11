@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
-from creamline.commands import ON_ARG, Arg, Context, date_value, read_command, summary_command
+from creamline.commands import (
+    ON_ARG,
+    Context,
+    code_arg,
+    date_value,
+    read_command,
+    summary_command,
+)
 from creamline.declarations import Value
 from creamline.domain_moulding import (
     BRINE_MAX_BP,
@@ -19,7 +26,7 @@ summary_command("moulding", "runs, wheels, brine, current immersions", moulding_
     "moulding",
     "brine-check",
     "is a brine batch fit to immerse in: band, status, reuses left",
-    args=(Arg("brine", positional=True, required=True, help="brine batch code"),),
+    args=(code_arg("brine", "brine batch code"),),
 )
 def brine_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     brine = ctx.store.get("brine_batch", str(args["brine"]))

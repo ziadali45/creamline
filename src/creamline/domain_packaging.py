@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary, pick
 from creamline.units import date_of, ratio_bp
 
@@ -106,8 +106,8 @@ def packaging_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("label_batch", Hooks(validate_create=_label_validate))
-register("finished_lot", Hooks(validate=_lot_validate))
+register("label_batch", validate_create=_label_validate)
+register("finished_lot", validate=_lot_validate)
 
 
 def _pallet_movement_validate(store: Store, values: Record) -> None:
@@ -176,7 +176,7 @@ def pallet_locations(store: Store) -> dict[str, object]:
     }
 
 
-register("pallet", Hooks(validate_create=_pallet_validate))
+register("pallet", validate_create=_pallet_validate)
 
 
 def _label_reprint_validate(store: Store, values: Record) -> None:
@@ -255,11 +255,9 @@ def label_reprints(store: Store) -> dict[str, object]:
 
 register(
     "pallet_movement",
-    Hooks(
-        validate_create=_pallet_movement_validate,
-        after_create=_pallet_movement_after_create,
-        before_transition=_pallet_movement_before_transition,
-    ),
+    validate_create=_pallet_movement_validate,
+    after_create=_pallet_movement_after_create,
+    before_transition=_pallet_movement_before_transition,
 )
 
-register("label_reprint", Hooks(validate_create=_label_reprint_validate))
+register("label_reprint", validate_create=_label_reprint_validate)

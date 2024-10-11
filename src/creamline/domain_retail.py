@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.hooks import Hooks, register
+from creamline.hooks import register
 from creamline.summaries import merged_summary
 from creamline.units import date_of
 
@@ -127,12 +127,10 @@ def retail_summary(store: Store, today: date) -> dict[str, object]:
     )
 
 
-register("gift_card", Hooks(validate=_card_validate, after_create=_card_after_create))
+register("gift_card", validate=_card_validate, after_create=_card_after_create)
 register(
     "gift_card_redemption",
-    Hooks(
-        validate_create=_redemption_validate,
-        after_create=_redemption_after_create,
-        after_transition=_redemption_after_transition,
-    ),
+    validate_create=_redemption_validate,
+    after_create=_redemption_after_create,
+    after_transition=_redemption_after_transition,
 )

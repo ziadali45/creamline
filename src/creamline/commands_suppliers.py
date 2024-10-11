@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from creamline.commands import (
     ON_ARG,
+    PERIOD_ARG,
     Arg,
     Context,
     date_value,
@@ -97,7 +98,7 @@ def slots(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     "suppliers",
     "scorecard",
     "per-supplier intake quality for a YYYY-MM period",
-    args=(Arg("period", positional=True, required=True, help="period as YYYY-MM"),),
+    args=(PERIOD_ARG,),
 )
 def scorecard(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return supplier_scorecard(ctx.store, str(args["period"]))
