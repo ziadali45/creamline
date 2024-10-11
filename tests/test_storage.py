@@ -140,13 +140,7 @@ def test_storage_fill_and_transfer_cli(cli_admin: Cli) -> None:
     add_load(cli_admin)
     cli_admin.ok("intake", "milk-intake", "transition", "load-001", "accepted", actor=QA)
     for code in ("silo-1", "silo-2"):
-        storage_cli.add(
-            "silo",
-            code,
-            name=code,
-            capacity_ml=10_000_000,
-            contents="raw_milk",
-        )
+        storage_cli.add("silo", code, name=code, capacity_ml=10_000_000, contents="raw_milk")
     filled = storage_cli.json(
         "fill",
         "--code",

@@ -119,11 +119,7 @@ def test_bank_matching_exact_and_unclaimed(seeded: SeedStore) -> None:
 def test_finance_cli(cli_admin: Cli) -> None:
     finance_cli = cli_admin.group("finance")
     finance_cli.add(
-        "vat-return",
-        "vat-q2",
-        period="2026-Q2",
-        output_tax_cents=120000,
-        input_tax_cents=45000,
+        "vat-return", "vat-q2", period="2026-Q2", output_tax_cents=120000, input_tax_cents=45000
     )
     finance_cli.run("vat-return", "transition", "vat-q2", "filed")
     position = finance_cli.json("vat-position")
@@ -144,13 +140,7 @@ def test_finance_cli(cli_admin: Cli) -> None:
 
 def test_payment_plan_split_pay_and_complete(seeded: SeedStore) -> None:
     seed_customer_invoice(seeded)  # inv-1, 10000 cents
-    seeded.make(
-        "payment",
-        "pay-0",
-        invoice="inv-1",
-        paid_on="2026-06-03",
-        amount_cents=1,
-    )
+    seeded.make("payment", "pay-0", invoice="inv-1", paid_on="2026-06-03", amount_cents=1)
     from datetime import date
 
     from creamline.domain_payment_plans import (
@@ -214,12 +204,7 @@ def test_payment_plan_cli(cli_admin: Cli) -> None:
     assert created["total_cents"] == 10000
     assert [row["amount_cents"] for row in created["schedule"]] == [3334, 3333, 3333]
     paid = finance_cli.json(
-        "pay-instalment",
-        "plan-1-i1",
-        "--amount-cents",
-        "3334",
-        "--on",
-        "2026-07-01",
+        "pay-instalment", "plan-1-i1", "--amount-cents", "3334", "--on", "2026-07-01"
     )
     assert paid["remaining_cents"] == 0
     position = finance_cli.json("plan-position", "plan-1")

@@ -19,10 +19,7 @@ def test_bootstrap_then_attribution(cli: Cli) -> None:
 
 def test_strict_actors_refuse_unknown(cli_admin: Cli) -> None:
     result = cli_admin.run(
-        "access",
-        "summary",
-        actor="stranger",
-        env={"CREAMLINE_STRICT_ACTORS": "1"},
+        "access", "summary", actor="stranger", env={"CREAMLINE_STRICT_ACTORS": "1"}
     )
     assert result.code == 1
     assert "unknown_actor" in result.err
@@ -33,15 +30,7 @@ def test_strict_actors_refuse_unknown(cli_admin: Cli) -> None:
 def test_viewer_cannot_write_or_admin(cli_admin: Cli) -> None:
     access_cli = cli_admin.group("access")
     write = access_cli.run(
-        "actor",
-        "add",
-        "--code",
-        "new",
-        "--display-name",
-        "New",
-        "--role",
-        "viewer",
-        actor=VIEWER,
+        "actor", "add", "--code", "new", "--display-name", "New", "--role", "viewer", actor=VIEWER
     )
     assert write.code == 1 and "permission_denied" in write.err
     admin = access_cli.run("posture", actor=VIEWER)
@@ -54,11 +43,7 @@ def test_viewer_cannot_write_or_admin(cli_admin: Cli) -> None:
 
 def test_credential_mode(cli_admin: Cli) -> None:
     access_cli = cli_admin.group("access")
-    weak = access_cli.run(
-        "set-credential",
-        ADMIN,
-        env={"CREAMLINE_NEW_PASSWORD": "short"},
-    )
+    weak = access_cli.run("set-credential", ADMIN, env={"CREAMLINE_NEW_PASSWORD": "short"})
     assert weak.code == 2 and "weak_password" in weak.err
     assert "short" not in weak.err.split("weak_password")[-1]
     missing = access_cli.run("set-credential", ADMIN, env={})
@@ -74,15 +59,11 @@ def test_credential_mode(cli_admin: Cli) -> None:
     refused = access_cli.run("summary", actor=ADMIN, env=env)
     assert refused.code == 1 and "credential_required" in refused.err
     wrong = access_cli.run(
-        "summary",
-        actor=ADMIN,
-        env={**env, "CREAMLINE_ACTOR_PASSWORD": "wrong password here"},
+        "summary", actor=ADMIN, env={**env, "CREAMLINE_ACTOR_PASSWORD": "wrong password here"}
     )
     assert wrong.code == 1 and "credential_invalid" in wrong.err
     ok = access_cli.run(
-        "summary",
-        actor=ADMIN,
-        env={**env, "CREAMLINE_ACTOR_PASSWORD": "correct horse battery"},
+        "summary", actor=ADMIN, env={**env, "CREAMLINE_ACTOR_PASSWORD": "correct horse battery"}
     )
     assert ok.code == 0
     # Maker has no credential: refused with the named gap.
@@ -131,9 +112,7 @@ def test_scoped_token_gates_dispatch(cli_admin: Cli) -> None:
     third = access_cli.run("summary", actor=None, env=env)
     assert third.code == 1 and "token_allowance" in third.err
     bogus = access_cli.run(
-        "summary",
-        actor=None,
-        env={"CREAMLINE_API_TOKEN": "cl_sync_wrongsecret"},
+        "summary", actor=None, env={"CREAMLINE_API_TOKEN": "cl_sync_wrongsecret"}
     )
     assert bogus.code == 1 and "token_invalid" in bogus.err
 

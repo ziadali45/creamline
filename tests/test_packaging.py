@@ -48,11 +48,7 @@ def test_label_spoilage_allowance(seeded: Store) -> None:
     seeded.make("label_batch", "labels-1", run="pack-1", label_count=105, printed_on="2026-09-05")
     with refuses("label_overprint"):
         seeded.make(
-            "label_batch",
-            "labels-2",
-            run="pack-1",
-            label_count=106,
-            printed_on="2026-09-05",
+            "label_batch", "labels-2", run="pack-1", label_count=106, printed_on="2026-09-05"
         )
 
 
@@ -151,13 +147,7 @@ def test_pallet_movement_moves_and_void_reverses(seeded: Store) -> None:
 
 def test_label_reprints_bounded_by_original_batch(seeded: Store) -> None:
     seed_run(seeded)
-    seeded.make(
-        "label_batch",
-        "labels-1",
-        run="pack-1",
-        label_count=105,
-        printed_on="2026-09-05",
-    )
+    seeded.make("label_batch", "labels-1", run="pack-1", label_count=105, printed_on="2026-09-05")
     with refuses("reprint_before_print"):
         seeded.make(
             "label_reprint",

@@ -116,12 +116,7 @@ def test_visitors_cli(cli_admin: Cli) -> None:
     assert sheet["count"] == 1
     assert sheet["tours"][0]["revenue_cents"] == 9000
     cli_admin.add("sales", "customer", "deli", name="Deli Co")
-    visitors_cli.add(
-        "export-consignment",
-        "exp-1",
-        customer="deli",
-        destination_country="FR",
-    )
+    visitors_cli.add("export-consignment", "exp-1", customer="deli", destination_country="FR")
     check = visitors_cli.json("consignment-check", "exp-1")
     assert check["ready_to_ship"] is False
     assert len(check["missing_documents"]) == 4
@@ -134,28 +129,12 @@ def test_consignment_lines_bounded_by_lot(seeded: SeedStore) -> None:
     from test_packaging import seed_lot
 
     seed_lot(seeded, "lot-1", units=100)
-    seeded.make(
-        "consignment_line",
-        "line-1",
-        consignment="exp-1",
-        finished_lot="lot-1",
-        units=60,
-    )
+    seeded.make("consignment_line", "line-1", consignment="exp-1", finished_lot="lot-1", units=60)
     with refuses("consignment_exceeds_lot"):
         seeded.make(
-            "consignment_line",
-            "line-2",
-            consignment="exp-1",
-            finished_lot="lot-1",
-            units=41,
+            "consignment_line", "line-2", consignment="exp-1", finished_lot="lot-1", units=41
         )
-    seeded.make(
-        "consignment_line",
-        "line-2",
-        consignment="exp-1",
-        finished_lot="lot-1",
-        units=40,
-    )
+    seeded.make("consignment_line", "line-2", consignment="exp-1", finished_lot="lot-1", units=40)
     from creamline.domain_visitors import consignment_manifest
 
     manifest = consignment_manifest(seeded, "exp-1")
@@ -168,9 +147,5 @@ def test_consignment_lines_bounded_by_lot(seeded: SeedStore) -> None:
     seeded.move("export_consignment", "exp-1", "cancelled")
     with refuses("consignment_not_prepared"):
         seeded.make(
-            "consignment_line",
-            "line-3",
-            consignment="exp-1",
-            finished_lot="lot-1",
-            units=1,
+            "consignment_line", "line-3", consignment="exp-1", finished_lot="lot-1", units=1
         )

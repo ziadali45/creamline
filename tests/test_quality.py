@@ -91,11 +91,7 @@ def test_cancelled_panel_refuses_scores(seeded: SeedStore) -> None:
 def test_quality_cli(cli_admin: Cli) -> None:
     quality_cli = cli_admin.group("quality")
     quality_cli.add(
-        "sensory-panel",
-        "panel-1",
-        held_on="2026-06-10",
-        product_name="cheddar",
-        panellists=2,
+        "sensory-panel", "panel-1", held_on="2026-06-10", product_name="cheddar", panellists=2
     )
     quality_cli.add(
         "sensory-score",

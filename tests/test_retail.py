@@ -52,11 +52,7 @@ def test_expired_card_refuses_and_window_validated(seeded: SeedStore) -> None:
 def test_retail_cli(cli_admin: Cli) -> None:
     retail_cli = cli_admin.group("retail")
     retail_cli.add(
-        "gift-card",
-        "card-1",
-        initial_cents=5000,
-        sold_on="2026-06-01",
-        expires_on="2027-06-01",
+        "gift-card", "card-1", initial_cents=5000, sold_on="2026-06-01", expires_on="2027-06-01"
     )
     retail_cli.add(
         "gift-card-redemption",

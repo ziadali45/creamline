@@ -105,13 +105,7 @@ def test_backup_restore_and_checksum(cli_admin: Cli, tmp_path: Path) -> None:
     assert manifest["bytes"] > 0
     assert len(manifest["sha256"]) == 64
 
-    wrong = system_cli.run(
-        "restore",
-        "--path",
-        str(backup_path),
-        "--sha256",
-        "0" * 64,
-    )
+    wrong = system_cli.run("restore", "--path", str(backup_path), "--sha256", "0" * 64)
     assert wrong.code == 2 and "backup_checksum" in wrong.err
 
     # Mutate, then restore back: the mutation must disappear.

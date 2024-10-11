@@ -127,11 +127,7 @@ def test_receivables_aging_and_expense_approval(seeded: Store) -> None:
     }
     assert report["total_outstanding_cents"] == 10_000
     seeded.make(
-        "expense",
-        "exp-1",
-        category="cultures",
-        incurred_on="2026-09-01",
-        amount_cents=12_500,
+        "expense", "exp-1", category="cultures", incurred_on="2026-09-01", amount_cents=12_500
     )
     with refuses():
         seeded.move("expense", "exp-1", "approved", MAKER)
@@ -176,13 +172,7 @@ def test_customer_statement_balance_and_overdue(seeded: Store) -> None:
         due_on="2026-05-15",
         amount_cents=5_000,
     )
-    seeded.make(
-        "payment",
-        "pay-1",
-        invoice="inv-1",
-        paid_on="2026-06-10",
-        amount_cents=4000,
-    )
+    seeded.make("payment", "pay-1", invoice="inv-1", paid_on="2026-06-10", amount_cents=4000)
     seeded.make(
         "credit_note",
         "cn-1",
@@ -260,12 +250,7 @@ def test_standing_order_window_and_cli(cli_admin: Cli) -> None:
     due = sales_cli.json("standing-due", "--on", "2026-06-08")
     assert due["count"] == 1
     generated = sales_cli.json(
-        "generate-standing",
-        "standing-1",
-        "--order",
-        "order-9",
-        "--on",
-        "2026-06-08",
+        "generate-standing", "standing-1", "--order", "order-9", "--on", "2026-06-08"
     )
     assert generated["order"] == "order-9"
     assert generated["value_cents"] == 20400
