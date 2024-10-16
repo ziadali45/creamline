@@ -14,6 +14,16 @@ seed_staff = seeder(
     code="mia",
 )
 
+seed_training = seeder(
+    "training_record",
+    {
+        "staff": "mia",
+        "course": "Food hygiene",
+        "completed_on": "2026-01-10",
+        "expires_on": "2027-01-10",
+    },
+)
+
 seed_absence = seeder(
     "absence",
     {"staff": "mia", "kind": "holiday", "starts_on": "2026-08-03", "ends_on": "2026-08-07"},
@@ -53,29 +63,12 @@ def test_absence_approval_segregation_and_away_today(seeded: SeedStore) -> None:
 def test_training_window_and_expiry_report(seeded: SeedStore) -> None:
     seed_staff(seeded)
     with refuses("training_window"):
-        seeded.make(
-            "training_record",
-            "tr-bad",
-            staff="mia",
-            course="Food hygiene L2",
-            completed_on="2026-01-10",
-            expires_on="2026-01-10",
-        )
-    seeded.make(
-        "training_record",
-        "tr-1",
-        staff="mia",
-        course="Food hygiene L2",
-        completed_on="2025-07-01",
-        expires_on="2026-07-01",
+        seed_training(seeded, "tr-bad", course="Food hygiene L2", expires_on="2026-01-10")
+    seed_training(
+        seeded, "tr-1", course="Food hygiene L2", completed_on="2025-07-01", expires_on="2026-07-01"
     )
-    seeded.make(
-        "training_record",
-        "tr-2",
-        staff="mia",
-        course="Forklift",
-        completed_on="2026-01-01",
-        expires_on="2029-01-01",
+    seed_training(
+        seeded, "tr-2", course="Forklift", completed_on="2026-01-01", expires_on="2029-01-01"
     )
     expiring = training_expiring(seeded, date(2026, 6, 1), 60)
     assert [row["code"] for row in expiring] == ["tr-1"]
@@ -109,8 +102,8 @@ def test_workforce_cli(cli_admin: Cli) -> None:
 
 def test_training_matrix_gaps(seeded: SeedStore) -> None:
     seed_staff(seeded)  # mia
-    seeded.make(
-        "staff_member",
+    seed_staff(
+        seeded,
         "ben",
         name="Ben Packer",
         role="packer",
@@ -118,24 +111,10 @@ def test_training_matrix_gaps(seeded: SeedStore) -> None:
         hourly_rate_cents=1500,
     )
     for index, course in enumerate(("Food hygiene", "HACCP awareness", "Manual handling")):
-        seeded.make(
-            "training_record",
-            f"mia-{index}",
-            staff="mia",
-            course=course,
-            completed_on="2026-01-10",
-            expires_on="2027-01-10",
-        )
-    seeded.make(
-        "training_record",
-        "ben-0",
-        staff="ben",
-        course="Food hygiene",
-        completed_on="2024-01-10",
-        expires_on="2025-01-10",
-    )
-    seeded.make(
-        "training_record",
+        seed_training(seeded, f"mia-{index}", course=course)
+    seed_training(seeded, "ben-0", staff="ben", completed_on="2024-01-10", expires_on="2025-01-10")
+    seed_training(
+        seeded,
         "ben-1",
         staff="ben",
         course="HACCP awareness",
@@ -154,14 +133,7 @@ def test_training_matrix_gaps(seeded: SeedStore) -> None:
     assert people["ben"]["missing"] == ["Manual handling"]
     assert people["ben"]["held"] == ["HACCP awareness"]
     # A refresher supersedes the expired record.
-    seeded.make(
-        "training_record",
-        "ben-2",
-        staff="ben",
-        course="Food hygiene",
-        completed_on="2026-06-01",
-        expires_on="2027-06-01",
-    )
+    seed_training(seeded, "ben-2", staff="ben", completed_on="2026-06-01", expires_on="2027-06-01")
     matrix = training_matrix(seeded, date(2026, 6, 20))
     people = {row["staff"]: row for row in matrix["people"]}  # type: ignore[union-attr]
     assert people["ben"]["expired"] == []

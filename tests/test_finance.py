@@ -14,6 +14,17 @@ seed_invoice = seeder(
     code="inv-1",
 )
 
+seed_payment = seeder(
+    "payment",
+    {"invoice": "inv-1", "paid_on": "2026-06-03", "amount_cents": 4000},
+    code="pay-1",
+)
+
+seed_bank = seeder(
+    "bank_transaction",
+    {"booked_on": "2026-06-04", "amount_cents": 4000, "description": "DELI CO", "payment": "pay-1"},
+)
+
 seed_credit = seeder(
     "credit_note",
     {"invoice": "inv-1", "issued_on": "2026-06-05", "amount_cents": 2500, "reason": "damaged"},
@@ -28,7 +39,7 @@ def seed_customer_invoice(seeded: SeedStore) -> None:
 
 def test_credit_note_reduces_and_void_restores(seeded: SeedStore) -> None:
     seed_customer_invoice(seeded)
-    seeded.make("payment", "pay-1", invoice="inv-1", paid_on="2026-06-03", amount_cents=4000)
+    seed_payment(seeded)
     seed_credit(seeded, "cn-1")
     seeded.move("credit_note", "cn-1", "issued")
     invoice = seeded.get("invoice", "inv-1")
@@ -45,7 +56,7 @@ def test_credit_note_reduces_and_void_restores(seeded: SeedStore) -> None:
 
 def test_credit_can_settle_invoice(seeded: SeedStore) -> None:
     seed_customer_invoice(seeded)
-    seeded.make("payment", "pay-1", invoice="inv-1", paid_on="2026-06-03", amount_cents=7500)
+    seed_payment(seeded, amount_cents=7500)
     seed_credit(seeded, "cn-1")
     seeded.move("credit_note", "cn-1", "issued")
     assert seeded.get("invoice", "inv-1")["status"] == "paid"
@@ -72,42 +83,22 @@ def test_vat_period_unique_and_net(seeded: SeedStore) -> None:
 
 def test_bank_matching_exact_and_unclaimed(seeded: SeedStore) -> None:
     seed_customer_invoice(seeded)
-    seeded.make("payment", "pay-1", invoice="inv-1", paid_on="2026-06-03", amount_cents=4000)
-    seeded.make(
-        "bank_transaction",
-        "bank-1",
-        booked_on="2026-06-04",
-        amount_cents=3999,
-        description="DELI CO",
-        payment="pay-1",
-    )
+    seed_payment(seeded)
+    seed_bank(seeded, "bank-1", amount_cents=3999)
     with refuses("bank_amount_mismatch"):
         seeded.move("bank_transaction", "bank-1", "matched")
-    seeded.make(
-        "bank_transaction",
-        "bank-2",
-        booked_on="2026-06-04",
-        amount_cents=4000,
-        description="DELI CO",
-        payment="pay-1",
-    )
+    seed_bank(seeded, "bank-2")
     seeded.move("bank_transaction", "bank-2", "matched")
-    seeded.make(
-        "bank_transaction",
-        "bank-3",
-        booked_on="2026-06-05",
-        amount_cents=4000,
-        description="DELI CO AGAIN",
-        payment="pay-1",
-    )
+    seed_bank(seeded, "bank-3", booked_on="2026-06-05", description="DELI CO AGAIN")
     with refuses("payment_already_matched"):
         seeded.move("bank_transaction", "bank-3", "matched")
-    seeded.make(
-        "bank_transaction",
+    seed_bank(
+        seeded,
         "bank-4",
         booked_on="2026-06-06",
         amount_cents=-1500,
         description="BANK FEE",
+        payment=None,
     )
     with refuses("bank_match_needs_payment"):
         seeded.move("bank_transaction", "bank-4", "matched")

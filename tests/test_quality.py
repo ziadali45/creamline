@@ -17,6 +17,11 @@ seed_entry = seeder(
     },
 )
 
+seed_score = seeder(
+    "sensory_score",
+    {"panel": "panel-1", "panellist": "ana", "attribute": "flavour", "score": 70},
+)
+
 seed_panel = seeder(
     "sensory_panel",
     {"held_on": "2026-06-10", "product_name": "cheddar", "panellists": 3},
@@ -41,35 +46,14 @@ def test_one_live_entry_per_wheel_per_competition(seeded: SeedStore) -> None:
 def test_sensory_scores_unique_and_averaged(seeded: SeedStore) -> None:
     seed_panel(seeded)
     for panellist, score in (("ana", 80), ("ben", 90), ("cid", 85)):
-        seeded.make(
-            "sensory_score",
-            f"score-{panellist}",
-            panel="panel-1",
-            panellist=panellist,
-            attribute="flavour",
-            score=score,
-        )
+        seed_score(seeded, f"score-{panellist}", panellist=panellist, score=score)
     with refuses("score_already_recorded"):
-        seeded.make(
-            "sensory_score",
-            "score-ana-2",
-            panel="panel-1",
-            panellist="ana",
-            attribute="flavour",
-            score=70,
-        )
+        seed_score(seeded, "score-ana-2")
     assert attribute_averages(seeded) == {}  # panel not held yet
     seeded.move("sensory_panel", "panel-1", "held")
     averages = attribute_averages(seeded)
     assert averages["flavour"] == {"scores": 3, "average_tenths": 850}
-    seeded.make(
-        "sensory_score",
-        "score-ana-tex",
-        panel="panel-1",
-        panellist="ana",
-        attribute="texture",
-        score=60,
-    )
+    seed_score(seeded, "score-ana-tex", attribute="texture", score=60)
     seeded.move("sensory_score", "score-ana-tex", "void")
     assert "texture" not in attribute_averages(seeded)
 
@@ -78,14 +62,7 @@ def test_cancelled_panel_refuses_scores(seeded: SeedStore) -> None:
     seed_panel(seeded)
     seeded.move("sensory_panel", "panel-1", "cancelled")
     with refuses("panel_cancelled"):
-        seeded.make(
-            "sensory_score",
-            "score-1",
-            panel="panel-1",
-            panellist="ana",
-            attribute="overall",
-            score=50,
-        )
+        seed_score(seeded, "score-1", attribute="overall", score=50)
 
 
 def test_quality_cli(cli_admin: Cli) -> None:

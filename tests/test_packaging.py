@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, refuses, seed
+from conftest import Cli, refuses, seed, seeder
 
 from creamline.store import Store
 
@@ -43,13 +43,35 @@ def seed_lot(store: Store, code: str = "lot-1", **overrides: object) -> None:
     )
 
 
+seed_labels = seeder(
+    "label_batch",
+    {"run": "pack-1", "label_count": 105, "printed_on": "2026-09-05"},
+    code="labels-1",
+)
+
+seed_pallet = seeder("pallet", {"lot": "lot-1", "location": "cold-store-a", "units": 60})
+
+seed_movement = seeder(
+    "pallet_movement",
+    {
+        "pallet": "pallet-1",
+        "from_location": "cold-store-a",
+        "to_location": "dispatch",
+        "moved_on": "2026-06-10",
+    },
+)
+
+seed_reprint = seeder(
+    "label_reprint",
+    {"label_batch": "labels-1", "units": 12, "reason": "damaged", "reprinted_on": "2026-09-06"},
+)
+
+
 def test_label_spoilage_allowance(seeded: Store) -> None:
     seed_run(seeded)
-    seeded.make("label_batch", "labels-1", run="pack-1", label_count=105, printed_on="2026-09-05")
+    seed_labels(seeded)
     with refuses("label_overprint"):
-        seeded.make(
-            "label_batch", "labels-2", run="pack-1", label_count=106, printed_on="2026-09-05"
-        )
+        seed_labels(seeded, "labels-2", label_count=106)
 
 
 def test_lot_expiry_matches_shelf_life(seeded: Store) -> None:
@@ -64,10 +86,10 @@ def test_lot_expiry_matches_shelf_life(seeded: Store) -> None:
 
 def test_pallet_totals(seeded: Store) -> None:
     seed_lot(seeded)
-    seeded.make("pallet", "pallet-1", lot="lot-1", location="cold-store A", units=60)
+    seed_pallet(seeded, "pallet-1", location="cold-store A")
     with refuses("pallet_exceeds_lot"):
-        seeded.make("pallet", "pallet-2", lot="lot-1", location="cold-store B", units=41)
-    seeded.make("pallet", "pallet-2", lot="lot-1", location="cold-store B", units=40)
+        seed_pallet(seeded, "pallet-2", location="cold-store B", units=41)
+    seed_pallet(seeded, "pallet-2", location="cold-store B", units=40)
 
 
 def test_packaging_cli(cli_admin: Cli) -> None:
@@ -102,26 +124,11 @@ def test_packaging_cli(cli_admin: Cli) -> None:
 
 def test_pallet_movement_moves_and_void_reverses(seeded: Store) -> None:
     seed_lot(seeded, "lot-1", units=100)
-    seeded.make("pallet", "pallet-1", lot="lot-1", location="cold-store-a", units=60)
-    seeded.make("pallet", "pallet-2", lot="lot-1", location="cold-store-a", units=40)
+    seed_pallet(seeded, "pallet-1")
+    seed_pallet(seeded, "pallet-2", units=40)
     with refuses("pallet_not_at_location"):
-        seeded.make(
-            "pallet_movement",
-            "move-0",
-            pallet="pallet-1",
-            from_location="cold-store-b",
-            to_location="dispatch",
-            moved_on="2026-06-10",
-        )
-    seeded.make(
-        "pallet_movement",
-        "move-1",
-        pallet="pallet-1",
-        from_location="cold-store-a",
-        to_location="dispatch",
-        moved_on="2026-06-10",
-        reason="order picking",
-    )
+        seed_movement(seeded, "move-0", from_location="cold-store-b")
+    seed_movement(seeded, "move-1", reason="order picking")
     assert seeded.get("pallet", "pallet-1")["location"] == "dispatch"
     from creamline.domain_packaging import pallet_locations
 
@@ -135,53 +142,18 @@ def test_pallet_movement_moves_and_void_reverses(seeded: Store) -> None:
     assert seeded.get("pallet", "pallet-1")["location"] == "cold-store-a"
     seeded.move("pallet", "pallet-2", "shipped")
     with refuses("pallet_not_stored"):
-        seeded.make(
-            "pallet_movement",
-            "move-2",
-            pallet="pallet-2",
-            from_location="cold-store-a",
-            to_location="dispatch",
-            moved_on="2026-06-11",
-        )
+        seed_movement(seeded, "move-2", pallet="pallet-2", moved_on="2026-06-11")
 
 
 def test_label_reprints_bounded_by_original_batch(seeded: Store) -> None:
     seed_run(seeded)
-    seeded.make("label_batch", "labels-1", run="pack-1", label_count=105, printed_on="2026-09-05")
+    seed_labels(seeded)
     with refuses("reprint_before_print"):
-        seeded.make(
-            "label_reprint",
-            "reprint-0",
-            label_batch="labels-1",
-            units=5,
-            reason="damaged",
-            reprinted_on="2026-09-04",
-        )
-    seeded.make(
-        "label_reprint",
-        "reprint-1",
-        label_batch="labels-1",
-        units=12,
-        reason="damaged",
-        reprinted_on="2026-09-06",
-    )
-    seeded.make(
-        "label_reprint",
-        "reprint-2",
-        label_batch="labels-1",
-        units=3,
-        reason="misprinted",
-        reprinted_on="2026-09-07",
-    )
+        seed_reprint(seeded, "reprint-0", units=5, reprinted_on="2026-09-04")
+    seed_reprint(seeded, "reprint-1")
+    seed_reprint(seeded, "reprint-2", units=3, reason="misprinted", reprinted_on="2026-09-07")
     with refuses("label_reprint_exceeds_batch"):
-        seeded.make(
-            "label_reprint",
-            "reprint-3",
-            label_batch="labels-1",
-            units=91,
-            reason="lost",
-            reprinted_on="2026-09-08",
-        )
+        seed_reprint(seeded, "reprint-3", units=91, reason="lost", reprinted_on="2026-09-08")
     from creamline.domain_packaging import label_reprints
 
     result = label_reprints(seeded)
@@ -200,11 +172,4 @@ def test_label_reprints_bounded_by_original_batch(seeded: Store) -> None:
     assert result["by_reason"] == {"damaged": 12}
     seeded.move("label_batch", "labels-1", "void")
     with refuses("label_batch_void"):
-        seeded.make(
-            "label_reprint",
-            "reprint-4",
-            label_batch="labels-1",
-            units=1,
-            reason="damaged",
-            reprinted_on="2026-09-09",
-        )
+        seed_reprint(seeded, "reprint-4", units=1, reprinted_on="2026-09-09")
