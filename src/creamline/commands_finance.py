@@ -26,11 +26,7 @@ summary_command(
 )
 
 
-@read_command(
-    "finance",
-    "unmatched-bank",
-    "bank statement lines not yet matched to a payment",
-)
+@read_command("finance", "unmatched-bank", "bank statement lines not yet matched to a payment")
 def unmatched(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     rows = unmatched_bank(ctx.store)
     return {
@@ -41,9 +37,7 @@ def unmatched(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 
 
 @read_command(
-    "finance",
-    "vat-position",
-    "net VAT per filed return: positive payable, negative reclaim",
+    "finance", "vat-position", "net VAT per filed return: positive payable, negative reclaim"
 )
 def vat_position(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     rows = [

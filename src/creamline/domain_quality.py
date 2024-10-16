@@ -87,10 +87,7 @@ def medal_table(store: Store) -> dict[str, int]:
 def quality_summary(store: Store, today: date) -> dict[str, object]:
     return merged_summary(
         store,
-        {
-            "medals": medal_table(store),
-            "attribute_averages": attribute_averages(store),
-        },
+        {"medals": medal_table(store), "attribute_averages": attribute_averages(store)},
         entries="competition_entry",
         panels="sensory_panel",
         scores="sensory_score",

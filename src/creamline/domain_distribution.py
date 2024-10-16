@@ -135,10 +135,7 @@ def _route_stop_validate(store: Store, values: Record, existing: Record | None) 
         )
     code = store.conflicting_code(
         "route_stop",
-        {
-            "delivery_run": values.get("delivery_run"),
-            "sequence": values.get("sequence"),
-        },
+        {"delivery_run": values.get("delivery_run"), "sequence": values.get("sequence")},
         exclude_statuses=("skipped",),
         existing_code=str(existing["code"]) if existing else None,
     )

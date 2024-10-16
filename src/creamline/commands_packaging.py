@@ -27,19 +27,11 @@ window_command(
 )
 
 
-@read_command(
-    "packaging",
-    "pallet-locations",
-    "stored pallets and units grouped by location",
-)
+@read_command("packaging", "pallet-locations", "stored pallets and units grouped by location")
 def locations(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return pallet_locations(ctx.store)
 
 
-@read_command(
-    "packaging",
-    "label-reprints",
-    "label reprint pressure per batch and reason",
-)
+@read_command("packaging", "label-reprints", "label reprint pressure per batch and reason")
 def reprints(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return label_reprints(ctx.store)

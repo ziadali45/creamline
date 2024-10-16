@@ -63,10 +63,6 @@ def send(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@read_command(
-    "market",
-    "retention",
-    "subscription status mix, churn, monthly revenue, cohorts",
-)
+@read_command("market", "retention", "subscription status mix, churn, monthly revenue, cohorts")
 def retention(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return subscription_retention(ctx.store, date.today())

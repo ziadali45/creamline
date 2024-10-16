@@ -135,10 +135,7 @@ def storage_summary(store: Store) -> dict[str, object]:
         )
     return merged_summary(
         store,
-        {
-            "silos": silos,
-            "total_current_ml": sum(int(str(s["current_ml"])) for s in silos),
-        },
+        {"silos": silos, "total_current_ml": sum(int(str(s["current_ml"])) for s in silos)},
         pasteurisation="pasteurisation_run",
         cultures="starter_culture",
         rennet="rennet_lot",

@@ -24,10 +24,7 @@ summary_command("aging", "room utilisation, wheels, tasks due today", aging_summ
 
 
 @read_command(
-    "aging",
-    "due-tasks",
-    "pending affinage tasks due on or before a date",
-    args=(ON_ARG,),
+    "aging", "due-tasks", "pending affinage tasks due on or before a date", args=(ON_ARG,)
 )
 def due_tasks(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     on = date_value(args)
@@ -50,19 +47,12 @@ def wheel(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 
 
 @read_command(
-    "aging",
-    "wheel-history",
-    "room movements recorded for one wheel",
-    args=(code_arg("wheel"),),
+    "aging", "wheel-history", "room movements recorded for one wheel", args=(code_arg("wheel"),)
 )
 def history(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return wheel_history(ctx.store, str(args["wheel"]))
 
 
-@read_command(
-    "aging",
-    "inventory",
-    "aging and ready wheels by style and age band",
-)
+@read_command("aging", "inventory", "aging and ready wheels by style and age band")
 def inventory(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return aging_inventory(ctx.store, date.today())

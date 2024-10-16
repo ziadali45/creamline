@@ -34,10 +34,7 @@ summary_command(
 
 
 @read_command(
-    "operations",
-    "maintenance-due",
-    "pending maintenance due on or before a date",
-    args=(ON_ARG,),
+    "operations", "maintenance-due", "pending maintenance due on or before a date", args=(ON_ARG,)
 )
 def due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     on = date_value(args)
@@ -104,9 +101,7 @@ def labour(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 
 
 @read_command(
-    "operations",
-    "calibration-status",
-    "equipment with overdue, failed, or missing calibration",
+    "operations", "calibration-status", "equipment with overdue, failed, or missing calibration"
 )
 def calibration(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return calibration_status(ctx.store, date.today())

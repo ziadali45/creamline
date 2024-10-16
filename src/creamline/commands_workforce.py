@@ -30,9 +30,7 @@ window_command(
 
 
 @read_command(
-    "workforce",
-    "training-matrix",
-    "per-person held, expired, and missing required courses",
+    "workforce", "training-matrix", "per-person held, expired, and missing required courses"
 )
 def matrix(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return training_matrix(ctx.store, date.today())

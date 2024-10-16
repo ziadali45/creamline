@@ -130,12 +130,7 @@ def trace_scope(store: Store, code: str) -> dict[str, object]:
                     seen.add(neighbour)
                     next_frontier.append(neighbour)
                     reached.append(
-                        {
-                            "code": neighbour,
-                            "type": kind,
-                            "via": source,
-                            "relation": relation,
-                        }
+                        {"code": neighbour, "type": kind, "via": source, "relation": relation}
                     )
         frontier = next_frontier
     return {"root": code, "reached": reached, "reached_count": len(reached)}

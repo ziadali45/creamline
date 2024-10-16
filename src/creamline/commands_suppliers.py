@@ -95,10 +95,7 @@ def slots(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 
 
 @read_command(
-    "suppliers",
-    "scorecard",
-    "per-supplier intake quality for a YYYY-MM period",
-    args=(PERIOD_ARG,),
+    "suppliers", "scorecard", "per-supplier intake quality for a YYYY-MM period", args=(PERIOD_ARG,)
 )
 def scorecard(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return supplier_scorecard(ctx.store, str(args["period"]))

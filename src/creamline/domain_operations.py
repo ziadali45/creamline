@@ -85,10 +85,7 @@ def _maintenance_after_transition(store: Store, record: Record, actor: str) -> N
     )
     siblings = store.all_records(
         "maintenance_task",
-        filters={
-            "equipment": str(record["equipment"]),
-            "task_type": str(record["task_type"]),
-        },
+        filters={"equipment": str(record["equipment"]), "task_type": str(record["task_type"])},
     )
     schedule_next(
         store,

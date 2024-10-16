@@ -9,11 +9,7 @@ summary_command(
 )
 
 
-@read_command(
-    "workshop",
-    "reorder",
-    "active spare parts at or below reorder level",
-)
+@read_command("workshop", "reorder", "active spare parts at or below reorder level")
 def reorder(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     rows = reorder_report(ctx.store)
     return {

@@ -25,11 +25,7 @@ if TYPE_CHECKING:
 def current_price(store: Store, product_name: str, channel: str) -> int | None:
     rows = store.all_records(
         "price_entry",
-        filters={
-            "product_name": product_name,
-            "channel": channel,
-            "status": "active",
-        },
+        filters={"product_name": product_name, "channel": channel, "status": "active"},
     )
     if not rows:
         return None

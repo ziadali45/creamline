@@ -19,9 +19,7 @@ def medals(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 
 
 @read_command(
-    "quality",
-    "attribute-averages",
-    "mean sensory score per attribute over held panels, in tenths",
+    "quality", "attribute-averages", "mean sensory score per attribute over held panels, in tenths"
 )
 def averages(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     result = attribute_averages(ctx.store)

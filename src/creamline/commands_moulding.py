@@ -70,9 +70,7 @@ def immersions_due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 
 
 @read_command(
-    "moulding",
-    "brine-health",
-    "latest brine test per tank with salt needed to restore target",
+    "moulding", "brine-health", "latest brine test per tank with salt needed to restore target"
 )
 def health(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return brine_health(ctx.store)

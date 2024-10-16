@@ -38,10 +38,7 @@ summary_command(
 
 
 @read_command(
-    "sales",
-    "order-total",
-    "exact total of one order in cents",
-    args=(code_arg("order"),),
+    "sales", "order-total", "exact total of one order in cents", args=(code_arg("order"),)
 )
 def order_total(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     ctx.store.get("sales_order", str(args["order"]))
@@ -81,10 +78,7 @@ def invoice(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 
 
 @read_command(
-    "sales",
-    "receivables",
-    "outstanding invoices aged into buckets as of a date",
-    args=(ON_ARG,),
+    "sales", "receivables", "outstanding invoices aged into buckets as of a date", args=(ON_ARG,)
 )
 def receivables_report(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     on = date_value(args)
@@ -101,12 +95,7 @@ def statement(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return customer_statement(ctx.store, str(args["customer"]), date.today())
 
 
-@read_command(
-    "sales",
-    "standing-due",
-    "active standing orders due on a date",
-    args=(ON_ARG,),
-)
+@read_command("sales", "standing-due", "active standing orders due on a date", args=(ON_ARG,))
 def standing_due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     on = date_value(args)
     rows = standing_orders_due(ctx.store, on)

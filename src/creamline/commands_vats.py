@@ -9,12 +9,7 @@ from creamline.domain_vats import batch_yield, vats_summary, yield_variance
 summary_command("vats", "vats and batches by status, completed output", vats_summary)
 
 
-@read_command(
-    "vats",
-    "yield",
-    "expected vs actual yield for one batch",
-    args=(code_arg("batch"),),
-)
+@read_command("vats", "yield", "expected vs actual yield for one batch", args=(code_arg("batch"),))
 def yield_(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return batch_yield(ctx.store.get("vat_batch", str(args["batch"])))
 

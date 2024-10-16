@@ -69,10 +69,7 @@ def issue_token(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 
 
 @admin_command(
-    "access",
-    "revoke-token",
-    "revoke an api token immediately",
-    args=(code_arg("token"),),
+    "access", "revoke-token", "revoke an api token immediately", args=(code_arg("token"),)
 )
 def revoke_token(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     record = ctx.store.transition("api_token", str(args["token"]), "revoked", ctx.actor.name)
