@@ -38,9 +38,9 @@ class WriteMixin:
         code: str,
         changes: dict[str, Value],
         actor: str,
-        *,
         action: str = "update",
         detail: str = "",
+        *,
         increments: dict[str, int] | None = None,
     ) -> Record:
         """Internal balance/status write through the declaration.
@@ -51,6 +51,9 @@ class WriteMixin:
         bound, and version, timestamp, and audit move together in
         the caller's transaction. ``increments`` adds exact integer
         deltas (``column = column + ?``) for counters and balances.
+        Audit action and detail are positional at call sites —
+        ``adjust(entity, code, changes, actor, "wheel_moved", "...")``
+        — because every domain write names its audit action.
         """
         entity = self.entity(entity_name)
         allowed = {item.name for item in entity.fields} | {"status"}

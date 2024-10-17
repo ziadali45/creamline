@@ -148,12 +148,7 @@ def test_supplier_scorecard_quality_by_period(seeded: SeedStore) -> None:
         somatic_cell_count=390_000,
     )
     seeded.transition("milk_intake", "load-2", "accepted", QA)
-    seed_load(
-        seeded,
-        "load-3",
-        received_on="2026-06-20",
-        antibiotic="positive",
-    )
+    seed_load(seeded, "load-3", received_on="2026-06-20", antibiotic="positive")
     seeded.make(
         "rejection_notice",
         "notice-1",

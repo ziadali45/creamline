@@ -70,8 +70,8 @@ def send_box(store: Store, code: str, actor: str, on: date) -> Record:
                 ).isoformat(),
             },
             actor,
-            action="box_sent",
-            detail=str(box["code"]),
+            "box_sent",
+            str(box["code"]),
         )
         return box
 

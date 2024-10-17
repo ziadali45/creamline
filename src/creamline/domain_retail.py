@@ -42,8 +42,8 @@ def _card_after_create(store: Store, record: Record, actor: str) -> None:
             str(record["code"]),
             {"balance_cents": int(record["initial_cents"] or 0)},
             actor,
-            action="gift_card_sold",
-            detail=f"{record['initial_cents']} cents",
+            "gift_card_sold",
+            f"{record['initial_cents']} cents",
         )
 
 
@@ -82,8 +82,8 @@ def _redemption_after_create(store: Store, record: Record, actor: str) -> None:
         str(record["card"]),
         changes,
         actor,
-        action="gift_card_redeemed",
-        detail=f"{record['amount_cents']} cents via {record['code']}",
+        "gift_card_redeemed",
+        f"{record['amount_cents']} cents via {record['code']}",
     )
 
 
@@ -100,8 +100,8 @@ def _redemption_after_transition(store: Store, record: Record, actor: str) -> No
         str(record["card"]),
         changes,
         actor,
-        action="gift_card_redemption_voided",
-        detail=str(record["code"]),
+        "gift_card_redemption_voided",
+        str(record["code"]),
     )
 
 

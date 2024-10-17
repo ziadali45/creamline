@@ -68,8 +68,8 @@ def _churn_after_create(store: Store, record: Record, actor: str) -> None:
         str(record["cream_batch"]),
         {"status": "churned"},
         actor,
-        action="churned",
-        detail=str(record["code"]),
+        "churned",
+        str(record["code"]),
     )
 
 

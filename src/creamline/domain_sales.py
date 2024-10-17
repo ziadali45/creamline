@@ -76,8 +76,8 @@ def _payment_after_create(store: Store, record: Record, actor: str) -> None:
         str(record["invoice"]),
         {"paid_cents": paid, "status": status},
         actor,
-        action="invoice_payment",
-        detail=f"{record['amount_cents']} cents via {record['code']}; now {status}",
+        "invoice_payment",
+        f"{record['amount_cents']} cents via {record['code']}; now {status}",
     )
 
 
@@ -142,8 +142,8 @@ def fulfil_order(store: Store, order_code: str, actor: str) -> dict[str, object]
                     str(lot["code"]),
                     {"units": left, "status": "shipped" if left == 0 else "available"},
                     actor,
-                    action="lot_allocated",
-                    detail=f"{taken} units to order {order_code}",
+                    "lot_allocated",
+                    f"{taken} units to order {order_code}",
                 )
                 lot["units"] = left
                 remaining -= taken

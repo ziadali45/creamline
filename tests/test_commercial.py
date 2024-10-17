@@ -73,11 +73,7 @@ def test_expired_quotation_cannot_send(seeded: SeedStore) -> None:
     if seeded.find("customer", "deli") is None:
         seed_customer(seeded)
     yesterday = (date.today() - timedelta(days=1)).isoformat()
-    seed_quotation(
-        seeded,
-        quoted_on="2026-01-01",
-        valid_until=yesterday,
-    )
+    seed_quotation(seeded, quoted_on="2026-01-01", valid_until=yesterday)
     seed_line(seeded, "qline-1")
     with refuses("quotation_expired"):
         seeded.move("quotation", "quote-1", "sent")

@@ -158,20 +158,8 @@ def test_sales_cli(cli_admin: Cli) -> None:
 
 def test_customer_statement_balance_and_overdue(seeded: Store) -> None:
     seed_customer(seeded)
-    seed_invoice(
-        seeded,
-        "inv-1",
-        issued_on="2026-06-01",
-        due_on="2026-06-15",
-        amount_cents=10_000,
-    )
-    seed_invoice(
-        seeded,
-        "inv-2",
-        issued_on="2026-05-01",
-        due_on="2026-05-15",
-        amount_cents=5_000,
-    )
+    seed_invoice(seeded, "inv-1", issued_on="2026-06-01", due_on="2026-06-15", amount_cents=10_000)
+    seed_invoice(seeded, "inv-2", issued_on="2026-05-01", due_on="2026-05-15", amount_cents=5_000)
     seeded.make("payment", "pay-1", invoice="inv-1", paid_on="2026-06-10", amount_cents=4000)
     seeded.make(
         "credit_note",

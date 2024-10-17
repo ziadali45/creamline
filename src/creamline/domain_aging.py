@@ -163,8 +163,8 @@ def _movement_after_create(store: Store, record: Record, actor: str) -> None:
         str(record["wheel"]),
         {"room": record["to_room"]},
         actor,
-        action="wheel_moved",
-        detail=f"{record['from_room']} to {record['to_room']} via {record['code']}",
+        "wheel_moved",
+        f"{record['from_room']} to {record['to_room']} via {record['code']}",
     )
 
 
@@ -183,8 +183,8 @@ def _movement_before_transition(store: Store, record: Record, target: str, actor
         str(record["wheel"]),
         {"room": record["from_room"]},
         actor,
-        action="wheel_movement_voided",
-        detail=str(record["code"]),
+        "wheel_movement_voided",
+        str(record["code"]),
     )
 
 

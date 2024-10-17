@@ -66,8 +66,8 @@ def _credit_before_transition(store: Store, record: Record, target: str, actor: 
         str(record["invoice"]),
         {"amount_cents": amount, "status": _invoice_status(invoice, amount)},
         actor,
-        action=action,
-        detail=f"{credit} cents via {record['code']}",
+        action,
+        f"{credit} cents via {record['code']}",
     )
 
 

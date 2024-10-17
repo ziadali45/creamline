@@ -42,7 +42,7 @@ def _adjust_silo(store: Store, code: str, delta_ml: int, actor: str, note: str) 
             "silo_capacity",
             f"silo {code!r} capacity {silo['capacity_ml']} ml would be exceeded at {new_level} ml",
         )
-    store.adjust("silo", code, {"current_ml": new_level}, actor, action="silo_balance", detail=note)
+    store.adjust("silo", code, {"current_ml": new_level}, actor, "silo_balance", note)
 
 
 def _transfer_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -213,8 +213,8 @@ def _propagation_after_create(store: Store, record: Record, actor: str) -> None:
         str(record["parent"]),
         {},
         actor,
-        action="culture_propagated",
-        detail=f"child {record['child_code']} via {record['code']}",
+        "culture_propagated",
+        f"child {record['child_code']} via {record['code']}",
         increments={"doses": -1},
     )
     store.create(

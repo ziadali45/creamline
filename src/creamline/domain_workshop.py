@@ -43,16 +43,16 @@ def _work_order_before_transition(store: Store, record: Record, target: str, act
         str(record["code"]),
         {"completed_on": today},
         actor,
-        action="work_order_completed",
-        detail=str(record["title"]),
+        "work_order_completed",
+        str(record["title"]),
     )
     store.adjust(
         "equipment",
         str(record["equipment"]),
         {"last_serviced_on": today},
         actor,
-        action="equipment_serviced",
-        detail=f"work order {record['code']}",
+        "equipment_serviced",
+        f"work order {record['code']}",
     )
 
 
@@ -78,8 +78,8 @@ def _part_issue_after_create(store: Store, record: Record, actor: str) -> None:
         str(record["part"]),
         {},
         actor,
-        action="part_issued",
-        detail=f"{record['units']} for {record['work_order']}",
+        "part_issued",
+        f"{record['units']} for {record['work_order']}",
         increments={"stock_count": -int(record["units"] or 0)},
     )
 
@@ -91,8 +91,8 @@ def _part_issue_after_transition(store: Store, record: Record, actor: str) -> No
             str(record["part"]),
             {},
             actor,
-            action="part_returned",
-            detail=f"{record['units']} from {record['work_order']}",
+            "part_returned",
+            f"{record['units']} from {record['work_order']}",
             increments={"stock_count": int(record["units"] or 0)},
         )
 

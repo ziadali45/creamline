@@ -84,8 +84,8 @@ def _dose_after_create(store: Store, record: Record, actor: str) -> None:
         str(record["culture"]),
         {},
         actor,
-        action="culture_dosed",
-        detail=f"{record['doses']} doses into {record['batch']}",
+        "culture_dosed",
+        f"{record['doses']} doses into {record['batch']}",
         increments={"doses": -int(record["doses"] or 0)},
     )
 

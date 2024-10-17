@@ -73,8 +73,8 @@ def _tasting_booking_after_create(store: Store, record: Record, actor: str) -> N
         str(record["session"]),
         {},
         actor,
-        action="seats_reserved",
-        detail=str(record["code"]),
+        "seats_reserved",
+        str(record["code"]),
         increments={"booked_seats": int(record["seats"] or 0)},
     )
 
@@ -86,8 +86,8 @@ def _tasting_booking_after_transition(store: Store, record: Record, actor: str) 
             str(record["session"]),
             {},
             actor,
-            action="seats_released",
-            detail=str(record["code"]),
+            "seats_released",
+            str(record["code"]),
             increments={"booked_seats": -int(record["seats"] or 0)},
         )
 

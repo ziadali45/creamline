@@ -80,8 +80,8 @@ def _maintenance_after_transition(store: Store, record: Record, actor: str) -> N
         str(record["equipment"]),
         {"last_serviced_on": date.today().isoformat()},
         actor,
-        action="serviced",
-        detail=str(record["code"]),
+        "serviced",
+        str(record["code"]),
     )
     siblings = store.all_records(
         "maintenance_task",

@@ -197,8 +197,8 @@ def _check_credential(store: Store, record: Record, password: str | None) -> Non
             str(record["code"]),
             {"failed_attempts": attempts, "locked_until": locked or record.get("locked_until")},
             str(record["code"]),
-            action="credential_failure",
-            detail=f"attempt {attempts}",
+            "credential_failure",
+            f"attempt {attempts}",
         )
         raise PermissionDeniedError("credential_invalid", "actor password did not verify")
     if int(record.get("failed_attempts") or 0):
@@ -207,7 +207,7 @@ def _check_credential(store: Store, record: Record, password: str | None) -> Non
             str(record["code"]),
             {"failed_attempts": 0},
             str(record["code"]),
-            action="credential_success",
+            "credential_success",
         )
 
 

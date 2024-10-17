@@ -143,8 +143,8 @@ def pay_instalment(
             instalment_code,
             changes,
             actor,
-            action="instalment_paid",
-            detail=f"{amount_cents} cents via {payment_code}",
+            "instalment_paid",
+            f"{amount_cents} cents via {payment_code}",
         )
         siblings = store.all_records("plan_instalment", filters={"plan": plan["code"]})
         settled = all(

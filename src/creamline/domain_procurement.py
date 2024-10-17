@@ -62,8 +62,8 @@ def _receipt_after_create(store: Store, record: Record, actor: str) -> None:
         str(record["purchase_line"]),
         changes,  # type: ignore[arg-type]
         actor,
-        action="goods_received",
-        detail=str(record["code"]),
+        "goods_received",
+        str(record["code"]),
     )
 
 

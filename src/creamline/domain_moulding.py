@@ -92,8 +92,8 @@ def _immersion_after_create(store: Store, record: Record, actor: str) -> None:
         str(record["brine"]),
         {},
         actor,
-        action="brine_reused",
-        detail=f"immersion {record['code']}",
+        "brine_reused",
+        f"immersion {record['code']}",
         increments={"reuse_count": 1},
     )
 

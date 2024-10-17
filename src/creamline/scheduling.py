@@ -28,8 +28,8 @@ def stamp_completion(
         str(record["code"]),
         {field: date.today().isoformat()},
         actor,
-        action="completed",
-        detail=field,
+        "completed",
+        field
     )
 
 

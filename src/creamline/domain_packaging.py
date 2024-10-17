@@ -135,8 +135,8 @@ def _pallet_movement_after_create(store: Store, record: Record, actor: str) -> N
         str(record["pallet"]),
         {"location": record["to_location"]},
         actor,
-        action="pallet_moved",
-        detail=f"{record['from_location']} to {record['to_location']}",
+        "pallet_moved",
+        f"{record['from_location']} to {record['to_location']}",
     )
 
 
@@ -157,8 +157,8 @@ def _pallet_movement_before_transition(
         str(record["pallet"]),
         {"location": record["from_location"]},
         actor,
-        action="pallet_movement_voided",
-        detail=str(record["code"]),
+        "pallet_movement_voided",
+        str(record["code"]),
     )
 
 

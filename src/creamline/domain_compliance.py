@@ -55,8 +55,8 @@ def _action_after_transition(store: Store, record: Record, actor: str) -> None:
             str(record["code"]),
             {"done_on": date.today().isoformat()},
             actor,
-            action="completed",
-            detail="done_on",
+            "completed",
+            "done_on",
         )
 
 

@@ -171,13 +171,7 @@ def test_atp_swab_pass_flag_must_match_reading(seeded: SeedStore) -> None:
         seed_swab(seeded, "swab-2", rlu=900, passed=1)
     with refuses("swab_corrective_action_required"):
         seed_swab(seeded, "swab-2", rlu=900, passed=0)
-    seed_swab(
-        seeded,
-        "swab-2",
-        rlu=900,
-        passed=0,
-        corrective_action="re-cleaned and re-swabbed",
-    )
+    seed_swab(seeded, "swab-2", rlu=900, passed=0, corrective_action="re-cleaned and re-swabbed")
     from datetime import date
 
     from creamline.domain_safety import swab_report

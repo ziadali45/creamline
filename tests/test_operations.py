@@ -283,11 +283,7 @@ def test_calibration_status_latest_wins(seeded: SeedStore) -> None:
         seed_calibration(seeded, "cal-bad", due_on="2026-01-15")
     seed_calibration(seeded, "cal-1")
     seed_calibration(
-        seeded,
-        "cal-2",
-        equipment="scale-1",
-        calibrated_on="2025-06-01",
-        due_on="2025-12-01",
+        seeded, "cal-2", equipment="scale-1", calibrated_on="2025-06-01", due_on="2025-12-01"
     )
     seed_calibration(
         seeded,
@@ -337,13 +333,7 @@ def test_energy_cost_prices_readings_and_standing_charge(seeded: SeedStore) -> N
     seed_energy_contract(seeded, "elec-2026")
     seeded.move("energy_contract", "elec-2026", "active")
     seed_utility(seeded, "elec-june-1")  # 1200 kWh on 2026-06-01, 18000c recorded
-    seed_utility(
-        seeded,
-        "elec-june-2",
-        reading_on="2026-06-15",
-        quantity=800,
-        cost_cents=13_000,
-    )
+    seed_utility(seeded, "elec-june-2", reading_on="2026-06-15", quantity=800, cost_cents=13_000)
     seed_utility(
         seeded,
         "water-june",
