@@ -22,6 +22,16 @@ seed_inspection = seeder(
 )
 
 
+seed_action = seeder(
+    "compliance_action",
+    {
+        "inspection": "insp-1",
+        "description": "Replace cold-store door seal",
+        "due_on": "2026-06-15",
+        "owner": "mia",
+    },
+)
+
 seed_certificate = seeder(
     "certificate",
     {
@@ -38,14 +48,7 @@ def test_conditional_inspection_closes_only_when_actions_done(
     seeded: SeedStore,
 ) -> None:
     seed_inspection(seeded)
-    seeded.make(
-        "compliance_action",
-        "act-1",
-        inspection="insp-1",
-        description="Replace cold-store door seal",
-        due_on="2026-06-15",
-        owner="mia",
-    )
+    seed_action(seeded, "act-1")
     with refuses("inspection_actions_open"):
         seeded.move("inspection", "insp-1", "closed")
     seeded.move("compliance_action", "act-1", "done")
@@ -77,20 +80,8 @@ def test_certificate_window_and_expiry_report(seeded: SeedStore) -> None:
 
 def test_overdue_actions_surface_in_summary(seeded: SeedStore) -> None:
     seed_inspection(seeded, result="fail")
-    seeded.make(
-        "compliance_action",
-        "act-late",
-        inspection="insp-1",
-        description="Calibrate pasteuriser probe",
-        due_on="2026-05-01",
-    )
-    seeded.make(
-        "compliance_action",
-        "act-future",
-        inspection="insp-1",
-        description="Rewrite cleaning rota",
-        due_on="2026-12-01",
-    )
+    seed_action(seeded, "act-late", description="Calibrate pasteuriser probe", due_on="2026-05-01")
+    seed_action(seeded, "act-future", description="Rewrite cleaning rota", due_on="2026-12-01")
     summary = compliance_summary(seeded, date(2026, 6, 1))
     assert summary["overdue_count"] == 1
     assert summary["overdue_actions"][0]["code"] == "act-late"  # type: ignore[index]

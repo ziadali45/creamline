@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
-from conftest import SeedStore, refuses
+from conftest import SeedStore, refuses, seeder
 from test_suppliers import seed_supplier
 
 from creamline.declarations import count, text
 from creamline.registry import Registry, entity, parse_flow
 from creamline.store_queries import codes_exist, registry_counts
+
+seed_reading = seeder(
+    "utility_reading",
+    {"utility": "electricity_kwh", "reading_on": "2026-06-01", "quantity": 100, "cost_cents": 1500},
+)
 
 
 def declared(name: str = "widget", group: str = "things", **kwargs: object) -> object:
@@ -81,30 +86,9 @@ def test_area_declare_registers_into_group() -> None:
 def test_set_based_aggregates(seeded: SeedStore) -> None:
     seed_supplier(seeded, "hill-farm")
     seed_supplier(seeded, "vale-farm")
-    seeded.make(
-        "utility_reading",
-        "elec-1",
-        utility="electricity_kwh",
-        reading_on="2026-06-01",
-        quantity=100,
-        cost_cents=1500,
-    )
-    seeded.make(
-        "utility_reading",
-        "elec-2",
-        utility="electricity_kwh",
-        reading_on="2026-06-02",
-        quantity=200,
-        cost_cents=3000,
-    )
-    seeded.make(
-        "utility_reading",
-        "water-1",
-        utility="water_litres",
-        reading_on="2026-06-01",
-        quantity=9000,
-        cost_cents=450,
-    )
+    seed_reading(seeded, "elec-1")
+    seed_reading(seeded, "elec-2", reading_on="2026-06-02", quantity=200, cost_cents=3000)
+    seed_reading(seeded, "water-1", utility="water_litres", quantity=9000, cost_cents=450)
     assert seeded.sum_column("utility_reading", "cost_cents") == 4950
     assert (
         seeded.sum_column("utility_reading", "cost_cents", {"utility": "electricity_kwh"}) == 4500

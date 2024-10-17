@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from conftest import MAKER, Cli, SeedStore, refuses, seeder
+from conftest import MAKER, Cli, SeedStore, refuses, seed_customer, seeder
 from test_packaging import seed_lot
 
 seed_store_room = seeder(
@@ -63,7 +63,7 @@ def test_shipment_units_bounded_by_lot(seeded: SeedStore) -> None:
     seed_vehicle(seeded)
     seed_run(seeded)
     seed_lot(seeded, units=30)
-    seeded.make("customer", "deli", name="Deli Co")
+    seed_customer(seeded)
     shipment = {"delivery_run": "run-1", "customer": "deli", "finished_lot": "lot-1"}
     with refuses("shipment_exceeds_lot"):
         seeded.make("shipment", "ship-x", units=31, **shipment)
@@ -115,8 +115,8 @@ seed_stop = seeder(
 def test_route_stop_sequence_and_delivery_totals(seeded: SeedStore) -> None:
     seed_vehicle(seeded)
     seed_run(seeded)
-    seeded.make("customer", "deli", name="Deli Co")
-    seeded.make("customer", "cafe", name="Cafe Co")
+    seed_customer(seeded)
+    seed_customer(seeded, "cafe", name="Cafe Co")
     seed_stop(seeded, "stop-1")
     with refuses("stop_sequence_taken"):
         seed_stop(seeded, "stop-2", customer="cafe")
@@ -140,7 +140,7 @@ def test_route_stop_sequence_and_delivery_totals(seeded: SeedStore) -> None:
 def test_route_stop_refused_on_closed_run(seeded: SeedStore) -> None:
     seed_vehicle(seeded)
     seed_run(seeded)
-    seeded.make("customer", "deli", name="Deli Co")
+    seed_customer(seeded)
     seeded.move("delivery_run", "run-1", "cancelled")
     with refuses("run_closed"):
         seed_stop(seeded, "stop-1")

@@ -200,6 +200,9 @@ def seeder(entity: str, defaults: dict[str, Any], code: str | None = None) -> Ca
     return seed_one
 
 
+seed_customer = seeder("customer", {"name": "Deli Co"}, code="deli")
+
+
 def make(store: Store, entity: str, code: str, actor: str = MAKER, **values: Any) -> Any:
     """One-line record seeding through the store's real create path."""
     return store.create(entity, code, values, actor)

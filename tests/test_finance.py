@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import Cli, SeedStore, refuses, seeder
+from conftest import Cli, SeedStore, refuses, seed_customer, seeder
 
 from creamline.domain_finance import finance_summary, vat_net_cents
 
@@ -33,7 +33,7 @@ seed_credit = seeder(
 
 def seed_customer_invoice(seeded: SeedStore) -> None:
     if seeded.find("customer", "deli") is None:
-        seeded.make("customer", "deli", name="Deli Co")
+        seed_customer(seeded)
     seed_invoice(seeded)
 
 

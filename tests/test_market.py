@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import MAKER, Cli, SeedStore, refuses, seed, seeder
+from conftest import MAKER, Cli, SeedStore, refuses, seed, seed_customer, seeder
 
 from creamline.domain_market import market_summary, send_box, subscriptions_due
 
@@ -35,7 +35,7 @@ seed_sale = seeder(
 
 def seed_subscription(seeded: SeedStore, code: str = "sub-1", **overrides: object) -> None:
     if seeded.find("customer", "deli") is None:
-        seeded.make("customer", "deli", name="Deli Co")
+        seed_customer(seeded)
     if seeded.find("subscription_plan", "club-monthly") is None:
         seeded.make(
             "subscription_plan",

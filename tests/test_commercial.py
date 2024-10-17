@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from conftest import ADMIN, Cli, SeedStore, refuses, seeder
+from conftest import ADMIN, Cli, SeedStore, refuses, seed_customer, seeder
 
 from creamline.domain_commercial import (
     convert_quotation,
@@ -51,7 +51,7 @@ def test_one_active_price_per_product_channel(seeded: SeedStore) -> None:
 
 def seed_customer_quotation(seeded: SeedStore) -> None:
     if seeded.find("customer", "deli") is None:
-        seeded.make("customer", "deli", name="Deli Co")
+        seed_customer(seeded)
     seed_quotation(seeded)
 
 
@@ -71,7 +71,7 @@ def test_quotation_send_rules_and_total(seeded: SeedStore) -> None:
 
 def test_expired_quotation_cannot_send(seeded: SeedStore) -> None:
     if seeded.find("customer", "deli") is None:
-        seeded.make("customer", "deli", name="Deli Co")
+        seed_customer(seeded)
     yesterday = (date.today() - timedelta(days=1)).isoformat()
     seed_quotation(
         seeded,
