@@ -9,16 +9,13 @@ Operations keeps equipment, CIP, maintenance, and shifts.
 from __future__ import annotations
 
 from datetime import date
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
+from creamline.store_api import Store
 from creamline.summaries import pick
 from creamline.units import date_of, period_bounds, weighted_average_bp
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 
 def _contract_overlap(store: Store, candidate: Record) -> None:

@@ -10,17 +10,14 @@ date so cadence does not drift with late work.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.scheduling import schedule_next, stamp_completion
+from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
 from creamline.units import date_of, days_between, ratio_bp
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 
 def ready_on(wheel: Record) -> date:

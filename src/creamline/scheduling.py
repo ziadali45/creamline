@@ -9,13 +9,10 @@ area supplies its entity, table, next code, and carried values.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record, Value
+from creamline.store_api import Store
 from creamline.units import date_of
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 
 def stamp_completion(
@@ -24,12 +21,7 @@ def stamp_completion(
     if record.get(field):
         return
     store.adjust(
-        entity,
-        str(record["code"]),
-        {field: date.today().isoformat()},
-        actor,
-        "completed",
-        field
+        entity, str(record["code"]), {field: date.today().isoformat()}, actor, "completed", field
     )
 
 

@@ -11,15 +11,12 @@ mass applies the target yield basis points to milk mass at
 from __future__ import annotations
 
 from datetime import date
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
+from creamline.store_api import Store
 from creamline.summaries import merged_summary
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 ML_PER_100L = 100_000
 

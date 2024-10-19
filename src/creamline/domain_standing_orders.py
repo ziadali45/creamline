@@ -10,16 +10,13 @@ the same week.
 from __future__ import annotations
 
 from datetime import date
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
+from creamline.store_api import Store
 from creamline.summaries import pick
 from creamline.units import WEEKDAYS, date_of
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 
 def _standing_order_validate(store: Store, values: Record, existing: Record | None) -> None:

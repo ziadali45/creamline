@@ -11,17 +11,13 @@ information. Rejection requires a rejection notice on file first.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from creamline.declarations import Record
 from creamline.domain_suppliers import active_contract, price_cents_per_litre
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
+from creamline.store_api import Store
 from creamline.summaries import merged_summary
 from creamline.units import date_of, period_bounds, weighted_average_bp
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 MAX_TEMPERATURE_MDEG = 6000
 MAX_SOMATIC_CELL = 400_000

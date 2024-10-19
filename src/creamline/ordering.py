@@ -8,13 +8,9 @@ rule; each area supplies its entity and parent field.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from creamline.declarations import Record
 from creamline.errors import conflict
-
-if TYPE_CHECKING:
-    from creamline.store import Store
+from creamline.store_api import Store
 
 
 def check_sequence_unique(

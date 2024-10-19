@@ -11,12 +11,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record, Value
-
-if TYPE_CHECKING:
-    from creamline.store import Store
+from creamline.store_api import Store
 
 # validate(store, values, existing) -> None, raising typed errors.
 # ``existing`` is None on create and the stored record on update.

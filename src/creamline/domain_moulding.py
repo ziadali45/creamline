@@ -12,17 +12,14 @@ immersion date.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.ordering import check_earlier_settled, check_sequence_unique
+from creamline.store_api import Store
 from creamline.summaries import merged_summary
 from creamline.units import date_of
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 BRINE_MIN_BP = 1600
 BRINE_MAX_BP = 2600

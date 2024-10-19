@@ -14,15 +14,12 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
-from typing import TYPE_CHECKING
 
 from creamline.access import Actor
 from creamline.declarations import Value
 from creamline.errors import ValidationError
+from creamline.store_api import Store
 from creamline.units import parse_cents, parse_date, parse_int
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 
 @dataclass

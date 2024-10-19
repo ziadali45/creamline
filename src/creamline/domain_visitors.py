@@ -9,16 +9,13 @@ with a customs reference and every required document verified.
 from __future__ import annotations
 
 from datetime import date
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
+from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
 from creamline.units import minutes_of_day
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 TOUR_MINUTES = 90
 REQUIRED_EXPORT_DOCUMENTS = (

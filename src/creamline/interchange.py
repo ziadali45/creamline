@@ -16,17 +16,14 @@ import csv
 import hashlib
 import io
 import json
-from typing import TYPE_CHECKING
 
 import jsonschema
 
 from creamline.declarations import Entity, Value
 from creamline.errors import CreamlineError, ValidationError
 from creamline.registry import Registry
+from creamline.store_api import Store
 from creamline.validation import mask_secrets
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 BUNDLE_FORMAT = "creamline-bundle/1"
 

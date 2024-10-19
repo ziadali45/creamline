@@ -8,16 +8,12 @@ sets only inside its final-pH band.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
+from creamline.store_api import Store
 from creamline.summaries import merged_summary
 from creamline.units import date_of, period_bounds, ratio_bp
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 YOGHURT_PH_MIN_MILLI = 4200
 YOGHURT_PH_MAX_MILLI = 4700

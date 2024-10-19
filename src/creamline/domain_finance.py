@@ -10,16 +10,13 @@ exactly the same amount.
 from __future__ import annotations
 
 from datetime import date
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.domain_sales import OPEN_INVOICE_STATES
 from creamline.errors import conflict
 from creamline.hooks import register
+from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 
 def _invoice_status(invoice: Record, amount: int) -> str:

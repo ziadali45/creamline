@@ -19,11 +19,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from creamline.errors import EnvironmentError_, ValidationError
+from creamline.store_api import Store
 
 if TYPE_CHECKING:
     from cryptography.fernet import Fernet
 
-    from creamline.store import Store
 
 _ENCRYPTED_SUFFIX = ".enc"
 

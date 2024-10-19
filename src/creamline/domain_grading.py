@@ -10,15 +10,11 @@ holds.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
+from creamline.store_api import Store
 from creamline.units import ratio_bp
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 GRADE_BANDS = ((85, "premium"), (70, "first"), (50, "second"))
 

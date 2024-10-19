@@ -16,14 +16,11 @@ import hmac
 import secrets
 from dataclasses import dataclass
 from datetime import date, timedelta
-from typing import TYPE_CHECKING
 
 from creamline.credentials import verify_password
 from creamline.declarations import Record
 from creamline.errors import PermissionDeniedError, ValidationError
-
-if TYPE_CHECKING:
-    from creamline.store import Store
+from creamline.store_api import Store
 
 ROLES = ("admin", "manager", "maker", "qa", "viewer")
 CATEGORIES = ("read", "write", "admin")

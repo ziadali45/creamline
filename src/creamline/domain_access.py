@@ -10,14 +10,11 @@ purpose, and an owner must be active when a token is issued.
 from __future__ import annotations
 
 import sqlite3
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
-
-if TYPE_CHECKING:
-    from creamline.store import Store
+from creamline.store_api import Store
 
 
 def _active_admins(conn: sqlite3.Connection) -> int:

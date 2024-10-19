@@ -10,16 +10,13 @@ temperature and hold time from the recorded values.
 from __future__ import annotations
 
 from datetime import date
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
+from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
 from creamline.units import date_of, ratio_bp
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 # method -> (minimum temperature mdeg, minimum hold seconds)
 PASTEURISATION_MINIMA = {

@@ -9,10 +9,9 @@ cannot drift in naming or in omitting empty states.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import TYPE_CHECKING, TypeVar
+from typing import TypeVar
 
-if TYPE_CHECKING:
-    from creamline.store import Store
+from creamline.store_api import Store
 
 
 def by_status(store: Store, **entities: str) -> dict[str, dict[str, int]]:

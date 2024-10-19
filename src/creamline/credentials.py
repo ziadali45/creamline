@@ -12,13 +12,10 @@ import hashlib
 import hmac
 import os
 from datetime import date
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError
-
-if TYPE_CHECKING:
-    from creamline.store import Store
+from creamline.store_api import Store
 
 _PBKDF2_ROUNDS = 210_000
 

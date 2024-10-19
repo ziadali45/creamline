@@ -219,12 +219,7 @@ class Store(ReadMixin, WriteMixin):
             if hooks.before_transition is not None:
                 hooks.before_transition(self, existing, target, actor)
             self.adjust(
-                entity_name,
-                code,
-                {"status": target},
-                actor,
-                "transition",
-                f"{current}->{target}"
+                entity_name, code, {"status": target}, actor, "transition", f"{current}->{target}"
             )
             record = self.get(entity_name, code)
             if hooks.after_transition is None:

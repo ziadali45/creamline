@@ -10,14 +10,11 @@ by domain_sales, where the invoice lifecycle rules live.
 from __future__ import annotations
 
 from datetime import date
-from typing import TYPE_CHECKING
 
 from creamline.domain_sales import OPEN_INVOICE_STATES
+from creamline.store_api import Store
 from creamline.summaries import merged_summary
 from creamline.units import date_of
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 
 def receivables(store: Store, today: date) -> dict[str, object]:

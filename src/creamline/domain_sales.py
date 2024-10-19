@@ -12,15 +12,12 @@ from __future__ import annotations
 
 from collections import defaultdict
 from datetime import date, timedelta
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
+from creamline.store_api import Store
 from creamline.units import date_of
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 OPEN_INVOICE_STATES = ("issued", "part_paid", "overdue")
 

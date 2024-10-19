@@ -8,7 +8,9 @@ actors and credential-required mode is a checklist, not folklore.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, TypedDict
+from typing import TypedDict
+
+from creamline.store_api import Store
 
 
 class PostureReport(TypedDict):
@@ -22,10 +24,6 @@ class PostureReport(TypedDict):
     credential_policy: str
     gaps: list[str]
     ready_for_shared_host: bool
-
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 
 def posture(

@@ -10,14 +10,11 @@ a real payment so the invoice balance rules stay in one place.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import TYPE_CHECKING
 
 from creamline.domain_sales import OPEN_INVOICE_STATES
 from creamline.errors import conflict
+from creamline.store_api import Store
 from creamline.summaries import pick
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 
 def split_instalments(total_cents: int, count: int) -> list[int]:

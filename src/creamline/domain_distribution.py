@@ -9,15 +9,12 @@ Shipment units may not exceed the finished lot they draw from.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
+from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 EXCURSION_LIMIT_MDEG = 8000
 

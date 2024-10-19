@@ -10,12 +10,12 @@ date. Shifts refuse overlapping windows for the same person.
 from __future__ import annotations
 
 from datetime import date
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.scheduling import schedule_next, stamp_completion
+from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
 from creamline.units import (
     date_of,
@@ -23,9 +23,6 @@ from creamline.units import (
     period_bounds,
     ratio_bp,
 )
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 # CIP compliance bands: caustic 1.5-2.5% (150-250 bp), at least
 # 70.000 C, at least 20 minutes, final rinse pH 6.50-7.50.

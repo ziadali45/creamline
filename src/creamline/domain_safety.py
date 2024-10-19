@@ -12,16 +12,13 @@ from __future__ import annotations
 
 import json
 from datetime import date, timedelta
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.scheduling import schedule_next, stamp_completion
+from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 
 def _result_validate(store: Store, values: Record, existing: Record | None) -> None:

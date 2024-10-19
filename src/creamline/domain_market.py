@@ -10,15 +10,12 @@ and a box cannot go out before its scheduled date.
 from __future__ import annotations
 
 from datetime import date, timedelta
-from typing import TYPE_CHECKING
 
 from creamline.declarations import Record
 from creamline.errors import conflict
+from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
 from creamline.units import date_of
-
-if TYPE_CHECKING:
-    from creamline.store import Store
 
 
 def subscriptions_due(store: Store, on: date) -> list[dict[str, object]]:
