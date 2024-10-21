@@ -3,11 +3,32 @@
 from __future__ import annotations
 
 import pytest
-from conftest import Cli, SeedStore, refuses, seed
+from conftest import Cli, SeedStore, refuses, seed, seeder
 from test_storage import seed_silo
 from test_vats import seed_vat_batch
 
 from creamline.domain_dairy import churn_yield, dairy_summary, max_butter_grams
+
+seed_whey = seeder(
+    "whey_batch",
+    {
+        "batch": "batch-1",
+        "collected_on": "2026-06-02",
+        "protein_bp": 80,
+        "volume_ml": 3_500_000,
+        "disposition": "animal_feed",
+    },
+)
+
+seed_whey_contract = seeder(
+    "whey_contract",
+    {
+        "buyer": "Pig Farm Co",
+        "price_cents_per_1000l": 2500,
+        "starts_on": "2026-01-01",
+        "ends_on": "2026-12-31",
+    },
+)
 
 
 def seed_cream(seeded: SeedStore, code: str = "cream-1", **overrides: object) -> None:
@@ -73,11 +94,10 @@ def test_yoghurt_sets_only_inside_ph_band(seeded: SeedStore, ph: object) -> None
 
 def test_whey_disposition_totals(seeded: SeedStore) -> None:
     seed_vat_batch(seeded)
-    whey = {"batch": "batch-1", "collected_on": "2026-06-02", "protein_bp": 80}
-    seeded.make("whey_batch", "whey-1", volume_ml=3_500_000, disposition="animal_feed", **whey)
-    seeded.make("whey_batch", "whey-2", volume_ml=500_000, disposition="ricotta", **whey)
+    seed_whey(seeded, "whey-1")
+    seed_whey(seeded, "whey-2", volume_ml=500_000, disposition="ricotta")
     seeded.move("whey_batch", "whey-2", "used")
-    seeded.make("whey_batch", "whey-3", volume_ml=100_000, disposition="disposal", **whey)
+    seed_whey(seeded, "whey-3", volume_ml=100_000, disposition="disposal")
     seeded.move("whey_batch", "whey-3", "disposed")
     summary = dairy_summary(seeded)
     assert summary["whey_ml_by_disposition"] == {
@@ -120,10 +140,9 @@ def test_whey_value_under_contract_and_shortfall(seeded: SeedStore) -> None:
     from test_vats import seed_vat_batch
 
     seed_vat_batch(seeded)
-    whey = {"batch": "batch-1", "collected_on": "2026-06-02", "protein_bp": 80}
-    seeded.make("whey_batch", "whey-1", volume_ml=3_500_000, disposition="animal_feed", **whey)
+    seed_whey(seeded, "whey-1")
     seeded.move("whey_batch", "whey-1", "used")
-    seeded.make("whey_batch", "whey-2", volume_ml=500_000, disposition="ricotta", **whey)
+    seed_whey(seeded, "whey-2", volume_ml=500_000, disposition="ricotta")
     seeded.move("whey_batch", "whey-2", "used")
     from creamline.domain_dairy import whey_value
 
@@ -131,23 +150,8 @@ def test_whey_value_under_contract_and_shortfall(seeded: SeedStore) -> None:
     assert unpriced["animal_feed_volume_ml"] == 3_500_000
     assert unpriced["value_cents"] is None
     with refuses("whey_contract_window"):
-        seeded.make(
-            "whey_contract",
-            "whey-bad",
-            buyer="Pig Farm Co",
-            price_cents_per_1000l=2500,
-            starts_on="2026-06-01",
-            ends_on="2026-05-01",
-        )
-    seeded.make(
-        "whey_contract",
-        "whey-2026",
-        buyer="Pig Farm Co",
-        price_cents_per_1000l=2500,
-        starts_on="2026-01-01",
-        ends_on="2026-12-31",
-        min_monthly_ml=4_000_000,
-    )
+        seed_whey_contract(seeded, "whey-bad", starts_on="2026-06-01", ends_on="2026-05-01")
+    seed_whey_contract(seeded, "whey-2026", min_monthly_ml=4_000_000)
     seeded.move("whey_contract", "whey-2026", "active")
     priced = whey_value(seeded, "2026-06")
     # 3500 litres at 2500 cents per 1000 litres.

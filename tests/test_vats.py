@@ -7,6 +7,23 @@ from conftest import MAKER, QA, Cli, refuses, seed, seeder
 from creamline.domain_vats import batch_yield, expected_cheese_grams
 from creamline.store import Store
 
+seed_batch = seeder(
+    "vat_batch",
+    {
+        "vat": "vat-1",
+        "cheese_style": "cheddar",
+        "started_on": "2026-06-02",
+        "milk_volume_ml": 4_000_000,
+        "expected_yield_bp": 1000,
+    },
+)
+
+seed_culture = seeder(
+    "starter_culture",
+    {"name": "Mesophilic", "received_on": "2026-05-01", "expires_on": "2026-12-01", "doses": 5},
+    code="cult-1",
+)
+
 
 def seed_vat_batch(store: Store, **overrides: object) -> None:
     if store.find("cheese_vat", "vat-1") is None:
@@ -83,14 +100,7 @@ def test_step_ordering(seeded: Store) -> None:
 
 def test_culture_dosing_decrements_and_guards(seeded: Store) -> None:
     seed_vat_batch(seeded)
-    seeded.make(
-        "starter_culture",
-        "cult-1",
-        name="Mesophilic",
-        received_on="2026-05-01",
-        expires_on="2026-12-01",
-        doses=5,
-    )
+    seed_culture(seeded)
     seed_dose(seeded, "dose-1")
     assert seeded.get("starter_culture", "cult-1")["doses"] == 3
     with refuses("culture_doses_short"):
@@ -136,25 +146,16 @@ def complete_batch(seeded: Store, code: str, actual: int, whey: int) -> None:
 def test_yield_variance_by_style_and_worst_batch(seeded: Store) -> None:
     seed_vat_batch(seeded)  # cheddar, 4.0M ml, expected 1000 bp -> 400 kg
     complete_batch(seeded, "batch-1", 420_000, 3_500_000)
-    seeded.make(
-        "vat_batch",
+    seed_batch(
+        seeded,
         "batch-2",
-        vat="vat-1",
         cheese_style="brie",
         started_on="2026-06-05",
         milk_volume_ml=2_000_000,
         expected_yield_bp=1200,
     )
     complete_batch(seeded, "batch-2", 216_000, 1_700_000)  # expected 240 kg
-    seeded.make(
-        "vat_batch",
-        "batch-3",
-        vat="vat-1",
-        cheese_style="cheddar",
-        started_on="2026-07-01",
-        milk_volume_ml=4_000_000,
-        expected_yield_bp=1000,
-    )
+    seed_batch(seeded, "batch-3", started_on="2026-07-01")
     complete_batch(seeded, "batch-3", 400_000, 3_500_000)
     from creamline.domain_vats import yield_variance
 

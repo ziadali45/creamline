@@ -10,6 +10,34 @@ from test_packaging import seed_lot
 from creamline.domain_safety import safety_summary, trace_scope
 from creamline.store import Store
 
+seed_sample = seeder(
+    "lab_sample",
+    {"source_type": "lot", "source_code": "lot-1", "sampled_on": "2026-09-06", "sampler": QA},
+    code="sample-1",
+)
+
+seed_haccp = seeder(
+    "haccp_check",
+    {
+        "checkpoint": "past-temp",
+        "area": "pasteurisation",
+        "due_on": "2026-09-01",
+        "interval_days": 1,
+    },
+    code="past-temp-1",
+)
+
+seed_recall = seeder(
+    "recall_case",
+    {
+        "lot": "lot-1",
+        "opened_on": "2026-09-08",
+        "reason": "listeria result over limit",
+        "severity": "high",
+    },
+    code="recall-1",
+)
+
 seed_result = seeder(
     "lab_result",
     {
@@ -37,14 +65,7 @@ seed_link = seeder(
 
 
 def test_lab_pass_flag_must_match_limit(seeded: Store) -> None:
-    seeded.make(
-        "lab_sample",
-        "sample-1",
-        source_type="lot",
-        source_code="lot-1",
-        sampled_on="2026-09-06",
-        sampler=QA,
-    )
+    seed_sample(seeded)
     with refuses("lab_pass_mismatch"):
         seed_result(seeded, "res-1", passed=1)
     seed_result(seeded, "res-1")
@@ -56,14 +77,7 @@ def test_lab_pass_flag_must_match_limit(seeded: Store) -> None:
 
 
 def test_haccp_completion_and_recurrence(seeded: Store) -> None:
-    seeded.make(
-        "haccp_check",
-        "past-temp-1",
-        checkpoint="past-temp",
-        area="pasteurisation",
-        due_on="2026-09-01",
-        interval_days=1,
-    )
+    seed_haccp(seeded)
     with refuses("haccp_result_required"):
         seeded.move("haccp_check", "past-temp-1", "done")
     seeded.update("haccp_check", "past-temp-1", {"result": "fail"}, MAKER)
@@ -118,14 +132,7 @@ def test_recall_moves_lot_and_trace_scope_walks(seeded: Store) -> None:
     scope = trace_scope(seeded, "lot-1")
     reached = {row["code"] for row in scope["reached"]}  # type: ignore[union-attr]
     assert reached == {"hill-farm", "load-001", "silo-1", "batch-1", "wheel-1", "deli"}
-    seeded.make(
-        "recall_case",
-        "recall-1",
-        lot="lot-1",
-        opened_on="2026-09-08",
-        reason="listeria result over limit",
-        severity="high",
-    )
+    seed_recall(seeded)
     assert seeded.get("finished_lot", "lot-1")["status"] == "recalled"
     assert seeded.move("recall_case", "recall-1", "contained")["status"] == "contained"
 

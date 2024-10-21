@@ -20,6 +20,13 @@ seed_tour_booking = seeder(
 )
 
 
+seed_booking = seeder(
+    "tasting_booking",
+    {"session": "taste-1", "visitor_name": "Ana", "seats": 7},
+)
+
+seed_document = seeder("export_document", {"consignment": "exp-1"})
+
 seed_session = seeder(
     "tasting_session",
     {
@@ -46,16 +53,16 @@ def test_tours_cannot_overlap_the_guide(seeded: SeedStore) -> None:
 
 def test_tasting_seats_reserve_and_release(seeded: SeedStore) -> None:
     seed_session(seeded)
-    seeded.make("tasting_booking", "book-1", session="taste-1", visitor_name="Ana", seats=7)
+    seed_booking(seeded, "book-1")
     assert seeded.get("tasting_session", "taste-1")["booked_seats"] == 7
     with refuses("tasting_oversold"):
-        seeded.make("tasting_booking", "book-2", session="taste-1", visitor_name="Ben", seats=4)
-    seeded.make("tasting_booking", "book-2", session="taste-1", visitor_name="Ben", seats=3)
+        seed_booking(seeded, "book-2", visitor_name="Ben", seats=4)
+    seed_booking(seeded, "book-2", visitor_name="Ben", seats=3)
     seeded.move("tasting_booking", "book-1", "cancelled")
     assert seeded.get("tasting_session", "taste-1")["booked_seats"] == 3
     seeded.move("tasting_session", "taste-1", "held")
     with refuses("session_not_scheduled"):
-        seeded.make("tasting_booking", "book-3", session="taste-1", visitor_name="Cid", seats=1)
+        seed_booking(seeded, "book-3", visitor_name="Cid", seats=1)
 
 
 def seed_consignment(seeded: SeedStore, **overrides: object) -> None:
@@ -82,13 +89,7 @@ def test_export_ships_only_with_verified_documents(seeded: SeedStore) -> None:
         seeded.move("export_consignment", "exp-1", "shipped")
     kinds = ["health_certificate", "certificate_of_origin", "invoice", "packing_list"]
     for index, kind in enumerate(kinds):
-        seeded.make(
-            "export_document",
-            f"doc-{index}",
-            consignment="exp-1",
-            kind=kind,
-            reference=f"REF-{index}",
-        )
+        seed_document(seeded, f"doc-{index}", kind=kind, reference=f"REF-{index}")
         seeded.move("export_document", f"doc-{index}", "verified", actor=ADMIN)
     assert missing_export_documents(seeded, "exp-1") == []
     assert seeded.move("export_consignment", "exp-1", "shipped")["status"] == "shipped"
