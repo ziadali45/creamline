@@ -61,5 +61,5 @@ jobs:
           pip install -e . --no-deps
       - name: Test with coverage gate
         run: >-
-          pytest --cov --cov-report=term --cov-fail-under=90
+          pytest --cov --cov-report=term --cov-fail-under=92
           -p no:cacheprovider
