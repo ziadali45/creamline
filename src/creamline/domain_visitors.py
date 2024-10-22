@@ -28,12 +28,11 @@ REQUIRED_EXPORT_DOCUMENTS = (
 
 def _tour_validate(store: Store, values: Record, existing: Record | None) -> None:
     start = minutes_of_day(values.get("starts_at"), "starts_at")
-    rows = store.conn.execute(
-        "SELECT code, starts_at FROM tour_bookings "
-        "WHERE tour_on = ? AND status IN ('booked', 'checked_in')",
-        (values.get("tour_on"),),
-    ).fetchall()
-    for code, other_start in rows:
+    rows = store.all_records("tour_booking", filters={"tour_on": values.get("tour_on")})
+    for row in rows:
+        if row["status"] not in ("booked", "checked_in"):
+            continue
+        code, other_start = row["code"], row["starts_at"]
         if existing is not None and code == existing["code"]:
             continue
         other = minutes_of_day(other_start, "starts_at")

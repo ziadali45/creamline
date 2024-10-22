@@ -169,6 +169,33 @@ def group_sum(
     return {str(row[0]): int(row[1]) for row in rows if row[0] is not None}
 
 
+def group_count(
+    conn: sqlite3.Connection,
+    registry: Registry,
+    entity: Entity,
+    group_column: str,
+    filters: dict[str, Value] | None = None,
+    statuses: tuple[str, ...] = (),
+) -> dict[str, int]:
+    """Row counts grouped by one column, optionally status-scoped.
+
+    Capacity checks (wheels held per room) need counts by parent
+    across a status set; stating that here keeps domain modules
+    off literal table names and per-room query loops.
+    """
+    checked = check_column(registry, entity, group_column)
+    where, params = _where(registry, entity, filters or {}, "")
+    if statuses:
+        marks = ", ".join("?" for _ in statuses)
+        where += (" AND " if where else " WHERE ") + f"status IN ({marks})"
+        params = [*params, *statuses]
+    rows = conn.execute(
+        f"SELECT {checked}, COUNT(*) FROM {ident(entity.table_name())}{where} GROUP BY {checked}",
+        params,
+    ).fetchall()
+    return {str(row[0]): int(row[1]) for row in rows if row[0] is not None}
+
+
 def registry_counts(conn: sqlite3.Connection, registry: Registry) -> dict[str, int]:
     """Row counts for every entity, chunked under SQLite's cap.
 

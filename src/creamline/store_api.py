@@ -60,6 +60,14 @@ class Store(Protocol):
     def group_sum(
         self, entity: str, group_column: str, sum_col: str, filters: Filters = None
     ) -> dict[str, int]: ...
+    def group_count(
+        self,
+        entity: str,
+        group_column: str,
+        filters: Filters = None,
+        statuses: tuple[str, ...] = (),
+    ) -> dict[str, int]: ...
+
     def health(self) -> dict[str, object]: ...
     def transaction(self) -> AbstractContextManager[None]: ...
     def create(

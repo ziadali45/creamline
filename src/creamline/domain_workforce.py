@@ -32,12 +32,11 @@ def _absence_validate(store: Store, values: Record, existing: Record | None) -> 
     starts, ends = date_of(values.get("starts_on")), date_of(values.get("ends_on"))
     if starts and ends and ends < starts:
         raise ValidationError("absence_window", f"absence ends {ends} before it starts {starts}")
-    rows = store.conn.execute(
-        "SELECT code, starts_on, ends_on FROM absences "
-        "WHERE staff = ? AND status IN ('requested', 'approved')",
-        (values.get("staff"),),
-    ).fetchall()
-    for code, other_start, other_end in rows:
+    rows = store.all_records("absence", filters={"staff": values.get("staff")})
+    for row in rows:
+        if row["status"] not in ("requested", "approved"):
+            continue
+        code, other_start, other_end = row["code"], row["starts_on"], row["ends_on"]
         if existing is not None and code == existing["code"]:
             continue
         if str(values.get("starts_on")) <= str(other_end) and str(other_start) <= str(

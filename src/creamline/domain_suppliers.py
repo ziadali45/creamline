@@ -31,17 +31,17 @@ def _contract_validate(store: Store, values: Record, existing: Record | None) ->
             f"min volume {minimum} ml exceeds max volume {maximum} ml",
         )
     if existing is None:
-        overlap = store.conn.execute(
-            "SELECT code FROM contracts WHERE supplier = ? AND status IN "
-            "('approved', 'active') AND starts_on <= ? AND ends_on >= ?",
-            (values.get("supplier"), values.get("ends_on"), values.get("starts_on")),
-        ).fetchone()
-        if overlap:
-            raise conflict(
-                "contract_overlap",
-                f"supplier {values.get('supplier')!r} already has approved/active "
-                f"contract {overlap[0]!r} overlapping this window",
-            )
+        for other in store.all_records("contract", filters={"supplier": values.get("supplier")}):
+            if (
+                other["status"] in ("approved", "active")
+                and str(other["starts_on"]) <= str(values.get("ends_on"))
+                and str(other["ends_on"]) >= str(values.get("starts_on"))
+            ):
+                raise conflict(
+                    "contract_overlap",
+                    f"supplier {values.get('supplier')!r} already has approved/active "
+                    f"contract {other['code']!r} overlapping this window",
+                )
 
 
 def _slot_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -53,13 +53,17 @@ def _slot_validate(store: Store, values: Record, existing: Record | None) -> Non
             f"delivery window {values.get('window_start')}-{values.get('window_end')} "
             "does not run forwards",
         )
-    rows = store.conn.execute(
-        "SELECT code, window_start, window_end FROM delivery_slots "
-        "WHERE supplier = ? AND weekday = ? AND status = 'active'",
-        (values.get("supplier"), values.get("weekday")),
-    ).fetchall()
+    rows = store.all_records(
+        "delivery_slot",
+        filters={
+            "supplier": values.get("supplier"),
+            "weekday": values.get("weekday"),
+            "status": "active",
+        },
+    )
     own_code = existing["code"] if existing else None
-    for code, other_start, other_end in rows:
+    for row in rows:
+        code, other_start, other_end = row["code"], row["window_start"], row["window_end"]
         if code == own_code:
             continue
         if (
@@ -75,7 +79,10 @@ def _slot_validate(store: Store, values: Record, existing: Record | None) -> Non
 
 def active_contract(store: Store, supplier: str, on: date) -> Record | None:
     """The approved/active contract covering a date, if any."""
-    rows, _ = store.list_records("contract", filters={"supplier": supplier}, limit=1000)
+    # Exhaustive scan, never a capped page: a supplier with more
+    # contracts than one page must not silently lose the covering
+    # one (the store refuses past its scan bound instead).
+    rows = store.all_records("contract", filters={"supplier": supplier})
     covering = [
         row
         for row in rows

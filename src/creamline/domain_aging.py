@@ -31,11 +31,8 @@ def _wheel_validate(store: Store, values: Record) -> None:
         return
     if room["status"] != "active":
         raise conflict("room_not_active", f"room {values.get('room')!r} is {room['status']}")
-    held = store.conn.execute(
-        "SELECT COUNT(*) FROM cheese_wheels WHERE room = ? AND status IN ('aging', 'ready')",
-        (values.get("room"),),
-    ).fetchone()[0]
-    if int(held) >= int(room["capacity_wheels"] or 0):
+    held = _room_held(store, str(values.get("room")))
+    if held >= int(room["capacity_wheels"] or 0):
         raise conflict(
             "room_capacity",
             f"room {values.get('room')!r} holds {held} of {room['capacity_wheels']} wheels",
@@ -93,19 +90,17 @@ def wheel_info(wheel: Record, today: date) -> dict[str, object]:
 
 
 def aging_summary(store: Store, today: date) -> dict[str, object]:
+    held_by_room = store.group_count("cheese_wheel", "room", statuses=("aging", "ready"))
     rooms = []
     for room in store.all_records("aging_room"):
-        held = store.conn.execute(
-            "SELECT COUNT(*) FROM cheese_wheels WHERE room = ? AND status IN ('aging', 'ready')",
-            (room["code"],),
-        ).fetchone()[0]
+        held = held_by_room.get(str(room["code"]), 0)
         capacity = int(room["capacity_wheels"] or 0)
         rooms.append(
             {
                 "code": room["code"],
-                "held_wheels": int(held),
+                "held_wheels": held,
                 "capacity_wheels": capacity,
-                "utilisation_bp": ratio_bp(int(held), capacity) if capacity else 0,
+                "utilisation_bp": ratio_bp(held, capacity) if capacity else 0,
             }
         )
     due = [
@@ -124,12 +119,10 @@ register("cheese_wheel", validate_create=_wheel_validate, before_transition=_whe
 
 
 def _room_held(store: Store, room_code: str) -> int:
-    return int(
-        store.conn.execute(
-            "SELECT COUNT(*) FROM cheese_wheels WHERE room = ? AND status IN ('aging', 'ready')",
-            (room_code,),
-        ).fetchone()[0]
+    counts = store.group_count(
+        "cheese_wheel", "room", filters={"room": room_code}, statuses=("aging", "ready")
     )
+    return counts.get(room_code, 0)
 
 
 def _movement_validate(store: Store, values: Record) -> None:

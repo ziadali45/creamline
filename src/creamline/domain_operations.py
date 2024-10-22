@@ -103,12 +103,16 @@ def _shift_validate(store: Store, values: Record, existing: Record | None) -> No
             f"shift {values.get('starts_at')}-{values.get('ends_at')} ends "
             "before it starts; overnight shifts split at midnight",
         )
-    rows = store.conn.execute(
-        "SELECT code, starts_at, ends_at FROM shifts "
-        "WHERE staff_name = ? AND shift_on = ? AND status = 'scheduled'",
-        (values.get("staff_name"), values.get("shift_on")),
-    ).fetchall()
-    for code, other_start, other_end in rows:
+    rows = store.all_records(
+        "shift",
+        filters={
+            "staff_name": values.get("staff_name"),
+            "shift_on": values.get("shift_on"),
+            "status": "scheduled",
+        },
+    )
+    for row in rows:
+        code, other_start, other_end = row["code"], row["starts_at"], row["ends_at"]
         if existing is not None and code == existing["code"]:
             continue
         if (

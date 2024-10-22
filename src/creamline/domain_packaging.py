@@ -60,11 +60,10 @@ def _pallet_validate(store: Store, values: Record) -> None:
     lot = store.find("finished_lot", str(values.get("lot")))
     if lot is None:
         return
-    already = store.conn.execute(
-        "SELECT COALESCE(SUM(units), 0) FROM pallets WHERE lot = ? AND status = 'stored'",
-        (values.get("lot"),),
-    ).fetchone()[0]
-    if int(already) + int(values.get("units") or 0) > int(lot["units"] or 0):
+    already = store.sum_column(
+        "pallet", "units", filters={"lot": values.get("lot"), "status": "stored"}
+    )
+    if already + int(values.get("units") or 0) > int(lot["units"] or 0):
         raise conflict(
             "pallet_exceeds_lot",
             f"lot {values.get('lot')!r} holds {lot['units']} units; {already} "

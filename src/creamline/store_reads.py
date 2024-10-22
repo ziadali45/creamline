@@ -106,6 +106,17 @@ class ReadMixin:
             self.conn, self.registry, entity, group_column, sum_col, filters
         )
 
+    def group_count(
+        self,
+        entity_name: str,
+        group_column: str,
+        filters: dict[str, Value] | None = None,
+        statuses: tuple[str, ...] = (),
+    ) -> dict[str, int]:
+        return store_queries.group_count(
+            self.conn, self.registry, self.entity(entity_name), group_column, filters, statuses
+        )
+
     def health(self) -> dict[str, object]:
         integrity = self.conn.execute("PRAGMA integrity_check").fetchone()[0]
         counts = store_queries.registry_counts(self.conn, self.registry)

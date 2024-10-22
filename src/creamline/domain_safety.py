@@ -108,6 +108,9 @@ def trace_scope(store: Store, code: str) -> dict[str, object]:
     frontier = [code]
     reached: list[dict[str, object]] = []
     while frontier:
+        # Raw SQL stays here deliberately: frontier set membership
+        # across both link directions is one bound json_each query
+        # per BFS level, which the filter surface cannot express.
         payload = json.dumps(frontier)
         rows = store.conn.execute(
             "SELECT from_code, from_type, to_code, to_type, relation "

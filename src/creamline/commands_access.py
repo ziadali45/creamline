@@ -100,4 +100,4 @@ def setup_checklist(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 
 @read_command("access", "summary", "actors, tokens, and credential coverage")
 def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return access_summary(ctx.store.conn)
+    return access_summary(ctx.store)

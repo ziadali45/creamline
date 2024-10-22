@@ -67,12 +67,12 @@ def _transfer_transition(store: Store, record: Record, target: str, actor: str) 
                 f"intake {record['intake']!r} is {intake['status']}; only accepted "
                 "milk enters a silo",
             )
-        already = store.conn.execute(
-            "SELECT COALESCE(SUM(volume_ml), 0) FROM silo_transfers "
-            "WHERE intake = ? AND status = 'completed'",
-            (record["intake"],),
-        ).fetchone()[0]
-        if int(already) + volume > int(intake["volume_ml"] or 0):
+        already = store.sum_column(
+            "silo_transfer",
+            "volume_ml",
+            filters={"intake": record["intake"], "status": "completed"},
+        )
+        if already + volume > int(intake["volume_ml"] or 0):
             raise conflict(
                 "intake_overdrawn",
                 f"intake {record['intake']!r} holds {intake['volume_ml']} ml; "
