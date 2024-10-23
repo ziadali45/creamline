@@ -203,3 +203,20 @@ def test_increment_capped_refuses_past_the_cap(store: Store) -> None:
     store.adjust("api_token", "tok", {"allowance": 0}, "bootstrap")
     assert store.increment_capped(*capped, action="token_use") is True
     assert store.get("api_token", "tok")["use_count"] == 3
+
+
+def test_migration_checksum_mismatch_refuses_to_open(tmp_path: Path) -> None:
+    import sqlite3
+
+    from creamline.errors import EnvironmentError_
+
+    path = tmp_path / "creamline.db"
+    Store(path).close()
+    conn = sqlite3.connect(path)
+    conn.execute("UPDATE schema_meta SET value = 'bogus' WHERE key = 'migration:1'")
+    conn.commit()
+    conn.close()
+    with pytest.raises(EnvironmentError_) as caught:
+        Store(path)
+    assert caught.value.code == "migration_checksum"
+    assert "migration 1" in str(caught.value)

@@ -64,7 +64,11 @@ cannot approve their own record.
 - The audit log is hash-chained: each entry hashes the previous
   entry's hash with its own fields, in the mutation transaction.
   `creamline system audit-verify` names the first break; legacy
-  unhashed rows are counted, never silently re-hashed.
+  unhashed rows are counted, never silently re-hashed. The chain
+  is unkeyed, so it detects edits that do not recompute the
+  chain; someone with write access to the database file could
+  recompute it end to end. Anchor the head hash outside the file
+  (for example in backup manifests) where that threat matters.
 
 ## Error tracking and logging
 
