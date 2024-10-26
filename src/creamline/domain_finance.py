@@ -14,6 +14,7 @@ from datetime import date
 from creamline.declarations import Record
 from creamline.domain_sales import OPEN_INVOICE_STATES
 from creamline.errors import conflict
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
@@ -38,12 +39,12 @@ def _credit_before_transition(store: Store, record: Record, target: str, actor: 
     invoice = store.get("invoice", str(record["invoice"]))
     credit = int(record["amount_cents"] or 0)
     if target == "issued":
-        if invoice["status"] not in OPEN_INVOICE_STATES:
-            raise conflict(
-                "invoice_not_open",
-                f"invoice {record['invoice']!r} is {invoice['status']}; "
-                "credit notes issue against open invoices",
-            )
+        require_status(
+            invoice,
+            OPEN_INVOICE_STATES,
+            "invoice_not_open",
+            "credit notes issue against open invoices",
+        )
         outstanding = int(invoice["amount_cents"] or 0) - int(invoice["paid_cents"] or 0)
         if credit > outstanding:
             raise conflict(

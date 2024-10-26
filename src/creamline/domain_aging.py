@@ -13,6 +13,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.errors import conflict
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.scheduling import schedule_next, stamp_completion
 from creamline.store_api import Store
@@ -29,8 +30,7 @@ def _wheel_validate(store: Store, values: Record) -> None:
     room = store.find("aging_room", str(values.get("room")))
     if room is None:
         return
-    if room["status"] != "active":
-        raise conflict("room_not_active", f"room {values.get('room')!r} is {room['status']}")
+    require_status(room, "active", "room_not_active")
     held = _room_held(store, str(values.get("room")))
     if held >= int(room["capacity_wheels"] or 0):
         raise conflict(
@@ -137,8 +137,7 @@ def _movement_validate(store: Store, values: Record) -> None:
     room = store.find("aging_room", str(values.get("to_room")))
     if room is None:
         return
-    if room["status"] != "active":
-        raise conflict("room_not_active", f"room {room['code']!r} is {room['status']}")
+    require_status(room, "active", "room_not_active")
     held = _room_held(store, str(room["code"]))
     if held >= int(room["capacity_wheels"] or 0):
         raise conflict(

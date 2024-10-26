@@ -13,6 +13,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
@@ -112,11 +113,7 @@ def _pallet_movement_validate(store: Store, values: Record) -> None:
     pallet = store.find("pallet", str(values.get("pallet")))
     if pallet is None:
         return
-    if pallet["status"] != "stored":
-        raise conflict(
-            "pallet_not_stored",
-            f"pallet {pallet['code']!r} is {pallet['status']}",
-        )
+    require_status(pallet, "stored", "pallet_not_stored")
     if pallet["location"] != values.get("from_location"):
         raise conflict(
             "pallet_not_at_location",

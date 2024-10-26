@@ -15,6 +15,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -24,11 +25,8 @@ OPEN_INVOICE_STATES = ("issued", "part_paid", "overdue")
 
 def _line_validate(store: Store, values: Record) -> None:
     order = store.find("sales_order", str(values.get("order")))
-    if order is not None and order["status"] != "draft":
-        raise conflict(
-            "order_not_draft",
-            f"order {values.get('order')!r} is {order['status']}; lines are added while draft",
-        )
+    if order is not None:
+        require_status(order, "draft", "order_not_draft", "lines are added while draft")
 
 
 def _invoice_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -39,22 +37,15 @@ def _invoice_validate(store: Store, values: Record, existing: Record | None) -> 
         raise ValidationError("invoice_overpaid", "paid amount exceeds invoice amount")
     if existing is None:
         customer = store.find("customer", str(values.get("customer")))
-        if customer is not None and customer["status"] != "active":
-            raise conflict(
-                "customer_not_active",
-                f"customer {values.get('customer')!r} is {customer['status']}",
-            )
+        if customer is not None:
+            require_status(customer, "active", "customer_not_active")
 
 
 def _payment_validate(store: Store, values: Record) -> None:
     invoice = store.find("invoice", str(values.get("invoice")))
     if invoice is None:
         return
-    if invoice["status"] not in OPEN_INVOICE_STATES:
-        raise conflict(
-            "invoice_not_open",
-            f"invoice {values.get('invoice')!r} is {invoice['status']}",
-        )
+    require_status(invoice, OPEN_INVOICE_STATES, "invoice_not_open")
     outstanding = int(invoice["amount_cents"] or 0) - int(invoice["paid_cents"] or 0)
     if int(values.get("amount_cents") or 0) > outstanding:
         raise conflict(
@@ -94,11 +85,7 @@ def fulfil_order(store: Store, order_code: str, actor: str) -> dict[str, object]
     """Allocate available lots FEFO to every pending line, atomically."""
     with store.transaction():
         order = store.get("sales_order", order_code)
-        if order["status"] != "confirmed":
-            raise conflict(
-                "order_not_confirmed",
-                f"order {order_code!r} is {order['status']}; confirm before fulfilment",
-            )
+        require_status(order, "confirmed", "order_not_confirmed", "confirm before fulfilment")
         lines = [row for row in order_lines(store, order_code) if row["status"] == "pending"]
         if not lines:
             raise conflict("order_no_lines", f"order {order_code!r} has no pending lines")
@@ -169,11 +156,7 @@ def invoice_order(
 ) -> Record:
     with store.transaction():
         order = store.get("sales_order", order_code)
-        if order["status"] != "fulfilled":
-            raise conflict(
-                "order_not_fulfilled",
-                f"order {order_code!r} is {order['status']}; invoice after fulfilment",
-            )
+        require_status(order, "fulfilled", "order_not_fulfilled", "invoice after fulfilment")
         existing = [
             row
             for row in store.all_records("invoice", filters={"order": order_code})

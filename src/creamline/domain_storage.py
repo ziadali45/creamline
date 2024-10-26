@@ -13,6 +13,7 @@ from datetime import date
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
@@ -54,19 +55,15 @@ def _transfer_transition(store: Store, record: Record, target: str, actor: str) 
         return
     volume = int(record["volume_ml"] or 0)
     destination = store.get("silo", str(record["to_silo"]))
-    if destination["status"] != "active":
-        raise conflict(
-            "silo_not_active",
-            f"destination silo {record['to_silo']!r} is {destination['status']}",
-        )
+    require_status(destination, "active", "silo_not_active")
     if record.get("intake"):
         intake = store.get("milk_intake", str(record["intake"]))
-        if intake["status"] not in ("accepted", "processed"):
-            raise conflict(
-                "intake_not_accepted",
-                f"intake {record['intake']!r} is {intake['status']}; only accepted "
-                "milk enters a silo",
-            )
+        require_status(
+            intake,
+            ("accepted", "processed"),
+            "intake_not_accepted",
+            "only accepted milk enters a silo",
+        )
         already = store.sum_column(
             "silo_transfer",
             "volume_ml",
@@ -172,11 +169,7 @@ def _propagation_validate(store: Store, values: Record) -> None:
     parent = store.find("starter_culture", str(values.get("parent")))
     if parent is None:
         return
-    if parent["status"] != "active":
-        raise conflict(
-            "culture_not_active",
-            f"parent culture {parent['code']!r} is {parent['status']}",
-        )
+    require_status(parent, "active", "culture_not_active")
     propagated = date_of(values.get("propagated_on"))
     parent_expiry = date_of(parent["expires_on"])
     if propagated and parent_expiry and propagated > parent_expiry:

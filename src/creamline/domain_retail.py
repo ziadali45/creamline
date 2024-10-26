@@ -12,6 +12,7 @@ from datetime import date
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import merged_summary
@@ -48,11 +49,7 @@ def _redemption_validate(store: Store, values: Record) -> None:
     card = store.find("gift_card", str(values.get("card")))
     if card is None:
         return
-    if card["status"] != "active":
-        raise conflict(
-            "gift_card_not_active",
-            f"gift card {card['code']!r} is {card['status']}",
-        )
+    require_status(card, "active", "gift_card_not_active")
     expires = date_of(card["expires_on"])
     redeemed = date_of(values.get("redeemed_on"))
     if expires and redeemed and redeemed > expires:

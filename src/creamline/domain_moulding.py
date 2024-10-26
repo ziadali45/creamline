@@ -15,6 +15,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.ordering import check_earlier_settled, check_sequence_unique
 from creamline.store_api import Store
@@ -59,8 +60,7 @@ def _immersion_validate(store: Store, values: Record) -> None:
     brine = store.find("brine_batch", str(values.get("brine")))
     if brine is None:
         return
-    if brine["status"] != "active":
-        raise conflict("brine_not_active", f"brine {values.get('brine')!r} is {brine['status']}")
+    require_status(brine, "active", "brine_not_active")
     concentration = int(brine["concentration_bp"] or 0)
     if not BRINE_MIN_BP <= concentration <= BRINE_MAX_BP:
         raise conflict(

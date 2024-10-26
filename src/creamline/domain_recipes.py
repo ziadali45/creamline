@@ -14,6 +14,7 @@ from datetime import date
 
 from creamline.declarations import Record
 from creamline.errors import conflict
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import merged_summary
@@ -23,11 +24,8 @@ ML_PER_100L = 100_000
 
 def _ingredient_validate(store: Store, values: Record, existing: Record | None) -> None:
     recipe = store.find("cheese_recipe", str(values.get("recipe")))
-    if recipe is not None and recipe["status"] != "draft":
-        raise conflict(
-            "recipe_not_draft",
-            f"recipe {recipe['code']!r} is {recipe['status']}; ingredients change only while draft",
-        )
+    if recipe is not None:
+        require_status(recipe, "draft", "recipe_not_draft", "ingredients change only while draft")
     code = store.conflicting_code(
         "recipe_ingredient",
         {

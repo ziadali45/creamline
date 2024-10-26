@@ -13,6 +13,7 @@ from datetime import date
 
 from creamline.declarations import Record
 from creamline.errors import conflict
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
@@ -20,11 +21,8 @@ from creamline.summaries import merged_summary, pick
 
 def _line_validate(store: Store, values: Record) -> None:
     order = store.find("purchase_order", str(values.get("purchase_order")))
-    if order is not None and order["status"] != "draft":
-        raise conflict(
-            "order_not_draft",
-            f"purchase order {order['code']!r} is {order['status']}; lines change only in draft",
-        )
+    if order is not None:
+        require_status(order, "draft", "order_not_draft", "lines change only in draft")
 
 
 def _receipt_validate(store: Store, values: Record) -> None:
@@ -32,11 +30,9 @@ def _receipt_validate(store: Store, values: Record) -> None:
     if line is None:
         return
     order = store.find("purchase_order", str(line["purchase_order"]))
-    if order is not None and order["status"] != "approved":
-        raise conflict(
-            "order_not_approved",
-            f"purchase order {order['code']!r} is {order['status']}; "
-            "goods receipt needs an approved order",
+    if order is not None:
+        require_status(
+            order, "approved", "order_not_approved", "goods receipt needs an approved order"
         )
     already = int(line["received_units"] or 0)
     incoming = int(values.get("units") or 0)

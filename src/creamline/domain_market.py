@@ -13,6 +13,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.errors import conflict
+from creamline.guards import require_status
 from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
 from creamline.units import date_of
@@ -32,12 +33,12 @@ def send_box(store: Store, code: str, actor: str, on: date) -> Record:
     """Pack and send the due box for one subscription, atomically."""
     with store.transaction():
         subscription = store.get("subscription", code)
-        if subscription["status"] != "active":
-            raise conflict(
-                "subscription_not_active",
-                f"subscription {code!r} is {subscription['status']}; "
-                "only active subscriptions send boxes",
-            )
+        require_status(
+            subscription,
+            "active",
+            "subscription_not_active",
+            "only active subscriptions send boxes",
+        )
         scheduled = date_of(subscription["next_box_on"]) or on
         if on < scheduled:
             raise conflict(

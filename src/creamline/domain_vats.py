@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.ordering import check_earlier_settled, check_sequence_unique
 from creamline.store_api import Store
@@ -24,8 +25,8 @@ def _batch_validate(store: Store, values: Record, existing: Record | None) -> No
     vat = store.find("cheese_vat", str(values.get("vat")))
     if vat is None:
         return  # reference check reports the missing vat by name
-    if vat["status"] != "active" and existing is None:
-        raise conflict("vat_not_active", f"vat {values.get('vat')!r} is {vat['status']}")
+    if existing is None:
+        require_status(vat, "active", "vat_not_active")
     volume = int(values.get("milk_volume_ml") or 0)
     if volume > int(vat["capacity_ml"] or 0):
         raise conflict(
@@ -55,11 +56,7 @@ def _dose_validate(store: Store, values: Record) -> None:
     culture = store.find("starter_culture", str(values.get("culture")))
     if culture is None:
         return
-    if culture["status"] != "active":
-        raise conflict(
-            "culture_not_active",
-            f"culture {values.get('culture')!r} is {culture['status']}",
-        )
+    require_status(culture, "active", "culture_not_active")
     if str(values.get("dosed_on")) > str(culture["expires_on"]):
         raise conflict(
             "culture_expired",

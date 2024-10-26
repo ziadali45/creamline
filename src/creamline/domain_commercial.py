@@ -13,6 +13,7 @@ from datetime import date
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
@@ -85,12 +86,8 @@ def _quotation_before_transition(store: Store, record: Record, target: str, acto
 
 def _line_validate(store: Store, values: Record) -> None:
     quotation = store.find("quotation", str(values.get("quotation")))
-    if quotation is not None and quotation["status"] != "draft":
-        raise conflict(
-            "quotation_not_draft",
-            f"quotation {quotation['code']!r} is {quotation['status']}; "
-            "lines are added while draft",
-        )
+    if quotation is not None:
+        require_status(quotation, "draft", "quotation_not_draft", "lines are added while draft")
 
 
 def convert_quotation(
@@ -99,12 +96,9 @@ def convert_quotation(
     """Create one draft sales order from an accepted quotation."""
     with store.transaction():
         quotation = store.get("quotation", quotation_code)
-        if quotation["status"] != "accepted":
-            raise conflict(
-                "quotation_not_accepted",
-                f"quotation {quotation_code!r} is {quotation['status']}; "
-                "only accepted quotations convert",
-            )
+        require_status(
+            quotation, "accepted", "quotation_not_accepted", "only accepted quotations convert"
+        )
         if store.find("sales_order", order_code) is not None:
             raise conflict("order_code_taken", f"sales order {order_code!r} already exists")
         lines = quotation_lines(store, quotation_code)

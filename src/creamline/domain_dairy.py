@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import merged_summary
@@ -43,11 +44,7 @@ def _churn_validate(store: Store, values: Record) -> None:
     cream = store.find("cream_batch", str(values.get("cream_batch")))
     if cream is None:
         return
-    if cream["status"] != "separated":
-        raise conflict(
-            "cream_not_available",
-            f"cream batch {cream['code']!r} is {cream['status']}, not separated",
-        )
+    require_status(cream, "separated", "cream_not_available")
     butter = int(values.get("butter_grams") or 0)
     ceiling = max_butter_grams(cream)
     if butter > ceiling:

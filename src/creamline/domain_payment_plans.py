@@ -13,6 +13,7 @@ from datetime import date, timedelta
 
 from creamline.domain_sales import OPEN_INVOICE_STATES
 from creamline.errors import conflict
+from creamline.guards import require_status
 from creamline.store_api import Store
 from creamline.summaries import pick
 
@@ -36,11 +37,9 @@ def create_payment_plan(
 
     with store.transaction():
         invoice = store.get("invoice", invoice_code)
-        if invoice["status"] not in OPEN_INVOICE_STATES:
-            raise conflict(
-                "invoice_not_open",
-                f"invoice {invoice_code!r} is {invoice['status']}; plans cover open invoices",
-            )
+        require_status(
+            invoice, OPEN_INVOICE_STATES, "invoice_not_open", "plans cover open invoices"
+        )
         existing = store.conflicting_code(
             "payment_plan", {"invoice": invoice_code, "status": "active"}
         )
@@ -106,11 +105,7 @@ def pay_instalment(
     """Pay toward one instalment, recording a real invoice payment."""
     with store.transaction():
         instalment = store.get("plan_instalment", instalment_code)
-        if instalment["status"] not in ("due", "missed"):
-            raise conflict(
-                "instalment_not_payable",
-                f"instalment {instalment_code!r} is {instalment['status']}",
-            )
+        require_status(instalment, ("due", "missed"), "instalment_not_payable")
         remaining = int(instalment["amount_cents"] or 0) - int(instalment["paid_cents"] or 0)
         if amount_cents <= 0 or amount_cents > remaining:
             raise conflict(

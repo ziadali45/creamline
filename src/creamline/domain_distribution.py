@@ -12,6 +12,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
@@ -38,11 +39,8 @@ def _temperature_log_validate(store: Store, values: Record, existing: Record | N
 
 def _run_validate(store: Store, values: Record) -> None:
     vehicle = store.find("vehicle", str(values.get("vehicle")))
-    if vehicle is not None and vehicle["status"] != "active":
-        raise conflict(
-            "vehicle_not_active",
-            f"vehicle {vehicle['code']!r} is {vehicle['status']}, not active",
-        )
+    if vehicle is not None:
+        require_status(vehicle, "active", "vehicle_not_active")
 
 
 def _run_before_transition(store: Store, record: Record, target: str, actor: str) -> None:

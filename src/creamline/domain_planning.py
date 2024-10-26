@@ -11,6 +11,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.errors import conflict
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
@@ -29,11 +30,8 @@ def _allocation_validate(store: Store, values: Record, existing: Record | None) 
     plan = store.find("production_plan", str(values.get("plan")))
     if plan is None:
         return
-    if existing is None and plan["status"] != "confirmed":
-        raise conflict(
-            "plan_not_confirmed",
-            f"plan {plan['code']!r} is {plan['status']}; confirm before allocating",
-        )
+    if existing is None:
+        require_status(plan, "confirmed", "plan_not_confirmed", "confirm before allocating")
     week_start = date_of(plan["week_start"])
     planned = date_of(values.get("planned_on"))
     if week_start and planned and not (week_start <= planned <= week_start + timedelta(days=6)):
