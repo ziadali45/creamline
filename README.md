@@ -22,10 +22,14 @@ stable codes instead of silently correcting them.
 Requires Python 3.10 or newer.
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/pip install -e . --no-deps
+pip install -e .
 ```
+
+Dependencies are locked in `uv.lock`; `requirements.txt` and
+`requirements-dev.txt` are exports of that lock for pip-based
+installs and the production image. Without uv, the pip equivalent
+is `pip install -r requirements.txt` plus `pip install -e . --no-deps`
+in a virtual environment.
 
 Or with Docker:
 
@@ -94,7 +98,7 @@ fields excluded from display and export.
 ## Development
 
 ```bash
-make setup   # venv + pinned dependencies
+make setup   # pip install -e '.[dev]'
 make gate    # lint, format, editorconfig, mypy strict, duplication,
              # pip-audit, full pytest with coverage floor
 make docs    # regenerate docs/commands.md

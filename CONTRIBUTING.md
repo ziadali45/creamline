@@ -7,6 +7,13 @@ make setup
 make gate
 ```
 
+`make setup` syncs the locked dependency set (`uv.lock`, dev
+extra included) into `.venv`. When dependencies change, run
+`uv lock`, re-export `requirements.txt` and
+`requirements-dev.txt` from the lock (commands in their
+headers), and commit all three together; CI runs
+`uv lock --check` and fails on a stale lock.
+
 `make gate` runs lint, format check, the EditorConfig checker,
 mypy strict, the duplication gate, pip-audit, and the full pytest
 suite with the coverage floor. All of it must pass before a change

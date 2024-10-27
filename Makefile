@@ -1,9 +1,7 @@
 .PHONY: setup lint typecheck duplication test gate docs audit
 
 setup:
-	python3 -m venv .venv
-	.venv/bin/pip install -r requirements-dev.txt
-	.venv/bin/pip install -e . --no-deps
+	pip install -e '.[dev]'
 
 lint:
 	.venv/bin/ruff check src tests tools

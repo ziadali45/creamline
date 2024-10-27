@@ -1,18 +1,22 @@
-# Pinned runtime dependency set (pip install -r requirements.txt).
-# The production image installs only this file; development and CI
-# use requirements-dev.txt, which pins the full toolchain as well.
-# Regenerate both from the project venv when dependencies change.
+# Pinned runtime dependency set, exported from uv.lock:
+#   uv export --locked --no-dev --no-emit-project --no-hashes --no-annotate
+# The production image installs only this file. Regenerate
+# uv.lock (uv lock) and re-export when dependencies change;
+# CI fails when the lock is stale (uv lock --check).
 attrs==26.1.0
 certifi==2026.11.20
-cffi==2.1.1
+cffi==2.1.1 ; platform_python_implementation != 'PyPy'
 cryptography==51.0.1
-jsonschema-specifications==2025.9.1
 jsonschema==4.26.0
-prometheus_client==0.27.0
-pycparser==3.12
+jsonschema-specifications==2025.9.1
+prometheus-client==0.27.0
+pycparser==3.11 ; python_full_version < '3.11' and implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+pycparser==3.12 ; python_full_version >= '3.11' and implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
 referencing==0.37.0
-rpds-py==2026.9.1
+rpds-py==0.30.0 ; python_full_version < '3.11'
+rpds-py==2026.9.1 ; python_full_version == '3.11.*'
+rpds-py==2026.12.2 ; python_full_version >= '3.12'
 sentry-sdk==3.1.0
 structlog==26.1.0
-typing_extensions==4.16.0; python_version < '3.11'
+typing-extensions==4.16.0 ; python_full_version < '3.13'
 urllib3==2.8.1
