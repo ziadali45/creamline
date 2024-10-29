@@ -17,8 +17,7 @@ from creamline.store_queries import registry_counts
 
 @read_command("system", "health", "database integrity, schema, and record counts")
 def health(ctx: Context, args: dict[str, Value]) -> tuple[object, int]:
-    report = ctx.store.health()
-    return report, 0 if report["ok"] else 1
+    return observability.run_healthcheck(ctx.store)
 
 
 @read_command("system", "metrics", "Prometheus metrics exposition")

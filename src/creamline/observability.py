@@ -21,6 +21,8 @@ from contextlib import contextmanager
 import structlog
 from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
 
+from creamline.store_api import Store
+
 COMMANDS = Counter(
     "creamline_commands_total",
     "Commands dispatched, by group, command, and outcome",
@@ -133,3 +135,17 @@ def render_metrics() -> str:
 
 def metrics_content_type() -> str:
     return CONTENT_TYPE_LATEST
+
+
+def run_healthcheck(store: Store) -> tuple[dict[str, object], int]:
+    """Run the healthcheck the container and operators invoke.
+
+    One home for the verdict shape: the store reports integrity,
+    schema, and counts; this wrapper maps ``ok`` to the process
+    exit status and logs the outcome, so the CLI command and any
+    future probe cannot disagree about what healthy means.
+    """
+    report = store.health()
+    ok = bool(report["ok"])
+    log().info("healthcheck", ok=ok, schema_version=report.get("schema_version"))
+    return report, 0 if ok else 1
