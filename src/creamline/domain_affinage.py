@@ -12,12 +12,13 @@ from __future__ import annotations
 
 from datetime import date
 
-from creamline.declarations import Record
+from creamline.declarations import Record, Value
 from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.units import date_of
+from creamline.summaries import pick
+from creamline.units import date_of, days_between, ratio_bp
 
 
 def _cave_reading_validate(store: Store, values: Record) -> None:
@@ -136,3 +137,138 @@ register(
     after_create=_weighing_after_create,
     before_transition=_weighing_before_transition,
 )
+
+
+# Excursion bands around room targets: two degrees and ten points
+# of relative humidity. Inside the band is normal cave drift;
+# outside it the reading is reported with its signed deviation so
+# operators see direction (too warm and dry is a different problem
+# from too cold and wet) rather than a bare pass/fail.
+TEMPERATURE_TOLERANCE_MDEG = 2000
+HUMIDITY_TOLERANCE_BP = 1000
+
+
+def cave_excursions(store: Store, room_code: str = "") -> dict[str, object]:
+    """Recorded cave readings outside their room target bands."""
+    rooms = {str(row["code"]): row for row in store.all_records("aging_room")}
+    filters: dict[str, Value] = {"status": "recorded"}
+    if room_code:
+        store.get("aging_room", room_code)
+        filters["room"] = room_code
+    excursions: list[dict[str, object]] = []
+    checked = 0
+    without_targets: set[str] = set()
+    for reading in store.all_records("cave_reading", filters=filters):
+        room = rooms.get(str(reading["room"]))
+        if room is None:
+            continue
+        if room["temperature_mdeg"] is None or room["humidity_bp"] is None:
+            without_targets.add(str(room["code"]))
+            continue
+        checked += 1
+        temp_deviation = int(reading["temperature_mdeg"] or 0) - int(room["temperature_mdeg"])
+        humidity_deviation = int(reading["humidity_bp"] or 0) - int(room["humidity_bp"])
+        if (
+            abs(temp_deviation) <= TEMPERATURE_TOLERANCE_MDEG
+            and abs(humidity_deviation) <= HUMIDITY_TOLERANCE_BP
+        ):
+            continue
+        excursions.append(
+            {
+                **pick(reading, "code", "room", "recorded_on", "source"),
+                "temperature_mdeg": reading["temperature_mdeg"],
+                "temperature_deviation_mdeg": temp_deviation,
+                "humidity_bp": reading["humidity_bp"],
+                "humidity_deviation_bp": humidity_deviation,
+            }
+        )
+    excursions.sort(key=lambda row: (str(row["recorded_on"]), str(row["code"])))
+    return {
+        "readings_checked": checked,
+        "excursions": excursions,
+        "excursion_count": len(excursions),
+        "rooms_without_targets": sorted(without_targets),
+    }
+
+
+def defect_register(store: Store, today: date) -> dict[str, object]:
+    """Unresolved rind defects by severity and type, oldest first."""
+    rows: list[dict[str, object]] = []
+    by_severity: dict[str, int] = {}
+    by_type: dict[str, int] = {}
+    for defect in store.all_records("rind_defect"):
+        if defect["status"] not in ("open", "treated"):
+            continue
+        detected = date_of(defect["detected_on"]) or today
+        rows.append(
+            {
+                **pick(defect, "code", "wheel", "defect_type", "severity", "status"),
+                "detected_on": defect["detected_on"],
+                "age_days": max(0, days_between(detected, today)),
+            }
+        )
+        by_severity[str(defect["severity"])] = by_severity.get(str(defect["severity"]), 0) + 1
+        by_type[str(defect["defect_type"])] = by_type.get(str(defect["defect_type"]), 0) + 1
+    rows.sort(key=lambda row: (-int(str(row["age_days"])), str(row["code"])))
+    return {
+        "as_of": today.isoformat(),
+        "unresolved": rows,
+        "unresolved_count": len(rows),
+        "by_severity": by_severity,
+        "by_type": by_type,
+        "critical_open": [row["code"] for row in rows if row["severity"] == "critical"],
+    }
+
+
+def wheel_weight_curve(store: Store, wheel_code: str) -> dict[str, object]:
+    """Moulding weight plus recorded weighings, loss and rate per point.
+
+    Rates are integer grams per day over each interval (negative
+    while the wheel dries); a same-day interval reports no rate
+    rather than dividing by zero or inventing a daily figure.
+    """
+    wheel = store.get("cheese_wheel", wheel_code)
+    original = int(wheel["weight_grams"] or 0)
+    made = date_of(wheel["made_on"])
+    points: list[dict[str, object]] = [
+        {
+            "on": wheel["made_on"],
+            "weight_grams": original,
+            "loss_bp": 0,
+            "grams_per_day": None,
+            "source": "moulding",
+        }
+    ]
+    previous_on = made
+    previous_weight = original
+    for weighing in _recorded_weighings(store, wheel_code):
+        weighed = date_of(weighing["weighed_on"])
+        weight = int(weighing["weight_grams"] or 0)
+        rate: int | None = None
+        if weighed is not None and previous_on is not None:
+            span = days_between(previous_on, weighed)
+            if span > 0:
+                rate = (weight - previous_weight) // span
+        points.append(
+            {
+                "on": weighing["weighed_on"],
+                "weight_grams": weight,
+                "loss_bp": ratio_bp(original - weight, original) if original else 0,
+                "grams_per_day": rate,
+                "source": weighing["code"],
+            }
+        )
+        previous_on = weighed
+        previous_weight = weight
+    total_days = days_between(made, previous_on) if made and previous_on else 0
+    return {
+        "wheel": wheel_code,
+        "status": wheel["status"],
+        "points": points,
+        "point_count": len(points),
+        "total_loss_grams": original - previous_weight,
+        "total_loss_bp": ratio_bp(original - previous_weight, original) if original else 0,
+        "average_grams_per_day": (previous_weight - original) // total_days
+        if total_days > 0
+        else None,
+    }
