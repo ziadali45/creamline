@@ -76,3 +76,55 @@ WHEEL_MOVEMENT = area.declare(
     "voiding moves it back while it still sits in the "
     "destination room.",
 )
+
+
+CAVE_READING = area.declare(
+    "cave_reading",
+    ref("room", "aging_room", required=True),
+    date_field("recorded_on", required=True),
+    mdeg("temperature_mdeg", required=True, minimum=-10000, maximum=40000),
+    bp("humidity_bp", required=True, minimum=0, maximum=10000),
+    choice("source", "manual", "logger", "alarm", required=True, default="manual"),
+    text("notes"),
+    flow="recorded>void",
+    summary="One temperature and humidity observation in an aging "
+    "room, from a manual check, a data logger, or an alarm event. "
+    "Excursions are judged against the room targets in reports.",
+)
+
+RIND_DEFECT = area.declare(
+    "rind_defect",
+    ref("wheel", "cheese_wheel", required=True),
+    choice(
+        "defect_type",
+        "mould_bloom",
+        "cracks",
+        "slime",
+        "mites",
+        "discolouration",
+        "soft_spot",
+        required=True,
+    ),
+    choice("severity", "minor", "major", "critical", required=True),
+    date_field("detected_on", required=True),
+    text("action_taken"),
+    date_field("resolved_on"),
+    flow="open>treated|condemned; treated>resolved|condemned",
+    summary="A rind defect found on one wheel. An unresolved "
+    "critical defect blocks the wheel moving to ready; condemned "
+    "defects are the record that a wheel was written off for rind "
+    "condition rather than age or weight.",
+)
+
+WHEEL_WEIGHING = area.declare(
+    "wheel_weighing",
+    ref("wheel", "cheese_wheel", required=True),
+    date_field("weighed_on", required=True),
+    grams("weight_grams", required=True, minimum=1),
+    text("scale"),
+    flow="recorded>void",
+    summary="One weighing of an aging wheel. Recording updates the "
+    "wheel current weight; voiding restores the previous weighing "
+    "or the moulding weight. Weighings may not be backdated before "
+    "the latest recorded weighing for the wheel.",
+)
