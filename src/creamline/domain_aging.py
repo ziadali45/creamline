@@ -42,6 +42,16 @@ def _wheel_validate(store: Store, values: Record) -> None:
 def _wheel_transition(store: Store, record: Record, target: str, actor: str) -> None:
     if target != "ready":
         return
+    blocking = [
+        row["code"]
+        for row in store.all_records("rind_defect", filters={"wheel": str(record["code"])})
+        if row["severity"] == "critical" and row["status"] in ("open", "treated")
+    ]
+    if blocking:
+        raise conflict(
+            "wheel_critical_defect",
+            f"wheel {record['code']!r} has unresolved critical rind defects {blocking}",
+        )
     earliest = ready_on(record)
     if date.today() < earliest:
         raise conflict(
