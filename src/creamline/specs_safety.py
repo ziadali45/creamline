@@ -113,3 +113,81 @@ ATP_SWAB = area.declare(
     "swab requires a corrective action, normally a re-clean "
     "and re-swab, recorded on the swab itself.",
 )
+
+CORRECTIVE_ACTION = area.declare(
+    "corrective_action",
+    choice(
+        "source_type",
+        "haccp_check",
+        "lab_result",
+        "atp_swab",
+        "inspection",
+        "complaint",
+        "audit",
+        required=True,
+    ),
+    text("source_code", required=True),
+    text("description", required=True),
+    text("owner", required=True),
+    choice("severity", "minor", "major", "critical", required=True, default="major"),
+    date_field("opened_on", required=True),
+    date_field("due_on", required=True),
+    date_field("completed_on"),
+    text("verified_by"),
+    flow="open>in_progress|completed; in_progress>completed; "
+    "completed>verified|reopened; reopened>in_progress|completed",
+    summary="A corrective action raised from a failed check, lab "
+    "result, swab, inspection, complaint, or audit. Completion "
+    "stamps the date; verification needs an actor other than the "
+    "owner and the creator, so nobody closes their own action.",
+)
+
+RECALL_DRILL = area.declare(
+    "recall_drill",
+    text("scenario", required=True),
+    date_field("started_on", required=True),
+    count("target_minutes", required=True, minimum=1),
+    count("actual_minutes", minimum=0, default=0),
+    count("lots_in_scope", required=True, minimum=1),
+    count("lots_traced", minimum=0, default=0),
+    count("customers_total", minimum=0, default=0),
+    count("customers_contacted", minimum=0, default=0),
+    text("lessons"),
+    flow="planned>running|cancelled; running>completed|cancelled",
+    summary="A mock recall exercised against the clock. Completion "
+    "requires an actual duration and counts that cannot exceed "
+    "their scope; a drill passes only when every lot is traced, "
+    "every customer contacted, and the target time is met.",
+)
+
+ALLERGEN_CHANGEOVER = area.declare(
+    "allergen_changeover",
+    ref("equipment", "equipment", required=True),
+    text("from_product", required=True),
+    text("to_product", required=True),
+    choice("allergen", "milk", "egg", "soy", "nut", "gluten", "sesame", required=True),
+    date_field("cleaned_on", required=True),
+    choice("method", "wet_clean", "dry_clean", "flush", "full_cip", required=True),
+    text("verified_by"),
+    flow="recorded>verified|void",
+    summary="An allergen changeover clean between two products on "
+    "one equipment item. The products must differ, and "
+    "verification needs a second actor: the person who cleaned "
+    "does not sign off their own changeover.",
+)
+
+PEST_CONTROL_VISIT = area.declare(
+    "pest_control_visit",
+    text("area", required=True),
+    date_field("visited_on", required=True),
+    text("provider"),
+    count("bait_stations_total", required=True, minimum=1),
+    count("bait_stations_checked", required=True, minimum=0),
+    count("findings", minimum=0, default=0),
+    date_field("next_due_on", required=True),
+    text("notes"),
+    flow="recorded>void",
+    summary="One pest-control contractor visit to an area. Checked "
+    "stations may not exceed the stations installed, and the "
+    "next visit must be scheduled after this one.",
+)
