@@ -91,6 +91,7 @@ DOMAIN_MODULES: tuple[str, ...] = (
     "domain_standing_orders",
     "domain_safety",
     "domain_safety_actions",
+    "domain_safety_hygiene",
     "domain_operations",
     "domain_energy",
     "domain_dairy",
