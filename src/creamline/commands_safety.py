@@ -16,6 +16,8 @@ from creamline.commands import (
 )
 from creamline.declarations import Value
 from creamline.domain_safety import safety_summary, swab_report, trace_scope
+from creamline.domain_safety_actions import corrective_register, drill_report
+from creamline.domain_safety_hygiene import changeover_report, pest_report
 
 summary_command(
     "safety",
@@ -57,3 +59,32 @@ window_command(
     swab_report,
     default_days=7,
 )
+
+
+@read_command(
+    "safety", "corrective-register", "open corrective actions, overdue first", args=(ON_ARG,)
+)
+def corrective(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return corrective_register(ctx.store, date_value(args))
+
+
+@read_command("safety", "drill-report", "recall drill pass rate and trace evidence")
+def drills(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return drill_report(ctx.store)
+
+
+window_command(
+    "safety",
+    "changeovers",
+    "allergen changeovers awaiting verification in a recent window",
+    "changeovers",
+    changeover_report,
+    default_days=30,
+)
+
+
+@read_command(
+    "safety", "pest-report", "latest pest visit per area and overdue areas", args=(ON_ARG,)
+)
+def pest(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return pest_report(ctx.store, date_value(args))
