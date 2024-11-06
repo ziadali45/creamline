@@ -899,7 +899,7 @@ One ATP hygiene swab after cleaning. Passed must match the reading against its l
 A corrective action raised from a failed check, lab result, swab, inspection, complaint, or audit. Completion stamps the date; verification needs an actor other than the owner and the creator, so nobody closes their own action.
 
 - actions: add | list | show | update | transition | count | export-csv
-- states: open, in_progress, completed, reopened, verified (initial open)
+- states: open, in_progress, completed, verified, reopened (initial open)
 - fields: --source-type (required), --source-code (required), --description (required), --owner (required), --severity (required), --opened-on (required), --due-on (required), --completed-on, --verified-by
 
 ### safety recall-drill

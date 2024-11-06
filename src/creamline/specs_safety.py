@@ -135,7 +135,8 @@ CORRECTIVE_ACTION = area.declare(
     date_field("completed_on"),
     text("verified_by"),
     flow="open>in_progress|completed; in_progress>completed; "
-    "completed>verified|reopened; reopened>in_progress|completed",
+    "completed>verified|reopened; verified>reopened; "
+    "reopened>in_progress|completed",
     summary="A corrective action raised from a failed check, lab "
     "result, swab, inspection, complaint, or audit. Completion "
     "stamps the date; verification needs an actor other than the "
