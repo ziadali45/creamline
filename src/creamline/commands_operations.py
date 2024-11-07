@@ -13,6 +13,7 @@ from creamline.commands import (
     date_value,
     read_command,
     summary_command,
+    window_command,
 )
 from creamline.declarations import Value
 from creamline.domain_energy import energy_cost
@@ -22,6 +23,11 @@ from creamline.domain_operations import (
     labour_cost,
     maintenance_due,
     operations_summary,
+)
+from creamline.domain_operations_plant import (
+    boiler_report,
+    chemical_stock_report,
+    downtime_report,
 )
 from creamline.units import parse_date
 
@@ -115,3 +121,33 @@ def calibration(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 )
 def energy(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return energy_cost(ctx.store, str(args["period"]))
+
+
+@read_command(
+    "operations",
+    "chemical-stock",
+    "remaining CIP chemical per lot with expiry warnings",
+    args=(ON_ARG,),
+)
+def chemical_stock(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return chemical_stock_report(ctx.store, date_value(args))
+
+
+@read_command(
+    "operations",
+    "downtime-report",
+    "closed stoppage minutes and lost production for a period",
+    args=(PERIOD_ARG,),
+)
+def downtime(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return downtime_report(ctx.store, str(args["period"]))
+
+
+window_command(
+    "operations",
+    "boiler-flags",
+    "boiler logs outside pressure and water-level bands in a window",
+    "flags",
+    boiler_report,
+    default_days=30,
+)
