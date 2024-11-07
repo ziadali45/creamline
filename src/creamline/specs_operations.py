@@ -1,6 +1,6 @@
 """Operations declarations: equipment, CIP, maintenance, utilities, shifts."""
 
-from creamline.declarations import bp, choice, count, date_field, integer, mdeg, ref, text
+from creamline.declarations import bp, choice, count, date_field, integer, mdeg, ml, ref, text
 from creamline.registry import REGISTRY
 
 area = REGISTRY.area("operations", "equipment, cleaning-in-place, maintenance, utilities, shifts")
@@ -117,4 +117,76 @@ ENERGY_CONTRACT = area.declare(
     "kWh), a daily standing charge, and the renewable share. "
     "Two active contracts cannot cover the same meter and "
     "utility over overlapping dates.",
+)
+
+
+CIP_CHEMICAL_LOT = area.declare(
+    "cip_chemical_lot",
+    choice("chemical", "caustic", "acid", "sanitiser", "detergent", required=True),
+    text("supplier"),
+    date_field("received_on", required=True),
+    ml("quantity_ml", required=True, minimum=1),
+    bp("concentration_bp", required=True, minimum=1, maximum=10000),
+    date_field("expires_on", required=True),
+    flow="active>depleted|expired|quarantined; quarantined>active|expired; depleted>active",
+    summary="One delivered lot of CIP chemical at a stated strength. "
+    "Doses draw it down cumulatively; reaching zero depletes it, "
+    "and voiding a dose can return it to active. Expiry must "
+    "follow receipt.",
+)
+
+CHEMICAL_DOSE = area.declare(
+    "chemical_dose",
+    ref("cip_cycle", "cip_cycle", required=True),
+    ref("chemical_lot", "cip_chemical_lot", required=True),
+    ml("dosed_ml", required=True, minimum=1),
+    ml("solution_volume_ml", required=True, minimum=1),
+    bp("target_concentration_bp", required=True, minimum=1, maximum=10000),
+    flow="recorded>void",
+    summary="Chemical dosed into one CIP cycle solution. Achieved "
+    "concentration is lot strength times dosed volume over "
+    "solution volume and must land within ten percent of target; "
+    "cumulative doses may not exceed the lot quantity.",
+)
+
+EQUIPMENT_DOWNTIME = area.declare(
+    "equipment_downtime",
+    ref("equipment", "equipment", required=True),
+    date_field("started_on", required=True),
+    text("started_at", required=True),
+    date_field("ended_on"),
+    text("ended_at"),
+    choice(
+        "cause",
+        "breakdown",
+        "planned_maintenance",
+        "changeover",
+        "cleaning",
+        "utility_outage",
+        "waiting_material",
+        required=True,
+    ),
+    ml("production_lost_ml", minimum=0, default=0),
+    text("notes"),
+    flow="open>closed|void",
+    summary="One equipment stoppage from start to end date-time. "
+    "An item may hold only one open stoppage, closing requires "
+    "an end after the start, and duration is reported in exact "
+    "minutes by cause and equipment.",
+)
+
+BOILER_LOG = area.declare(
+    "boiler_log",
+    ref("equipment", "equipment", required=True),
+    date_field("logged_on", required=True),
+    count("pressure_kpa", required=True, minimum=0),
+    bp("water_level_bp", required=True, minimum=0, maximum=10000),
+    count("blowdown_minutes", minimum=0, default=0),
+    ml("treatment_ml", minimum=0, default=0),
+    text("operator"),
+    flow="recorded>void",
+    summary="One boiler house log entry: steam pressure, water "
+    "level, blowdown, and treatment chemical. Only boiler "
+    "equipment accepts boiler logs; reports flag pressure and "
+    "level outside their operating bands.",
 )
