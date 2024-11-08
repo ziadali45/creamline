@@ -1,6 +1,18 @@
 """Distribution declarations: cold stores, vehicles, runs, shipments."""
 
-from creamline.declarations import choice, count, date_field, grams, mdeg, ref, text
+from creamline.declarations import (
+    boolean,
+    bp,
+    choice,
+    count,
+    date_field,
+    grams,
+    integer,
+    mdeg,
+    ml,
+    ref,
+    text,
+)
 from creamline.registry import REGISTRY
 
 area = REGISTRY.area(
@@ -80,4 +92,87 @@ ROUTE_STOP = area.declare(
     summary="One customer stop on a delivery run, in route order. "
     "Sequence is unique among live stops on the run; delivered "
     "units may not exceed planned units for the stop.",
+)
+
+
+TEMPERATURE_EXCURSION = area.declare(
+    "temperature_excursion",
+    ref("cold_store", "cold_store", required=True),
+    date_field("started_on", required=True),
+    text("started_at", required=True),
+    date_field("ended_on"),
+    text("ended_at"),
+    mdeg("peak_mdeg", required=True, minimum=-30000, maximum=40000),
+    count("units_affected", minimum=0, default=0),
+    choice(
+        "disposition",
+        "pending_assessment",
+        "released",
+        "quarantined",
+        "discarded",
+        required=True,
+        default="pending_assessment",
+    ),
+    text("assessed_by"),
+    flow="open>assessed|void",
+    summary="One cold-store excursion above 8.000 C, from start to "
+    "end with its peak. Assessment records a disposition for the "
+    "affected units and needs an assessor other than the person "
+    "who opened the excursion.",
+)
+
+VEHICLE_PRECHECK = area.declare(
+    "vehicle_precheck",
+    ref("vehicle", "vehicle", required=True),
+    date_field("checked_on", required=True),
+    text("driver", required=True),
+    bp("fuel_bp", minimum=0, maximum=10000),
+    boolean("tyres_ok", default=1),
+    boolean("lights_ok", default=1),
+    boolean("refrigeration_ok", default=1),
+    mdeg("load_space_mdeg", minimum=-30000, maximum=40000),
+    text("defects"),
+    flow="recorded>void",
+    summary="One pre-departure vehicle check. Any failed item "
+    "requires the defects to be written down, so a failed check "
+    "can never read as a clean one with a flag flipped.",
+)
+
+DELIVERY_EXCEPTION = area.declare(
+    "delivery_exception",
+    ref("delivery_run", "delivery_run", required=True),
+    ref("customer", "customer", required=True),
+    choice(
+        "exception_type",
+        "late",
+        "damaged",
+        "refused",
+        "short",
+        "wrong_address",
+        "temperature",
+        required=True,
+    ),
+    date_field("reported_on", required=True),
+    count("units_affected", minimum=0, default=0),
+    integer("credit_cents", minimum=0, default=0),
+    text("resolution"),
+    flow="open>resolved|void",
+    summary="One delivery problem on a run for one customer, with "
+    "affected units and any credit given. Affected units may not "
+    "exceed what the run carried for that customer when shipments "
+    "record it.",
+)
+
+FUEL_PURCHASE = area.declare(
+    "fuel_purchase",
+    ref("vehicle", "vehicle", required=True),
+    date_field("purchased_on", required=True),
+    ml("litres_ml", required=True, minimum=1),
+    integer("cost_cents", required=True, minimum=0),
+    count("odometer_km", required=True, minimum=0),
+    text("station"),
+    flow="recorded>void",
+    summary="One fuel purchase with the odometer reading. Readings "
+    "may not go backwards for a vehicle, so consumption per "
+    "kilometre is computed from a trustworthy distance.",
 )
