@@ -7,7 +7,14 @@ import os
 from creamline import access as access_ops
 from creamline import credentials
 from creamline import posture as posture_ops
-from creamline.commands import Arg, Context, admin_command, code_arg, read_command
+from creamline.commands import (
+    Arg,
+    Context,
+    admin_command,
+    code_arg,
+    read_command,
+    report_command,
+)
 from creamline.declarations import Value
 from creamline.domain_access import access_summary
 from creamline.errors import ValidationError
@@ -98,6 +105,4 @@ def setup_checklist(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return {"steps": steps, "done": sum(1 for step in steps if step["done"]), "total": len(steps)}
 
 
-@read_command("access", "summary", "actors, tokens, and credential coverage")
-def summary(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return access_summary(ctx.store)
+report_command("access", "summary", "actors, tokens, and credential coverage", access_summary)

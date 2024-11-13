@@ -2,15 +2,15 @@
 
 from __future__ import annotations
 
-from datetime import date
-
 from creamline.commands import (
     ON_ARG,
-    PERIOD_ARG,
     Arg,
     Context,
     code_arg,
     date_value,
+    dated_command,
+    on_command,
+    period_command,
     read_command,
     summary_command,
     window_command,
@@ -96,51 +96,44 @@ def utility_costs(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@read_command(
+period_command(
     "operations",
     "labour-cost",
     "worked-shift minutes and cost per person for a YYYY-MM period",
-    args=(PERIOD_ARG,),
+    labour_cost,
 )
-def labour(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return labour_cost(ctx.store, str(args["period"]))
 
 
-@read_command(
-    "operations", "calibration-status", "equipment with overdue, failed, or missing calibration"
+dated_command(
+    "operations",
+    "calibration-status",
+    "equipment with overdue, failed, or missing calibration",
+    calibration_status,
 )
-def calibration(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return calibration_status(ctx.store, date.today())
 
 
-@read_command(
+period_command(
     "operations",
     "energy-cost",
     "contract-priced utility usage, standing charges, and variance for a YYYY-MM period",
-    args=(PERIOD_ARG,),
+    energy_cost,
 )
-def energy(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return energy_cost(ctx.store, str(args["period"]))
 
 
-@read_command(
+on_command(
     "operations",
     "chemical-stock",
     "remaining CIP chemical per lot with expiry warnings",
-    args=(ON_ARG,),
+    chemical_stock_report,
 )
-def chemical_stock(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return chemical_stock_report(ctx.store, date_value(args))
 
 
-@read_command(
+period_command(
     "operations",
     "downtime-report",
     "closed stoppage minutes and lost production for a period",
-    args=(PERIOD_ARG,),
+    downtime_report,
 )
-def downtime(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return downtime_report(ctx.store, str(args["period"]))
 
 
 window_command(

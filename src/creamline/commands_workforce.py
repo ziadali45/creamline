@@ -1,14 +1,10 @@
 """Workforce commands: summary, training expiry, training matrix."""
 
-from datetime import date
-
 from creamline.commands import (
-    Context,
-    read_command,
+    dated_command,
     summary_command,
     window_command,
 )
-from creamline.declarations import Value
 from creamline.domain_workforce import (
     training_expiring,
     training_matrix,
@@ -29,8 +25,9 @@ window_command(
 )
 
 
-@read_command(
-    "workforce", "training-matrix", "per-person held, expired, and missing required courses"
+dated_command(
+    "workforce",
+    "training-matrix",
+    "per-person held, expired, and missing required courses",
+    training_matrix,
 )
-def matrix(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return training_matrix(ctx.store, date.today())

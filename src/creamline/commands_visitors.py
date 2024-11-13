@@ -6,6 +6,7 @@ from creamline.commands import (
     ON_ARG,
     Context,
     code_arg,
+    code_command,
     date_value,
     read_command,
     summary_command,
@@ -56,11 +57,10 @@ def consignment_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]
     }
 
 
-@read_command(
+code_command(
     "visitors",
     "manifest",
     "packed lines, weight, and value for one export consignment",
-    args=(code_arg("consignment"),),
+    "consignment",
+    consignment_manifest,
 )
-def manifest(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return consignment_manifest(ctx.store, str(args["consignment"]))

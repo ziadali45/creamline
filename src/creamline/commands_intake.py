@@ -2,7 +2,15 @@
 
 from __future__ import annotations
 
-from creamline.commands import Arg, Context, code_arg, read_command, summary_command, write_command
+from creamline.commands import (
+    Arg,
+    Context,
+    code_arg,
+    read_command,
+    report_command,
+    summary_command,
+    write_command,
+)
 from creamline.declarations import Value
 from creamline.domain_intake import (
     intake_summary,
@@ -28,9 +36,9 @@ def value(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return result
 
 
-@read_command("intake", "quality-report", "flagged received loads and test outcomes")
-def quality(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return quality_report(ctx.store)
+report_command(
+    "intake", "quality-report", "flagged received loads and test outcomes", quality_report
+)
 
 
 @write_command(

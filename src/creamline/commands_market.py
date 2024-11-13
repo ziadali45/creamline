@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import date
-
 from creamline.commands import (
     ON_ARG,
     Context,
     code_arg,
     date_value,
+    dated_command,
     read_command,
     summary_command,
     write_command,
@@ -63,6 +62,9 @@ def send(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@read_command("market", "retention", "subscription status mix, churn, monthly revenue, cohorts")
-def retention(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return subscription_retention(ctx.store, date.today())
+dated_command(
+    "market",
+    "retention",
+    "subscription status mix, churn, monthly revenue, cohorts",
+    subscription_retention,
+)

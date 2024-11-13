@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from creamline.commands import (
     ON_ARG,
-    PERIOD_ARG,
     Arg,
     Context,
     date_value,
+    period_command,
     read_command,
     summary_command,
     window_command,
@@ -94,8 +94,6 @@ def slots(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@read_command(
-    "suppliers", "scorecard", "per-supplier intake quality for a YYYY-MM period", args=(PERIOD_ARG,)
+period_command(
+    "suppliers", "scorecard", "per-supplier intake quality for a YYYY-MM period", supplier_scorecard
 )
-def scorecard(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return supplier_scorecard(ctx.store, str(args["period"]))

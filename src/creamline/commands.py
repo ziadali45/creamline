@@ -137,6 +137,99 @@ def summary_command(
     return handler
 
 
+def report_command(
+    group: str, name: str, summary: str, fn: Callable[[Store], dict[str, object]]
+) -> Handler:
+    """Register a read report over the store in one row.
+
+    Thin handlers that only delegate to a domain report are table
+    rows, not functions: the delegation shape lives here once and
+    each area states group, name, summary, and report function.
+    """
+
+    def handler(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+        return fn(ctx.store)
+
+    read_command(group, name, summary)(handler)
+    return handler
+
+
+def dated_command(
+    group: str, name: str, summary: str, fn: Callable[[Store, date], dict[str, object]]
+) -> Handler:
+    """Register a read report as of today in one row."""
+
+    def handler(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+        return fn(ctx.store, date.today())
+
+    read_command(group, name, summary)(handler)
+    return handler
+
+
+def on_command(
+    group: str, name: str, summary: str, fn: Callable[[Store, date], dict[str, object]]
+) -> Handler:
+    """Register a read report with an --on date argument in one row."""
+
+    def handler(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+        return fn(ctx.store, date_value(args))
+
+    read_command(group, name, summary, args=(ON_ARG,))(handler)
+    return handler
+
+
+def period_command(
+    group: str, name: str, summary: str, fn: Callable[[Store, str], dict[str, object]]
+) -> Handler:
+    """Register a read report over a YYYY-MM period argument in one row."""
+
+    def handler(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+        return fn(ctx.store, str(args["period"]))
+
+    read_command(group, name, summary, args=(PERIOD_ARG,))(handler)
+    return handler
+
+
+def code_command(
+    group: str,
+    name: str,
+    summary: str,
+    arg: str,
+    fn: Callable[[Store, str], dict[str, object]],
+    *,
+    help: str = "",
+) -> Handler:
+    """Register a read report over one record code argument in one row."""
+
+    def handler(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+        return fn(ctx.store, str(args[arg]))
+
+    read_command(group, name, summary, args=(code_arg(arg, help),))(handler)
+    return handler
+
+
+def optional_code_command(
+    group: str,
+    name: str,
+    summary: str,
+    arg: str,
+    fn: Callable[[Store, str], dict[str, object]],
+    *,
+    help: str = "",
+) -> Handler:
+    """Register a read report with an optional --<arg> filter in one row.
+
+    The domain function receives the filter code or an empty string
+    for unscoped, so optional scoping has one shape across areas.
+    """
+
+    def handler(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+        return fn(ctx.store, str(args[arg] or ""))
+
+    read_command(group, name, summary, args=(Arg(arg, help=help),))(handler)
+    return handler
+
+
 def window_command(
     group: str,
     name: str,

@@ -6,10 +6,12 @@ from datetime import date
 
 from creamline.commands import (
     ON_ARG,
-    Arg,
     Context,
     code_arg,
+    code_command,
     date_value,
+    dated_command,
+    optional_code_command,
     read_command,
     summary_command,
 )
@@ -48,38 +50,33 @@ def wheel(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return wheel_info(ctx.store.get("cheese_wheel", str(args["wheel"])), date.today())
 
 
-@read_command(
-    "aging", "wheel-history", "room movements recorded for one wheel", args=(code_arg("wheel"),)
+code_command(
+    "aging", "wheel-history", "room movements recorded for one wheel", "wheel", wheel_history
 )
-def history(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return wheel_history(ctx.store, str(args["wheel"]))
 
 
-@read_command("aging", "inventory", "aging and ready wheels by style and age band")
-def inventory(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return aging_inventory(ctx.store, date.today())
+dated_command("aging", "inventory", "aging and ready wheels by style and age band", aging_inventory)
 
 
-@read_command(
+optional_code_command(
     "aging",
     "excursions",
     "cave readings outside room temperature and humidity bands",
-    args=(Arg("room", help="limit to one aging room code"),),
+    "room",
+    cave_excursions,
+    help="limit to one aging room code",
 )
-def excursions(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return cave_excursions(ctx.store, str(args["room"] or ""))
 
 
-@read_command("aging", "defect-register", "unresolved rind defects by severity and type")
-def defects(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return defect_register(ctx.store, date.today())
+dated_command(
+    "aging", "defect-register", "unresolved rind defects by severity and type", defect_register
+)
 
 
-@read_command(
+code_command(
     "aging",
     "weight-curve",
     "moulding weight and weighings with loss rate for one wheel",
-    args=(code_arg("wheel"),),
+    "wheel",
+    wheel_weight_curve,
 )
-def weight_curve(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return wheel_weight_curve(ctx.store, str(args["wheel"]))

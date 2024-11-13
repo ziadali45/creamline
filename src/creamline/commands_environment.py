@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-from creamline.commands import PERIOD_ARG, Context, code_arg, read_command, summary_command
+from creamline.commands import (
+    Context,
+    code_arg,
+    period_command,
+    read_command,
+    summary_command,
+)
 from creamline.declarations import Value
 from creamline.domain_environment import (
     carbon_intensity,
@@ -35,11 +41,9 @@ def effluent_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@read_command(
+period_command(
     "environment",
     "carbon-intensity",
     "period emissions by scope and source, per kg of cheese made",
-    args=(PERIOD_ARG,),
+    carbon_intensity,
 )
-def carbon(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return carbon_intensity(ctx.store, str(args["period"]))

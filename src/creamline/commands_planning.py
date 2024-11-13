@@ -1,7 +1,9 @@
 """Planning commands: summary and plan position."""
 
-from creamline.commands import Context, code_arg, read_command, summary_command
-from creamline.declarations import Value
+from creamline.commands import (
+    code_command,
+    summary_command,
+)
 from creamline.domain_planning import plan_position, planning_summary
 
 summary_command(
@@ -12,11 +14,11 @@ summary_command(
 )
 
 
-@read_command(
+code_command(
     "planning",
     "position",
     "one plan's budget, allocations, and remaining milk",
-    args=(code_arg("plan", "production plan code"),),
+    "plan",
+    plan_position,
+    help="production plan code",
 )
-def position(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return plan_position(ctx.store, str(args["plan"]))

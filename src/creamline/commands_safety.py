@@ -7,10 +7,12 @@ from typing import cast
 
 from creamline.commands import (
     ON_ARG,
-    Arg,
     Context,
+    code_command,
     date_value,
+    on_command,
     read_command,
+    report_command,
     summary_command,
     window_command,
 )
@@ -34,14 +36,14 @@ def overdue(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return {"on": on.isoformat(), "overdue": overdue_rows, "count": len(overdue_rows)}
 
 
-@read_command(
+code_command(
     "safety",
     "recall-scope",
     "every record reachable from a code through trace links",
-    args=(Arg("code", positional=True, required=True, help="lot or record code to walk from"),),
+    "code",
+    trace_scope,
+    help="lot or record code to walk from",
 )
-def recall_scope(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return trace_scope(ctx.store, str(args["code"]))
 
 
 @read_command("safety", "lab-failures", "lab results over their limit")
@@ -61,16 +63,12 @@ window_command(
 )
 
 
-@read_command(
-    "safety", "corrective-register", "open corrective actions, overdue first", args=(ON_ARG,)
+on_command(
+    "safety", "corrective-register", "open corrective actions, overdue first", corrective_register
 )
-def corrective(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return corrective_register(ctx.store, date_value(args))
 
 
-@read_command("safety", "drill-report", "recall drill pass rate and trace evidence")
-def drills(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return drill_report(ctx.store)
+report_command("safety", "drill-report", "recall drill pass rate and trace evidence", drill_report)
 
 
 window_command(
@@ -83,8 +81,4 @@ window_command(
 )
 
 
-@read_command(
-    "safety", "pest-report", "latest pest visit per area and overdue areas", args=(ON_ARG,)
-)
-def pest(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return pest_report(ctx.store, date_value(args))
+on_command("safety", "pest-report", "latest pest visit per area and overdue areas", pest_report)

@@ -8,6 +8,7 @@ from creamline.commands import (
     code_arg,
     date_value,
     read_command,
+    report_command,
     summary_command,
 )
 from creamline.declarations import Value
@@ -69,8 +70,9 @@ def immersions_due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return {"on": on, "due": due, "count": len(due)}
 
 
-@read_command(
-    "moulding", "brine-health", "latest brine test per tank with salt needed to restore target"
+report_command(
+    "moulding",
+    "brine-health",
+    "latest brine test per tank with salt needed to restore target",
+    brine_health,
 )
-def health(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return brine_health(ctx.store)

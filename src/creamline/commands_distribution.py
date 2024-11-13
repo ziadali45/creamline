@@ -3,14 +3,11 @@
 from __future__ import annotations
 
 from creamline.commands import (
-    PERIOD_ARG,
-    Context,
-    code_arg,
-    read_command,
+    code_command,
+    period_command,
     summary_command,
     window_command,
 )
-from creamline.declarations import Value
 from creamline.domain_distribution import (
     distribution_summary,
     excursions,
@@ -42,34 +39,32 @@ window_command(
 )
 
 
-@read_command(
+code_command(
     "distribution",
     "run-sheet",
     "shipments, totals, and return temperature for one delivery run",
-    args=(code_arg("run", "delivery run code"),),
+    "run",
+    run_sheet,
+    help="delivery run code",
 )
-def sheet(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return run_sheet(ctx.store, str(args["run"]))
 
 
-@read_command(
+code_command(
     "distribution",
     "route-sheet",
     "stops in sequence order with planned and delivered totals",
-    args=(code_arg("run", "delivery run code"),),
+    "run",
+    route_sheet,
+    help="delivery run code",
 )
-def route(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return route_sheet(ctx.store, str(args["run"]))
 
 
-@read_command(
+period_command(
     "distribution",
     "excursion-report",
     "temperature excursions with degree-minutes for a period",
-    args=(PERIOD_ARG,),
+    excursion_report,
 )
-def excursion_period(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return excursion_report(ctx.store, str(args["period"]))
 
 
 window_command(
@@ -82,21 +77,17 @@ window_command(
 )
 
 
-@read_command(
+period_command(
     "distribution",
     "exception-report",
     "delivery exceptions and credits for a period",
-    args=(PERIOD_ARG,),
+    exception_report,
 )
-def exceptions(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return exception_report(ctx.store, str(args["period"]))
 
 
-@read_command(
+period_command(
     "distribution",
     "fuel-report",
     "fuel bought, distance, and consumption per vehicle for a period",
-    args=(PERIOD_ARG,),
+    fuel_report,
 )
-def fuel(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return fuel_report(ctx.store, str(args["period"]))

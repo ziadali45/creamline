@@ -2,7 +2,13 @@
 
 from __future__ import annotations
 
-from creamline.commands import PERIOD_ARG, Context, code_arg, read_command, summary_command
+from creamline.commands import (
+    Context,
+    code_arg,
+    period_command,
+    read_command,
+    summary_command,
+)
 from creamline.declarations import Value
 from creamline.domain_vats import batch_yield, vats_summary, yield_variance
 
@@ -43,11 +49,9 @@ def steps(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-@read_command(
+period_command(
     "vats",
     "yield-variance",
     "completed-batch yield variance by style for a YYYY-MM period",
-    args=(PERIOD_ARG,),
+    yield_variance,
 )
-def variance(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return yield_variance(ctx.store, str(args["period"]))
