@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from conftest import Cli, SeedStore, refuses, seeder
-from test_dairy import seed_cream
+from test_dairy import seed_cream, seed_yoghurt
 from test_storage import seed_silo
 
 from creamline.domain_dairy_lines import (
@@ -51,17 +51,21 @@ def seed_churn(seeded: SeedStore) -> None:
     )
 
 
-def seed_yoghurt(seeded: SeedStore) -> None:
-    seed_silo(seeded)
-    seeded.make(
-        "yoghurt_batch",
-        "yog-1",
-        silo="silo-1",
-        cultured_on="2026-06-05",
-        milk_ml=500_000,
-        final_ph_milli=4500,
-    )
+def seed_set_yoghurt(seeded: SeedStore) -> None:
+    seed_yoghurt(seeded)
     seeded.move("yoghurt_batch", "yog-1", "set")
+
+
+seed_butter_packing = seeder(
+    "butter_packing_run",
+    {"churn": "churn-1", "packed_on": "2026-06-07", "pack_size_grams": 250},
+    code="pack-1",
+)
+seed_yoghurt_packing = seeder(
+    "yoghurt_packing_run",
+    {"batch": "yog-1", "packed_on": "2026-06-06", "pot_ml": 500},
+    code="fill-1",
+)
 
 
 def test_separator_balance_and_fat_direction(seeded: SeedStore) -> None:
@@ -127,32 +131,10 @@ def test_separation_report_period_totals(seeded: SeedStore) -> None:
 
 def test_butter_packing_cumulative_cap(seeded: SeedStore) -> None:
     seed_churn(seeded)
-    seeded.make(
-        "butter_packing_run",
-        "pack-1",
-        churn="churn-1",
-        packed_on="2026-06-07",
-        pack_size_grams=250,
-        packs=200,
-        waste_grams=1000,
-    )
+    seed_butter_packing(seeded, packs=200, waste_grams=1000)
     with refuses("packing_exceeds_churn"):
-        seeded.make(
-            "butter_packing_run",
-            "pack-2",
-            churn="churn-1",
-            packed_on="2026-06-07",
-            pack_size_grams=250,
-            packs=13,
-        )
-    seeded.make(
-        "butter_packing_run",
-        "pack-2",
-        churn="churn-1",
-        packed_on="2026-06-07",
-        pack_size_grams=250,
-        packs=12,
-    )
+        seed_butter_packing(seeded, "pack-2", packs=13)
+    seed_butter_packing(seeded, "pack-2", packs=12)
     report = packing_report(seeded)
     assert report["butter_remaining_grams"] == 0
     churn = report["churns"][0]  # type: ignore[index]
@@ -161,34 +143,11 @@ def test_butter_packing_cumulative_cap(seeded: SeedStore) -> None:
 
 
 def test_yoghurt_packing_cumulative_cap(seeded: SeedStore) -> None:
-    seed_yoghurt(seeded)
-    seeded.make(
-        "yoghurt_packing_run",
-        "fill-1",
-        batch="yog-1",
-        packed_on="2026-06-06",
-        pot_ml=500,
-        pots=900,
-        waste_ml=10_000,
-        flavour="fruit",
-    )
+    seed_set_yoghurt(seeded)
+    seed_yoghurt_packing(seeded, pots=900, waste_ml=10_000, flavour="fruit")
     with refuses("packing_exceeds_batch"):
-        seeded.make(
-            "yoghurt_packing_run",
-            "fill-2",
-            batch="yog-1",
-            packed_on="2026-06-06",
-            pot_ml=500,
-            pots=100,
-        )
-    seeded.make(
-        "yoghurt_packing_run",
-        "fill-2",
-        batch="yog-1",
-        packed_on="2026-06-06",
-        pot_ml=500,
-        pots=80,
-    )
+        seed_yoghurt_packing(seeded, "fill-2", pots=100)
+    seed_yoghurt_packing(seeded, "fill-2", pots=80)
     report = packing_report(seeded)
     assert report["yoghurt_remaining_ml"] == 0
     batch = report["yoghurt_batches"][0]  # type: ignore[index]
@@ -197,24 +156,9 @@ def test_yoghurt_packing_cumulative_cap(seeded: SeedStore) -> None:
 
 
 def test_packing_refuses_unready_parents(seeded: SeedStore) -> None:
-    seed_silo(seeded)
-    seeded.make(
-        "yoghurt_batch",
-        "yog-1",
-        silo="silo-1",
-        cultured_on="2026-06-05",
-        milk_ml=500_000,
-        final_ph_milli=4500,
-    )
+    seed_yoghurt(seeded)  # still incubating, never set
     with refuses("yoghurt_not_packable"):
-        seeded.make(
-            "yoghurt_packing_run",
-            "fill-1",
-            batch="yog-1",
-            packed_on="2026-06-06",
-            pot_ml=500,
-            pots=10,
-        )
+        seed_yoghurt_packing(seeded, pots=10)
 
 
 def test_dairy_lines_cli_reports(cli_admin: Cli) -> None:

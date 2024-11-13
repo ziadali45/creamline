@@ -50,6 +50,25 @@ def seed_cream(seeded: SeedStore, code: str = "cream-1", **overrides: object) ->
     )
 
 
+def seed_yoghurt(seeded: SeedStore, code: str = "yog-1", **overrides: object) -> None:
+    if seeded.find("silo", "silo-1") is None:
+        seed_silo(seeded)
+    seed(
+        seeded,
+        "yoghurt_batch",
+        code,
+        {
+            "silo": "silo-1",
+            "cultured_on": "2026-06-05",
+            "milk_ml": 500_000,
+            "incubation_minutes": 360,
+            "incubation_mdeg": 43_000,
+            "final_ph_milli": 4500,
+        },
+        overrides,
+    )
+
+
 def test_separation_must_reconcile_exactly(seeded: SeedStore) -> None:
     with refuses("separation_balance"):
         seed_cream(seeded, skim_ml=879_999)
@@ -75,17 +94,7 @@ def test_churn_ceiling_and_cream_consumption(seeded: SeedStore) -> None:
 
 @pytest.mark.parametrize("ph", [None, 4100, 4800])
 def test_yoghurt_sets_only_inside_ph_band(seeded: SeedStore, ph: object) -> None:
-    seed_silo(seeded)
-    seeded.make(
-        "yoghurt_batch",
-        "yog-1",
-        silo="silo-1",
-        cultured_on="2026-06-05",
-        milk_ml=500_000,
-        incubation_minutes=360,
-        incubation_mdeg=43_000,
-        final_ph_milli=ph,
-    )
+    seed_yoghurt(seeded, final_ph_milli=ph)
     with refuses("yoghurt_ph_band"):
         seeded.move("yoghurt_batch", "yog-1", "set")
     seeded.update("yoghurt_batch", "yog-1", {"final_ph_milli": 4500}, "mia")

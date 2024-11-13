@@ -190,6 +190,26 @@ def period_command(
     return handler
 
 
+def _code_command(
+    group: str,
+    name: str,
+    summary: str,
+    arg: str,
+    fn: Callable[[Store, str], dict[str, object]],
+    *,
+    help: str,
+    optional: bool,
+) -> Handler:
+    """Shared registrar for record-code report rows, required or filter."""
+
+    def handler(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+        return fn(ctx.store, str(args[arg] or ""))
+
+    arg_spec = Arg(arg, help=help) if optional else code_arg(arg, help)
+    read_command(group, name, summary, args=(arg_spec,))(handler)
+    return handler
+
+
 def code_command(
     group: str,
     name: str,
@@ -200,12 +220,7 @@ def code_command(
     help: str = "",
 ) -> Handler:
     """Register a read report over one record code argument in one row."""
-
-    def handler(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-        return fn(ctx.store, str(args[arg]))
-
-    read_command(group, name, summary, args=(code_arg(arg, help),))(handler)
-    return handler
+    return _code_command(group, name, summary, arg, fn, help=help, optional=False)
 
 
 def optional_code_command(
@@ -222,12 +237,7 @@ def optional_code_command(
     The domain function receives the filter code or an empty string
     for unscoped, so optional scoping has one shape across areas.
     """
-
-    def handler(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-        return fn(ctx.store, str(args[arg] or ""))
-
-    read_command(group, name, summary, args=(Arg(arg, help=help),))(handler)
-    return handler
+    return _code_command(group, name, summary, arg, fn, help=help, optional=True)
 
 
 def window_command(
