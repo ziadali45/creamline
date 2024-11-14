@@ -196,9 +196,8 @@ def defect_register(store: Store, today: date) -> dict[str, object]:
     rows: list[dict[str, object]] = []
     by_severity: dict[str, int] = {}
     by_type: dict[str, int] = {}
-    for defect in store.all_records("rind_defect"):
-        if defect["status"] not in ("open", "treated"):
-            continue
+    defects = [d for d in store.all_records("rind_defect") if d["status"] in ("open", "treated")]
+    for defect in defects:
         detected = date_of(defect["detected_on"]) or today
         rows.append(
             {

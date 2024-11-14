@@ -93,7 +93,7 @@ def test_slot_overlap_and_window(seeded: Store) -> None:
     seed_slot(seeded, "mon-late", window_start="07:00", window_end="09:00")
     with refuses("slot_window"):
         seed_slot(seeded, "bad", weekday="tuesday", window_start="09:00", window_end="09:00")
-    with refuses():
+    with refuses("invalid_time"):
         seed_slot(seeded, "bad2", weekday="tuesday", window_start="9am", window_end="10:00")
 
 

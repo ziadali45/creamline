@@ -30,23 +30,23 @@ def test_create_refusals(seeded: Store) -> None:
     with pytest.raises(ConflictError) as caught:
         seeded.create("actor", ADMIN, {"display_name": "Again", "role": "viewer"}, ADMIN)
     assert caught.value.code == "duplicate_code"
-    with refuses():
+    with refuses("invalid_choice"):
         seeded.create("actor", "x1", {"display_name": "X", "role": "superuser"}, ADMIN)
-    with refuses():
+    with refuses("unknown_field"):
         seeded.create("actor", "x2", {"display_name": "X", "role": "viewer", "nope": 1}, ADMIN)
-    with refuses():
+    with refuses("missing_field"):
         seeded.create("actor", "x3", {"role": "viewer"}, ADMIN)
-    with refuses():
+    with refuses("missing_code"):
         seeded.create("actor", "  ", {"display_name": "X", "role": "viewer"}, ADMIN)
     # bool is not an int, float is never a quantity
-    with refuses():
+    with refuses("invalid_integer"):
         seeded.create(
             "actor",
             "x4",
             {"display_name": "X", "role": "viewer", "failed_attempts": True},
             ADMIN,
         )
-    with refuses():
+    with refuses("invalid_integer"):
         seeded.create(
             "actor",
             "x5",
@@ -85,7 +85,7 @@ def test_transition_rules_and_last_admin(seeded: Store) -> None:
     assert suspended["status"] == "suspended"
     with pytest.raises(TransitionError):
         seeded.transition("actor", MAKER, "suspended", ADMIN)
-    with refuses():
+    with refuses("invalid_status"):
         seeded.transition("actor", MAKER, "deleted", ADMIN)
     seeded.transition("actor", MAKER, "archived", ADMIN)
     with pytest.raises(TransitionError) as caught:
@@ -103,11 +103,11 @@ def test_audit_chain_and_tamper_detection(seeded: Store) -> None:
     assert int(report["checked"]) >= 5
     entries, total = audit_log.list_entries(seeded.conn, limit=2, offset=0)
     assert len(entries) == 2 and total >= 5
-    with refuses():
+    with refuses("invalid_limit"):
         audit_log.list_entries(seeded.conn, limit=0)
-    with refuses():
+    with refuses("invalid_limit"):
         audit_log.list_entries(seeded.conn, limit=1001)
-    with refuses():
+    with refuses("invalid_offset"):
         audit_log.list_entries(seeded.conn, offset=-1)
     # Tamper: rewrite history and the chain must name the break.
     seeded.conn.execute("UPDATE audit_log SET actor = 'mallory' WHERE id = 2")
@@ -126,9 +126,9 @@ def test_listing_filters_search_and_paging(seeded: Store) -> None:
     assert total == 0
     rows, total = seeded.list_records("actor", limit=2, offset=3)
     assert len(rows) == 1 and total == 4
-    with refuses():
+    with refuses("invalid_limit"):
         seeded.list_records("actor", limit=0)
-    with refuses():
+    with refuses("unknown_column"):
         seeded.list_records("actor", order_by="password; DROP TABLE actors")
     assert seeded.count_by_status("actor") == {"active": 4, "suspended": 0, "archived": 0}
 

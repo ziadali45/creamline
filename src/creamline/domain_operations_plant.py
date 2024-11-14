@@ -98,9 +98,12 @@ def chemical_stock_report(store: Store, today: date) -> dict[str, object]:
     """Remaining chemical per active lot, expiry warnings first."""
     rows: list[dict[str, object]] = []
     by_chemical: dict[str, int] = {}
-    for lot in store.all_records("cip_chemical_lot"):
-        if lot["status"] not in ("active", "quarantined"):
-            continue
+    lots = [
+        lot
+        for lot in store.all_records("cip_chemical_lot")
+        if lot["status"] in ("active", "quarantined")
+    ]
+    for lot in lots:
         remaining = int(lot["quantity_ml"] or 0) - _lot_drawn(store, str(lot["code"]))
         expires = date_of(lot["expires_on"]) or today
         rows.append(
@@ -191,9 +194,8 @@ def downtime_report(store: Store, period: str) -> dict[str, object]:
     by_cause: dict[str, int] = {}
     by_equipment: dict[str, int] = {}
     lost_ml = 0
-    for row in store.all_records("equipment_downtime", filters={"status": "closed"}):
-        if not start.isoformat() <= str(row["started_on"]) <= end.isoformat():
-            continue
+    closed = store.all_records("equipment_downtime", filters={"status": "closed"})
+    for row in [r for r in closed if start.isoformat() <= str(r["started_on"]) <= end.isoformat()]:
         minutes = downtime_minutes(row) or 0
         rows.append(
             {
@@ -232,9 +234,8 @@ def boiler_report(store: Store, today: date, within_days: int) -> list[dict[str,
     """Boiler logs in a recent window outside operating bands."""
     since = (today - timedelta(days=within_days)).isoformat()
     rows: list[dict[str, object]] = []
-    for row in store.all_records("boiler_log", filters={"status": "recorded"}):
-        if str(row["logged_on"]) < since:
-            continue
+    logs = store.all_records("boiler_log", filters={"status": "recorded"})
+    for row in [r for r in logs if str(r["logged_on"]) >= since]:
         pressure = int(row["pressure_kpa"] or 0)
         level = int(row["water_level_bp"] or 0)
         flags: list[str] = []

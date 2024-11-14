@@ -230,9 +230,10 @@ def packing_report(store: Store) -> dict[str, object]:
         "waste_grams",
     )
     churns: list[dict[str, object]] = []
-    for churn in store.all_records("butter_churn"):
-        if churn["status"] not in ("churned", "packed"):
-            continue
+    churns_open = [
+        c for c in store.all_records("butter_churn") if c["status"] in ("churned", "packed")
+    ]
+    for churn in churns_open:
         packed, waste = butter_totals.get(str(churn["code"]), (0, 0))
         butter = int(churn["butter_grams"] or 0)
         churns.append(
@@ -252,9 +253,10 @@ def packing_report(store: Store) -> dict[str, object]:
         "waste_ml",
     )
     batches: list[dict[str, object]] = []
-    for batch in store.all_records("yoghurt_batch"):
-        if batch["status"] not in ("set", "packed"):
-            continue
+    batches_open = [
+        b for b in store.all_records("yoghurt_batch") if b["status"] in ("set", "packed")
+    ]
+    for batch in batches_open:
         filled, waste_ml = yoghurt_totals.get(str(batch["code"]), (0, 0))
         milk = int(batch["milk_ml"] or 0)
         batches.append(

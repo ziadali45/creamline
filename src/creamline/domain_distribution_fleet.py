@@ -94,11 +94,13 @@ def excursion_report(store: Store, period: str) -> dict[str, object]:
     rows: list[dict[str, object]] = []
     by_disposition: dict[str, int] = {}
     units_affected = 0
-    for row in store.all_records("temperature_excursion"):
-        if row["status"] == "void":
-            continue
-        if not start.isoformat() <= str(row["started_on"]) <= end.isoformat():
-            continue
+    excursions = [
+        row
+        for row in store.all_records("temperature_excursion")
+        if row["status"] != "void"
+        and start.isoformat() <= str(row["started_on"]) <= end.isoformat()
+    ]
+    for row in excursions:
         minutes = _span_minutes(row)
         excess = int(row["peak_mdeg"] or 0) - EXCURSION_THRESHOLD_MDEG
         rows.append(
@@ -142,9 +144,8 @@ def precheck_report(store: Store, today: date, within_days: int) -> list[dict[st
     """Prechecks in a recent window with any failed item."""
     since = (today - timedelta(days=within_days)).isoformat()
     rows: list[dict[str, object]] = []
-    for row in store.all_records("vehicle_precheck", filters={"status": "recorded"}):
-        if str(row["checked_on"]) < since:
-            continue
+    prechecks = store.all_records("vehicle_precheck", filters={"status": "recorded"})
+    for row in [r for r in prechecks if str(r["checked_on"]) >= since]:
         failed = [
             name
             for name in ("tyres_ok", "lights_ok", "refrigeration_ok")
@@ -185,11 +186,13 @@ def exception_report(store: Store, period: str) -> dict[str, object]:
     rows: list[dict[str, object]] = []
     by_type: dict[str, int] = {}
     credit_by_customer: dict[str, int] = {}
-    for row in store.all_records("delivery_exception"):
-        if row["status"] == "void":
-            continue
-        if not start.isoformat() <= str(row["reported_on"]) <= end.isoformat():
-            continue
+    exceptions = [
+        row
+        for row in store.all_records("delivery_exception")
+        if row["status"] != "void"
+        and start.isoformat() <= str(row["reported_on"]) <= end.isoformat()
+    ]
+    for row in exceptions:
         rows.append(
             {
                 **pick(

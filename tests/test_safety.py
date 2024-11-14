@@ -118,7 +118,7 @@ def test_recall_moves_lot_and_trace_scope_walks(seeded: Store) -> None:
         )
     with refuses("trace_link_duplicate"):
         seed_link(seeded, "link-dupe", linked_on="2026-09-07")
-    with refuses():
+    with refuses("trace_self_link"):
         seed_link(
             seeded,
             "link-self",

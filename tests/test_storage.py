@@ -79,7 +79,7 @@ def test_capacity_and_underflow(seeded: Store) -> None:
     seed_transfer(seeded, "move-1", from_silo="small", to_silo="silo-2", volume_ml=500)
     with refuses("silo_underflow"):
         seeded.transition("silo_transfer", "move-1", "completed", MAKER)
-    with refuses():
+    with refuses("transfer_self"):
         seed_transfer(seeded, "self", from_silo="small", to_silo="small", volume_ml=1)
 
 
