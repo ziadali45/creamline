@@ -43,7 +43,7 @@ PRESS_CYCLE = area.declare(
 
 BRINE_BATCH = area.declare(
     "brine_batch",
-    text("name", required=True),
+    text("name", required=True, help="display name of the brine batch"),
     bp("concentration_bp", required=True, minimum=0, maximum=3000),
     ml("volume_ml", required=True, minimum=1),
     date_field("made_on", required=True),

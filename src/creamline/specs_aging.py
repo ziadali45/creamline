@@ -16,7 +16,7 @@ area = REGISTRY.area("aging", "aging caves, wheels, affinage, rind care")
 
 AGING_ROOM = area.declare(
     "aging_room",
-    text("name", required=True),
+    text("name", required=True, help="display name of the aging room"),
     count("capacity_wheels", required=True, minimum=1),
     mdeg("temperature_mdeg", minimum=-5000, maximum=30000),
     bp("humidity_bp", minimum=0, maximum=10000),

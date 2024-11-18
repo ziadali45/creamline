@@ -17,7 +17,7 @@ area = REGISTRY.area("vats", "cheese vats, make sheets, culture dosing, yield")
 
 CHEESE_VAT = area.declare(
     "cheese_vat",
-    text("name", required=True),
+    text("name", required=True, help="display name of the cheese vat"),
     ml("capacity_ml", required=True, minimum=1),
     text("location"),
     flow="active>maintenance|archived; maintenance>active|archived",

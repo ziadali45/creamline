@@ -9,7 +9,7 @@ UTILITIES = ("electricity_kwh", "water_litres", "steam_kg", "gas_m3", "refrigera
 
 EQUIPMENT = area.declare(
     "equipment",
-    text("name", required=True),
+    text("name", required=True, help="display name of the equipment"),
     choice(
         "kind",
         "pasteuriser",

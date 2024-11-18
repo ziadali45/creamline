@@ -21,7 +21,7 @@ area = REGISTRY.area(
 
 COLD_STORE = area.declare(
     "cold_store",
-    text("name", required=True),
+    text("name", required=True, help="display name of the cold store"),
     text("location"),
     count("capacity_pallets", minimum=0, default=0),
     mdeg("target_mdeg", minimum=-30000, maximum=15000, default=4000),
@@ -73,7 +73,7 @@ SHIPMENT = area.declare(
     ref("delivery_run", "delivery_run", required=True),
     ref("customer", "customer", required=True),
     ref("finished_lot", "finished_lot", required=True),
-    count("units", required=True, minimum=1),
+    count("units", required=True, minimum=1, help="units covered by this shipment"),
     date_field("delivered_on"),
     flow="loaded>delivered|returned",
     summary="Units of one finished lot carried on one run to one "

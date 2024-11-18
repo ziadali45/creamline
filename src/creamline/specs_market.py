@@ -8,7 +8,7 @@ area = REGISTRY.area("market", "farmers-market stalls and sales, cheese-club sub
 
 MARKET_STALL = area.declare(
     "market_stall",
-    text("name", required=True),
+    text("name", required=True, help="display name of the market stall"),
     text("location"),
     choice("market_day", *WEEKDAYS, required=True),
     integer("pitch_fee_cents", minimum=0, default=0),
@@ -21,7 +21,7 @@ MARKET_SALE = area.declare(
     ref("stall", "market_stall", required=True),
     date_field("sold_on", required=True),
     text("product_name", required=True),
-    count("units", required=True, minimum=1),
+    count("units", required=True, minimum=1, help="units covered by this market sale"),
     integer("unit_price_cents", required=True, minimum=0),
     choice("payment_method", "cash", "card", required=True),
     flow="recorded>void",
@@ -31,7 +31,7 @@ MARKET_SALE = area.declare(
 
 SUBSCRIPTION_PLAN = area.declare(
     "subscription_plan",
-    text("name", required=True),
+    text("name", required=True, help="display name of the subscription plan"),
     integer("price_cents", required=True, minimum=1),
     count("interval_days", required=True, minimum=1),
     count("units_per_box", required=True, minimum=1),
@@ -56,7 +56,7 @@ SUBSCRIPTION_BOX = area.declare(
     "subscription_box",
     ref("subscription", "subscription", required=True),
     date_field("packed_on", required=True),
-    count("units", required=True, minimum=1),
+    count("units", required=True, minimum=1, help="units covered by this subscription box"),
     integer("price_cents", required=True, minimum=0),
     flow="packed>shipped|collected",
     summary="One packed subscription box at the plan price charged "

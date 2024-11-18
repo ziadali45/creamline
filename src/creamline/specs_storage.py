@@ -15,7 +15,7 @@ area = REGISTRY.area("storage", "silos, pasteurisation, cultures, rennet")
 
 SILO = area.declare(
     "silo",
-    text("name", required=True),
+    text("name", required=True, help="display name of the silo"),
     ml("capacity_ml", required=True, minimum=1),
     ml("current_ml", minimum=0, default=0),
     choice(
@@ -66,7 +66,7 @@ PASTEURISATION_RUN = area.declare(
 
 STARTER_CULTURE = area.declare(
     "starter_culture",
-    text("name", required=True),
+    text("name", required=True, help="display name of the starter culture"),
     text("supplier_name"),
     date_field("received_on", required=True),
     date_field("expires_on", required=True),
@@ -80,7 +80,7 @@ STARTER_CULTURE = area.declare(
 
 RENNET_LOT = area.declare(
     "rennet_lot",
-    text("name", required=True),
+    text("name", required=True, help="display name of the rennet lot"),
     count("strength_imcu", minimum=0, default=0),
     date_field("received_on", required=True),
     date_field("expires_on", required=True),

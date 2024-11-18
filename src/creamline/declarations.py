@@ -65,6 +65,7 @@ class Field:
     minimum: int | None = None
     maximum: int | None = None
     default: Value = None
+    help: str = ""
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
@@ -113,6 +114,7 @@ class FieldOptions(TypedDict, total=False):
     minimum: int | None
     maximum: int | None
     default: Value
+    help: str
 
 
 # Field constructors keep declarations one line per field without
@@ -129,6 +131,7 @@ def _field(
     minimum: int | None = None,
     maximum: int | None = None,
     default: Value = None,
+    help: str = "",
 ) -> Field:
     return Field(
         name,
@@ -141,6 +144,7 @@ def _field(
         minimum=minimum,
         maximum=maximum,
         default=default,
+        help=help,
     )
 
 

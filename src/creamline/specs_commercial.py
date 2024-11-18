@@ -34,7 +34,7 @@ QUOTATION_LINE = area.declare(
     "quotation_line",
     ref("quotation", "quotation", required=True),
     text("product_name", required=True),
-    count("units", required=True, minimum=1),
+    count("units", required=True, minimum=1, help="units covered by this quotation line"),
     integer("unit_price_cents", required=True, minimum=0),
     flow="quoted>withdrawn",
     summary="One quoted product line at an exact unit price. "

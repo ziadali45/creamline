@@ -7,7 +7,7 @@ area = REGISTRY.area("environment", "waste streams and collections, effluent dis
 
 WASTE_STREAM = area.declare(
     "waste_stream",
-    text("name", required=True),
+    text("name", required=True, help="display name of the waste stream"),
     choice(
         "destination",
         "recycling",

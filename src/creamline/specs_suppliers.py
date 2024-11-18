@@ -17,7 +17,7 @@ area = REGISTRY.area("suppliers", "milk suppliers, contracts, delivery slots")
 
 SUPPLIER = area.declare(
     "supplier",
-    text("name", required=True),
+    text("name", required=True, help="display name of the supplier"),
     text("region"),
     text("contact_email"),
     count("herd_size", minimum=0),

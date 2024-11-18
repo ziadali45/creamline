@@ -7,7 +7,7 @@ area = REGISTRY.area("workforce", "staff members, training records, absence")
 
 STAFF_MEMBER = area.declare(
     "staff_member",
-    text("name", required=True),
+    text("name", required=True, help="display name of the staff member"),
     choice(
         "role", "maker", "qa", "packer", "driver", "cleaner", "manager", "office", required=True
     ),

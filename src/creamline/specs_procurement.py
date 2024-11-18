@@ -7,7 +7,7 @@ area = REGISTRY.area("procurement", "vendors, purchase orders for cultures and p
 
 VENDOR = area.declare(
     "vendor",
-    text("name", required=True),
+    text("name", required=True, help="display name of the vendor"),
     choice(
         "supplies",
         "cultures",
@@ -38,7 +38,7 @@ PURCHASE_LINE = area.declare(
     "purchase_line",
     ref("purchase_order", "purchase_order", required=True),
     text("description", required=True),
-    count("units", required=True, minimum=1),
+    count("units", required=True, minimum=1, help="units covered by this purchase line"),
     integer("unit_price_cents", required=True, minimum=0),
     count("received_units", minimum=0, default=0),
     flow="open>complete|cancelled",
@@ -50,7 +50,7 @@ GOODS_RECEIPT = area.declare(
     "goods_receipt",
     ref("purchase_line", "purchase_line", required=True),
     date_field("received_on", required=True),
-    count("units", required=True, minimum=1),
+    count("units", required=True, minimum=1, help="units covered by this goods receipt"),
     text("lot_reference"),
     flow="recorded>void",
     summary="One delivery against a purchase line. Cumulative "

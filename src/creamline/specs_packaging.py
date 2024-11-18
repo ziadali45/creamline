@@ -19,7 +19,7 @@ PACKAGING_RUN = area.declare(
     ref("wheel", "cheese_wheel"),
     ref("cut", "wheel_cut"),
     date_field("packed_on", required=True),
-    count("units", required=True, minimum=1),
+    count("units", required=True, minimum=1, help="units covered by this packaging run"),
     grams("unit_weight_grams", required=True, minimum=1),
     count("shelf_life_days", required=True, minimum=1),
     flow="planned>packing|abandoned; packing>completed|abandoned",
@@ -59,7 +59,7 @@ PALLET = area.declare(
     "pallet",
     ref("lot", "finished_lot", required=True),
     text("location", required=True),
-    count("units", required=True, minimum=1),
+    count("units", required=True, minimum=1, help="units covered by this pallet"),
     flow="stored>shipped|archived; shipped>archived",
     summary="Units of one lot stored on a pallet at a location. "
     "Pallet units across a lot cannot exceed the lot.",
@@ -83,7 +83,7 @@ PALLET_MOVEMENT = area.declare(
 LABEL_REPRINT = area.declare(
     "label_reprint",
     ref("label_batch", "label_batch", required=True),
-    count("units", required=True, minimum=1),
+    count("units", required=True, minimum=1, help="units covered by this label reprint"),
     choice("reason", "damaged", "misprinted", "lost", "template_change", required=True),
     date_field("reprinted_on", required=True),
     text("note"),

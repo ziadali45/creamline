@@ -7,7 +7,7 @@ area = REGISTRY.area("workshop", "spare parts stock and corrective work orders")
 
 SPARE_PART = area.declare(
     "spare_part",
-    text("name", required=True),
+    text("name", required=True, help="display name of the spare part"),
     ref("equipment", "equipment"),
     count("stock_count", minimum=0, default=0),
     count("reorder_level", minimum=0, default=0),
@@ -36,7 +36,7 @@ PART_ISSUE = area.declare(
     "part_issue",
     ref("work_order", "work_order", required=True),
     ref("part", "spare_part", required=True),
-    count("units", required=True, minimum=1),
+    count("units", required=True, minimum=1, help="units covered by this part issue"),
     date_field("issued_on", required=True),
     flow="issued>returned",
     summary="Parts taken from stock for one work order. Issuing "

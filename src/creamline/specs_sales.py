@@ -15,7 +15,7 @@ area = REGISTRY.area("sales", "customers, orders, invoicing, payments, expenses"
 
 CUSTOMER = area.declare(
     "customer",
-    text("name", required=True),
+    text("name", required=True, help="display name of the customer"),
     choice("channel", "wholesale", "retail", "market", "subscription", default="wholesale"),
     text("email"),
     count("payment_terms_days", minimum=0, maximum=365, default=14),
@@ -41,7 +41,7 @@ ORDER_LINE = area.declare(
     "order_line",
     ref("order", "sales_order", required=True),
     text("product_name", required=True),
-    count("units", required=True, minimum=1),
+    count("units", required=True, minimum=1, help="units covered by this order line"),
     integer("unit_price_cents", required=True, minimum=0),
     flow="pending>allocated|cancelled; allocated>shipped|cancelled",
     summary="One product line on an order at an exact unit price in "
@@ -101,7 +101,7 @@ STANDING_ORDER = area.declare(
     "standing_order",
     ref("customer", "customer", required=True),
     text("product_name", required=True),
-    count("units", required=True, minimum=1),
+    count("units", required=True, minimum=1, help="units covered by this standing order"),
     integer("unit_price_cents", required=True, minimum=0),
     choice("weekday", *WEEKDAYS, required=True),
     date_field("starts_on", required=True),

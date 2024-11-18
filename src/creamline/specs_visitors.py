@@ -77,7 +77,7 @@ CONSIGNMENT_LINE = area.declare(
     "consignment_line",
     ref("consignment", "export_consignment", required=True),
     ref("finished_lot", "finished_lot", required=True),
-    count("units", required=True, minimum=1),
+    count("units", required=True, minimum=1, help="units covered by this consignment line"),
     flow="packed>removed",
     summary="Units of one finished lot packed into an export "
     "consignment. Lines change only while the consignment is "
