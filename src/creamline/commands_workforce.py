@@ -1,6 +1,6 @@
 """Workforce commands: summary, training expiry, training matrix."""
 
-from creamline.commands import (
+from creamline.commands_rows import (
     dated_command,
     summary_command,
     window_command,

@@ -5,8 +5,10 @@ from __future__ import annotations
 from creamline.commands import (
     Context,
     code_arg,
-    period_command,
     read_command,
+)
+from creamline.commands_rows import (
+    period_command,
     summary_command,
 )
 from creamline.declarations import Value

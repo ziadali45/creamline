@@ -9,9 +9,9 @@ from creamline.commands import (
     code_arg,
     date_value,
     read_command,
-    summary_command,
     write_command,
 )
+from creamline.commands_rows import summary_command
 from creamline.declarations import Value
 from creamline.domain_finance import finance_summary, unmatched_bank, vat_net_cents
 from creamline.domain_payment_plans import (

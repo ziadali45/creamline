@@ -1,6 +1,6 @@
 """Packaging commands: summary, expiring lots, pallet locations."""
 
-from creamline.commands import (
+from creamline.commands_rows import (
     report_command,
     summary_command,
     window_command,

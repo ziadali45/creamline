@@ -8,10 +8,12 @@ from typing import cast
 from creamline.commands import (
     ON_ARG,
     Context,
-    code_command,
     date_value,
-    on_command,
     read_command,
+)
+from creamline.commands_rows import (
+    code_command,
+    on_command,
     report_command,
     summary_command,
     window_command,

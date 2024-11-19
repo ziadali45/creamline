@@ -1,6 +1,7 @@
 """Retail commands: gift-card summary and balance check."""
 
-from creamline.commands import Context, code_arg, read_command, summary_command
+from creamline.commands import Context, code_arg, read_command
+from creamline.commands_rows import summary_command
 from creamline.declarations import Value
 from creamline.domain_retail import retail_summary
 

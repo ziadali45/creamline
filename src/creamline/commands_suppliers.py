@@ -7,8 +7,10 @@ from creamline.commands import (
     Arg,
     Context,
     date_value,
-    period_command,
     read_command,
+)
+from creamline.commands_rows import (
+    period_command,
     summary_command,
     window_command,
 )

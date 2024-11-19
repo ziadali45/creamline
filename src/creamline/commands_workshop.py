@@ -1,6 +1,7 @@
 """Workshop commands: summary and reorder report."""
 
-from creamline.commands import Context, read_command, summary_command
+from creamline.commands import Context, read_command
+from creamline.commands_rows import summary_command
 from creamline.declarations import Value
 from creamline.domain_workshop import reorder_report, workshop_summary
 

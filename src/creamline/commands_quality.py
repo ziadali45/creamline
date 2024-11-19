@@ -1,6 +1,7 @@
 """Quality commands: summary, medal table, attribute averages."""
 
-from creamline.commands import Context, read_command, summary_command
+from creamline.commands import Context, read_command
+from creamline.commands_rows import summary_command
 from creamline.declarations import Value
 from creamline.domain_quality import attribute_averages, medal_table, quality_summary
 

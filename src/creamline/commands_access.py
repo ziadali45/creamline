@@ -13,8 +13,8 @@ from creamline.commands import (
     admin_command,
     code_arg,
     read_command,
-    report_command,
 )
+from creamline.commands_rows import report_command
 from creamline.declarations import Value
 from creamline.domain_access import access_summary
 from creamline.errors import ValidationError

@@ -1,6 +1,7 @@
 """Recipe commands: summary and exact vat scaling."""
 
-from creamline.commands import Arg, Context, code_arg, read_command, summary_command
+from creamline.commands import Arg, Context, code_arg, read_command
+from creamline.commands_rows import summary_command
 from creamline.declarations import Value
 from creamline.domain_recipes import recipes_summary, scale_recipe
 

@@ -11,9 +11,9 @@ from creamline.commands import (
     code_arg,
     date_value,
     read_command,
-    summary_command,
     write_command,
 )
+from creamline.commands_rows import summary_command
 from creamline.declarations import Value
 from creamline.domain_receivables import (
     customer_statement,

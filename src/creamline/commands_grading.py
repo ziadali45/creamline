@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from creamline.commands import Arg, Context, read_command, summary_command
+from creamline.commands import Arg, Context, read_command
+from creamline.commands_rows import summary_command
 from creamline.declarations import Value
 from creamline.domain_grading import expected_grade, grading_summary
 

@@ -1,6 +1,6 @@
 """Planning commands: summary and plan position."""
 
-from creamline.commands import (
+from creamline.commands_rows import (
     code_command,
     summary_command,
 )

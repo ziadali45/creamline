@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from creamline.commands import (
+from creamline.commands_rows import (
     code_command,
     summary_command,
 )

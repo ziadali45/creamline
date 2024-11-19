@@ -8,11 +8,13 @@ from creamline.commands import (
     ON_ARG,
     Context,
     code_arg,
-    code_command,
     date_value,
+    read_command,
+)
+from creamline.commands_rows import (
+    code_command,
     dated_command,
     optional_code_command,
-    read_command,
     summary_command,
 )
 from creamline.declarations import Value
