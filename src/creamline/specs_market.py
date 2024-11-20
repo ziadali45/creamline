@@ -62,3 +62,58 @@ SUBSCRIPTION_BOX = area.declare(
     summary="One packed subscription box at the plan price charged "
     "for that cycle, tracked to shipped or collected.",
 )
+
+SUBSCRIPTION_PAUSE = area.declare(
+    "subscription_pause",
+    ref("subscription", "subscription", required=True),
+    date_field("starts_on", required=True, help="first day boxes are held"),
+    date_field("ends_on", help="last held day; blank for open-ended"),
+    choice("reason", "holiday", "freezer_full", "budget", "moving", "other", required=True),
+    flow="recorded>void",
+    summary="One held period for a subscription. Pauses for the same "
+    "subscription may not overlap, and a cancelled subscription "
+    "cannot be paused; deferred boxes are estimated from the plan "
+    "interval over the held days.",
+)
+
+SUBSCRIPTION_CREDIT = area.declare(
+    "subscription_credit",
+    ref("subscription", "subscription", required=True),
+    date_field("issued_on", required=True, help="day the credit was granted"),
+    integer("amount_cents", required=True, minimum=1, help="credit value in cents"),
+    choice("reason", "missed_box", "damaged_box", "goodwill", "referral", required=True),
+    date_field("expires_on", required=True, help="last day the credit can be redeemed"),
+    date_field("redeemed_on", help="stamped when the credit is redeemed"),
+    flow="issued>redeemed|expired|void",
+    summary="Money owed back to a subscriber. Redemption after the "
+    "expiry date is refused, expiry before that date is refused, "
+    "and the ledger reports outstanding value by reason.",
+)
+
+BOX_SUBSTITUTION = area.declare(
+    "box_substitution",
+    ref("box", "subscription_box", required=True),
+    text("original_product", required=True, help="cheese the box should have held"),
+    text("substitute_product", required=True, help="cheese packed instead"),
+    choice("reason", "out_of_stock", "allergy", "preference", "quality_hold", required=True),
+    count("units", required=True, minimum=1, help="substituted units in this box"),
+    flow="recorded>void",
+    summary="One product swapped inside a subscription box. "
+    "Cumulative substituted units may not exceed the box size, "
+    "and the substitute must differ from the original.",
+)
+
+GIFT_SUBSCRIPTION = area.declare(
+    "gift_subscription",
+    ref("plan", "subscription_plan", required=True),
+    text("giver_name", required=True, help="who bought the gift"),
+    text("recipient_name", required=True, help="who receives the boxes"),
+    date_field("starts_on", required=True, help="first box date for the recipient"),
+    date_field("expires_on", required=True, help="unclaimed boxes lapse after this date"),
+    count("boxes_total", required=True, minimum=1, help="boxes the gift covers"),
+    count("boxes_claimed", minimum=0, default=0, help="boxes already claimed"),
+    flow="purchased>active>completed|expired; purchased>expired",
+    summary="A prepaid run of boxes for someone else. Claimed boxes "
+    "may not exceed the gift size, completion requires every box "
+    "claimed, and unclaimed value is reported as a liability.",
+)
