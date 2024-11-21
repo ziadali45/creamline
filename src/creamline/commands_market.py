@@ -10,16 +10,19 @@ from creamline.commands import (
     read_command,
     write_command,
 )
-from creamline.commands_rows import (
-    dated_command,
-    summary_command,
-)
+from creamline.commands_rows import dated_command, period_command, summary_command
 from creamline.declarations import Value
 from creamline.domain_market import (
     market_summary,
     send_box,
     subscription_retention,
     subscriptions_due,
+)
+from creamline.domain_market_reports import (
+    credit_ledger,
+    gift_liability,
+    pause_calendar,
+    substitution_report,
 )
 
 summary_command(
@@ -70,3 +73,9 @@ dated_command(
     "subscription status mix, churn, monthly revenue, cohorts",
     subscription_retention,
 )
+
+
+dated_command("market", "pause-calendar", "pauses holding boxes and starting soon", pause_calendar)
+dated_command("market", "credit-ledger", "outstanding subscriber credit and expiry", credit_ledger)
+period_command("market", "substitutions", "box swaps by reason for a period", substitution_report)
+dated_command("market", "gift-liability", "unclaimed gift boxes at plan price", gift_liability)
