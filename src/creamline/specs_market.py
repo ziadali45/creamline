@@ -112,7 +112,7 @@ GIFT_SUBSCRIPTION = area.declare(
     date_field("expires_on", required=True, help="unclaimed boxes lapse after this date"),
     count("boxes_total", required=True, minimum=1, help="boxes the gift covers"),
     count("boxes_claimed", minimum=0, default=0, help="boxes already claimed"),
-    flow="purchased>active>completed|expired; purchased>expired",
+    flow="purchased>active|expired; active>completed|expired",
     summary="A prepaid run of boxes for someone else. Claimed boxes "
     "may not exceed the gift size, completion requires every box "
     "claimed, and unclaimed value is reported as a liability.",

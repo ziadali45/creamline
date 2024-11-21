@@ -588,7 +588,7 @@ One product swapped inside a subscription box. Cumulative substituted units may 
 A prepaid run of boxes for someone else. Claimed boxes may not exceed the gift size, completion requires every box claimed, and unclaimed value is reported as a liability.
 
 - actions: add | list | show | update | transition | count | export-csv
-- states: purchased, active>completed, expired (initial purchased)
+- states: purchased, active, expired, completed (initial purchased)
 - fields: --plan (required), --giver-name (required), --recipient-name (required), --starts-on (required), --expires-on (required), --boxes-total (required), --boxes-claimed
 
 ### market commands
@@ -597,10 +597,10 @@ A prepaid run of boxes for someone else. Claimed boxes may not exceed the gift s
 - `creamline market subscriptions-due --on` — active subscriptions with a box due on or before a date [read]
 - `creamline market send-box subscription --on` — pack and send the due subscription box, advancing the cadence [write]
 - `creamline market retention ` — subscription status mix, churn, monthly revenue, cohorts [read]
-- `creamline market pause-calendar ` — pauses holding boxes and starting soon [read]
-- `creamline market credit-ledger ` — outstanding subscriber credit and expiry [read]
+- `creamline market pause-calendar --on` — pauses holding boxes and starting soon [read]
+- `creamline market credit-ledger --on` — outstanding subscriber credit and expiry [read]
 - `creamline market substitutions period` — box swaps by reason for a period [read]
-- `creamline market gift-liability ` — unclaimed gift boxes at plan price [read]
+- `creamline market gift-liability --on` — unclaimed gift boxes at plan price [read]
 
 ## moulding — moulding, pressing, brining
 
