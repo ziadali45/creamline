@@ -20,18 +20,18 @@ AGING_ROOM = area.declare(
     count("capacity_wheels", required=True, minimum=1),
     mdeg("temperature_mdeg", minimum=-5000, maximum=30000),
     bp("humidity_bp", minimum=0, maximum=10000),
-    text("location"),
+    text("location", help="location of this aging room"),
     flow="active>maintenance|archived; maintenance>active|archived",
     summary="An aging cave or room with wheel capacity and target temperature and humidity.",
 )
 
 CHEESE_WHEEL = area.declare(
     "cheese_wheel",
-    ref("run", "moulding_run", required=True),
-    ref("room", "aging_room", required=True),
-    grams("weight_grams", required=True, minimum=1),
+    ref("run", "moulding_run", required=True, help="moulding run for this cheese wheel"),
+    ref("room", "aging_room", required=True, help="aging room for this cheese wheel"),
+    grams("weight_grams", required=True, minimum=1, help="weight grams of this cheese wheel"),
     grams("current_weight_grams", minimum=0, default=0),
-    date_field("made_on", required=True),
+    date_field("made_on", required=True, help="date this cheese wheel was made"),
     count("min_age_days", minimum=0, default=60),
     text("style"),
     flow="aging>ready|discarded; ready>sold|cut|discarded",
@@ -42,11 +42,11 @@ CHEESE_WHEEL = area.declare(
 
 AFFINAGE_TASK = area.declare(
     "affinage_task",
-    ref("wheel", "cheese_wheel", required=True),
+    ref("wheel", "cheese_wheel", required=True, help="cheese wheel for this affinage task"),
     choice("task_type", "turn", "wash", "brush", "oil", "inspect", required=True),
-    date_field("due_on", required=True),
+    date_field("due_on", required=True, help="date this affinage task was due"),
     count("interval_days", minimum=0, default=7),
-    date_field("done_on"),
+    date_field("done_on", help="done on of this affinage task"),
     flow="pending>done|skipped",
     summary="A scheduled rind-care task for one wheel: turning, "
     "washing, brushing, oiling, inspection. Completing a task with "
@@ -55,21 +55,21 @@ AFFINAGE_TASK = area.declare(
 
 RIND_TREATMENT = area.declare(
     "rind_treatment",
-    ref("wheel", "cheese_wheel", required=True),
+    ref("wheel", "cheese_wheel", required=True, help="cheese wheel for this rind treatment"),
     choice("treatment", "wash", "brine_wipe", "oil", "cloth", "wax", required=True),
     date_field("treated_on", required=True),
-    text("notes"),
+    text("notes", help="notes of this rind treatment"),
     flow="recorded>void",
     summary="A recorded rind treatment applied to a wheel.",
 )
 
 WHEEL_MOVEMENT = area.declare(
     "wheel_movement",
-    ref("wheel", "cheese_wheel", required=True),
+    ref("wheel", "cheese_wheel", required=True, help="cheese wheel for this wheel movement"),
     ref("from_room", "aging_room", required=True),
     ref("to_room", "aging_room", required=True),
-    date_field("moved_on", required=True),
-    text("reason"),
+    date_field("moved_on", required=True, help="date this wheel movement was moved"),
+    text("reason", help="reason of this wheel movement"),
     flow="recorded>void",
     summary="One wheel moved between aging rooms. Recording the "
     "movement moves the wheel, bounded by destination capacity; "
@@ -80,12 +80,12 @@ WHEEL_MOVEMENT = area.declare(
 
 CAVE_READING = area.declare(
     "cave_reading",
-    ref("room", "aging_room", required=True),
-    date_field("recorded_on", required=True),
+    ref("room", "aging_room", required=True, help="aging room for this cave reading"),
+    date_field("recorded_on", required=True, help="date this cave reading was recorded"),
     mdeg("temperature_mdeg", required=True, minimum=-10000, maximum=40000),
     bp("humidity_bp", required=True, minimum=0, maximum=10000),
     choice("source", "manual", "logger", "alarm", required=True, default="manual"),
-    text("notes"),
+    text("notes", help="notes of this cave reading"),
     flow="recorded>void",
     summary="One temperature and humidity observation in an aging "
     "room, from a manual check, a data logger, or an alarm event. "
@@ -94,7 +94,7 @@ CAVE_READING = area.declare(
 
 RIND_DEFECT = area.declare(
     "rind_defect",
-    ref("wheel", "cheese_wheel", required=True),
+    ref("wheel", "cheese_wheel", required=True, help="cheese wheel for this rind defect"),
     choice(
         "defect_type",
         "mould_bloom",
@@ -118,9 +118,9 @@ RIND_DEFECT = area.declare(
 
 WHEEL_WEIGHING = area.declare(
     "wheel_weighing",
-    ref("wheel", "cheese_wheel", required=True),
+    ref("wheel", "cheese_wheel", required=True, help="cheese wheel for this wheel weighing"),
     date_field("weighed_on", required=True),
-    grams("weight_grams", required=True, minimum=1),
+    grams("weight_grams", required=True, minimum=1, help="weight grams of this wheel weighing"),
     text("scale"),
     flow="recorded>void",
     summary="One weighing of an aging wheel. Recording updates the "

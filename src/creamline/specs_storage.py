@@ -16,7 +16,7 @@ area = REGISTRY.area("storage", "silos, pasteurisation, cultures, rennet")
 SILO = area.declare(
     "silo",
     text("name", required=True, help="display name of the silo"),
-    ml("capacity_ml", required=True, minimum=1),
+    ml("capacity_ml", required=True, minimum=1, help="capacity ml of this silo"),
     ml("current_ml", minimum=0, default=0),
     choice(
         "contents",
@@ -28,7 +28,7 @@ SILO = area.declare(
         "skim",
         default="empty",
     ),
-    text("location"),
+    text("location", help="location of this silo"),
     flow="active>cleaning|maintenance|archived; cleaning>active|maintenance; "
     "maintenance>active|archived",
     summary="A milk storage silo with exact capacity and current "
@@ -41,9 +41,9 @@ SILO_TRANSFER = area.declare(
     ref("from_silo", "silo"),
     ref("to_silo", "silo", required=True),
     ref("intake", "milk_intake"),
-    ml("volume_ml", required=True, minimum=1),
+    ml("volume_ml", required=True, minimum=1, help="volume ml of this silo transfer"),
     date_field("transferred_on", required=True),
-    text("note"),
+    text("note", help="note of this silo transfer"),
     flow="planned>completed|cancelled",
     summary="A recorded movement of milk: intake into a silo, or "
     "silo to silo. The ledger behind every silo balance.",
@@ -51,12 +51,12 @@ SILO_TRANSFER = area.declare(
 
 PASTEURISATION_RUN = area.declare(
     "pasteurisation_run",
-    ref("silo", "silo", required=True),
-    date_field("run_on", required=True),
+    ref("silo", "silo", required=True, help="silo for this pasteurisation run"),
+    date_field("run_on", required=True, help="run on of this pasteurisation run"),
     choice("method", "htst", "batch", "thermisation", default="htst"),
     mdeg("temperature_mdeg", required=True, minimum=0, maximum=150000),
     count("hold_seconds", required=True, minimum=0),
-    ml("volume_ml", required=True, minimum=1),
+    ml("volume_ml", required=True, minimum=1, help="volume ml of this pasteurisation run"),
     text("operator_note"),
     flow="planned>running|failed; running>completed|diverted|failed",
     summary="One pasteurisation run. Completion is refused unless "
@@ -67,9 +67,9 @@ PASTEURISATION_RUN = area.declare(
 STARTER_CULTURE = area.declare(
     "starter_culture",
     text("name", required=True, help="display name of the starter culture"),
-    text("supplier_name"),
-    date_field("received_on", required=True),
-    date_field("expires_on", required=True),
+    text("supplier_name", help="supplier name of this starter culture"),
+    date_field("received_on", required=True, help="date this starter culture was received"),
+    date_field("expires_on", required=True, help="expires on of this starter culture"),
     count("doses", minimum=0, default=0),
     mdeg("storage_temperature_mdeg", minimum=-30000, maximum=30000),
     text("strain"),
@@ -82,8 +82,8 @@ RENNET_LOT = area.declare(
     "rennet_lot",
     text("name", required=True, help="display name of the rennet lot"),
     count("strength_imcu", minimum=0, default=0),
-    date_field("received_on", required=True),
-    date_field("expires_on", required=True),
+    date_field("received_on", required=True, help="date this rennet lot was received"),
+    date_field("expires_on", required=True, help="expires on of this rennet lot"),
     ml("remaining_ml", minimum=0, default=0),
     text("source"),
     flow="active>expired|used_up|archived; expired>archived; used_up>archived",

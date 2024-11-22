@@ -8,7 +8,7 @@ area = REGISTRY.area("recipes", "cheese formulations scaled to vat volume")
 CHEESE_RECIPE = area.declare(
     "cheese_recipe",
     text("name", required=True, help="display name of the cheese recipe"),
-    text("style", required=True),
+    text("style", required=True, help="style of this cheese recipe"),
     bp("target_yield_bp", required=True, minimum=1, maximum=10000),
     count("min_age_days", minimum=0, default=0),
     flow="draft>active|retired; active>retired",

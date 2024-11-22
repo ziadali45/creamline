@@ -19,7 +19,7 @@ SUPPLIER = area.declare(
     "supplier",
     text("name", required=True, help="display name of the supplier"),
     text("region"),
-    text("contact_email"),
+    text("contact_email", help="contact email of this supplier"),
     count("herd_size", minimum=0),
     count("distance_km", minimum=0),
     count("payment_terms_days", minimum=0, maximum=365, default=30),
@@ -31,9 +31,9 @@ SUPPLIER = area.declare(
 
 CONTRACT = area.declare(
     "contract",
-    ref("supplier", "supplier", required=True),
-    date_field("starts_on", required=True),
-    date_field("ends_on", required=True),
+    ref("supplier", "supplier", required=True, help="supplier for this contract"),
+    date_field("starts_on", required=True, help="starts on of this contract"),
+    date_field("ends_on", required=True, help="ends on of this contract"),
     # *_cents fields are integer-kind: the CLI takes exact cents.
     integer("base_price_cents_per_litre", required=True, minimum=1),
     bp("base_fat_bp", minimum=0, maximum=10000, default=370),
@@ -50,7 +50,7 @@ CONTRACT = area.declare(
 
 DELIVERY_SLOT = area.declare(
     "delivery_slot",
-    ref("supplier", "supplier", required=True),
+    ref("supplier", "supplier", required=True, help="supplier for this delivery slot"),
     choice("weekday", *WEEKDAYS, required=True),
     text("window_start", required=True),
     text("window_end", required=True),

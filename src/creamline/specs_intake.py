@@ -17,9 +17,9 @@ area = REGISTRY.area("intake", "milk intake, quality testing, rejection")
 
 MILK_INTAKE = area.declare(
     "milk_intake",
-    ref("supplier", "supplier", required=True),
-    date_field("received_on", required=True),
-    ml("volume_ml", required=True, minimum=1),
+    ref("supplier", "supplier", required=True, help="supplier for this milk intake"),
+    date_field("received_on", required=True, help="date this milk intake was received"),
+    ml("volume_ml", required=True, minimum=1, help="volume ml of this milk intake"),
     mdeg("temperature_mdeg", required=True, minimum=-5000, maximum=40000),
     bp("fat_bp", minimum=0, maximum=10000, default=0),
     bp("protein_bp", minimum=0, maximum=10000, default=0),
@@ -37,8 +37,8 @@ MILK_INTAKE = area.declare(
 
 INTAKE_TEST = area.declare(
     "intake_test",
-    ref("intake", "milk_intake", required=True),
-    date_field("tested_on", required=True),
+    ref("intake", "milk_intake", required=True, help="milk intake for this intake test"),
+    date_field("tested_on", required=True, help="date this intake test was tested"),
     choice(
         "test_type",
         "fat",
@@ -51,8 +51,8 @@ INTAKE_TEST = area.declare(
         required=True,
     ),
     count("result_value", minimum=0, default=0),
-    text("unit"),
-    boolean("passed", default=0),
+    text("unit", help="unit of this intake test"),
+    boolean("passed", default=0, help="passed of this intake test"),
     text("method"),
     flow="recorded>verified|void; verified>void",
     summary="One laboratory result against an intake load. "
@@ -61,8 +61,8 @@ INTAKE_TEST = area.declare(
 
 REJECTION_NOTICE = area.declare(
     "rejection_notice",
-    ref("intake", "milk_intake", required=True),
-    text("reason", required=True),
+    ref("intake", "milk_intake", required=True, help="milk intake for this rejection notice"),
+    text("reason", required=True, help="reason of this rejection notice"),
     date_field("notified_on", required=True),
     choice("disposition", "returned", "destroyed", "animal_feed", "held", default="held"),
     flow="issued>acknowledged|closed; acknowledged>closed",

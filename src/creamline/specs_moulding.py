@@ -17,11 +17,11 @@ area = REGISTRY.area("moulding", "moulding, pressing, brining")
 
 MOULDING_RUN = area.declare(
     "moulding_run",
-    ref("batch", "vat_batch", required=True),
+    ref("batch", "vat_batch", required=True, help="vat batch for this moulding run"),
     date_field("moulded_on", required=True),
     count("mould_count", required=True, minimum=1),
     grams("wheel_weight_grams", required=True, minimum=1),
-    grams("total_grams", required=True, minimum=1),
+    grams("total_grams", required=True, minimum=1, help="total grams of this moulding run"),
     text("mould_type"),
     flow="planned>moulding|abandoned; moulding>pressing|abandoned; pressing>completed|abandoned",
     summary="Curd from one batch moulded into wheels. Count times "
@@ -31,11 +31,11 @@ MOULDING_RUN = area.declare(
 
 PRESS_CYCLE = area.declare(
     "press_cycle",
-    ref("run", "moulding_run", required=True),
-    count("sequence", required=True, minimum=1),
-    count("pressure_kpa", required=True, minimum=0),
+    ref("run", "moulding_run", required=True, help="moulding run for this press cycle"),
+    count("sequence", required=True, minimum=1, help="sequence of this press cycle"),
+    count("pressure_kpa", required=True, minimum=0, help="pressure kpa of this press cycle"),
     count("minutes", required=True, minimum=0),
-    count("actual_minutes", minimum=0, default=0),
+    count("actual_minutes", minimum=0, default=0, help="actual minutes of this press cycle"),
     flow="pending>done|skipped",
     summary="One ordered pressing cycle: pressure and minutes. "
     "Cycles complete in sequence like make steps.",
@@ -45,8 +45,8 @@ BRINE_BATCH = area.declare(
     "brine_batch",
     text("name", required=True, help="display name of the brine batch"),
     bp("concentration_bp", required=True, minimum=0, maximum=3000),
-    ml("volume_ml", required=True, minimum=1),
-    date_field("made_on", required=True),
+    ml("volume_ml", required=True, minimum=1, help="volume ml of this brine batch"),
+    date_field("made_on", required=True, help="date this brine batch was made"),
     count("reuse_count", minimum=0, default=0),
     count("max_reuses", minimum=1, default=20),
     flow="active>spent|archived; spent>archived",
@@ -57,8 +57,8 @@ BRINE_BATCH = area.declare(
 
 BRINE_IMMERSION = area.declare(
     "brine_immersion",
-    ref("brine", "brine_batch", required=True),
-    ref("run", "moulding_run", required=True),
+    ref("brine", "brine_batch", required=True, help="brine batch for this brine immersion"),
+    ref("run", "moulding_run", required=True, help="moulding run for this brine immersion"),
     count("wheel_count", required=True, minimum=1),
     date_field("immersed_on", required=True),
     count("planned_hours", required=True, minimum=1),
@@ -71,10 +71,10 @@ BRINE_IMMERSION = area.declare(
 
 BRINE_TEST = area.declare(
     "brine_test",
-    ref("brine", "brine_batch", required=True),
-    date_field("tested_on", required=True),
+    ref("brine", "brine_batch", required=True, help="brine batch for this brine test"),
+    date_field("tested_on", required=True, help="date this brine test was tested"),
     bp("concentration_bp", required=True, minimum=0, maximum=3000),
-    count("ph_centi", minimum=0, maximum=1400),
+    count("ph_centi", minimum=0, maximum=1400, help="ph centi of this brine test"),
     mdeg("temperature_mdeg", minimum=-5000, maximum=40000),
     choice("action", "none", "salt_added", "water_added", "replaced", default="none"),
     grams("salt_added_grams", minimum=0, default=0),

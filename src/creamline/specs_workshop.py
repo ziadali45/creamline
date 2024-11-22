@@ -20,12 +20,12 @@ SPARE_PART = area.declare(
 
 WORK_ORDER = area.declare(
     "work_order",
-    ref("equipment", "equipment", required=True),
+    ref("equipment", "equipment", required=True, help="equipment for this work order"),
     text("title", required=True),
     choice("priority", "low", "normal", "high", "urgent", default="normal"),
-    date_field("opened_on", required=True),
-    date_field("due_on"),
-    date_field("completed_on"),
+    date_field("opened_on", required=True, help="date this work order was opened"),
+    date_field("due_on", help="date this work order was due"),
+    date_field("completed_on", help="date this work order was completed"),
     flow="open>in_progress|done|cancelled; in_progress>done|cancelled",
     summary="One corrective job on one machine, distinct from "
     "preventive maintenance tasks. Completing stamps the "
@@ -37,7 +37,7 @@ PART_ISSUE = area.declare(
     ref("work_order", "work_order", required=True),
     ref("part", "spare_part", required=True),
     count("units", required=True, minimum=1, help="units covered by this part issue"),
-    date_field("issued_on", required=True),
+    date_field("issued_on", required=True, help="date this part issue was issued"),
     flow="issued>returned",
     summary="Parts taken from stock for one work order. Issuing "
     "decrements stock atomically and refuses beyond stock on "

@@ -25,9 +25,9 @@ WASTE_STREAM = area.declare(
 WASTE_COLLECTION = area.declare(
     "waste_collection",
     ref("stream", "waste_stream", required=True),
-    date_field("collected_on", required=True),
-    grams("weight_grams", required=True, minimum=1),
-    integer("cost_cents", minimum=0, default=0),
+    date_field("collected_on", required=True, help="date this waste collection was collected"),
+    grams("weight_grams", required=True, minimum=1, help="weight grams of this waste collection"),
+    integer("cost_cents", minimum=0, default=0, help="cost cents of this waste collection"),
     text("transfer_note"),
     flow="recorded>void",
     summary="One weighed collection of a waste stream with its "
@@ -36,12 +36,12 @@ WASTE_COLLECTION = area.declare(
 
 EFFLUENT_SAMPLE = area.declare(
     "effluent_sample",
-    date_field("sampled_on", required=True),
+    date_field("sampled_on", required=True, help="sampled on of this effluent sample"),
     ml("discharge_ml", required=True, minimum=0),
     count("bod_mg_per_litre", minimum=0),
     count("cod_mg_per_litre", minimum=0),
-    count("ph_centi", minimum=0, maximum=1400),
-    text("corrective_action"),
+    count("ph_centi", minimum=0, maximum=1400, help="ph centi of this effluent sample"),
+    text("corrective_action", help="corrective action of this effluent sample"),
     flow="recorded>void",
     summary="One effluent discharge sample. Breaching the consent "
     "bands for BOD, COD, or pH requires a corrective action on "
@@ -50,7 +50,7 @@ EFFLUENT_SAMPLE = area.declare(
 
 CARBON_RECORD = area.declare(
     "carbon_record",
-    text("period", required=True),
+    text("period", required=True, help="period of this carbon record"),
     choice("scope", "scope_1", "scope_2", "scope_3", required=True),
     choice(
         "source",

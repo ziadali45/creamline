@@ -7,9 +7,9 @@ area = REGISTRY.area("finance", "credit notes, VAT returns, bank reconciliation"
 
 CREDIT_NOTE = area.declare(
     "credit_note",
-    ref("invoice", "invoice", required=True),
-    date_field("issued_on", required=True),
-    integer("amount_cents", required=True, minimum=1),
+    ref("invoice", "invoice", required=True, help="invoice for this credit note"),
+    date_field("issued_on", required=True, help="date this credit note was issued"),
+    integer("amount_cents", required=True, minimum=1, help="amount cents of this credit note"),
     choice("reason", "damaged", "short_delivery", "quality", "pricing", "other", required=True),
     flow="draft>issued|void; issued>void",
     summary="A credit against one invoice. Issuing reduces the "
@@ -19,7 +19,7 @@ CREDIT_NOTE = area.declare(
 
 VAT_RETURN = area.declare(
     "vat_return",
-    text("period", required=True),
+    text("period", required=True, help="period of this vat return"),
     integer("output_tax_cents", minimum=0, default=0),
     integer("input_tax_cents", minimum=0, default=0),
     date_field("filed_on"),
@@ -33,7 +33,7 @@ BANK_TRANSACTION = area.declare(
     "bank_transaction",
     date_field("booked_on", required=True),
     integer("amount_cents", required=True),
-    text("description", required=True),
+    text("description", required=True, help="description of this bank transaction"),
     ref("payment", "payment"),
     flow="unmatched>matched|ignored; matched>unmatched",
     summary="One bank statement line, signed cents. Matching "
@@ -43,7 +43,7 @@ BANK_TRANSACTION = area.declare(
 
 PAYMENT_PLAN = area.declare(
     "payment_plan",
-    ref("invoice", "invoice", required=True),
+    ref("invoice", "invoice", required=True, help="invoice for this payment plan"),
     integer("total_cents", required=True, minimum=1),
     count("instalments", required=True, minimum=2, maximum=24),
     date_field("first_due_on", required=True),
@@ -58,10 +58,10 @@ PAYMENT_PLAN = area.declare(
 PLAN_INSTALMENT = area.declare(
     "plan_instalment",
     ref("plan", "payment_plan", required=True),
-    count("sequence", required=True, minimum=1),
-    date_field("due_on", required=True),
-    integer("amount_cents", required=True, minimum=1),
-    integer("paid_cents", minimum=0, default=0),
+    count("sequence", required=True, minimum=1, help="sequence of this plan instalment"),
+    date_field("due_on", required=True, help="date this plan instalment was due"),
+    integer("amount_cents", required=True, minimum=1, help="amount cents of this plan instalment"),
+    integer("paid_cents", minimum=0, default=0, help="paid cents of this plan instalment"),
     flow="due>paid|missed|waived; missed>paid|waived",
     summary="One scheduled instalment. Paying records a real "
     "payment against the invoice and marks the instalment paid "

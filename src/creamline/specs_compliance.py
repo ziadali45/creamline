@@ -22,9 +22,9 @@ INSPECTION = area.declare(
 COMPLIANCE_ACTION = area.declare(
     "compliance_action",
     ref("inspection", "inspection", required=True),
-    text("description", required=True),
-    date_field("due_on", required=True),
-    date_field("done_on"),
+    text("description", required=True, help="description of this compliance action"),
+    date_field("due_on", required=True, help="date this compliance action was due"),
+    date_field("done_on", help="done on of this compliance action"),
     text("owner"),
     flow="open>done|waived",
     summary="One corrective action from an inspection, with an "
@@ -38,8 +38,8 @@ CERTIFICATE = area.declare(
     ),
     text("issuer", required=True),
     text("reference"),
-    date_field("issued_on", required=True),
-    date_field("expires_on", required=True),
+    date_field("issued_on", required=True, help="date this certificate was issued"),
+    date_field("expires_on", required=True, help="expires on of this certificate"),
     flow="active>suspended|expired; suspended>active|expired",
     summary="One held certificate. Expiry must follow issue; "
     "summaries surface certificates expiring inside a window so "
