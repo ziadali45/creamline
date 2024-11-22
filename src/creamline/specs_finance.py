@@ -67,3 +67,79 @@ PLAN_INSTALMENT = area.declare(
     "payment against the invoice and marks the instalment paid "
     "exactly when its amount is covered.",
 )
+
+JOURNAL_ENTRY = area.declare(
+    "journal_entry",
+    date_field("posted_on", required=True, help="accounting date of this journal entry"),
+    text("memo", required=True, help="why this journal entry exists"),
+    choice("source", "manual", "accrual", "depreciation", "correction", "opening", required=True),
+    flow="draft>approved|void; approved>posted|void",
+    summary="One double-entry journal. Approval is segregated from "
+    "the creator; posting requires at least two lines whose debits "
+    "equal their credits exactly, and posted entries never change.",
+)
+
+JOURNAL_LINE = area.declare(
+    "journal_line",
+    ref("entry", "journal_entry", required=True, help="journal entry this line belongs to"),
+    text("account", required=True, help="ledger account debited or credited"),
+    integer("debit_cents", minimum=0, default=0, help="debit side of this journal line"),
+    integer("credit_cents", minimum=0, default=0, help="credit side of this journal line"),
+    flow="recorded>void",
+    summary="One side of a journal entry: exactly one of debit or "
+    "credit is positive. Lines may only be added while the entry "
+    "is still a draft, so an approved journal cannot drift.",
+)
+
+BANK_RECONCILIATION = area.declare(
+    "bank_reconciliation",
+    text("account_name", required=True, help="bank account being reconciled"),
+    text("period", required=True, help="statement period as YYYY-MM"),
+    integer(
+        "statement_balance_cents",
+        required=True,
+        help="closing balance on the bank statement",
+    ),
+    integer("book_balance_cents", required=True, help="closing balance in the ledger"),
+    date_field("reconciled_on", help="date this reconciliation was completed"),
+    flow="draft>completed|void",
+    summary="One statement period reconciled to the ledger. "
+    "Completion requires book balance plus reconciling items to "
+    "equal the statement balance to the cent.",
+)
+
+RECONCILING_ITEM = area.declare(
+    "reconciling_item",
+    ref(
+        "reconciliation",
+        "bank_reconciliation",
+        required=True,
+        help="reconciliation this item explains",
+    ),
+    choice(
+        "kind",
+        "outstanding_cheque",
+        "deposit_in_transit",
+        "bank_fee",
+        "interest",
+        "error",
+        required=True,
+    ),
+    integer("amount_cents", required=True, help="signed amount explaining the difference"),
+    date_field("expected_clear_on", help="when this item should clear the bank"),
+    flow="recorded>cleared|void",
+    summary="One explained difference between ledger and statement. "
+    "Items are added while the reconciliation is a draft and "
+    "marked cleared when they appear on a later statement.",
+)
+
+PERIOD_CLOSE = area.declare(
+    "period_close",
+    text("period", required=True, unique=True, help="accounting period as YYYY-MM"),
+    date_field("closed_on", help="date this period was closed"),
+    text("notes", help="close notes for the next reader"),
+    flow="open>closed; closed>open",
+    summary="The month-end close record for one period. Closing is "
+    "refused while draft journals or incomplete reconciliations "
+    "for the period remain; reopening is a deliberate transition.",
+)
