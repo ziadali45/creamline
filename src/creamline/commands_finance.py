@@ -11,9 +11,10 @@ from creamline.commands import (
     read_command,
     write_command,
 )
-from creamline.commands_rows import summary_command
+from creamline.commands_rows import period_command, summary_command
 from creamline.declarations import Value
 from creamline.domain_finance import finance_summary, unmatched_bank, vat_net_cents
+from creamline.domain_finance_close import close_checklist, journal_register, trial_balance
 from creamline.domain_payment_plans import (
     create_payment_plan,
     pay_instalment,
@@ -107,3 +108,10 @@ def pay(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 )
 def position(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return plan_position(ctx.store, str(args["plan"]), date.today())
+
+
+period_command("finance", "trial-balance", "posted journal totals by account", trial_balance)
+period_command("finance", "close-checklist", "what still blocks the period close", close_checklist)
+period_command(
+    "finance", "journal-register", "journals in a period with balance state", journal_register
+)
