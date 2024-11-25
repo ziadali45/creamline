@@ -24,6 +24,22 @@ def _entry_lines(store: Store, entry_code: str) -> list[Record]:
     return store.all_records("journal_line", filters={"entry": entry_code, "status": "recorded"})
 
 
+def _line_totals(lines: list[Record]) -> tuple[int, int]:
+    debits = sum(int(line["debit_cents"] or 0) for line in lines)
+    credits = sum(int(line["credit_cents"] or 0) for line in lines)
+    return debits, credits
+
+
+def _period_entries(store: Store, period: str, status: str | None = None) -> list[Record]:
+    start, end = period_bounds(period)
+    filters: dict[str, Value] | None = {"status": status} if status else None
+    return [
+        entry
+        for entry in store.all_records("journal_entry", filters=filters)
+        if start.isoformat() <= str(entry["posted_on"]) <= end.isoformat()
+    ]
+
+
 def _line_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
     debit, credit = int(values.get("debit_cents") or 0), int(values.get("credit_cents") or 0)
     if (debit > 0) == (credit > 0):
@@ -41,8 +57,7 @@ def _entry_transition(store: Store, record: Record, target: str, actor: str) -> 
     if target != "posted":
         return
     lines = _entry_lines(store, str(record["code"]))
-    debits = sum(int(line["debit_cents"] or 0) for line in lines)
-    credits = sum(int(line["credit_cents"] or 0) for line in lines)
+    debits, credits = _line_totals(lines)
     if len(lines) < 2:
         raise conflict(
             "journal_too_few_lines",
@@ -104,17 +119,8 @@ def _reconciliation_after(store: Store, record: Record, actor: str) -> None:
 
 
 def _close_blockers(store: Store, period: str) -> dict[str, list[str]]:
-    start, end = period_bounds(period)
-    draft_journals = [
-        str(entry["code"])
-        for entry in store.all_records("journal_entry", filters={"status": "draft"})
-        if start.isoformat() <= str(entry["posted_on"]) <= end.isoformat()
-    ]
-    approved_unposted = [
-        str(entry["code"])
-        for entry in store.all_records("journal_entry", filters={"status": "approved"})
-        if start.isoformat() <= str(entry["posted_on"]) <= end.isoformat()
-    ]
+    draft_journals = [str(e["code"]) for e in _period_entries(store, period, "draft")]
+    approved_unposted = [str(e["code"]) for e in _period_entries(store, period, "approved")]
     draft_reconciliations = [
         str(row["code"])
         for row in store.all_records("bank_reconciliation", filters={"status": "draft"})
@@ -182,12 +188,7 @@ register(
 
 def trial_balance(store: Store, period: str) -> dict[str, object]:
     """Debit and credit totals per account from posted journals."""
-    start, end = period_bounds(period)
-    posted = [
-        entry
-        for entry in store.all_records("journal_entry", filters={"status": "posted"})
-        if start.isoformat() <= str(entry["posted_on"]) <= end.isoformat()
-    ]
+    posted = _period_entries(store, period, "posted")
     accounts: dict[str, dict[str, int]] = {}
     for entry in posted:
         for line in _entry_lines(store, str(entry["code"])):
@@ -247,17 +248,11 @@ def close_checklist(store: Store, period: str) -> dict[str, object]:
 
 def journal_register(store: Store, period: str) -> dict[str, object]:
     """Journals in a period by status, with balance state per entry."""
-    start, end = period_bounds(period)
-    entries = [
-        entry
-        for entry in store.all_records("journal_entry")
-        if start.isoformat() <= str(entry["posted_on"]) <= end.isoformat()
-    ]
+    entries = _period_entries(store, period)
     rows: list[dict[str, object]] = []
     for entry in entries:
         lines = _entry_lines(store, str(entry["code"]))
-        debits = sum(int(line["debit_cents"] or 0) for line in lines)
-        credits = sum(int(line["credit_cents"] or 0) for line in lines)
+        debits, credits = _line_totals(lines)
         rows.append(
             {
                 **pick(entry, "code", "posted_on", "memo", "source", "status"),
