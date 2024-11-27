@@ -220,9 +220,8 @@ def aging_inventory(store: Store, today: date) -> dict[str, object]:
     bands: dict[str, dict[str, dict[str, int]]] = {}
     total_wheels = 0
     total_grams = 0
-    for wheel in store.all_records("cheese_wheel"):
-        if wheel["status"] not in ("aging", "ready"):
-            continue
+    held = [w for w in store.all_records("cheese_wheel") if w["status"] in ("aging", "ready")]
+    for wheel in held:
         made = date_of(wheel["made_on"]) or today
         age = max(0, days_between(made, today))
         band = next(

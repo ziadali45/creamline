@@ -97,9 +97,8 @@ def churn_yield(store: Store, code: str) -> dict[str, object]:
 def dairy_summary(store: Store) -> dict[str, object]:
     churns = store.all_records("butter_churn")
     whey: dict[str, int] = {}
-    for row in store.all_records("whey_batch"):
-        if row["status"] == "disposed":
-            continue
+    live_whey = [row for row in store.all_records("whey_batch") if row["status"] != "disposed"]
+    for row in live_whey:
         key = str(row["disposition"])
         whey[key] = whey.get(key, 0) + int(row["volume_ml"] or 0)
     return merged_summary(

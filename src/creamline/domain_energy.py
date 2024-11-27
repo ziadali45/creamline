@@ -20,13 +20,14 @@ from creamline.units import date_of, period_bounds, weighted_average_bp
 
 def _contract_overlap(store: Store, candidate: Record) -> None:
     starts, ends = date_of(candidate["starts_on"]), date_of(candidate["ends_on"])
-    for row in store.all_records("energy_contract", filters={"status": "active"}):
-        if row["code"] == candidate["code"]:
-            continue
-        if row["utility"] != candidate["utility"]:
-            continue
-        if row["meter_reference"] != candidate["meter_reference"]:
-            continue
+    rivals = [
+        row
+        for row in store.all_records("energy_contract", filters={"status": "active"})
+        if row["code"] != candidate["code"]
+        and row["utility"] == candidate["utility"]
+        and row["meter_reference"] == candidate["meter_reference"]
+    ]
+    for row in rivals:
         other_starts, other_ends = date_of(row["starts_on"]), date_of(row["ends_on"])
         if (
             starts

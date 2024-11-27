@@ -188,9 +188,10 @@ def consignment_manifest(store: Store, consignment_code: str) -> dict[str, objec
     """Packed lines for one consignment with weight and value totals."""
     consignment = store.get("export_consignment", consignment_code)
     lines: list[dict[str, object]] = []
-    for row in store.all_records("consignment_line", filters={"consignment": consignment_code}):
-        if row["status"] != "packed":
-            continue
+    packed = store.all_records(
+        "consignment_line", filters={"consignment": consignment_code, "status": "packed"}
+    )
+    for row in packed:
         lot = store.get("finished_lot", str(row["finished_lot"]))
         units = int(row["units"] or 0)
         lines.append(

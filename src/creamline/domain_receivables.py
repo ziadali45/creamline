@@ -20,9 +20,8 @@ from creamline.units import date_of
 def receivables(store: Store, today: date) -> dict[str, object]:
     buckets = {"current": 0, "1_30_days": 0, "31_60_days": 0, "over_60_days": 0}
     rows: list[dict[str, object]] = []
-    for invoice in store.all_records("invoice"):
-        if invoice["status"] not in OPEN_INVOICE_STATES:
-            continue
+    open_invoices = [i for i in store.all_records("invoice") if i["status"] in OPEN_INVOICE_STATES]
+    for invoice in open_invoices:
         outstanding = int(invoice["amount_cents"] or 0) - int(invoice["paid_cents"] or 0)
         if outstanding <= 0:
             continue

@@ -153,9 +153,7 @@ def supplier_statement(store: Store, supplier_code: str, period: str) -> dict[st
     ]
     priced: list[dict[str, object]] = []
     unpriced: list[str] = []
-    for row in loads:
-        if row["status"] not in ("accepted", "processed"):
-            continue
+    for row in [load for load in loads if load["status"] in ("accepted", "processed")]:
         try:
             priced.append(load_value_cents(store, row))
         except ValidationError:

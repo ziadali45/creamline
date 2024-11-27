@@ -112,9 +112,8 @@ def training_matrix(
             latest[key] = row
     people: list[dict[str, object]] = []
     compliant = 0
-    for member in store.all_records("staff_member"):
-        if member["status"] == "left":
-            continue
+    current_staff = [m for m in store.all_records("staff_member") if m["status"] != "left"]
+    for member in current_staff:
         held: list[str] = []
         expired: list[str] = []
         missing: list[str] = []
