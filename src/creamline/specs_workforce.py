@@ -1,6 +1,6 @@
 """Workforce declarations: staff, training, absence."""
 
-from creamline.declarations import choice, date_field, integer, ref, text
+from creamline.declarations import choice, count, date_field, integer, ref, text
 from creamline.registry import REGISTRY
 
 area = REGISTRY.area("workforce", "staff members, training records, absence")
@@ -42,4 +42,72 @@ ABSENCE = area.declare(
     summary="One absence window. Approval needs a second actor; "
     "the same person may not hold overlapping requested or "
     "approved absences.",
+)
+
+SHIFT_SWAP = area.declare(
+    "shift_swap",
+    ref("requester", "staff_member", required=True, help="person giving up the shift"),
+    ref("counterpart", "staff_member", required=True, help="person taking the shift"),
+    date_field("shift_on", required=True, help="date of the shift being swapped"),
+    choice("shift_label", "early", "late", "night", required=True),
+    text("reason", required=True, help="why the swap is needed"),
+    flow="requested>accepted|declined|cancelled",
+    summary="One rota swap between two people. The counterpart may "
+    "not be on approved absence that day, and a person holds only "
+    "one open swap request per shift.",
+)
+
+OVERTIME_CLAIM = area.declare(
+    "overtime_claim",
+    ref("staff", "staff_member", required=True, help="person who worked the overtime"),
+    date_field("worked_on", required=True, help="date the extra hours were worked"),
+    count("minutes", required=True, minimum=15, maximum=960, help="overtime minutes claimed"),
+    count(
+        "multiplier_bp",
+        minimum=10000,
+        maximum=30000,
+        default=15000,
+        help="pay multiplier in basis points, 15000 is time-and-a-half",
+    ),
+    text("reason", required=True, help="what the overtime covered"),
+    flow="submitted>approved|declined",
+    summary="Extra hours beyond the rota. Approval is segregated "
+    "from the claimant's creator, one live claim per person per "
+    "day, and pay is minutes at the hourly rate times multiplier.",
+)
+
+COMPETENCY = area.declare(
+    "competency",
+    ref("staff", "staff_member", required=True, help="person assessed for the skill"),
+    choice(
+        "skill",
+        "vat_operation",
+        "affinage",
+        "forklift",
+        "lab_testing",
+        "driving",
+        "cleaning_validation",
+        required=True,
+    ),
+    choice("level", "trainee", "competent", "trainer", required=True),
+    date_field("assessed_on", required=True, help="date the assessment happened"),
+    date_field("expires_on", required=True, help="date the competency lapses"),
+    text("assessor", required=True, help="who signed off the assessment"),
+    flow="current>superseded|revoked",
+    summary="One assessed skill at one level. A person holds one "
+    "current record per skill; coverage reporting counts competent "
+    "and trainer levels against the skills the creamery needs.",
+)
+
+TIMESHEET_ENTRY = area.declare(
+    "timesheet_entry",
+    ref("staff", "staff_member", required=True, help="person whose hours these are"),
+    date_field("work_on", required=True, help="date the hours were worked"),
+    text("starts_at", required=True, help="clock-in time as HH:MM"),
+    text("ends_at", required=True, help="clock-out time as HH:MM"),
+    count("break_minutes", minimum=0, maximum=240, default=0, help="unpaid break minutes"),
+    flow="recorded>approved|void",
+    summary="One worked span. Windows may not overlap for the same "
+    "person on the same day, breaks must fit inside the span, and "
+    "paid minutes are span minus break, never negative.",
 )
