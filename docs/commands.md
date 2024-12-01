@@ -1434,9 +1434,9 @@ One worked span. Windows may not overlap for the same person on the same day, br
 - `creamline workforce training-expiring --within-days` — training records expiring inside a window [read]
 - `creamline workforce training-matrix ` — per-person held, expired, and missing required courses [read]
 - `creamline workforce overtime period` — approved overtime minutes and pay by person [read]
-- `creamline workforce competency-coverage ` — competent cover per required skill [read]
+- `creamline workforce competency-coverage --on` — competent cover per required skill [read]
 - `creamline workforce timesheets period` — paid minutes by person and long weeks [read]
-- `creamline workforce swap-register ` — open shift swaps and acceptance rate [read]
+- `creamline workforce swap-register --on` — open shift swaps and acceptance rate [read]
 
 ## workshop — spare parts stock and corrective work orders
 

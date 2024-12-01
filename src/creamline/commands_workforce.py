@@ -1,6 +1,12 @@
 """Workforce commands: summary, training expiry, training matrix."""
 
-from creamline.commands_rows import dated_command, period_command, summary_command, window_command
+from creamline.commands_rows import (
+    dated_command,
+    on_command,
+    period_command,
+    summary_command,
+    window_command,
+)
 from creamline.domain_workforce import training_expiring, training_matrix, workforce_summary
 from creamline.domain_workforce_depth import competency_coverage, overtime_report
 from creamline.domain_workforce_reports import swap_register, timesheet_report
@@ -30,8 +36,8 @@ dated_command(
 period_command(
     "workforce", "overtime", "approved overtime minutes and pay by person", overtime_report
 )
-dated_command(
+on_command(
     "workforce", "competency-coverage", "competent cover per required skill", competency_coverage
 )
 period_command("workforce", "timesheets", "paid minutes by person and long weeks", timesheet_report)
-dated_command("workforce", "swap-register", "open shift swaps and acceptance rate", swap_register)
+on_command("workforce", "swap-register", "open shift swaps and acceptance rate", swap_register)
