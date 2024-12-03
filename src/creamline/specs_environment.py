@@ -119,7 +119,7 @@ CHEMICAL_SPILL = area.declare(
     boolean("reached_drain", default=0, help="whether any reached a drain"),
     boolean("authority_notified", default=0, help="whether the regulator was told"),
     integer("cleanup_cost_cents", minimum=0, default=0, help="cost of cleaning it up"),
-    flow="reported>contained>closed",
+    flow="reported>contained; contained>closed",
     summary="One chemical spill from report to closure. A spill "
     "that reached a drain cannot close until the authority has "
     "been notified, and closure needs a cleanup cost or a stated "

@@ -7,15 +7,14 @@ from creamline.commands import (
     code_arg,
     read_command,
 )
-from creamline.commands_rows import (
-    period_command,
-    summary_command,
-)
+from creamline.commands_rows import on_command, period_command, summary_command
 from creamline.declarations import Value
-from creamline.domain_environment import (
-    carbon_intensity,
-    effluent_breaches,
-    environment_summary,
+from creamline.domain_environment import carbon_intensity, effluent_breaches, environment_summary
+from creamline.domain_environment_depth import (
+    discharge_compliance,
+    refrigerant_report,
+    spill_register,
+    water_usage,
 )
 
 summary_command(
@@ -49,3 +48,15 @@ period_command(
     "period emissions by scope and source, per kg of cheese made",
     carbon_intensity,
 )
+
+
+period_command(
+    "environment", "refrigerant", "net refrigerant added and CO2e by gas", refrigerant_report
+)
+period_command(
+    "environment", "water-usage", "water usage per meter against milk intake", water_usage
+)
+period_command(
+    "environment", "discharge", "effluent loads and consent breaches", discharge_compliance
+)
+on_command("environment", "spills", "open chemical spills and notification state", spill_register)
