@@ -1,6 +1,6 @@
 """Visitor declarations: tours, tastings, export consignments."""
 
-from creamline.declarations import choice, count, date_field, integer, ref, text
+from creamline.declarations import boolean, choice, count, date_field, integer, ref, text
 from creamline.registry import REGISTRY
 
 area = REGISTRY.area("visitors", "creamery tours and tastings, export consignments and documents")
@@ -83,4 +83,65 @@ CONSIGNMENT_LINE = area.declare(
     "consignment. Lines change only while the consignment is "
     "prepared, and packed units across live lines may not "
     "exceed the lot's recorded quantity.",
+)
+
+PRIVATE_EVENT = area.declare(
+    "private_event",
+    text("host_name", required=True, help="who is hiring the space"),
+    date_field("event_on", required=True, help="date of the private event"),
+    text("starts_at", required=True, help="event start time as HH:MM"),
+    text("ends_at", required=True, help="event end time as HH:MM"),
+    choice("venue", "tasting_room", "cave", "courtyard", required=True),
+    count("guests", required=True, minimum=1, help="expected guest count"),
+    integer("hire_fee_cents", required=True, minimum=0, help="venue hire fee"),
+    integer("deposit_cents", minimum=0, default=0, help="deposit already taken"),
+    flow="enquiry>confirmed|cancelled; confirmed>completed|cancelled",
+    summary="One private hire of the tasting room, cave, or "
+    "courtyard. Venue capacities are hard limits, confirmed "
+    "events may not overlap in the same venue, and the deposit "
+    "may never exceed the hire fee.",
+)
+
+VISITOR_FEEDBACK = area.declare(
+    "visitor_feedback",
+    date_field("visit_on", required=True, help="date of the visit being rated"),
+    choice("source", "tour", "tasting", "event", "shop", required=True),
+    count("rating", required=True, minimum=1, maximum=5, help="overall rating out of five"),
+    boolean("would_return", default=0, help="whether they would visit again"),
+    text("comment", help="what the visitor said, in their words"),
+    flow="recorded>void",
+    summary="One visitor's verdict. Reporting averages ratings by "
+    "source, counts would-return share, and names low ratings "
+    "with comments so a bad day is followed up, not averaged away.",
+)
+
+FREIGHT_BOOKING = area.declare(
+    "freight_booking",
+    ref("consignment", "export_consignment", required=True, help="shipment being freighted"),
+    text("carrier", required=True, help="freight carrier handling the shipment"),
+    choice("mode", "road", "sea", "air", "rail", required=True),
+    date_field("booked_on", required=True, help="date the freight was booked"),
+    date_field("departs_on", required=True, help="scheduled departure date"),
+    date_field("arrives_on", help="scheduled or actual arrival date"),
+    integer("freight_cost_cents", required=True, minimum=0, help="freight charge"),
+    integer("insurance_cents", minimum=0, default=0, help="cargo insurance premium"),
+    flow="booked>in_transit|cancelled; in_transit>delivered",
+    summary="One freight leg for an export consignment. Dates run "
+    "booked, departs, arrives in order, and cost per kilogram "
+    "divides by the manifest weight, never a stated weight.",
+)
+
+CUSTOMS_DECLARATION = area.declare(
+    "customs_declaration",
+    ref("consignment", "export_consignment", required=True, help="shipment declared"),
+    text("declaration_number", required=True, unique=True, help="customs entry number"),
+    date_field("declared_on", required=True, help="date the declaration was lodged"),
+    integer("customs_value_cents", required=True, minimum=0, help="declared customs value"),
+    count("duty_bp", minimum=0, maximum=10000, default=0, help="duty rate in basis points"),
+    integer("duty_paid_cents", minimum=0, default=0, help="duty actually paid"),
+    flow="lodged>cleared|held; held>cleared",
+    summary="One customs entry for a consignment. Expected duty is "
+    "declared value times the duty rate; variance against duty "
+    "paid is reported, and held declarations stay visible until "
+    "they clear.",
 )
