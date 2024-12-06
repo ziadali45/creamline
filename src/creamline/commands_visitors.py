@@ -9,16 +9,19 @@ from creamline.commands import (
     date_value,
     read_command,
 )
-from creamline.commands_rows import (
-    code_command,
-    summary_command,
-)
+from creamline.commands_rows import code_command, on_command, period_command, summary_command
 from creamline.declarations import Value
 from creamline.domain_visitors import (
     consignment_manifest,
     missing_export_documents,
     tours_on,
     visitors_summary,
+)
+from creamline.domain_visitors_depth import (
+    customs_register,
+    events_report,
+    feedback_report,
+    freight_report,
 )
 
 summary_command(
@@ -66,3 +69,13 @@ code_command(
     "consignment",
     consignment_manifest,
 )
+
+
+period_command("visitors", "events", "private-event revenue, deposits, venue use", events_report)
+period_command(
+    "visitors", "feedback", "visitor ratings by source, low ratings named", feedback_report
+)
+period_command(
+    "visitors", "freight", "freight spend and cost per manifest kilogram", freight_report
+)
+on_command("visitors", "customs", "customs declarations and duty variance", customs_register)
