@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
-from creamline.commands_rows import (
-    code_command,
-    summary_command,
-)
+from creamline.commands_rows import code_command, on_command, period_command, summary_command
 from creamline.domain_procurement import order_total_cents, procurement_summary
+from creamline.domain_procurement_depth import (
+    claims_report,
+    contract_prices,
+    requisition_pipeline,
+    stock_variance,
+    vendor_performance,
+)
 
 summary_command(
     "procurement",
@@ -23,4 +27,23 @@ code_command(
     "order",
     order_total_cents,
     help="purchase order code",
+)
+
+
+on_command(
+    "procurement",
+    "requisitions",
+    "open requisitions, overdue and stale named",
+    requisition_pipeline,
+)
+period_command("procurement", "claims", "supplier claims claimed versus recovered", claims_report)
+period_command("procurement", "stock-variance", "count variance valued at cost", stock_variance)
+period_command(
+    "procurement",
+    "vendor-performance",
+    "spend, on-time receipts, claims by vendor",
+    vendor_performance,
+)
+on_command(
+    "procurement", "contract-prices", "active contract prices expiring soon", contract_prices
 )
