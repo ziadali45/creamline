@@ -6,11 +6,10 @@ from creamline.commands_rows import code_command, on_command, period_command, su
 from creamline.domain_procurement import order_total_cents, procurement_summary
 from creamline.domain_procurement_depth import (
     claims_report,
-    contract_prices,
     requisition_pipeline,
     stock_variance,
-    vendor_performance,
 )
+from creamline.domain_procurement_reports import contract_prices, vendor_performance
 
 summary_command(
     "procurement",
