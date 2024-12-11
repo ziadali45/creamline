@@ -71,6 +71,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (50, "migrations_environment_depth"),
     (51, "migrations_visitors_depth"),
     (52, "migrations_procurement_depth"),
+    (53, "migrations_quality_depth"),
 )
 
 
