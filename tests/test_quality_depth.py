@@ -99,14 +99,15 @@ def test_retained_sample_bounded_by_lot(seeded: SeedStore) -> None:
         seed_retained(seeded, "ret-big", quantity_grams=50_001, sampled_on=lot["packed_on"])
     with refuses("retained_window"):
         seed_retained(seeded, "ret-window", sampled_on="2026-06-02", retain_until="2026-06-02")
+    packed = date.fromisoformat(str(lot["packed_on"]))
     seed_retained(
         seeded,
         "ret-old",
         sampled_on=lot["packed_on"],
-        retain_until="2026-06-01",
+        retain_until=(packed + timedelta(days=30)).isoformat(),
         quantity_grams=250,
     )
-    report = retained_samples(seeded, date(2026, 6, 20))
+    report = retained_samples(seeded, packed + timedelta(days=60))
     assert report["stored_count"] == 2
     assert report["stored_grams"] == 750
     assert [row["code"] for row in report["disposal_overdue"]] == ["ret-old"]  # type: ignore[union-attr]
