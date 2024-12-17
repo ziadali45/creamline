@@ -100,7 +100,7 @@ def _promotion_validate(store: Store, values: dict[str, Value], existing: Record
         raise ValidationError(
             "promotion_window", f"promotion ends {ends} before it starts {starts}"
         )
-    if values.get("status") not in (None, "active"):
+    if values.get("status") != "active":
         return
     own = str(existing["code"]) if existing else ""
     product = str(values.get("product_name") or "").strip().lower()
@@ -152,7 +152,18 @@ register(
     after_create=_loyalty_after_create,
     after_transition=_loyalty_after_transition,
 )
-register("shop_promotion", validate=_promotion_validate)
+
+
+def _promotion_transition(store: Store, record: Record, target: str, actor: str) -> None:
+    if target == "active":
+        _promotion_validate(store, {**record, "status": "active"}, record)
+
+
+register(
+    "shop_promotion",
+    validate=_promotion_validate,
+    before_transition=_promotion_transition,
+)
 register("till_reconciliation", validate=_till_validate)
 
 
