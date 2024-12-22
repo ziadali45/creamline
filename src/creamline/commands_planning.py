@@ -1,8 +1,6 @@
 """Planning commands: summary and plan position."""
 
-from creamline.commands import Context
 from creamline.commands_rows import code_command, on_command, period_command, summary_command
-from creamline.declarations import Value
 from creamline.domain_planning import plan_position, planning_summary
 from creamline.domain_planning_depth import (
     forecast_accuracy,
@@ -10,6 +8,7 @@ from creamline.domain_planning_depth import (
     seasonal_capacity,
     vat_utilisation,
 )
+from creamline.store_api import Store
 
 summary_command(
     "planning",
@@ -43,8 +42,8 @@ on_command(
 )
 
 
-def _seasonal(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-    return seasonal_capacity(ctx.store, int(str(args["year"])))
+def _seasonal(store: Store, year: str) -> dict[str, object]:
+    return seasonal_capacity(store, int(year))
 
 
 code_command(
