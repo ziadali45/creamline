@@ -15,7 +15,7 @@ from creamline.domain_commercial import (
     current_price,
     quotation_total_cents,
 )
-from creamline.domain_commercial_depth import (
+from creamline.domain_commercial_reports import (
     credit_exposure,
     discount_register,
     price_change_register,
