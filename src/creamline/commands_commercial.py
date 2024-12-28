@@ -7,13 +7,19 @@ from creamline.commands import (
     read_command,
     write_command,
 )
-from creamline.commands_rows import summary_command
+from creamline.commands_rows import on_command, period_command, summary_command
 from creamline.declarations import Value
 from creamline.domain_commercial import (
     commercial_summary,
     convert_quotation,
     current_price,
     quotation_total_cents,
+)
+from creamline.domain_commercial_depth import (
+    credit_exposure,
+    discount_register,
+    price_change_register,
+    sales_target_attainment,
 )
 
 summary_command(
@@ -71,3 +77,21 @@ def total(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 )
 def convert(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return convert_quotation(ctx.store, str(args["quotation"]), str(args["order"]), ctx.actor.name)
+
+
+on_command(
+    "commercial", "discount-register", "active discount agreements and expiry", discount_register
+)
+on_command(
+    "commercial",
+    "price-changes",
+    "price moves awaiting approval or application",
+    price_change_register,
+)
+on_command("commercial", "credit-exposure", "open balances against credit limits", credit_exposure)
+period_command(
+    "commercial",
+    "target-attainment",
+    "channel targets versus invoices issued",
+    sales_target_attainment,
+)
