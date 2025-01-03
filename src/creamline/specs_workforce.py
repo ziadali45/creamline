@@ -5,6 +5,15 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("workforce", "staff members, training records, absence")
 
+SKILLS = (
+    "vat_operation",
+    "affinage",
+    "forklift",
+    "lab_testing",
+    "driving",
+    "cleaning_validation",
+)
+
 STAFF_MEMBER = area.declare(
     "staff_member",
     text("name", required=True, help="display name of the staff member"),
@@ -79,16 +88,7 @@ OVERTIME_CLAIM = area.declare(
 COMPETENCY = area.declare(
     "competency",
     ref("staff", "staff_member", required=True, help="person assessed for the skill"),
-    choice(
-        "skill",
-        "vat_operation",
-        "affinage",
-        "forklift",
-        "lab_testing",
-        "driving",
-        "cleaning_validation",
-        required=True,
-    ),
+    choice("skill", *SKILLS, required=True),
     choice("level", "trainee", "competent", "trainer", required=True),
     date_field("assessed_on", required=True, help="date the assessment happened"),
     date_field("expires_on", required=True, help="date the competency lapses"),

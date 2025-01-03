@@ -9,6 +9,17 @@ from creamline.summaries import pick
 from creamline.units import period_bounds, ratio_bp
 
 
+def _vendor_bucket() -> dict[str, int]:
+    return {
+        "orders": 0,
+        "spend_cents": 0,
+        "receipts": 0,
+        "on_time_receipts": 0,
+        "claims": 0,
+        "claimed_cents": 0,
+    }
+
+
 def vendor_performance(store: Store, period: str) -> dict[str, object]:
     """Spend, on-time receipts, and claims per vendor for a period."""
     start, end = period_bounds(period)
@@ -27,14 +38,7 @@ def vendor_performance(store: Store, period: str) -> dict[str, object]:
     for order in orders:
         bucket = vendors.setdefault(
             str(order["vendor"]),
-            {
-                "orders": 0,
-                "spend_cents": 0,
-                "receipts": 0,
-                "on_time_receipts": 0,
-                "claims": 0,
-                "claimed_cents": 0,
-            },
+            _vendor_bucket(),
         )
         bucket["orders"] += 1
         bucket["spend_cents"] += sum(
@@ -56,14 +60,7 @@ def vendor_performance(store: Store, period: str) -> dict[str, object]:
             continue
         bucket = vendors.setdefault(
             str(claim["vendor"]),
-            {
-                "orders": 0,
-                "spend_cents": 0,
-                "receipts": 0,
-                "on_time_receipts": 0,
-                "claims": 0,
-                "claimed_cents": 0,
-            },
+            _vendor_bucket(),
         )
         bucket["claims"] += 1
         bucket["claimed_cents"] += int(claim["claim_amount_cents"] or 0)

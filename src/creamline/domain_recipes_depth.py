@@ -13,17 +13,10 @@ from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
+from creamline.specs_recipes import MAKE_PARAMETERS
 from creamline.store_api import Store
 
-PARAMETERS = (
-    "cook_temperature",
-    "cut_size",
-    "drain_ph",
-    "press_weight",
-    "press_minutes",
-    "brine_hours",
-    "stretch_temperature",
-)
+PARAMETERS = MAKE_PARAMETERS
 
 
 def _live_recipe(store: Store, values: dict[str, Value]) -> Record:

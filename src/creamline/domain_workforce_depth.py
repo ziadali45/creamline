@@ -14,18 +14,12 @@ from datetime import date, timedelta
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
+from creamline.specs_workforce import SKILLS
 from creamline.store_api import Store
 from creamline.summaries import pick
 from creamline.units import date_of, minutes_of_day, period_bounds, ratio_bp
 
-REQUIRED_SKILLS = (
-    "vat_operation",
-    "affinage",
-    "forklift",
-    "lab_testing",
-    "driving",
-    "cleaning_validation",
-)
+REQUIRED_SKILLS = SKILLS
 MINIMUM_COVER = 2
 
 

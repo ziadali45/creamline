@@ -5,6 +5,27 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("recipes", "cheese formulations scaled to vat volume")
 
+INGREDIENTS = (
+    "starter_culture",
+    "rennet",
+    "salt",
+    "calcium_chloride",
+    "annatto",
+    "lipase",
+    "mould_culture",
+    "other",
+)
+
+MAKE_PARAMETERS = (
+    "cook_temperature",
+    "cut_size",
+    "drain_ph",
+    "press_weight",
+    "press_minutes",
+    "brine_hours",
+    "stretch_temperature",
+)
+
 CHEESE_RECIPE = area.declare(
     "cheese_recipe",
     text("name", required=True, help="display name of the cheese recipe"),
@@ -21,18 +42,7 @@ CHEESE_RECIPE = area.declare(
 RECIPE_INGREDIENT = area.declare(
     "recipe_ingredient",
     ref("recipe", "cheese_recipe", required=True),
-    choice(
-        "ingredient",
-        "starter_culture",
-        "rennet",
-        "salt",
-        "calcium_chloride",
-        "annatto",
-        "lipase",
-        "mould_culture",
-        "other",
-        required=True,
-    ),
+    choice("ingredient", *INGREDIENTS, required=True),
     count("grams_per_100l", required=True, minimum=1),
     flow="recorded>void",
     summary="One ingredient dose per 100 litres of milk. A recipe "
