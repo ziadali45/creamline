@@ -6,7 +6,7 @@ from datetime import date
 
 from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seeder
 
-from creamline.domain_retail_depth import (
+from creamline.domain_retail_reports import (
     gift_card_ageing,
     loyalty_report,
     promotion_report,
