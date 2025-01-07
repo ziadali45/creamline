@@ -99,6 +99,7 @@ class Store(Protocol):
         detail: str = "",
         *,
         increments: dict[str, int] | None = None,
+        via_transition: bool = False,
     ) -> Record: ...
     def increment_capped(
         self,

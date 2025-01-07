@@ -14,8 +14,8 @@ from contextlib import AbstractContextManager
 from typing import TYPE_CHECKING
 
 from creamline import audit as audit_log
-from creamline.declarations import Entity, Record, Value
-from creamline.errors import ValidationError
+from creamline.declarations import APPROVAL_STATES, Entity, Record, Value
+from creamline.errors import TransitionError, ValidationError
 from creamline.schema import ident
 
 if TYPE_CHECKING:
@@ -42,6 +42,7 @@ class WriteMixin:
         detail: str = "",
         *,
         increments: dict[str, int] | None = None,
+        via_transition: bool = False,
     ) -> Record:
         """Internal balance/status write through the declaration.
 
@@ -54,6 +55,14 @@ class WriteMixin:
         Audit action and detail are positional at call sites —
         ``adjust(entity, code, changes, actor, "wheel_moved", "...")``
         — because every domain write names its audit action.
+
+        A status in ``changes`` is a system sync, not a user
+        transition: it may stay, follow a declared edge, or
+        reverse one (a voided credit note reopening an invoice),
+        but it may never jump the lifecycle or enter an approval
+        state. Approval moves go through ``transition()``, which
+        checks segregation and hooks before calling this with
+        ``via_transition=True``.
         """
         entity = self.entity(entity_name)
         allowed = {item.name for item in entity.fields} | {"status"}
@@ -69,7 +78,29 @@ class WriteMixin:
                 f"{entity_name} status must be one of {', '.join(entity.states)}",
             )
         with self.transaction():
-            self.get(entity_name, code)
+            existing = self.get(entity_name, code)
+            if "status" in changes and not via_transition:
+                current = str(existing["status"])
+                target = str(changes["status"])
+                if target != current and target in APPROVAL_STATES:
+                    raise TransitionError(
+                        "adjust_status_approval",
+                        f"{entity_name} {code!r} cannot be adjusted into "
+                        f"{target}; approval states move through transition() "
+                        "with segregation of duties",
+                    )
+                edges = entity.transition_map()
+                if (
+                    target != current
+                    and target not in edges.get(current, ())
+                    and current not in edges.get(target, ())
+                ):
+                    raise TransitionError(
+                        "adjust_status_transition",
+                        f"{entity_name} {code!r} cannot be adjusted "
+                        f"{current} -> {target}; that is not a declared "
+                        "lifecycle edge or its reversal",
+                    )
             assignments = [f"{ident(name)} = ?" for name in changes]
             params: list[Value] = list(changes.values())
             for name, delta in (increments or {}).items():

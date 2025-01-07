@@ -220,3 +220,47 @@ def test_migration_checksum_mismatch_refuses_to_open(tmp_path: Path) -> None:
         Store(path)
     assert caught.value.code == "migration_checksum"
     assert "migration 1" in str(caught.value)
+
+
+def test_adjust_cannot_jump_lifecycle_or_enter_approval(store: Store) -> None:
+    store.create("customer", "deli", {"name": "Deli Co"}, "bootstrap")
+    store.create(
+        "sales_order",
+        "order-1",
+        {"customer": "deli", "ordered_on": "2026-06-01"},
+        "bootstrap",
+    )
+    # draft -> fulfilled skips confirmation: not an edge, not a reversal.
+    with pytest.raises(TransitionError) as jump:
+        store.adjust("sales_order", "order-1", {"status": "fulfilled"}, "bootstrap")
+    assert jump.value.code == "adjust_status_transition"
+    assert store.get("sales_order", "order-1")["status"] == "draft"
+    # A declared edge is a legitimate system sync.
+    synced = store.adjust("sales_order", "order-1", {"status": "confirmed"}, "bootstrap")
+    assert synced["status"] == "confirmed"
+    # Approval states refuse adjust even along a declared edge;
+    # they move through transition() with segregation.
+    store.create(
+        "quotation",
+        "quote-1",
+        {"customer": "deli", "quoted_on": "2026-12-01", "valid_until": "2027-07-01"},
+        "bootstrap",
+    )
+    store.create(
+        "quotation_line",
+        "quote-line-1",
+        {
+            "quotation": "quote-1",
+            "product_name": "cheddar 250g",
+            "units": 10,
+            "unit_price_cents": 850,
+        },
+        "bootstrap",
+    )
+    store.transition("quotation", "quote-1", "sent", "bootstrap")
+    with pytest.raises(TransitionError) as approval:
+        store.adjust("quotation", "quote-1", {"status": "accepted"}, "someone-else")
+    assert approval.value.code == "adjust_status_approval"
+    assert store.get("quotation", "quote-1")["status"] == "sent"
+    accepted = store.transition("quotation", "quote-1", "accepted", "someone-else")
+    assert accepted["status"] == "accepted"
