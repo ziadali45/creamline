@@ -5,6 +5,39 @@ follows Keep a Changelog and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.2.0] - 2024-12-25
+
+### Added
+
+- Depth across the creamery: affinage cave readings, rind defects
+  and wheel weighing; separator, butter, yoghurt and skim lines;
+  corrective actions, recall drills, allergen changeovers and pest
+  visits; CIP chemical dosing, downtime and boiler logs; cold-chain
+  excursions, vehicle prechecks, delivery exceptions and fuel.
+- Cheese-club pauses, credits, substitutions and gift liability;
+  journal entries with balanced posting, bank reconciliation and
+  period close; shift swaps, overtime, competency cover and
+  timesheets; refrigerant, water, spill and effluent reporting.
+- Visitor events and feedback, freight and customs; requisitions,
+  supplier claims, stock counts and contract prices; complaints,
+  retained samples, shelf-life and composition results; loyalty
+  points, shop promotions and till reconciliation.
+- Demand forecasts checked against packing, ingredient shortages,
+  seasonal plans and vat reservations; discount agreements,
+  governed price changes, sales targets and credit exposure;
+  recipe trials, substitutions, make parameters, costings and
+  controlled change requests; equipment inspections, tool loans
+  and part receipts.
+- A real uv.lock with requirements exported from it, CI lockfile
+  verification, and health reporting wired through observability.
+- Field help on declarations surfaces in generated CLI help.
+
+### Changed
+
+- Domain reads go through the store surface; hand-written literal
+  table SQL and silent-truncation limits were removed.
+- Coverage floor raised from 92 to 93 at a measured 93.54%.
+
 ## [0.1.0] - 2024-12-24
 
 ### Added
