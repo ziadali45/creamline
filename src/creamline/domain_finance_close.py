@@ -24,6 +24,21 @@ def _entry_lines(store: Store, entry_code: str) -> list[Record]:
     return store.all_records("journal_line", filters={"entry": entry_code, "status": "recorded"})
 
 
+def _lines_by_entry(store: Store, entry_codes: list[str]) -> dict[str, list[Record]]:
+    """Recorded lines for many entries in one store read, grouped.
+
+    Reports over a period must not query per journal entry: one
+    exhaustive scan of recorded lines, grouped in memory, keeps
+    the query count flat however many entries the period holds.
+    """
+    wanted = set(entry_codes)
+    grouped: dict[str, list[Record]] = {code: [] for code in entry_codes}
+    for line in store.all_records("journal_line", filters={"status": "recorded"}):
+        if str(line["entry"]) in wanted:
+            grouped[str(line["entry"])].append(line)
+    return grouped
+
+
 def _line_totals(lines: list[Record]) -> tuple[int, int]:
     debits = sum(int(line["debit_cents"] or 0) for line in lines)
     credits = sum(int(line["credit_cents"] or 0) for line in lines)
@@ -189,9 +204,10 @@ register(
 def trial_balance(store: Store, period: str) -> dict[str, object]:
     """Debit and credit totals per account from posted journals."""
     posted = _period_entries(store, period, "posted")
+    lines_by_entry = _lines_by_entry(store, [str(entry["code"]) for entry in posted])
     accounts: dict[str, dict[str, int]] = {}
     for entry in posted:
-        for line in _entry_lines(store, str(entry["code"])):
+        for line in lines_by_entry[str(entry["code"])]:
             bucket = accounts.setdefault(
                 str(line["account"]), {"debit_cents": 0, "credit_cents": 0}
             )
@@ -249,9 +265,10 @@ def close_checklist(store: Store, period: str) -> dict[str, object]:
 def journal_register(store: Store, period: str) -> dict[str, object]:
     """Journals in a period by status, with balance state per entry."""
     entries = _period_entries(store, period)
+    lines_by_entry = _lines_by_entry(store, [str(entry["code"]) for entry in entries])
     rows: list[dict[str, object]] = []
     for entry in entries:
-        lines = _entry_lines(store, str(entry["code"]))
+        lines = lines_by_entry[str(entry["code"])]
         debits, credits = _line_totals(lines)
         rows.append(
             {

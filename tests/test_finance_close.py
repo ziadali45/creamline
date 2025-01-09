@@ -206,3 +206,26 @@ def test_finance_close_cli(cli_admin: Cli) -> None:
     checklist = finance.json("close-checklist", "2026-06")
     assert checklist["ready_to_close"] is True
     assert finance.json("journal-register", "2026-06")["by_status"] == {"posted": 1}
+
+
+def test_period_reports_query_lines_once_not_per_entry(seeded: SeedStore) -> None:
+    for index, amount in enumerate((10_000, 20_000, 30_000), start=1):
+        code = f"je-{index}"
+        seed_balanced_journal(seeded, code, amount)
+        seeded.move("journal_entry", code, "approved", actor=ADMIN)
+        seeded.move("journal_entry", code, "posted", actor=ADMIN)
+    statements: list[str] = []
+    seeded.conn.set_trace_callback(statements.append)
+    try:
+        balance = trial_balance(seeded, "2026-06")
+        register = journal_register(seeded, "2026-06")
+    finally:
+        seeded.conn.set_trace_callback(None)
+    line_queries = [sql for sql in statements if 'SELECT * FROM "journal_lines"' in sql]
+    # One batched line read per report (plus its exhaustive-or-refuse
+    # COUNT), however many entries the period holds: no N+1.
+    assert len(line_queries) == 2
+    assert balance["total_debit_cents"] == 60_000
+    assert balance["total_credit_cents"] == 60_000
+    assert register["by_status"] == {"posted": 3}
+    assert all(row["balanced"] for row in register["entries"])  # type: ignore[union-attr]
