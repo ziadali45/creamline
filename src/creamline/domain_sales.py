@@ -92,15 +92,12 @@ def fulfil_order(store: Store, order_code: str, actor: str) -> dict[str, object]
         needed: dict[str, int] = defaultdict(int)
         for line in lines:
             needed[str(line["product_name"])] += int(line["units"] or 0)
-        lots_by_product: dict[str, list[Record]] = {}
+        lots_by_product: dict[str, list[Record]] = {product: [] for product in needed}
+        for row in store.all_records("finished_lot", filters={"status": "available"}):
+            if str(row["product_name"]) in lots_by_product and int(row["units"] or 0) > 0:
+                lots_by_product[str(row["product_name"])].append(row)
         for product, units in needed.items():
-            lots = [
-                row
-                for row in store.all_records(
-                    "finished_lot", filters={"status": "available", "product_name": product}
-                )
-                if int(row["units"] or 0) > 0
-            ]
+            lots = lots_by_product[product]
             lots.sort(key=lambda row: (str(row["expires_on"]), str(row["code"])))
             available = sum(int(row["units"] or 0) for row in lots)
             if available < units:
@@ -109,7 +106,6 @@ def fulfil_order(store: Store, order_code: str, actor: str) -> dict[str, object]
                     f"product {product!r}: order needs {units} units, "
                     f"{available} available in finished lots",
                 )
-            lots_by_product[product] = lots
         allocations: list[dict[str, object]] = []
         for line in lines:
             remaining = int(line["units"] or 0)

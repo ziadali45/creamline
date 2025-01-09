@@ -167,6 +167,11 @@ def costing_report(store: Store) -> dict[str, object]:
 def change_register(store: Store, today: date) -> dict[str, object]:
     """Recipe change requests by state, risk, and age."""
     requests = store.all_records("recipe_change_request")
+    backed_recipes = {
+        str(trial["recipe"])
+        for trial in store.all_records("recipe_trial", filters={"status": "verified"})
+        if trial["outcome"] in ("adopted", "promising")
+    }
     pending = []
     for row in requests:
         if row["status"] not in ("submitted", "approved"):
@@ -176,15 +181,7 @@ def change_register(store: Store, today: date) -> dict[str, object]:
             {
                 **pick(row, "code", "recipe", "requested_on", "change_summary", "risk", "status"),
                 "age_days": (today - requested).days,
-                "needs_trial": row["risk"] == "high"
-                and not [
-                    trial
-                    for trial in store.all_records(
-                        "recipe_trial",
-                        filters={"recipe": row["recipe"], "status": "verified"},
-                    )
-                    if trial["outcome"] in ("adopted", "promising")
-                ],
+                "needs_trial": row["risk"] == "high" and str(row["recipe"]) not in backed_recipes,
             }
         )
     pending.sort(key=lambda row: (str(row["requested_on"]), str(row["code"])))

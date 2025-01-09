@@ -133,20 +133,12 @@ def water_usage(store: Store, period: str) -> dict[str, object]:
     cumulative figure was consumed inside the month.
     """
     start, end = period_bounds(period)
-    meters = sorted(
-        {
-            str(r["meter"])
-            for r in store.all_records("water_meter_reading", filters={"status": "recorded"})
-        }
-    )
+    by_meter: dict[str, list[Record]] = {}
+    for reading in store.all_records("water_meter_reading", filters={"status": "recorded"}):
+        by_meter.setdefault(str(reading["meter"]), []).append(reading)
     rows: list[dict[str, object]] = []
-    for meter in meters:
-        readings = sorted(
-            store.all_records(
-                "water_meter_reading", filters={"meter": meter, "status": "recorded"}
-            ),
-            key=lambda row: str(row["read_on"]),
-        )
+    for meter in sorted(by_meter):
+        readings = sorted(by_meter[meter], key=lambda row: str(row["read_on"]))
         in_period = [
             r for r in readings if start.isoformat() <= str(r["read_on"]) <= end.isoformat()
         ]
