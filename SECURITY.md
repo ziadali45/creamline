@@ -43,7 +43,9 @@ cannot approve their own record.
 
 - Secrets come from the environment only (`CREAMLINE_ACTOR_PASSWORD`,
   `CREAMLINE_API_TOKEN`, `CREAMLINE_BACKUP_KEY`, `SENTRY_DSN`) and
-  are never written to the database, exports, or logs.
+  are never written to the database, exports, or logs. The
+  `--api-token` flag exists for convenience; prefer the
+  environment variable, since argv shows in process listings.
 - Whole-district export is an admin command and returns a manifest
   with per-entity counts and a SHA-256 of the canonical bundle.
   Secret fields are excluded from export and CSV.

@@ -41,7 +41,9 @@ docker run --rm -v creamline-data:/data creamline:local system health
 ## Quick start
 
 Global flags precede the group: `--db PATH`, `--actor NAME`,
-`--json`, `--api-token TOKEN`. The database is created and migrated
+`--json`, `--api-token TOKEN`. Prefer the `CREAMLINE_API_TOKEN`
+environment variable over the flag: argv is visible in process
+listings on a shared host. The database is created and migrated
 on first use.
 
 ```bash

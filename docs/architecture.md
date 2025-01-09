@@ -48,11 +48,18 @@ open. Editing landed migration text refuses to open the database
 and names the version. `schema.ddl_for` is the derivation used to
 author those literals; the literals are what runs.
 
-Reads are set-based: filtered listing with validated paging,
-exhaustive-or-refuse scans past a 250,000-row bound, grouped counts
-and sums in SQL, chunked whole-registry counts under SQLite's
-compound-SELECT cap. No query runs inside a Python loop over rows;
-reference checks batch by target table with one `json_each` query.
+Reads are bounded and batched: filtered listing with validated
+paging, exhaustive-or-refuse scans past a 250,000-row bound,
+grouped counts and sums in SQL for single-table aggregates, and
+chunked whole-registry counts under SQLite's compound-SELECT cap.
+Cross-entity reports take one bounded scan per entity they join
+and aggregate in Python; no report queries per row — lines,
+readings, trials, and lots are grouped from a single read.
+Reference checks batch by target table with one `json_each`
+query. The one deliberate raw-SQL read is the safety trace BFS:
+frontier membership across both link directions is a bound
+`json_each` query per level, which the filter surface cannot
+express, and the code says so where it lives.
 
 ## Domain rules
 

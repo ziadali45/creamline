@@ -5,6 +5,17 @@ follows Keep a Changelog and versions follow semantic versioning.
 
 ## [Unreleased]
 
+### Fixed
+
+- `Store.adjust` can no longer jump a lifecycle or enter an
+  approval state: status syncs must follow a declared edge or
+  its reversal, and approval moves go through `transition()`
+  with segregation of duties.
+- Period and cross-entity reports batch their reads: journal
+  lines, water readings, recipe trials, and fulfilment lots are
+  grouped from one scan each instead of querying per row.
+
+
 ## [0.2.0] - 2024-12-25
 
 ### Added
@@ -34,8 +45,10 @@ follows Keep a Changelog and versions follow semantic versioning.
 
 ### Changed
 
-- Domain reads go through the store surface; hand-written literal
-  table SQL and silent-truncation limits were removed.
+- Domain reads go through the store surface and silent-truncation
+  limits were removed; the one remaining raw-SQL read is the
+  commented safety trace BFS, whose frontier query the filter
+  surface cannot express.
 - Coverage floor raised from 92 to 93 at a measured 93.54%.
 
 ## [0.1.0] - 2024-12-24
