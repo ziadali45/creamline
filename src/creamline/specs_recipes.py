@@ -68,18 +68,7 @@ RECIPE_TRIAL = area.declare(
 INGREDIENT_SUBSTITUTION = area.declare(
     "ingredient_substitution",
     ref("recipe", "cheese_recipe", required=True, help="recipe the swap applies to"),
-    choice(
-        "original",
-        "starter_culture",
-        "rennet",
-        "salt",
-        "calcium_chloride",
-        "annatto",
-        "lipase",
-        "mould_culture",
-        "other",
-        required=True,
-    ),
+    choice("original", *INGREDIENTS, required=True),
     text("substitute", required=True, help="ingredient used instead"),
     bp(
         "ratio_bp",
@@ -99,17 +88,7 @@ INGREDIENT_SUBSTITUTION = area.declare(
 MAKE_PARAMETER = area.declare(
     "make_parameter",
     ref("recipe", "cheese_recipe", required=True, help="recipe this parameter governs"),
-    choice(
-        "parameter",
-        "cook_temperature",
-        "cut_size",
-        "drain_ph",
-        "press_weight",
-        "press_minutes",
-        "brine_hours",
-        "stretch_temperature",
-        required=True,
-    ),
+    choice("parameter", *MAKE_PARAMETERS, required=True),
     integer("target_value", required=True, help="target in the stated unit"),
     integer("minimum_value", required=True, help="lowest acceptable value"),
     integer("maximum_value", required=True, help="highest acceptable value"),

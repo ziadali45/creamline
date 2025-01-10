@@ -26,6 +26,10 @@ from creamline.commands import (
 from creamline.declarations import Value
 from creamline.store_api import Store
 
+# One report over one record code (or filter): the registrar rows
+# below state group/name/summary/arg and this shape.
+CodeReport = Callable[[Store, str], dict[str, object]]
+
 
 def summary_command(
     group: str, summary: str, fn: Callable[..., dict[str, object]], *, dated: bool = False
@@ -102,7 +106,7 @@ def _code_command(
     name: str,
     summary: str,
     arg: str,
-    fn: Callable[[Store, str], dict[str, object]],
+    fn: CodeReport,
     *,
     help: str,
     optional: bool,
@@ -122,7 +126,7 @@ def code_command(
     name: str,
     summary: str,
     arg: str,
-    fn: Callable[[Store, str], dict[str, object]],
+    fn: CodeReport,
     *,
     help: str = "",
 ) -> Handler:
@@ -135,7 +139,7 @@ def optional_code_command(
     name: str,
     summary: str,
     arg: str,
-    fn: Callable[[Store, str], dict[str, object]],
+    fn: CodeReport,
     *,
     help: str = "",
 ) -> Handler:
