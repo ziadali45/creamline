@@ -18,7 +18,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.scheduling import schedule_next, stamp_completion
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick
+from creamline.summaries import merged_summary, pick, sorted_by
 
 
 def _result_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -201,7 +201,7 @@ def swab_report(store: Store, today: date, within_days: int) -> list[dict[str, o
         for row in store.all_records("atp_swab", filters={"status": "recorded"})
         if not row["passed"] and str(row["swabbed_on"]) >= earliest
     ]
-    return sorted(rows, key=lambda row: str(row["swabbed_on"]), reverse=True)
+    return sorted_by(rows, "swabbed_on", reverse=True)
 
 
 register("trace_link", validate_create=_link_validate)

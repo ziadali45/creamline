@@ -15,7 +15,7 @@ from creamline.domain_visitors import consignment_manifest
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import pick, sorted_by
 from creamline.units import date_of, minutes_of_day, period_bounds, ratio_bp
 
 VENUE_CAPACITY = {"tasting_room": 24, "cave": 12, "courtyard": 60}
@@ -257,7 +257,7 @@ def customs_register(store: Store, today: date) -> dict[str, object]:
     held = [row for row in rows if row["status"] == "held"]
     return {
         "as_of": today.isoformat(),
-        "declarations": sorted(rows, key=lambda row: str(row["declared_on"])),
+        "declarations": sorted_by(rows, "declared_on"),
         "held_count": len(held),
         "held_value_cents": sum(int(str(row["customs_value_cents"])) for row in held),
         "cleared_count": sum(1 for row in rows if row["status"] == "cleared"),

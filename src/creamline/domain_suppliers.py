@@ -15,7 +15,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick
+from creamline.summaries import merged_summary, pick, sorted_by
 from creamline.units import apply_bp, date_of, minutes_of_day, period_bounds, weighted_average_bp
 
 
@@ -114,7 +114,7 @@ def expiring_contracts(store: Store, today: date, within_days: int) -> list[dict
         if row["status"] in ("approved", "active")
         and today.isoformat() <= str(row["ends_on"]) <= horizon
     ]
-    return sorted(rows, key=lambda row: str(row["ends_on"]))
+    return sorted_by(rows, "ends_on")
 
 
 def suppliers_summary(store: Store) -> dict[str, object]:

@@ -15,7 +15,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import pick, sorted_by
 from creamline.units import WEEKDAYS, date_of
 
 
@@ -52,7 +52,7 @@ def standing_orders_due(store: Store, on: date) -> list[dict[str, object]]:
         }
         for row in due
     ]
-    return sorted(rows, key=lambda row: str(row["code"]))
+    return sorted_by(rows, "code")
 
 
 def generate_standing_order(

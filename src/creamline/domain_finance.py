@@ -17,7 +17,7 @@ from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick
+from creamline.summaries import merged_summary, pick, sorted_by
 
 
 def _invoice_status(invoice: Record, amount: int) -> str:
@@ -120,7 +120,7 @@ def unmatched_bank(store: Store) -> list[dict[str, object]]:
         pick(row, "code", "booked_on", "amount_cents", "description")
         for row in store.all_records("bank_transaction", filters={"status": "unmatched"})
     ]
-    return sorted(rows, key=lambda row: str(row["booked_on"]))
+    return sorted_by(rows, "booked_on")
 
 
 def finance_summary(store: Store, today: date) -> dict[str, object]:

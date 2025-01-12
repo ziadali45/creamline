@@ -14,7 +14,7 @@ from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import pick, sorted_by
 from creamline.units import period_bounds, ratio_bp
 
 
@@ -162,7 +162,7 @@ def forecast_accuracy(store: Store, period: str) -> dict[str, object]:
     total_packed = sum(int(str(row["packed_units"])) for row in rows)
     return {
         "period": period,
-        "styles": sorted(rows, key=lambda row: str(row["style"])),
+        "styles": sorted_by(rows, "style"),
         "total_forecast_units": total_forecast,
         "total_packed_units": total_packed,
         "overall_error_bp": (

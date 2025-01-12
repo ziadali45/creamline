@@ -14,7 +14,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, ranked_by
 from creamline.units import date_of
 
 
@@ -108,7 +108,7 @@ def reorder_report(store: Store) -> list[dict[str, object]]:
         for row in store.all_records("spare_part", filters={"status": "active"})
         if int(row["stock_count"] or 0) <= int(row["reorder_level"] or 0)
     ]
-    return sorted(rows, key=lambda row: -int(str(row["shortfall"])))
+    return ranked_by(rows, "shortfall")
 
 
 def workshop_summary(store: Store, today: date) -> dict[str, object]:

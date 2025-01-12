@@ -12,7 +12,7 @@ from datetime import date, timedelta
 
 from creamline.domain_retail_depth import POINT_VALUE_CENTS
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import pick, ranked_by
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -70,7 +70,7 @@ def promotion_report(store: Store, period: str) -> dict[str, object]:
     ]
     return {
         "period": period,
-        "promotions": sorted(rows, key=lambda row: -int(str(row["discount_bp"]))),
+        "promotions": ranked_by(rows, "discount_bp"),
         "active_count": sum(1 for p in promotions if p["status"] == "active"),
         "whole_shop_count": sum(1 for p in promotions if not p["product_name"]),
         "deepest_discount_bp": max((int(p["discount_bp"] or 0) for p in promotions), default=0),

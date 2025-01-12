@@ -14,7 +14,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick
+from creamline.summaries import merged_summary, pick, sorted_by
 from creamline.units import date_of, days_between
 
 
@@ -57,7 +57,7 @@ def training_expiring(store: Store, today: date, within_days: int) -> list[dict[
         for row in store.all_records("training_record", filters={"status": "recorded"})
         if row["expires_on"] and today.isoformat() <= str(row["expires_on"]) <= horizon
     ]
-    return sorted(rows, key=lambda row: str(row["expires_on"]))
+    return sorted_by(rows, "expires_on")
 
 
 def absence_days(record: Record) -> int:

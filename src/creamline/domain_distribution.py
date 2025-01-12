@@ -15,7 +15,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick
+from creamline.summaries import merged_summary, pick, sorted_by
 
 EXCURSION_LIMIT_MDEG = 8000
 
@@ -71,7 +71,7 @@ def excursions(store: Store, today: date, within_days: int) -> list[dict[str, ob
         for row in store.all_records("temperature_log", filters={"status": "recorded"})
         if str(row["logged_on"]) >= since and is_excursion(row["temperature_mdeg"])
     ]
-    return sorted(rows, key=lambda row: str(row["logged_on"]), reverse=True)
+    return sorted_by(rows, "logged_on", reverse=True)
 
 
 def run_sheet(store: Store, code: str) -> dict[str, object]:

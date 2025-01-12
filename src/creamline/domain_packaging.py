@@ -16,7 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick
+from creamline.summaries import merged_summary, pick, sorted_by
 from creamline.units import date_of, ratio_bp
 
 LABEL_SPOILAGE_BP = 500
@@ -84,7 +84,7 @@ def expiring_lots(store: Store, today: date, within_days: int) -> list[dict[str,
         for row in store.all_records("finished_lot", filters={"status": "available"})
         if str(row["expires_on"]) <= horizon
     ]
-    return sorted(rows, key=lambda row: str(row["expires_on"]))
+    return sorted_by(rows, "expires_on")
 
 
 def packaging_summary(store: Store, today: date) -> dict[str, object]:

@@ -36,3 +36,19 @@ def pick(row: Mapping[str, _T], *fields: str) -> dict[str, _T]:
     the information, so it is what the call site states.
     """
     return {field: row[field] for field in fields}
+
+
+def sorted_by(
+    rows: list[dict[str, object]], field: str, *, reverse: bool = False
+) -> list[dict[str, object]]:
+    """Report rows ordered by one field's text value.
+
+    Dates and codes sort correctly as ISO text; stating the field
+    is the information, the lambda is copied shape.
+    """
+    return sorted(rows, key=lambda row: str(row[field]), reverse=reverse)
+
+
+def ranked_by(rows: list[dict[str, object]], field: str) -> list[dict[str, object]]:
+    """Report rows ranked by one integer field, largest first."""
+    return sorted(rows, key=lambda row: -int(str(row[field])))

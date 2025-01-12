@@ -14,7 +14,7 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick
+from creamline.summaries import merged_summary, pick, sorted_by
 from creamline.units import minutes_of_day
 
 TOUR_MINUTES = 90
@@ -124,7 +124,7 @@ def tours_on(store: Store, on: date) -> list[dict[str, object]]:
         for row in store.all_records("tour_booking")
         if row["tour_on"] == on.isoformat() and row["status"] != "cancelled"
     ]
-    return sorted(rows, key=lambda row: str(row["starts_at"]))
+    return sorted_by(rows, "starts_at")
 
 
 def visitors_summary(store: Store, today: date) -> dict[str, object]:
