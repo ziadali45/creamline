@@ -14,7 +14,6 @@ from creamline.commands import (
 from creamline.commands_rows import (
     code_command,
     dated_command,
-    optional_code_command,
     summary_command,
 )
 from creamline.declarations import Value
@@ -60,13 +59,14 @@ code_command(
 dated_command("aging", "inventory", "aging and ready wheels by style and age band", aging_inventory)
 
 
-optional_code_command(
+code_command(
     "aging",
     "excursions",
     "cave readings outside room temperature and humidity bands",
     "room",
     cave_excursions,
     help="limit to one aging room code",
+    optional=True,
 )
 
 

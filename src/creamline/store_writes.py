@@ -118,38 +118,38 @@ class WriteMixin:
     def increment_capped(
         self,
         entity_name: str,
-        code: str,
-        column: str,
-        cap_column: str,
-        changes: dict[str, Value],
+        record_code: str,
+        counter: str,
+        cap: str,
+        also: dict[str, Value],
         actor: str,
         *,
         action: str,
     ) -> bool:
-        """Atomically increment ``column`` unless its cap is reached.
+        """Atomically increment ``counter`` unless its cap is reached.
 
-        The cap column holds the limit, with 0 meaning unlimited.
+        The cap counter holds the limit, with 0 meaning unlimited.
         Check and increment are one UPDATE, so concurrent callers
         cannot overshoot. Returns False when the cap refused.
         """
         entity = self.entity(entity_name)
         allowed = {item.name for item in entity.fields}
-        if column not in allowed or cap_column not in allowed or set(changes) - allowed:
+        if counter not in allowed or cap not in allowed or set(also) - allowed:
             raise ValidationError(
                 "unknown_column", f"{entity_name} capped increment names a non-field"
             )
-        assignments = [f"{ident(column)} = {ident(column)} + 1"]
-        assignments += [f"{ident(name)} = ?" for name in changes]
+        assignments = [f"{ident(counter)} = {ident(counter)} + 1"]
+        assignments += [f"{ident(name)} = ?" for name in also]
         assignments += ["updated_at = ?", "version = version + 1"]
-        params: list[Value] = [*changes.values(), audit_log.now_iso(), code]
+        params: list[Value] = [*also.values(), audit_log.now_iso(), record_code]
         with self.transaction():
             cursor = self.conn.execute(
                 f"UPDATE {ident(entity.table_name())} SET {', '.join(assignments)} "
-                f"WHERE code = ? AND ({ident(cap_column)} = 0 "
-                f"OR {ident(column)} < {ident(cap_column)})",
+                f"WHERE code = ? AND ({ident(cap)} = 0 "
+                f"OR {ident(counter)} < {ident(cap)})",
                 params,
             )
             if cursor.rowcount == 0:
                 return False
-            audit_log.append_entry(self.conn, actor, action, entity_name, code)
+            audit_log.append_entry(self.conn, actor, action, entity_name, record_code)
             return True

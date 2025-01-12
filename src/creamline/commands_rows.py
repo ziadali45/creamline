@@ -101,26 +101,6 @@ def period_command(
     return handler
 
 
-def _code_command(
-    group: str,
-    name: str,
-    summary: str,
-    arg: str,
-    fn: CodeReport,
-    *,
-    help: str,
-    optional: bool,
-) -> Handler:
-    """Shared registrar for record-code report rows, required or filter."""
-
-    def handler(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
-        return fn(ctx.store, str(args[arg] or ""))
-
-    arg_spec = Arg(arg, help=help) if optional else code_arg(arg, help)
-    read_command(group, name, summary, args=(arg_spec,))(handler)
-    return handler
-
-
 def code_command(
     group: str,
     name: str,
@@ -129,26 +109,21 @@ def code_command(
     fn: CodeReport,
     *,
     help: str = "",
+    optional: bool = False,
 ) -> Handler:
-    """Register a read report over one record code argument in one row."""
-    return _code_command(group, name, summary, arg, fn, help=help, optional=False)
+    """Register a read report over one record code argument in one row.
 
-
-def optional_code_command(
-    group: str,
-    name: str,
-    summary: str,
-    arg: str,
-    fn: CodeReport,
-    *,
-    help: str = "",
-) -> Handler:
-    """Register a read report with an optional --<arg> filter in one row.
-
-    The domain function receives the filter code or an empty string
-    for unscoped, so optional scoping has one shape across areas.
+    With ``optional`` the code is a filter instead of a requirement
+    and the domain function receives an empty string when unscoped,
+    so optional scoping has one shape across areas.
     """
-    return _code_command(group, name, summary, arg, fn, help=help, optional=True)
+
+    def handler(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+        return fn(ctx.store, str(args[arg] or ""))
+
+    arg_spec = Arg(arg, help=help) if optional else code_arg(arg, help)
+    read_command(group, name, summary, args=(arg_spec,))(handler)
+    return handler
 
 
 def window_command(
