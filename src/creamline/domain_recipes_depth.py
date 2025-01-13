@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_status
+from creamline.guards import first_rival, require_status
 from creamline.hooks import register
 from creamline.specs_recipes import MAKE_PARAMETERS
 from creamline.store_api import Store
@@ -49,23 +49,16 @@ def _substitution_validate(store: Store, values: dict[str, Value], existing: Rec
         )
     if values.get("status") != "approved":
         return
-    own = str(existing["code"]) if existing else ""
-    rivals = [
-        row
-        for row in store.all_records(
-            "ingredient_substitution",
-            filters={
-                "recipe": values.get("recipe"),
-                "original": values.get("original"),
-                "status": "approved",
-            },
-        )
-        if str(row["code"]) != own
-    ]
-    if rivals:
+    rival = first_rival(
+        store,
+        "ingredient_substitution",
+        {"recipe": values.get("recipe"), "original": values.get("original"), "status": "approved"},
+        existing,
+    )
+    if rival is not None:
         raise conflict(
             "substitution_already_approved",
-            f"{rivals[0]['code']!r} already approves a swap for "
+            f"{rival['code']!r} already approves a swap for "
             f"{values.get('original')} in {values.get('recipe')}",
         )
 
@@ -93,24 +86,21 @@ def _parameter_validate(store: Store, values: dict[str, Value], existing: Record
         )
     if values.get("status") not in (None, "recorded"):
         return
-    own = str(existing["code"]) if existing else ""
-    rivals = [
-        row
-        for row in store.all_records(
-            "make_parameter",
-            filters={
-                "recipe": values.get("recipe"),
-                "parameter": values.get("parameter"),
-                "status": "recorded",
-            },
-        )
-        if str(row["code"]) != own
-    ]
-    if rivals:
+    rival = first_rival(
+        store,
+        "make_parameter",
+        {
+            "recipe": values.get("recipe"),
+            "parameter": values.get("parameter"),
+            "status": "recorded",
+        },
+        existing,
+    )
+    if rival is not None:
         raise conflict(
             "parameter_already_stated",
             f"{values.get('recipe')} already states {values.get('parameter')} "
-            f"as {rivals[0]['code']!r}; void it to revise",
+            f"as {rival['code']!r}; void it to revise",
         )
 
 
@@ -132,19 +122,13 @@ def _costing_validate(store: Store, values: dict[str, Value], existing: Record |
         )
     if values.get("status") != "published":
         return
-    own = str(existing["code"]) if existing else ""
-    rivals = [
-        row
-        for row in store.all_records(
-            "recipe_costing",
-            filters={"recipe": values.get("recipe"), "status": "published"},
-        )
-        if str(row["code"]) != own
-    ]
-    if rivals:
+    rival = first_rival(
+        store, "recipe_costing", {"recipe": values.get("recipe"), "status": "published"}, existing
+    )
+    if rival is not None:
         raise conflict(
             "costing_already_published",
-            f"costing {rivals[0]['code']!r} is already published for "
+            f"costing {rival['code']!r} is already published for "
             f"{values.get('recipe')}; supersede it first",
         )
 

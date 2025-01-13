@@ -12,8 +12,11 @@ which keeps every call site to the facts that actually vary.
 
 from __future__ import annotations
 
-from creamline.declarations import Record
+from collections.abc import Callable
+
+from creamline.declarations import Record, Value
 from creamline.errors import conflict
+from creamline.store_api import Store
 
 
 def require_status(
@@ -38,3 +41,27 @@ def require_status(
     if hint:
         message = f"{message}; {hint}"
     raise conflict(code, message)
+
+
+def first_rival(
+    store: Store,
+    entity: str,
+    filters: dict[str, Value],
+    existing: Record | None = None,
+    *,
+    where: Callable[[Record], bool] | None = None,
+) -> Record | None:
+    """First other record matching ``filters`` (and ``where``), or None.
+
+    Uniqueness validators across areas share this shape: scan the
+    filtered siblings, skip the record being edited, and name the
+    first rival in the refusal. The filters and predicate are the
+    rule; the scan is copied shape. ``where`` carries conditions
+    filters cannot state (case-insensitive matches, date overlap,
+    status sets).
+    """
+    own = str(existing["code"]) if existing else ""
+    for row in store.all_records(entity, filters=filters):
+        if str(row["code"]) != own and (where is None or where(row)):
+            return row
+    return None

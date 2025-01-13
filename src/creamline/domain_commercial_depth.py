@@ -13,6 +13,7 @@ from __future__ import annotations
 from creamline.declarations import Record, Value
 from creamline.domain_commercial import current_price
 from creamline.errors import ValidationError, conflict
+from creamline.guards import first_rival
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of, period_bounds
@@ -104,23 +105,16 @@ def _target_validate(store: Store, values: dict[str, Value], existing: Record | 
     period_bounds(str(values.get("period") or ""))
     if values.get("status") != "confirmed":
         return
-    own = str(existing["code"]) if existing else ""
-    rivals = [
-        row
-        for row in store.all_records(
-            "sales_target",
-            filters={
-                "channel": values.get("channel"),
-                "period": values.get("period"),
-                "status": "confirmed",
-            },
-        )
-        if str(row["code"]) != own
-    ]
-    if rivals:
+    rival = first_rival(
+        store,
+        "sales_target",
+        {"channel": values.get("channel"), "period": values.get("period"), "status": "confirmed"},
+        existing,
+    )
+    if rival is not None:
         raise conflict(
             "sales_target_already_confirmed",
-            f"target {rivals[0]['code']!r} already confirms "
+            f"target {rival['code']!r} already confirms "
             f"{values.get('channel')} for {values.get('period')}",
         )
 
@@ -147,19 +141,13 @@ def _terms_validate(store: Store, values: dict[str, Value], existing: Record | N
         )
     if values.get("status") not in (None, "active"):
         return
-    own = str(existing["code"]) if existing else ""
-    rivals = [
-        row
-        for row in store.all_records(
-            "customer_terms",
-            filters={"customer": values.get("customer"), "status": "active"},
-        )
-        if str(row["code"]) != own
-    ]
-    if rivals:
+    rival = first_rival(
+        store, "customer_terms", {"customer": values.get("customer"), "status": "active"}, existing
+    )
+    if rival is not None:
         raise conflict(
             "customer_terms_already_active",
-            f"terms {rivals[0]['code']!r} already govern "
+            f"terms {rival['code']!r} already govern "
             f"{values.get('customer')}; close or suspend them first",
         )
 

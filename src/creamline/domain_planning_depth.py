@@ -12,6 +12,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
+from creamline.guards import first_rival
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import pick, sorted_by
@@ -22,19 +23,16 @@ def _forecast_validate(store: Store, values: dict[str, Value], existing: Record 
     period_bounds(str(values.get("period") or ""))
     if values.get("status") != "published":
         return
-    own = str(existing["code"]) if existing else ""
-    rivals = [
-        row
-        for row in store.all_records(
-            "demand_forecast",
-            filters={"style": values.get("style"), "period": values.get("period")},
-        )
-        if row["status"] == "published" and str(row["code"]) != own
-    ]
-    if rivals:
+    rival = first_rival(
+        store,
+        "demand_forecast",
+        {"style": values.get("style"), "period": values.get("period"), "status": "published"},
+        existing,
+    )
+    if rival is not None:
         raise conflict(
             "forecast_already_published",
-            f"forecast {rivals[0]['code']!r} already publishes "
+            f"forecast {rival['code']!r} already publishes "
             f"{values.get('style')} for {values.get('period')}; supersede it first",
         )
 
@@ -63,22 +61,21 @@ def _ingredient_validate(store: Store, values: dict[str, Value], existing: Recor
 def _seasonal_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
     if values.get("status") not in (None, "draft", "approved"):
         return
-    own = str(existing["code"]) if existing else ""
-    rivals = [
-        row
-        for row in store.all_records(
-            "seasonal_plan",
-            filters={"season": values.get("season"), "year": values.get("year")},
-        )
-        if row["status"] in ("draft", "approved")
-        and str(row["style"]).lower() == str(values.get("style")).lower()
-        and str(row["code"]) != own
-    ]
-    if rivals:
+    rival = first_rival(
+        store,
+        "seasonal_plan",
+        {"season": values.get("season"), "year": values.get("year")},
+        existing,
+        where=lambda row: (
+            row["status"] in ("draft", "approved")
+            and str(row["style"]).lower() == str(values.get("style")).lower()
+        ),
+    )
+    if rival is not None:
         raise conflict(
             "seasonal_plan_duplicate",
             f"{values.get('season')} {values.get('year')} already plans "
-            f"{values.get('style')} as {rivals[0]['code']!r}",
+            f"{values.get('style')} as {rival['code']!r}",
         )
 
 

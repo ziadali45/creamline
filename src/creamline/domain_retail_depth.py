@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
+from creamline.guards import first_rival
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -99,20 +100,22 @@ def _promotion_validate(store: Store, values: dict[str, Value], existing: Record
         )
     if values.get("status") != "active":
         return
-    own = str(existing["code"]) if existing else ""
     product = str(values.get("product_name") or "").strip().lower()
-    rivals = [
-        promo
-        for promo in store.all_records("shop_promotion", filters={"status": "active"})
-        if str(promo["code"]) != own
-        and str(promo["product_name"] or "").strip().lower() == product
-        and str(promo["starts_on"]) <= str(values.get("ends_on"))
-        and str(values.get("starts_on")) <= str(promo["ends_on"])
-    ]
-    if rivals:
+    rival = first_rival(
+        store,
+        "shop_promotion",
+        {"status": "active"},
+        existing,
+        where=lambda promo: (
+            str(promo["product_name"] or "").strip().lower() == product
+            and str(promo["starts_on"]) <= str(values.get("ends_on"))
+            and str(values.get("starts_on")) <= str(promo["ends_on"])
+        ),
+    )
+    if rival is not None:
         raise conflict(
             "promotion_overlap",
-            f"promotion {rivals[0]['code']!r} already discounts "
+            f"promotion {rival['code']!r} already discounts "
             f"{values.get('product_name') or 'the whole shop'} in that window",
         )
 
