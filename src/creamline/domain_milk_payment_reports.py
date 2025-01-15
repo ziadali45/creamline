@@ -1,0 +1,162 @@
+"""Milk payment reports: run detail, history, registers, ageing.
+
+Read side of domain_milk_payment: every report batches its scans
+(one per joined entity) and groups in memory; no per-row queries.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+
+from creamline.store_api import Store
+from creamline.summaries import pick, ranked_by, sorted_by
+from creamline.units import date_of, period_bounds, ratio_bp
+
+
+def payment_run_detail(store: Store, code: str) -> dict[str, object]:
+    """One run with its lines, deduction share, and advice state."""
+    run = store.get("milk_payment_run", code)
+    lines = [
+        row
+        for row in store.all_records("supplier_payment_line", filters={"run": code})
+        if row["status"] != "void"
+    ]
+    advices = store.all_records("payment_advice")
+    advised = {str(row["line"]) for row in advices if row["status"] != "disputed"}
+    disputed = {str(row["line"]) for row in advices if row["status"] == "disputed"}
+    gross = sum(int(row["gross_cents"] or 0) for row in lines)
+    deductions = sum(int(row["deductions_cents"] or 0) for row in lines)
+    return {
+        **pick(run, "code", "period", "run_on", "status", "total_cents"),
+        "lines": ranked_by(
+            [
+                {
+                    **pick(
+                        row,
+                        "code",
+                        "supplier",
+                        "loads",
+                        "volume_ml",
+                        "weighted_fat_bp",
+                        "weighted_protein_bp",
+                        "gross_cents",
+                        "deductions_cents",
+                        "bonus_cents",
+                        "net_cents",
+                    ),
+                    "advised": str(row["code"]) in advised,
+                    "disputed": str(row["code"]) in disputed,
+                }
+                for row in lines
+            ],
+            "net_cents",
+        ),
+        "gross_cents": gross,
+        "deductions_cents": deductions,
+        "deduction_share_bp": ratio_bp(deductions, gross) if gross else 0,
+        "reconciles": sum(int(row["net_cents"] or 0) for row in lines)
+        == int(run["total_cents"] or 0),
+    }
+
+
+def supplier_payment_history(store: Store, supplier_code: str) -> dict[str, object]:
+    """Every payment line for one supplier, newest run first."""
+    supplier = store.get("supplier", supplier_code)
+    runs = {str(row["code"]): row for row in store.all_records("milk_payment_run")}
+    rows: list[dict[str, object]] = [
+        {
+            **pick(row, "code", "run", "loads", "volume_ml", "gross_cents", "net_cents"),
+            "period": runs[str(row["run"])]["period"],
+            "run_status": runs[str(row["run"])]["status"],
+        }
+        for row in store.all_records("supplier_payment_line", filters={"supplier": supplier_code})
+        if row["status"] != "void" and str(row["run"]) in runs
+    ]
+    paid = [row for row in rows if row["run_status"] == "paid"]
+    return {
+        "supplier": supplier["code"],
+        "lines": sorted_by(rows, "period", reverse=True),
+        "paid_cents": sum(int(str(row["net_cents"])) for row in paid),
+        "outstanding_cents": sum(
+            int(str(row["net_cents"])) for row in rows if row["run_status"] != "paid"
+        ),
+    }
+
+
+def deduction_register(store: Store, period: str) -> dict[str, object]:
+    """Quality deductions for a period by reason and status."""
+    period_bounds(period)
+    rows = store.all_records("quality_deduction", filters={"period": period})
+    by_reason: dict[str, int] = {}
+    by_status: dict[str, int] = {}
+    for row in rows:
+        by_reason[str(row["reason"])] = by_reason.get(str(row["reason"]), 0) + int(
+            row["amount_cents"] or 0
+        )
+        by_status[str(row["status"])] = by_status.get(str(row["status"]), 0) + int(
+            row["amount_cents"] or 0
+        )
+    return {
+        "period": period,
+        "deductions": sorted_by(
+            [
+                pick(row, "code", "supplier", "reason", "amount_cents", "loads_affected", "status")
+                for row in rows
+            ],
+            "supplier",
+        ),
+        "by_reason_cents": by_reason,
+        "by_status_cents": by_status,
+        "assessed_cents": by_status.get("assessed", 0),
+    }
+
+
+def bonus_ledger(store: Store, period: str) -> dict[str, object]:
+    """Volume bonuses for a period with threshold attainment."""
+    period_bounds(period)
+    rows: list[dict[str, object]] = [
+        {
+            **pick(
+                row,
+                "code",
+                "supplier",
+                "threshold_ml",
+                "delivered_ml",
+                "rate_cents_per_litre",
+                "earned_cents",
+                "status",
+            ),
+            "attainment_bp": ratio_bp(int(row["delivered_ml"] or 0), int(row["threshold_ml"] or 1)),
+        }
+        for row in store.all_records("volume_bonus", filters={"period": period})
+    ]
+    return {
+        "period": period,
+        "bonuses": ranked_by(rows, "earned_cents"),
+        "earned_cents": sum(
+            int(str(row["earned_cents"])) for row in rows if row["status"] in ("earned", "paid")
+        ),
+        "forfeited_cents": sum(
+            int(str(row["earned_cents"])) for row in rows if row["status"] == "forfeited"
+        ),
+    }
+
+
+def unpaid_runs(store: Store, today: date) -> dict[str, object]:
+    """Draft and approved runs awaiting payment, oldest period first."""
+    rows: list[dict[str, object]] = [
+        {
+            **pick(row, "code", "period", "run_on", "status", "total_cents", "supplier_count"),
+            "age_days": (today - (date_of(row["run_on"]) or today)).days,
+        }
+        for row in store.all_records("milk_payment_run")
+        if row["status"] in ("draft", "approved")
+    ]
+    return {
+        "as_of": today.isoformat(),
+        "runs": sorted_by(rows, "period"),
+        "outstanding_cents": sum(int(str(row["total_cents"])) for row in rows),
+        "approved_cents": sum(
+            int(str(row["total_cents"])) for row in rows if row["status"] == "approved"
+        ),
+    }
