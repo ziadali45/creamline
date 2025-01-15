@@ -4,17 +4,29 @@ from __future__ import annotations
 
 from creamline.commands import (
     ON_ARG,
+    PERIOD_ARG,
     Arg,
     Context,
     date_value,
     read_command,
+    write_command,
 )
 from creamline.commands_rows import (
+    code_command,
+    dated_command,
     period_command,
     summary_command,
     window_command,
 )
 from creamline.declarations import Value
+from creamline.domain_milk_payment import build_payment_run
+from creamline.domain_milk_payment_reports import (
+    bonus_ledger,
+    deduction_register,
+    payment_run_detail,
+    supplier_payment_history,
+    unpaid_runs,
+)
 from creamline.domain_suppliers import (
     active_contract,
     expiring_contracts,
@@ -98,4 +110,43 @@ def slots(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 
 period_command(
     "suppliers", "scorecard", "per-supplier intake quality for a YYYY-MM period", supplier_scorecard
+)
+
+
+@write_command(
+    "suppliers",
+    "build-payment-run",
+    "build the draft milk payment run for a YYYY-MM period",
+    args=(PERIOD_ARG,),
+)
+def build_run(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return build_payment_run(ctx.store, str(args["period"]), ctx.actor.name)
+
+
+code_command(
+    "suppliers",
+    "payment-run",
+    "one payment run with lines, deduction share, advice state",
+    "run",
+    payment_run_detail,
+)
+
+code_command(
+    "suppliers",
+    "payment-history",
+    "every payment line for one supplier, paid and outstanding",
+    "supplier",
+    supplier_payment_history,
+)
+
+period_command(
+    "suppliers", "deduction-register", "quality deductions by reason and status", deduction_register
+)
+
+period_command(
+    "suppliers", "bonus-ledger", "volume bonuses with threshold attainment", bonus_ledger
+)
+
+dated_command(
+    "suppliers", "unpaid-runs", "draft and approved payment runs awaiting payment", unpaid_runs
 )
