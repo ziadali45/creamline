@@ -102,7 +102,9 @@ def whey_recovery(store: Store, period: str) -> dict[str, object]:
         "held": sum(1 for row in samples if row["status"] == "held"),
         "whey_ml": whey_ml,
         "weighted_whey_fat_bp": fat_weighted // sampled_whey if sampled_whey else 0,
-        "fat_left_in_whey_grams": fat_weighted // 10000,
+        "fat_left_in_whey_grams": fat_weighted * whey_ml // (sampled_whey * 10000)
+        if sampled_whey
+        else 0,
     }
 
 
