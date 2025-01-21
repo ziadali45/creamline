@@ -16,6 +16,8 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("vats", "cheese vats, make sheets, culture dosing, yield")
 
+MAKE_STEPS = ("fill", "culture", "rennet", "cut", "cook", "drain", "mould", "press", "brine")
+
 CHEESE_VAT = area.declare(
     "cheese_vat",
     text("name", required=True, help="display name of the cheese vat"),
@@ -58,19 +60,7 @@ MAKE_SHEET = area.declare(
 MAKE_STEP = area.declare(
     "make_step",
     ref("sheet", "make_sheet", required=True),
-    choice(
-        "step_name",
-        "fill",
-        "culture",
-        "rennet",
-        "cut",
-        "cook",
-        "drain",
-        "mould",
-        "press",
-        "brine",
-        required=True,
-    ),
+    choice("step_name", *MAKE_STEPS, required=True),
     count("sequence", required=True, minimum=1, help="sequence of this make step"),
     count("planned_minutes", minimum=0, default=0),
     count("actual_minutes", minimum=0, default=0, help="actual minutes of this make step"),
@@ -148,19 +138,7 @@ WHEY_QUALITY_SAMPLE = area.declare(
 MAKE_DEVIATION = area.declare(
     "make_deviation",
     ref("sheet", "make_sheet", required=True, help="make sheet the deviation occurred on"),
-    choice(
-        "step_name",
-        "fill",
-        "culture",
-        "rennet",
-        "cut",
-        "cook",
-        "drain",
-        "mould",
-        "press",
-        "brine",
-        required=True,
-    ),
+    choice("step_name", *MAKE_STEPS, required=True),
     integer("planned_value", required=True, help="planned value in the stated unit"),
     integer("actual_value", required=True, help="actual value in the stated unit"),
     text("unit", required=True, help="unit both values are stated in, such as minutes or milli-pH"),
