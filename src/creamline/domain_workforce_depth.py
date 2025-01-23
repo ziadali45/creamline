@@ -16,7 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.specs_workforce import SKILLS
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import as_of_report, period_report, pick
 from creamline.units import date_of, minutes_of_day, period_bounds, ratio_bp
 
 REQUIRED_SKILLS = SKILLS
@@ -184,15 +184,15 @@ def overtime_report(store: Store, period: str) -> dict[str, object]:
         for claim in store.all_records("overtime_claim", filters={"status": "submitted"})
         if start.isoformat() <= str(claim["worked_on"]) <= end.isoformat()
     ]
-    return {
-        "period": period,
-        "approved_claims": len(claims),
-        "approved_minutes": sum(int(c["minutes"] or 0) for c in claims),
-        "approved_pay_cents": sum(p["pay_cents"] for p in per_person.values()),
-        "pending_claims": len(pending),
-        "pending_minutes": sum(int(c["minutes"] or 0) for c in pending),
-        "by_staff": [{"staff": code, **totals} for code, totals in sorted(per_person.items())],
-    }
+    return period_report(
+        period,
+        approved_claims=len(claims),
+        approved_minutes=sum(int(c["minutes"] or 0) for c in claims),
+        approved_pay_cents=sum(p["pay_cents"] for p in per_person.values()),
+        pending_claims=len(pending),
+        pending_minutes=sum(int(c["minutes"] or 0) for c in pending),
+        by_staff=[{"staff": code, **totals} for code, totals in sorted(per_person.items())],
+    )
 
 
 def competency_coverage(store: Store, today: date) -> dict[str, object]:
@@ -226,11 +226,11 @@ def competency_coverage(store: Store, today: date) -> dict[str, object]:
         for row in store.all_records("competency", filters={"status": "current"})
         if str(row["expires_on"]) < today.isoformat()
     ]
-    return {
-        "as_of": today.isoformat(),
-        "skills": skills,
-        "skills_covered": sum(1 for row in skills if row["covered"]),
-        "skills_required": len(REQUIRED_SKILLS),
-        "coverage_bp": ratio_bp(sum(1 for row in skills if row["covered"]), len(REQUIRED_SKILLS)),
-        "expired_still_current": [pick(r, "code", "staff", "skill", "expires_on") for r in expired],
-    }
+    return as_of_report(
+        today,
+        skills=skills,
+        skills_covered=sum(1 for row in skills if row["covered"]),
+        skills_required=len(REQUIRED_SKILLS),
+        coverage_bp=ratio_bp(sum(1 for row in skills if row["covered"]), len(REQUIRED_SKILLS)),
+        expired_still_current=[pick(r, "code", "staff", "skill", "expires_on") for r in expired],
+    )

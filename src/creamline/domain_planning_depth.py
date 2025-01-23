@@ -15,7 +15,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import first_rival
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick, sorted_by
+from creamline.summaries import as_of_report, period_report, pick, sorted_by
 from creamline.units import period_bounds, ratio_bp
 
 
@@ -157,16 +157,16 @@ def forecast_accuracy(store: Store, period: str) -> dict[str, object]:
         )
     total_forecast = sum(int(str(row["forecast_units"])) for row in rows)
     total_packed = sum(int(str(row["packed_units"])) for row in rows)
-    return {
-        "period": period,
-        "styles": sorted_by(rows, "style"),
-        "total_forecast_units": total_forecast,
-        "total_packed_units": total_packed,
-        "overall_error_bp": (
+    return period_report(
+        period,
+        styles=sorted_by(rows, "style"),
+        total_forecast_units=total_forecast,
+        total_packed_units=total_packed,
+        overall_error_bp=(
             ratio_bp(abs(total_forecast - total_packed), total_forecast) if total_forecast else 0
         ),
-        "styles_within_ten_percent": sum(1 for row in rows if row["within_ten_percent"]),
-    }
+        styles_within_ten_percent=sum(1 for row in rows if row["within_ten_percent"]),
+    )
 
 
 def ingredient_shortages(store: Store, today: date) -> dict[str, object]:
@@ -190,17 +190,17 @@ def ingredient_shortages(store: Store, today: date) -> dict[str, object]:
                 }
             )
     short.sort(key=lambda row: (str(row["needed_on"]), str(row["ingredient"])))
-    return {
-        "as_of": today.isoformat(),
-        "shortages": short,
-        "shortage_count": len(short),
-        "overdue_count": sum(1 for row in short if int(str(row["days_until_needed"])) < 0),
-        "due_within_7d": sum(1 for row in short if 0 <= int(str(row["days_until_needed"])) <= 7),
-        "total_shortage_grams": sum(int(str(row["shortage_grams"])) for row in short),
-        "fulfilled_count": len(
+    return as_of_report(
+        today,
+        shortages=short,
+        shortage_count=len(short),
+        overdue_count=sum(1 for row in short if int(str(row["days_until_needed"])) < 0),
+        due_within_7d=sum(1 for row in short if 0 <= int(str(row["days_until_needed"])) <= 7),
+        total_shortage_grams=sum(int(str(row["shortage_grams"])) for row in short),
+        fulfilled_count=len(
             store.all_records("ingredient_requirement", filters={"status": "fulfilled"})
         ),
-    }
+    )
 
 
 def seasonal_capacity(store: Store, year: int) -> dict[str, object]:
@@ -275,14 +275,14 @@ def vat_utilisation(store: Store, today: date) -> dict[str, object]:
                 "utilisation_bp": ratio_bp(totals["reserved_ml"], available) if available else 0,
             }
         )
-    return {
-        "as_of": today.isoformat(),
-        "horizon_days": 14,
-        "reservations": len(reservations),
-        "reserved_ml": sum(int(r["milk_ml"] or 0) for r in reservations),
-        "by_vat": rows,
-        "by_purpose": {
+    return as_of_report(
+        today,
+        horizon_days=14,
+        reservations=len(reservations),
+        reserved_ml=sum(int(r["milk_ml"] or 0) for r in reservations),
+        by_vat=rows,
+        by_purpose={
             purpose: sum(int(r["milk_ml"] or 0) for r in reservations if r["purpose"] == purpose)
             for purpose in ("production", "trial", "cleaning")
         },
-    }
+    )

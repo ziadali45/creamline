@@ -15,7 +15,7 @@ from creamline.domain_visitors import consignment_manifest
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick, sorted_by
+from creamline.summaries import as_of_report, period_report, pick, sorted_by
 from creamline.units import date_of, minutes_of_day, period_bounds, ratio_bp
 
 VENUE_CAPACITY = {"tasting_room": 24, "cave": 12, "courtyard": 60}
@@ -116,26 +116,26 @@ def events_report(store: Store, period: str) -> dict[str, object]:
         bucket["minutes"] += minutes_of_day(event["ends_at"], "ends_at") - minutes_of_day(
             event["starts_at"], "starts_at"
         )
-    return {
-        "period": period,
-        "events": len(events),
-        "confirmed_or_completed": len(live),
-        "enquiries": sum(1 for e in events if e["status"] == "enquiry"),
-        "cancelled": sum(1 for e in events if e["status"] == "cancelled"),
-        "hire_revenue_cents": sum(int(e["hire_fee_cents"] or 0) for e in live),
-        "deposits_held_cents": sum(
+    return period_report(
+        period,
+        events=len(events),
+        confirmed_or_completed=len(live),
+        enquiries=sum(1 for e in events if e["status"] == "enquiry"),
+        cancelled=sum(1 for e in events if e["status"] == "cancelled"),
+        hire_revenue_cents=sum(int(e["hire_fee_cents"] or 0) for e in live),
+        deposits_held_cents=sum(
             int(e["deposit_cents"] or 0) for e in live if e["status"] == "confirmed"
         ),
-        "balance_due_cents": sum(
+        balance_due_cents=sum(
             int(e["hire_fee_cents"] or 0) - int(e["deposit_cents"] or 0)
             for e in live
             if e["status"] == "confirmed"
         ),
-        "by_venue": [
+        by_venue=[
             {"venue": venue, "capacity": VENUE_CAPACITY.get(venue, 0), **totals}
             for venue, totals in sorted(by_venue.items())
         ],
-    }
+    )
 
 
 def feedback_report(store: Store, period: str) -> dict[str, object]:
@@ -160,19 +160,19 @@ def feedback_report(store: Store, period: str) -> dict[str, object]:
         if int(row["rating"] or 0) <= 2
     ]
     total_rating = sum(int(row["rating"] or 0) for row in rows)
-    return {
-        "period": period,
-        "responses": len(rows),
-        "average_rating_tenths": total_rating * 10 // len(rows) if rows else 0,
-        "would_return_bp": ratio_bp(sum(1 for row in rows if row["would_return"]), len(rows))
+    return period_report(
+        period,
+        responses=len(rows),
+        average_rating_tenths=total_rating * 10 // len(rows) if rows else 0,
+        would_return_bp=ratio_bp(sum(1 for row in rows if row["would_return"]), len(rows))
         if rows
         else 0,
-        "five_star_share_bp": ratio_bp(
+        five_star_share_bp=ratio_bp(
             sum(1 for row in rows if int(row["rating"] or 0) == 5), len(rows)
         )
         if rows
         else 0,
-        "by_source": [
+        by_source=[
             {
                 "source": source,
                 "responses": totals["responses"],
@@ -181,8 +181,8 @@ def feedback_report(store: Store, period: str) -> dict[str, object]:
             }
             for source, totals in sorted(by_source.items())
         ],
-        "low_ratings": low,
-    }
+        low_ratings=low,
+    )
 
 
 def freight_report(store: Store, period: str) -> dict[str, object]:
@@ -210,20 +210,20 @@ def freight_report(store: Store, period: str) -> dict[str, object]:
         if departs and arrives:
             transit_days.append((arrives - departs).days)
     freight_total = sum(int(b["freight_cost_cents"] or 0) for b in bookings)
-    return {
-        "period": period,
-        "bookings": len(bookings),
-        "freight_cents": freight_total,
-        "insurance_cents": sum(int(b["insurance_cents"] or 0) for b in bookings),
-        "manifest_weight_grams": total_weight,
-        "freight_cents_per_kg": freight_total * 1000 // total_weight if total_weight else 0,
-        "average_transit_days_tenths": (
+    return period_report(
+        period,
+        bookings=len(bookings),
+        freight_cents=freight_total,
+        insurance_cents=sum(int(b["insurance_cents"] or 0) for b in bookings),
+        manifest_weight_grams=total_weight,
+        freight_cents_per_kg=freight_total * 1000 // total_weight if total_weight else 0,
+        average_transit_days_tenths=(
             sum(transit_days) * 10 // len(transit_days) if transit_days else 0
         ),
-        "by_mode": [{"mode": mode, **totals} for mode, totals in sorted(by_mode.items())],
-        "in_transit": sum(1 for b in bookings if b["status"] == "in_transit"),
-        "delivered": sum(1 for b in bookings if b["status"] == "delivered"),
-    }
+        by_mode=[{"mode": mode, **totals} for mode, totals in sorted(by_mode.items())],
+        in_transit=sum(1 for b in bookings if b["status"] == "in_transit"),
+        delivered=sum(1 for b in bookings if b["status"] == "delivered"),
+    )
 
 
 def customs_register(store: Store, today: date) -> dict[str, object]:
@@ -255,13 +255,13 @@ def customs_register(store: Store, today: date) -> dict[str, object]:
             }
         )
     held = [row for row in rows if row["status"] == "held"]
-    return {
-        "as_of": today.isoformat(),
-        "declarations": sorted_by(rows, "declared_on"),
-        "held_count": len(held),
-        "held_value_cents": sum(int(str(row["customs_value_cents"])) for row in held),
-        "cleared_count": sum(1 for row in rows if row["status"] == "cleared"),
-        "total_expected_duty_cents": sum(int(str(row["expected_duty_cents"])) for row in rows),
-        "total_duty_paid_cents": sum(int(str(row["duty_paid_cents"])) for row in rows),
-        "total_variance_cents": sum(int(str(row["variance_cents"])) for row in rows),
-    }
+    return as_of_report(
+        today,
+        declarations=sorted_by(rows, "declared_on"),
+        held_count=len(held),
+        held_value_cents=sum(int(str(row["customs_value_cents"])) for row in held),
+        cleared_count=sum(1 for row in rows if row["status"] == "cleared"),
+        total_expected_duty_cents=sum(int(str(row["expected_duty_cents"])) for row in rows),
+        total_duty_paid_cents=sum(int(str(row["duty_paid_cents"])) for row in rows),
+        total_variance_cents=sum(int(str(row["variance_cents"])) for row in rows),
+    )

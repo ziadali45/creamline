@@ -15,7 +15,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, period_report
 from creamline.units import period_bounds, ratio_bp
 
 BOD_LIMIT = 250
@@ -116,13 +116,13 @@ def carbon_intensity(store: Store, period: str) -> dict[str, object]:
         for row in store.all_records("yield_record")
         if str(row["recorded_on"]).startswith(period) and row["status"] in ("recorded", "verified")
     )
-    result: dict[str, object] = {
-        "period": period,
-        "total_kg_co2e": total_kg,
-        "by_scope_kg": by_scope,
-        "by_source_kg": by_source,
-        "cheese_grams": cheese_grams,
-    }
+    result: dict[str, object] = period_report(
+        period,
+        total_kg_co2e=total_kg,
+        by_scope_kg=by_scope,
+        by_source_kg=by_source,
+        cheese_grams=cheese_grams,
+    )
     if cheese_grams > 0:
         # grams CO2e per kg cheese = kg_co2e * 1_000_000 / cheese_grams
         result["grams_co2e_per_kg_cheese"] = total_kg * 1_000_000 // cheese_grams

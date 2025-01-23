@@ -14,7 +14,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick, sorted_by
+from creamline.summaries import as_of_report, merged_summary, pick, sorted_by
 from creamline.units import date_of, days_between
 
 
@@ -139,14 +139,14 @@ def training_matrix(
             }
         )
     people.sort(key=lambda row: str(row["staff"]))
-    return {
-        "as_of": today.isoformat(),
-        "required_courses": list(required),
-        "people": people,
-        "compliant_count": compliant,
-        "staff_count": len(people),
-        "compliance_bp": compliant * 10_000 // len(people) if people else 0,
-    }
+    return as_of_report(
+        today,
+        required_courses=list(required),
+        people=people,
+        compliant_count=compliant,
+        staff_count=len(people),
+        compliance_bp=compliant * 10_000 // len(people) if people else 0,
+    )
 
 
 register("absence", validate=_absence_validate)

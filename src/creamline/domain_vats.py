@@ -17,7 +17,7 @@ from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.ordering import check_earlier_settled, check_sequence_unique
 from creamline.store_api import Store
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, period_report
 from creamline.units import apply_bp, period_bounds, ratio_bp
 
 
@@ -178,17 +178,17 @@ def yield_variance(store: Store, period: str) -> dict[str, object]:
         }
     total_expected = sum(cell["expected_grams"] for cell in styles.values())
     total_actual = sum(cell["actual_grams"] for cell in styles.values())
-    return {
-        "period": period,
-        "completed_batches": len(batches),
-        "by_style": by_style,
-        "expected_grams": total_expected,
-        "actual_grams": total_actual,
-        "variance_bp": ratio_bp(total_actual - total_expected, total_expected)
+    return period_report(
+        period,
+        completed_batches=len(batches),
+        by_style=by_style,
+        expected_grams=total_expected,
+        actual_grams=total_actual,
+        variance_bp=ratio_bp(total_actual - total_expected, total_expected)
         if total_expected
         else 0,
-        "worst_batch": worst,
-    }
+        worst_batch=worst,
+    )
 
 
 register("culture_dose", validate_create=_dose_validate, after_create=_dose_after_create)

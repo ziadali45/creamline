@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import as_of_report, period_report, pick
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -37,16 +37,16 @@ def discount_register(store: Store, today: date) -> dict[str, object]:
             }
         )
     rows.sort(key=lambda row: (str(row["ends_on"]), str(row["code"])))
-    return {
-        "as_of": today.isoformat(),
-        "agreements": rows,
-        "active_agreements": len(rows),
-        "live_today": sum(1 for row in rows if row["live_today"]),
-        "expiring_within_30d": sum(1 for row in rows if 0 <= int(str(row["days_left"])) <= 30),
-        "expired_but_active": sum(1 for row in rows if int(str(row["days_left"])) < 0),
-        "deepest_discount_bp": max((int(str(row["discount_bp"])) for row in rows), default=0),
-        "customers_covered": len({str(row["customer"]) for row in rows}),
-    }
+    return as_of_report(
+        today,
+        agreements=rows,
+        active_agreements=len(rows),
+        live_today=sum(1 for row in rows if row["live_today"]),
+        expiring_within_30d=sum(1 for row in rows if 0 <= int(str(row["days_left"])) <= 30),
+        expired_but_active=sum(1 for row in rows if int(str(row["days_left"])) < 0),
+        deepest_discount_bp=max((int(str(row["discount_bp"])) for row in rows), default=0),
+        customers_covered=len({str(row["customer"]) for row in rows}),
+    )
 
 
 def price_change_register(store: Store, today: date) -> dict[str, object]:
@@ -121,21 +121,21 @@ def sales_target_attainment(store: Store, period: str) -> dict[str, object]:
     rows.sort(key=lambda row: str(row["channel"]))
     total_goal = sum(int(str(row["target_cents"])) for row in rows)
     total_actual = sum(int(str(row["invoiced_cents"])) for row in rows)
-    return {
-        "period": period,
-        "channels": rows,
-        "target_cents": total_goal,
-        "invoiced_cents": total_actual,
-        "attainment_bp": ratio_bp(total_actual, total_goal) if total_goal else 0,
-        "channels_met": sum(1 for row in rows if row["met"]),
-        "unconfirmed_targets": len(
+    return period_report(
+        period,
+        channels=rows,
+        target_cents=total_goal,
+        invoiced_cents=total_actual,
+        attainment_bp=ratio_bp(total_actual, total_goal) if total_goal else 0,
+        channels_met=sum(1 for row in rows if row["met"]),
+        unconfirmed_targets=len(
             [
                 row
                 for row in store.all_records("sales_target", filters={"period": period})
                 if row["status"] == "draft"
             ]
         ),
-    }
+    )
 
 
 def credit_exposure(store: Store, today: date) -> dict[str, object]:
@@ -178,19 +178,19 @@ def credit_exposure(store: Store, today: date) -> dict[str, object]:
         )
     rows.sort(key=lambda row: (-int(str(row["owed_cents"])), str(row["customer"])))
     governed = {str(row["customer"]) for row in rows}
-    return {
-        "as_of": today.isoformat(),
-        "customers": rows,
-        "active_terms": len(rows),
-        "total_owed_cents": sum(int(str(row["owed_cents"])) for row in rows),
-        "total_overdue_cents": sum(int(str(row["overdue_cents"])) for row in rows),
-        "over_limit_customers": [str(row["customer"]) for row in rows if row["over_limit"]],
-        "customers_without_terms": sorted(
+    return as_of_report(
+        today,
+        customers=rows,
+        active_terms=len(rows),
+        total_owed_cents=sum(int(str(row["owed_cents"])) for row in rows),
+        total_overdue_cents=sum(int(str(row["overdue_cents"])) for row in rows),
+        over_limit_customers=[str(row["customer"]) for row in rows if row["over_limit"]],
+        customers_without_terms=sorted(
             str(c["code"])
             for c in store.all_records("customer")
             if c["status"] == "active" and str(c["code"]) not in governed
         ),
-        "owed_without_terms_cents": sum(
+        owed_without_terms_cents=sum(
             balance for customer, balance in owed.items() if customer not in governed
         ),
-    }
+    )

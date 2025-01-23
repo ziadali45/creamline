@@ -13,7 +13,7 @@ from datetime import date
 
 from creamline.domain_sales import OPEN_INVOICE_STATES
 from creamline.store_api import Store
-from creamline.summaries import merged_summary
+from creamline.summaries import as_of_report, merged_summary
 from creamline.units import date_of
 
 
@@ -48,12 +48,12 @@ def receivables(store: Store, today: date) -> dict[str, object]:
             }
         )
     rows.sort(key=lambda row: str(row["due_on"]))
-    return {
-        "as_of": today.isoformat(),
-        "buckets_cents": buckets,
-        "total_outstanding_cents": sum(buckets.values()),
-        "invoices": rows,
-    }
+    return as_of_report(
+        today,
+        buckets_cents=buckets,
+        total_outstanding_cents=sum(buckets.values()),
+        invoices=rows,
+    )
 
 
 def customer_statement(store: Store, customer_code: str, today: date) -> dict[str, object]:

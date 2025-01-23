@@ -11,7 +11,7 @@ from datetime import date
 from creamline.domain_vats import expected_cheese_grams
 from creamline.domain_yield_depth import INVESTIGATION_THRESHOLD_BP
 from creamline.store_api import Store
-from creamline.summaries import pick, ranked_by, sorted_by
+from creamline.summaries import as_of_report, period_report, pick, ranked_by, sorted_by
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -31,13 +31,13 @@ def open_investigations(store: Store, today: date) -> dict[str, object]:
         if row["status"] in ("open", "investigating", "escalated")
     ]
     rows.sort(key=lambda row: -abs(int(str(row["variance_bp"]))))
-    return {
-        "as_of": today.isoformat(),
-        "investigations": rows,
-        "open_count": len(rows),
-        "escalated_count": sum(1 for row in rows if row["status"] == "escalated"),
-        "oldest_age_days": max((int(str(row["age_days"])) for row in rows), default=0),
-    }
+    return as_of_report(
+        today,
+        investigations=rows,
+        open_count=len(rows),
+        escalated_count=sum(1 for row in rows if row["status"] == "escalated"),
+        oldest_age_days=max((int(str(row["age_days"])) for row in rows), default=0),
+    )
 
 
 def curd_loss_by_stage(store: Store, period: str) -> dict[str, object]:
@@ -60,17 +60,17 @@ def curd_loss_by_stage(store: Store, period: str) -> dict[str, object]:
         cell["recovered_grams"] += int(row["recovered_grams"] or 0)
     expected = sum(expected_cheese_grams(row) for row in batches.values())
     net = sum(cell["lost_grams"] - cell["recovered_grams"] for cell in stages.values())
-    return {
-        "period": period,
-        "batches": len(batches),
-        "by_stage": {
+    return period_report(
+        period,
+        batches=len(batches),
+        by_stage={
             stage: {**cell, "net_grams": cell["lost_grams"] - cell["recovered_grams"]}
             for stage, cell in sorted(stages.items())
         },
-        "net_loss_grams": net,
-        "expected_cheese_grams": expected,
-        "net_loss_share_bp": ratio_bp(net, expected) if expected else 0,
-    }
+        net_loss_grams=net,
+        expected_cheese_grams=expected,
+        net_loss_share_bp=ratio_bp(net, expected) if expected else 0,
+    )
 
 
 def whey_recovery(store: Store, period: str) -> dict[str, object]:
@@ -94,18 +94,18 @@ def whey_recovery(store: Store, period: str) -> dict[str, object]:
         int(batches[str(row["batch"])]["whey_ml"] or 0) * int(row["fat_bp"] or 0) for row in samples
     )
     sampled_whey = sum(int(batches[str(row["batch"])]["whey_ml"] or 0) for row in samples)
-    return {
-        "period": period,
-        "batches": len(batches),
-        "samples": len(samples),
-        "by_disposition": by_disposition,
-        "held": sum(1 for row in samples if row["status"] == "held"),
-        "whey_ml": whey_ml,
-        "weighted_whey_fat_bp": fat_weighted // sampled_whey if sampled_whey else 0,
-        "fat_left_in_whey_grams": fat_weighted * whey_ml // (sampled_whey * 10000)
+    return period_report(
+        period,
+        batches=len(batches),
+        samples=len(samples),
+        by_disposition=by_disposition,
+        held=sum(1 for row in samples if row["status"] == "held"),
+        whey_ml=whey_ml,
+        weighted_whey_fat_bp=fat_weighted // sampled_whey if sampled_whey else 0,
+        fat_left_in_whey_grams=fat_weighted * whey_ml // (sampled_whey * 10000)
         if sampled_whey
         else 0,
-    }
+    )
 
 
 def deviation_register(store: Store, period: str) -> dict[str, object]:
@@ -145,13 +145,13 @@ def deviation_register(store: Store, period: str) -> dict[str, object]:
     for row in rows:
         by_severity[str(row["severity"])] = by_severity.get(str(row["severity"]), 0) + 1
         by_step[str(row["step_name"])] = by_step.get(str(row["step_name"]), 0) + 1
-    return {
-        "period": period,
-        "deviations": sorted_by(rows, "step_name"),
-        "by_severity": by_severity,
-        "by_step": by_step,
-        "unverified": sum(1 for row in rows if row["status"] != "verified"),
-    }
+    return period_report(
+        period,
+        deviations=sorted_by(rows, "step_name"),
+        by_severity=by_severity,
+        by_step=by_step,
+        unverified=sum(1 for row in rows if row["status"] != "verified"),
+    )
 
 
 def turnaround_report(store: Store, period: str) -> dict[str, object]:
@@ -176,11 +176,11 @@ def turnaround_report(store: Store, period: str) -> dict[str, object]:
         for vat, cell in by_vat.items()
     ]
     total_downtime = sum(int(row["downtime_minutes"] or 0) for row in rows)
-    return {
-        "period": period,
-        "turnarounds": len(rows),
-        "by_vat": ranked_by(ranked, "downtime_minutes"),
-        "total_downtime_minutes": total_downtime,
-        "average_downtime_minutes": total_downtime // len(rows) if rows else 0,
-        "unreviewed": sum(1 for row in rows if row["status"] == "logged"),
-    }
+    return period_report(
+        period,
+        turnarounds=len(rows),
+        by_vat=ranked_by(ranked, "downtime_minutes"),
+        total_downtime_minutes=total_downtime,
+        average_downtime_minutes=total_downtime // len(rows) if rows else 0,
+        unreviewed=sum(1 for row in rows if row["status"] == "logged"),
+    )

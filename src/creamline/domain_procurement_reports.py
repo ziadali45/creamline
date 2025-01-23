@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import as_of_report, period_report, pick
 from creamline.units import period_bounds, ratio_bp
 
 
@@ -64,9 +64,9 @@ def vendor_performance(store: Store, period: str) -> dict[str, object]:
         )
         bucket["claims"] += 1
         bucket["claimed_cents"] += int(claim["claim_amount_cents"] or 0)
-    return {
-        "period": period,
-        "vendors": [
+    return period_report(
+        period,
+        vendors=[
             {
                 "vendor": vendor,
                 **totals,
@@ -79,7 +79,7 @@ def vendor_performance(store: Store, period: str) -> dict[str, object]:
             }
             for vendor, totals in sorted(vendors.items())
         ],
-    }
+    )
 
 
 def contract_prices(store: Store, today: date) -> dict[str, object]:
@@ -90,17 +90,17 @@ def contract_prices(store: Store, today: date) -> dict[str, object]:
         if str(row["starts_on"]) <= today.isoformat() <= str(row["ends_on"])
     ]
     horizon = (today + timedelta(days=30)).isoformat()
-    return {
-        "as_of": today.isoformat(),
-        "active_prices": [
+    return as_of_report(
+        today,
+        active_prices=[
             pick(r, "code", "vendor", "item", "unit_price_cents", "ends_on", "minimum_units")
             for r in sorted(prices, key=lambda r: (str(r["vendor"]), str(r["item"])))
         ],
-        "active_count": len(prices),
-        "expiring_within_30d": [
+        active_count=len(prices),
+        expiring_within_30d=[
             pick(r, "code", "vendor", "item", "ends_on")
             for r in prices
             if str(r["ends_on"]) <= horizon
         ],
-        "vendors_covered": len({str(r["vendor"]) for r in prices}),
-    }
+        vendors_covered=len({str(r["vendor"]) for r in prices}),
+    )

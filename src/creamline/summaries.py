@@ -9,6 +9,7 @@ cannot drift in naming or in omitting empty states.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from datetime import date
 from typing import TypeVar
 
 from creamline.store_api import Store
@@ -52,3 +53,18 @@ def sorted_by(
 def ranked_by(rows: list[dict[str, object]], field: str) -> list[dict[str, object]]:
     """Report rows ranked by one integer field, largest first."""
     return sorted(rows, key=lambda row: -int(str(row[field])))
+
+
+def period_report(period: str, **figures: object) -> dict[str, object]:
+    """A period report envelope: the period stated once, figures after.
+
+    Every period report returns the same envelope shape; naming it
+    here keeps ``"period": period`` from being restated per report
+    and guarantees the key order consumers read.
+    """
+    return {"period": period, **figures}
+
+
+def as_of_report(today: date, **figures: object) -> dict[str, object]:
+    """A dated report envelope: as-of date first, figures after."""
+    return {"as_of": today.isoformat(), **figures}

@@ -16,7 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import period_report, pick
 from creamline.units import period_bounds
 
 
@@ -223,14 +223,14 @@ def trial_balance(store: Store, period: str) -> dict[str, object]:
     ]
     total_debit = sum(totals["debit_cents"] for totals in accounts.values())
     total_credit = sum(totals["credit_cents"] for totals in accounts.values())
-    return {
-        "period": period,
-        "posted_entries": len(posted),
-        "accounts": rows,
-        "total_debit_cents": total_debit,
-        "total_credit_cents": total_credit,
-        "balanced": total_debit == total_credit,
-    }
+    return period_report(
+        period,
+        posted_entries=len(posted),
+        accounts=rows,
+        total_debit_cents=total_debit,
+        total_credit_cents=total_credit,
+        balanced=total_debit == total_credit,
+    )
 
 
 def close_checklist(store: Store, period: str) -> dict[str, object]:
@@ -282,11 +282,11 @@ def journal_register(store: Store, period: str) -> dict[str, object]:
     by_status: dict[str, int] = {}
     for entry in entries:
         by_status[str(entry["status"])] = by_status.get(str(entry["status"]), 0) + 1
-    return {
-        "period": period,
-        "entries": rows,
-        "by_status": by_status,
-        "unbalanced_drafts": [
+    return period_report(
+        period,
+        entries=rows,
+        by_status=by_status,
+        unbalanced_drafts=[
             row["code"] for row in rows if row["status"] == "draft" and not row["balanced"]
         ],
-    }
+    )

@@ -17,7 +17,7 @@ from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.scheduling import schedule_next, stamp_completion
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick
+from creamline.summaries import as_of_report, merged_summary, pick
 from creamline.units import date_of, days_between, ratio_bp
 
 
@@ -234,12 +234,12 @@ def aging_inventory(store: Store, today: date) -> dict[str, object]:
         cell["weight_grams"] += weight
         total_wheels += 1
         total_grams += weight
-    return {
-        "as_of": today.isoformat(),
-        "by_style": bands,
-        "total_wheels": total_wheels,
-        "total_weight_grams": total_grams,
-    }
+    return as_of_report(
+        today,
+        by_style=bands,
+        total_wheels=total_wheels,
+        total_weight_grams=total_grams,
+    )
 
 
 register(

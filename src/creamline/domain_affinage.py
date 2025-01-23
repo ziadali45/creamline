@@ -17,7 +17,7 @@ from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import as_of_report, pick
 from creamline.units import date_of, days_between, ratio_bp
 
 
@@ -209,14 +209,14 @@ def defect_register(store: Store, today: date) -> dict[str, object]:
         by_severity[str(defect["severity"])] = by_severity.get(str(defect["severity"]), 0) + 1
         by_type[str(defect["defect_type"])] = by_type.get(str(defect["defect_type"]), 0) + 1
     rows.sort(key=lambda row: (-int(str(row["age_days"])), str(row["code"])))
-    return {
-        "as_of": today.isoformat(),
-        "unresolved": rows,
-        "unresolved_count": len(rows),
-        "by_severity": by_severity,
-        "by_type": by_type,
-        "critical_open": [row["code"] for row in rows if row["severity"] == "critical"],
-    }
+    return as_of_report(
+        today,
+        unresolved=rows,
+        unresolved_count=len(rows),
+        by_severity=by_severity,
+        by_type=by_type,
+        critical_open=[row["code"] for row in rows if row["severity"] == "critical"],
+    )
 
 
 def wheel_weight_curve(store: Store, wheel_code: str) -> dict[str, object]:

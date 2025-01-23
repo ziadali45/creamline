@@ -14,7 +14,7 @@ from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import as_of_report, period_report, pick
 from creamline.units import date_of, period_bounds
 
 
@@ -150,22 +150,22 @@ def inspection_due(store: Store, today: date) -> dict[str, object]:
         )
     rows.sort(key=lambda row: (str(row["next_due_on"]), str(row["equipment"])))
     inspected = set(latest)
-    return {
-        "as_of": today.isoformat(),
-        "equipment": rows,
-        "inspected_equipment": len(rows),
-        "overdue": sum(1 for row in rows if row["overdue"]),
-        "due_within_30d": sum(1 for row in rows if 0 <= int(str(row["days_until_due"])) <= 30),
-        "unsafe_equipment": [str(row["equipment"]) for row in rows if row["unsafe"]],
-        "never_inspected": sorted(
+    return as_of_report(
+        today,
+        equipment=rows,
+        inspected_equipment=len(rows),
+        overdue=sum(1 for row in rows if row["overdue"]),
+        due_within_30d=sum(1 for row in rows if 0 <= int(str(row["days_until_due"])) <= 30),
+        unsafe_equipment=[str(row["equipment"]) for row in rows if row["unsafe"]],
+        never_inspected=sorted(
             str(item["code"])
             for item in store.all_records("equipment")
             if item["status"] != "retired" and str(item["code"]) not in inspected
         ),
-        "unverified_inspections": len(
+        unverified_inspections=len(
             store.all_records("equipment_inspection", filters={"status": "recorded"})
         ),
-    }
+    )
 
 
 def tool_loans(store: Store, today: date) -> dict[str, object]:
@@ -182,17 +182,17 @@ def tool_loans(store: Store, today: date) -> dict[str, object]:
             }
         )
     rows.sort(key=lambda row: (-int(str(row["days_overdue"])), str(row["tool_name"])))
-    return {
-        "as_of": today.isoformat(),
-        "loans": rows,
-        "tools_out": len(rows),
-        "overdue_loans": sum(1 for row in rows if row["overdue"]),
-        "borrowers": sorted({str(row["borrower"]) for row in rows}),
-        "lost_tools": [
+    return as_of_report(
+        today,
+        loans=rows,
+        tools_out=len(rows),
+        overdue_loans=sum(1 for row in rows if row["overdue"]),
+        borrowers=sorted({str(row["borrower"]) for row in rows}),
+        lost_tools=[
             str(row["tool_name"])
             for row in store.all_records("tool_loan", filters={"status": "lost"})
         ],
-    }
+    )
 
 
 def part_receipts(store: Store, period: str) -> dict[str, object]:
@@ -209,11 +209,11 @@ def part_receipts(store: Store, period: str) -> dict[str, object]:
         bucket["receipts"] += 1
         bucket["units"] += int(row["units"] or 0)
         bucket["spend_cents"] += int(row["units"] or 0) * int(row["unit_cost_cents"] or 0)
-    return {
-        "period": period,
-        "parts": [{"part": part, **totals} for part, totals in sorted(by_part.items())],
-        "receipt_count": len(receipts),
-        "units_received": sum(int(r["units"] or 0) for r in receipts),
-        "spend_cents": sum(int(r["units"] or 0) * int(r["unit_cost_cents"] or 0) for r in receipts),
-        "suppliers": sorted({str(r["supplier_name"]) for r in receipts if r["supplier_name"]}),
-    }
+    return period_report(
+        period,
+        parts=[{"part": part, **totals} for part, totals in sorted(by_part.items())],
+        receipt_count=len(receipts),
+        units_received=sum(int(r["units"] or 0) for r in receipts),
+        spend_cents=sum(int(r["units"] or 0) * int(r["unit_cost_cents"] or 0) for r in receipts),
+        suppliers=sorted({str(r["supplier_name"]) for r in receipts if r["supplier_name"]}),
+    )

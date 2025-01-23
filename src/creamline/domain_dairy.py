@@ -13,7 +13,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, period_report
 from creamline.units import date_of, period_bounds, ratio_bp
 
 YOGHURT_PH_MIN_MILLI = 4200
@@ -145,11 +145,11 @@ def whey_value(store: Store, period: str) -> dict[str, object]:
         if str(row["starts_on"]) <= period_start <= str(row["ends_on"]):
             contract = row
             break
-    result: dict[str, object] = {
-        "period": period,
-        "animal_feed_volume_ml": volume_ml,
-        "contract": contract["code"] if contract is not None else None,
-    }
+    result: dict[str, object] = period_report(
+        period,
+        animal_feed_volume_ml=volume_ml,
+        contract=contract["code"] if contract is not None else None,
+    )
     if contract is None:
         result["value_cents"] = None
         result["note"] = "no active whey contract covers this period"

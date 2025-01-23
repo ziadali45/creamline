@@ -16,7 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.scheduling import schedule_next, stamp_completion
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick
+from creamline.summaries import as_of_report, merged_summary, period_report, pick
 from creamline.units import (
     date_of,
     minutes_of_day,
@@ -210,15 +210,15 @@ def labour_cost(store: Store, period: str) -> dict[str, object]:
                 "cost_cents": minutes[name] * rate // 60 if rate is not None else None,
             }
         )
-    return {
-        "period": period,
-        "people": people,
-        "unpriced_names": unpriced,
-        "total_minutes": sum(minutes.values()),
-        "total_cost_cents": sum(
+    return period_report(
+        period,
+        people=people,
+        unpriced_names=unpriced,
+        total_minutes=sum(minutes.values()),
+        total_cost_cents=sum(
             int(str(person["cost_cents"])) for person in people if person["cost_cents"] is not None
         ),
-    }
+    )
 
 
 def _calibration_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -261,13 +261,13 @@ def calibration_status(store: Store, today: date) -> dict[str, object]:
         for row in store.all_records("equipment")
         if row["status"] != "retired" and str(row["code"]) not in latest
     ]
-    return {
-        "as_of": today.isoformat(),
-        "overdue": overdue,
-        "failed": failed,
-        "uncalibrated_equipment": sorted(uncalibrated),
-        "calibrated_count": len(latest) - len(overdue) - len(failed),
-    }
+    return as_of_report(
+        today,
+        overdue=overdue,
+        failed=failed,
+        uncalibrated_equipment=sorted(uncalibrated),
+        calibrated_count=len(latest) - len(overdue) - len(failed),
+    )
 
 
 register("shift", validate=_shift_validate)

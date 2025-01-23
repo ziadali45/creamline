@@ -17,7 +17,7 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import as_of_report, pick
 from creamline.units import date_of, days_between, ratio_bp
 
 OPEN_ACTION_STATES = ("open", "in_progress", "reopened")
@@ -109,15 +109,15 @@ def corrective_register(store: Store, today: date) -> dict[str, object]:
         by_severity[str(action["severity"])] = by_severity.get(str(action["severity"]), 0) + 1
         by_owner[str(action["owner"])] = by_owner.get(str(action["owner"]), 0) + 1
     rows.sort(key=lambda row: (not row["overdue"], str(row["due_on"]), str(row["code"])))
-    return {
-        "as_of": today.isoformat(),
-        "open": rows,
-        "open_count": len(rows),
-        "overdue_count": overdue,
-        "by_severity": by_severity,
-        "by_owner": by_owner,
-        "critical_open": [row["code"] for row in rows if row["severity"] == "critical"],
-    }
+    return as_of_report(
+        today,
+        open=rows,
+        open_count=len(rows),
+        overdue_count=overdue,
+        by_severity=by_severity,
+        by_owner=by_owner,
+        critical_open=[row["code"] for row in rows if row["severity"] == "critical"],
+    )
 
 
 def _drill_validate(store: Store, values: Record, existing: Record | None) -> None:

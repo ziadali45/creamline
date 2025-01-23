@@ -18,7 +18,7 @@ from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import as_of_report, period_report, pick
 from creamline.units import date_of, minutes_of_day, period_bounds
 
 BOILER_PRESSURE_MIN_KPA = 400
@@ -119,14 +119,14 @@ def chemical_stock_report(store: Store, today: date) -> dict[str, object]:
             key = str(lot["chemical"])
             by_chemical[key] = by_chemical.get(key, 0) + remaining
     rows.sort(key=lambda row: (str(row["expires_on"]), str(row["code"])))
-    return {
-        "as_of": today.isoformat(),
-        "lots": rows,
-        "lot_count": len(rows),
-        "remaining_by_chemical_ml": by_chemical,
-        "expiring_soon": [row["code"] for row in rows if row["expiring_soon"]],
-        "expired": [row["code"] for row in rows if row["expired"]],
-    }
+    return as_of_report(
+        today,
+        lots=rows,
+        lot_count=len(rows),
+        remaining_by_chemical_ml=by_chemical,
+        expiring_soon=[row["code"] for row in rows if row["expiring_soon"]],
+        expired=[row["code"] for row in rows if row["expired"]],
+    )
 
 
 def _downtime_span(record: Record) -> tuple[date, int, date, int] | None:
@@ -208,16 +208,16 @@ def downtime_report(store: Store, period: str) -> dict[str, object]:
         by_equipment[str(row["equipment"])] = by_equipment.get(str(row["equipment"]), 0) + minutes
         lost_ml += int(row["production_lost_ml"] or 0)
     rows.sort(key=lambda row: (-int(str(row["minutes"])), str(row["code"])))
-    return {
-        "period": period,
-        "stoppages": rows,
-        "stoppage_count": len(rows),
-        "total_minutes": sum(by_cause.values()),
-        "minutes_by_cause": by_cause,
-        "minutes_by_equipment": by_equipment,
-        "production_lost_ml": lost_ml,
-        "open_count": store.count_by_status("equipment_downtime").get("open", 0),
-    }
+    return period_report(
+        period,
+        stoppages=rows,
+        stoppage_count=len(rows),
+        total_minutes=sum(by_cause.values()),
+        minutes_by_cause=by_cause,
+        minutes_by_equipment=by_equipment,
+        production_lost_ml=lost_ml,
+        open_count=store.count_by_status("equipment_downtime").get("open", 0),
+    )
 
 
 def _boiler_validate(store: Store, values: Record) -> None:

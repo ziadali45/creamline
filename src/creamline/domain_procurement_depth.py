@@ -16,7 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import first_rival
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import as_of_report, period_report, pick
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -101,20 +101,20 @@ def requisition_pipeline(store: Store, today: date) -> dict[str, object]:
         for r in open_rows
         if r["status"] == "submitted" and (today - (date_of(r["submitted_on"]) or today)).days > 14
     ]
-    return {
-        "as_of": today.isoformat(),
-        "open_count": len(open_rows),
-        "awaiting_approval": sum(1 for r in open_rows if r["status"] == "submitted"),
-        "approved_not_ordered": sum(1 for r in open_rows if r["status"] == "approved"),
-        "open_estimated_cost_cents": sum(int(r["estimated_cost_cents"] or 0) for r in open_rows),
-        "by_urgency": [
+    return as_of_report(
+        today,
+        open_count=len(open_rows),
+        awaiting_approval=sum(1 for r in open_rows if r["status"] == "submitted"),
+        approved_not_ordered=sum(1 for r in open_rows if r["status"] == "approved"),
+        open_estimated_cost_cents=sum(int(r["estimated_cost_cents"] or 0) for r in open_rows),
+        by_urgency=[
             {"urgency": urgency, **totals} for urgency, totals in sorted(by_urgency.items())
         ],
-        "overdue": sorted(overdue, key=lambda row: str(row["needed_on"])),
-        "stale_submitted_over_14d": stale,
-        "ordered_count": sum(1 for r in requisitions if r["status"] == "ordered"),
-        "declined_count": sum(1 for r in requisitions if r["status"] == "declined"),
-    }
+        overdue=sorted(overdue, key=lambda row: str(row["needed_on"])),
+        stale_submitted_over_14d=stale,
+        ordered_count=sum(1 for r in requisitions if r["status"] == "ordered"),
+        declined_count=sum(1 for r in requisitions if r["status"] == "declined"),
+    )
 
 
 def claims_report(store: Store, period: str) -> dict[str, object]:
@@ -191,17 +191,17 @@ def stock_variance(store: Store, period: str) -> dict[str, object]:
         for row in rows
         if int(str(row["variance_value_cents"])) < 0
     )
-    return {
-        "period": period,
-        "counts": len(counts),
-        "exact_counts": sum(1 for row in rows if row["variance_units"] == 0),
-        "shrinkage_value_cents": shrinkage,
-        "surplus_value_cents": sum(
+    return period_report(
+        period,
+        counts=len(counts),
+        exact_counts=sum(1 for row in rows if row["variance_units"] == 0),
+        shrinkage_value_cents=shrinkage,
+        surplus_value_cents=sum(
             int(str(row["variance_value_cents"]))
             for row in rows
             if int(str(row["variance_value_cents"])) > 0
         ),
-        "shrinkage_bp_of_expected": ratio_bp(shrinkage, expected_value) if expected_value else 0,
-        "awaiting_approval": sum(1 for r in counts if r["status"] == "recorded"),
-        "rows": rows,
-    }
+        shrinkage_bp_of_expected=ratio_bp(shrinkage, expected_value) if expected_value else 0,
+        awaiting_approval=sum(1 for r in counts if r["status"] == "recorded"),
+        rows=rows,
+    )

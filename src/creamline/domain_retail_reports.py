@@ -12,7 +12,7 @@ from datetime import date, timedelta
 
 from creamline.domain_retail_depth import POINT_VALUE_CENTS
 from creamline.store_api import Store
-from creamline.summaries import pick, ranked_by
+from creamline.summaries import as_of_report, period_report, pick, ranked_by
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -32,19 +32,19 @@ def loyalty_report(store: Store, today: date) -> dict[str, object]:
         if str(txn["transacted_on"]) >= since
     ]
     total_points = sum(int(m["points_balance"] or 0) for m in active)
-    return {
-        "as_of": today.isoformat(),
-        "active_members": len(active),
-        "by_tier": [{"tier": tier, **totals} for tier, totals in sorted(by_tier.items())],
-        "points_outstanding": total_points,
-        "points_liability_cents": total_points * POINT_VALUE_CENTS,
-        "earned_last_30d": sum(int(t["points"] or 0) for t in recent if t["kind"] == "earn"),
-        "redeemed_last_30d": -sum(int(t["points"] or 0) for t in recent if t["kind"] == "redeem"),
-        "top_members": [
+    return as_of_report(
+        today,
+        active_members=len(active),
+        by_tier=[{"tier": tier, **totals} for tier, totals in sorted(by_tier.items())],
+        points_outstanding=total_points,
+        points_liability_cents=total_points * POINT_VALUE_CENTS,
+        earned_last_30d=sum(int(t["points"] or 0) for t in recent if t["kind"] == "earn"),
+        redeemed_last_30d=-sum(int(t["points"] or 0) for t in recent if t["kind"] == "redeem"),
+        top_members=[
             pick(m, "code", "name", "tier", "points_balance")
             for m in sorted(active, key=lambda m: -int(m["points_balance"] or 0))[:5]
         ],
-    }
+    )
 
 
 def promotion_report(store: Store, period: str) -> dict[str, object]:
@@ -68,13 +68,13 @@ def promotion_report(store: Store, period: str) -> dict[str, object]:
         }
         for p in promotions
     ]
-    return {
-        "period": period,
-        "promotions": ranked_by(rows, "discount_bp"),
-        "active_count": sum(1 for p in promotions if p["status"] == "active"),
-        "whole_shop_count": sum(1 for p in promotions if not p["product_name"]),
-        "deepest_discount_bp": max((int(p["discount_bp"] or 0) for p in promotions), default=0),
-    }
+    return period_report(
+        period,
+        promotions=ranked_by(rows, "discount_bp"),
+        active_count=sum(1 for p in promotions if p["status"] == "active"),
+        whole_shop_count=sum(1 for p in promotions if not p["product_name"]),
+        deepest_discount_bp=max((int(p["discount_bp"] or 0) for p in promotions), default=0),
+    )
 
 
 def till_report(store: Store, period: str) -> dict[str, object]:
@@ -107,16 +107,16 @@ def till_report(store: Store, period: str) -> dict[str, object]:
         bucket["days"] += 1
         bucket["expected_cents"] += int(str(row["expected_cents"]))
         bucket["variance_cents"] += int(str(row["variance_cents"]))
-    return {
-        "period": period,
-        "reconciliations": len(detailed),
-        "total_expected_cents": sum(int(str(r["expected_cents"])) for r in detailed),
-        "total_variance_cents": sum(int(str(r["variance_cents"])) for r in detailed),
-        "largest_shortage_cents": min((int(str(r["variance_cents"])) for r in detailed), default=0),
-        "awaiting_approval": sum(1 for r in detailed if r["status"] == "recorded"),
-        "by_till": [{"till": till, **totals} for till, totals in sorted(by_till.items())],
-        "rows": sorted(detailed, key=lambda row: (str(row["business_on"]), str(row["till"]))),
-    }
+    return period_report(
+        period,
+        reconciliations=len(detailed),
+        total_expected_cents=sum(int(str(r["expected_cents"])) for r in detailed),
+        total_variance_cents=sum(int(str(r["variance_cents"])) for r in detailed),
+        largest_shortage_cents=min((int(str(r["variance_cents"])) for r in detailed), default=0),
+        awaiting_approval=sum(1 for r in detailed if r["status"] == "recorded"),
+        by_till=[{"till": till, **totals} for till, totals in sorted(by_till.items())],
+        rows=sorted(detailed, key=lambda row: (str(row["business_on"]), str(row["till"]))),
+    )
 
 
 def gift_card_ageing(store: Store, today: date) -> dict[str, object]:
@@ -143,13 +143,13 @@ def gift_card_ageing(store: Store, today: date) -> dict[str, object]:
         buckets[key] += int(card["balance_cents"] or 0)
         counts[key] += 1
     sold = store.all_records("gift_card")
-    return {
-        "as_of": today.isoformat(),
-        "active_cards_with_balance": len(cards),
-        "liability_cents": sum(buckets.values()),
-        "liability_by_expiry_cents": buckets,
-        "cards_by_expiry": counts,
-        "breakage_cents": buckets["expired"],
-        "redeemed_cards": sum(1 for c in sold if c["status"] == "redeemed"),
-        "average_balance_cents": (sum(buckets.values()) // len(cards) if cards else 0),
-    }
+    return as_of_report(
+        today,
+        active_cards_with_balance=len(cards),
+        liability_cents=sum(buckets.values()),
+        liability_by_expiry_cents=buckets,
+        cards_by_expiry=counts,
+        breakage_cents=buckets["expired"],
+        redeemed_cards=sum(1 for c in sold if c["status"] == "redeemed"),
+        average_balance_cents=(sum(buckets.values()) // len(cards) if cards else 0),
+    )

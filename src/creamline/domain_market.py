@@ -15,7 +15,7 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick
+from creamline.summaries import as_of_report, merged_summary, pick
 from creamline.units import date_of
 
 
@@ -128,19 +128,19 @@ def subscription_retention(store: Store, today: date) -> dict[str, object]:
     total = len(subscriptions)
     cancelled = by_status.get("cancelled", 0)
     active = by_status.get("active", 0)
-    return {
-        "as_of": today.isoformat(),
-        "by_status": by_status,
-        "total_subscriptions": total,
-        "churn_bp": cancelled * 10_000 // total if total else 0,
-        "monthly_revenue_cents": monthly_cents,
-        "boxes_sent_total": sum(int(row["boxes_sent"] or 0) for row in subscriptions),
-        "average_boxes_per_active_tenths": (
+    return as_of_report(
+        today,
+        by_status=by_status,
+        total_subscriptions=total,
+        churn_bp=cancelled * 10_000 // total if total else 0,
+        monthly_revenue_cents=monthly_cents,
+        boxes_sent_total=sum(int(row["boxes_sent"] or 0) for row in subscriptions),
+        average_boxes_per_active_tenths=(
             sum(int(row["boxes_sent"] or 0) for row in subscriptions if row["status"] == "active")
             * 10
             // active
             if active
             else 0
         ),
-        "cohorts_by_start_month": dict(sorted(cohorts.items())),
-    }
+        cohorts_by_start_month=dict(sorted(cohorts.items())),
+    )

@@ -14,7 +14,7 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import as_of_report, pick
 from creamline.units import date_of, ratio_bp
 
 
@@ -110,13 +110,13 @@ def pest_report(store: Store, today: date) -> dict[str, object]:
                 "overdue": str(visit["next_due_on"]) < today.isoformat(),
             }
         )
-    return {
-        "as_of": today.isoformat(),
-        "areas": rows,
-        "area_count": len(rows),
-        "overdue_areas": [row["area"] for row in rows if row["overdue"]],
-        "total_findings": sum(int(str(row["findings"] or 0)) for row in rows),
-    }
+    return as_of_report(
+        today,
+        areas=rows,
+        area_count=len(rows),
+        overdue_areas=[row["area"] for row in rows if row["overdue"]],
+        total_findings=sum(int(str(row["findings"] or 0)) for row in rows),
+    )
 
 
 register(

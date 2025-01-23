@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import as_of_report, period_report, pick
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -74,18 +74,18 @@ def credit_ledger(store: Store, today: date) -> dict[str, object]:
     overdue = [c for c in outstanding if str(c["expires_on"]) < today.isoformat()]
     redeemed = sum(int(c["amount_cents"] or 0) for c in credits if c["status"] == "redeemed")
     issued_total = sum(int(c["amount_cents"] or 0) for c in credits if c["status"] != "void")
-    return {
-        "as_of": today.isoformat(),
-        "outstanding_cents": sum(by_reason.values()),
-        "outstanding_by_reason_cents": by_reason,
-        "outstanding_count": len(outstanding),
-        "expiring_within_30d": expiring,
-        "expiring_within_30d_cents": sum(int(c["amount_cents"] or 0) for c in expiring),
-        "past_expiry_still_issued": len(overdue),
-        "past_expiry_cents": sum(int(c["amount_cents"] or 0) for c in overdue),
-        "redeemed_cents": redeemed,
-        "redemption_rate_bp": ratio_bp(redeemed, issued_total) if issued_total else 0,
-    }
+    return as_of_report(
+        today,
+        outstanding_cents=sum(by_reason.values()),
+        outstanding_by_reason_cents=by_reason,
+        outstanding_count=len(outstanding),
+        expiring_within_30d=expiring,
+        expiring_within_30d_cents=sum(int(c["amount_cents"] or 0) for c in expiring),
+        past_expiry_still_issued=len(overdue),
+        past_expiry_cents=sum(int(c["amount_cents"] or 0) for c in overdue),
+        redeemed_cents=redeemed,
+        redemption_rate_bp=ratio_bp(redeemed, issued_total) if issued_total else 0,
+    )
 
 
 def substitution_report(store: Store, period: str) -> dict[str, object]:
@@ -110,18 +110,18 @@ def substitution_report(store: Store, period: str) -> dict[str, object]:
         name = str(swap["substitute_product"])
         substitute_units[name] = substitute_units.get(name, 0) + int(swap["units"] or 0)
     affected = {str(swap["box"]) for swap in swaps}
-    return {
-        "period": period,
-        "boxes_packed": len(boxes),
-        "boxes_with_substitution": len(affected),
-        "affected_share_bp": ratio_bp(len(affected), len(boxes)) if boxes else 0,
-        "substituted_units": sum(units_by_reason.values()),
-        "units_by_reason": units_by_reason,
-        "top_substitutes": [
+    return period_report(
+        period,
+        boxes_packed=len(boxes),
+        boxes_with_substitution=len(affected),
+        affected_share_bp=ratio_bp(len(affected), len(boxes)) if boxes else 0,
+        substituted_units=sum(units_by_reason.values()),
+        units_by_reason=units_by_reason,
+        top_substitutes=[
             {"product": name, "units": units}
             for name, units in sorted(substitute_units.items(), key=lambda kv: (-kv[1], kv[0]))[:5]
         ],
-    }
+    )
 
 
 def gift_liability(store: Store, today: date) -> dict[str, object]:
@@ -147,17 +147,17 @@ def gift_liability(store: Store, today: date) -> dict[str, object]:
         keyed.append((days, str(gift["code"]), row))
     keyed.sort(key=lambda item: (item[0], item[1]))
     lapsed = store.all_records("gift_subscription", filters={"status": "expired"})
-    return {
-        "as_of": today.isoformat(),
-        "open_gifts": len(keyed),
-        "unclaimed_boxes": sum(int(row["unclaimed_boxes"]) for _, _, row in keyed),  # type: ignore[call-overload]
-        "liability_cents": sum(int(row["liability_cents"]) for _, _, row in keyed),  # type: ignore[call-overload]
-        "expiring_within_30d_cents": sum(
+    return as_of_report(
+        today,
+        open_gifts=len(keyed),
+        unclaimed_boxes=sum(int(row["unclaimed_boxes"]) for _, _, row in keyed),  # type: ignore[call-overload]
+        liability_cents=sum(int(row["liability_cents"]) for _, _, row in keyed),  # type: ignore[call-overload]
+        expiring_within_30d_cents=sum(
             int(row["liability_cents"])  # type: ignore[call-overload]
             for days, _, row in keyed
             if 0 <= days <= 30
         ),
-        "already_past_expiry": sum(1 for days, _, _ in keyed if days < 0),
-        "lapsed_gifts": len(lapsed),
-        "gifts": [row for _, _, row in keyed],
-    }
+        already_past_expiry=sum(1 for days, _, _ in keyed if days < 0),
+        lapsed_gifts=len(lapsed),
+        gifts=[row for _, _, row in keyed],
+    )

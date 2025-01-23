@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.store_api import Store
-from creamline.summaries import pick, ranked_by, sorted_by
+from creamline.summaries import as_of_report, period_report, pick, ranked_by, sorted_by
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -96,19 +96,19 @@ def deduction_register(store: Store, period: str) -> dict[str, object]:
         by_status[str(row["status"])] = by_status.get(str(row["status"]), 0) + int(
             row["amount_cents"] or 0
         )
-    return {
-        "period": period,
-        "deductions": sorted_by(
+    return period_report(
+        period,
+        deductions=sorted_by(
             [
                 pick(row, "code", "supplier", "reason", "amount_cents", "loads_affected", "status")
                 for row in rows
             ],
             "supplier",
         ),
-        "by_reason_cents": by_reason,
-        "by_status_cents": by_status,
-        "assessed_cents": by_status.get("assessed", 0),
-    }
+        by_reason_cents=by_reason,
+        by_status_cents=by_status,
+        assessed_cents=by_status.get("assessed", 0),
+    )
 
 
 def bonus_ledger(store: Store, period: str) -> dict[str, object]:
@@ -130,16 +130,16 @@ def bonus_ledger(store: Store, period: str) -> dict[str, object]:
         }
         for row in store.all_records("volume_bonus", filters={"period": period})
     ]
-    return {
-        "period": period,
-        "bonuses": ranked_by(rows, "earned_cents"),
-        "earned_cents": sum(
+    return period_report(
+        period,
+        bonuses=ranked_by(rows, "earned_cents"),
+        earned_cents=sum(
             int(str(row["earned_cents"])) for row in rows if row["status"] in ("earned", "paid")
         ),
-        "forfeited_cents": sum(
+        forfeited_cents=sum(
             int(str(row["earned_cents"])) for row in rows if row["status"] == "forfeited"
         ),
-    }
+    )
 
 
 def unpaid_runs(store: Store, today: date) -> dict[str, object]:
@@ -152,11 +152,11 @@ def unpaid_runs(store: Store, today: date) -> dict[str, object]:
         for row in store.all_records("milk_payment_run")
         if row["status"] in ("draft", "approved")
     ]
-    return {
-        "as_of": today.isoformat(),
-        "runs": sorted_by(rows, "period"),
-        "outstanding_cents": sum(int(str(row["total_cents"])) for row in rows),
-        "approved_cents": sum(
+    return as_of_report(
+        today,
+        runs=sorted_by(rows, "period"),
+        outstanding_cents=sum(int(str(row["total_cents"])) for row in rows),
+        approved_cents=sum(
             int(str(row["total_cents"])) for row in rows if row["status"] == "approved"
         ),
-    }
+    )

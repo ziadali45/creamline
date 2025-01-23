@@ -17,7 +17,7 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import period_report, pick
 from creamline.units import date_of, minutes_of_day, period_bounds
 
 EXCURSION_THRESHOLD_MDEG = 8000
@@ -116,14 +116,14 @@ def excursion_report(store: Store, period: str) -> dict[str, object]:
         by_disposition[str(row["disposition"])] = by_disposition.get(str(row["disposition"]), 0) + 1
         units_affected += int(row["units_affected"] or 0)
     rows.sort(key=lambda row: (str(row["started_on"]), str(row["code"])))
-    return {
-        "period": period,
-        "excursions": rows,
-        "excursion_count": len(rows),
-        "open_count": sum(1 for row in rows if row["status"] == "open"),
-        "by_disposition": by_disposition,
-        "units_affected": units_affected,
-    }
+    return period_report(
+        period,
+        excursions=rows,
+        excursion_count=len(rows),
+        open_count=sum(1 for row in rows if row["status"] == "open"),
+        by_disposition=by_disposition,
+        units_affected=units_affected,
+    )
 
 
 def _precheck_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -214,15 +214,15 @@ def exception_report(store: Store, period: str) -> dict[str, object]:
             row["credit_cents"] or 0
         )
     rows.sort(key=lambda row: (str(row["reported_on"]), str(row["code"])))
-    return {
-        "period": period,
-        "exceptions": rows,
-        "exception_count": len(rows),
-        "open_count": sum(1 for row in rows if row["status"] == "open"),
-        "by_type": by_type,
-        "credit_by_customer_cents": credit_by_customer,
-        "total_credit_cents": sum(credit_by_customer.values()),
-    }
+    return period_report(
+        period,
+        exceptions=rows,
+        exception_count=len(rows),
+        open_count=sum(1 for row in rows if row["status"] == "open"),
+        by_type=by_type,
+        credit_by_customer_cents=credit_by_customer,
+        total_credit_cents=sum(credit_by_customer.values()),
+    )
 
 
 def _fuel_validate(store: Store, values: Record) -> None:
@@ -276,12 +276,12 @@ def fuel_report(store: Store, period: str) -> dict[str, object]:
                 "cost_cents_per_litre": cost * 1000 // litres_ml if litres_ml else None,
             }
         )
-    return {
-        "period": period,
-        "vehicles": rows,
-        "total_litres_ml": sum(int(str(row["litres_ml"])) for row in rows),
-        "total_cost_cents": sum(int(str(row["cost_cents"])) for row in rows),
-    }
+    return period_report(
+        period,
+        vehicles=rows,
+        total_litres_ml=sum(int(str(row["litres_ml"])) for row in rows),
+        total_cost_cents=sum(int(str(row["cost_cents"])) for row in rows),
+    )
 
 
 register(

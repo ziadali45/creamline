@@ -15,7 +15,7 @@ from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import as_of_report, period_report, pick
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -126,24 +126,24 @@ def complaints_report(store: Store, period: str) -> dict[str, object]:
         for r in resolved
     ]
     open_rows = [r for r in complaints if r["status"] in ("open", "investigating")]
-    return {
-        "period": period,
-        "complaints": len(complaints),
-        "by_category": by_category,
-        "by_severity": by_severity,
-        "open_count": len(open_rows),
-        "open_critical": [
+    return period_report(
+        period,
+        complaints=len(complaints),
+        by_category=by_category,
+        by_severity=by_severity,
+        open_count=len(open_rows),
+        open_critical=[
             pick(r, "code", "received_on", "product_name", "lot_reference")
             for r in open_rows
             if r["severity"] == "critical"
         ],
-        "resolved_count": len(resolved),
-        "average_resolution_days_tenths": (
+        resolved_count=len(resolved),
+        average_resolution_days_tenths=(
             sum(resolution_days) * 10 // len(resolution_days) if resolution_days else 0
         ),
-        "foreign_body_count": by_category.get("foreign_body", 0),
-        "lots_named": len({str(r["lot_reference"]) for r in complaints if r["lot_reference"]}),
-    }
+        foreign_body_count=by_category.get("foreign_body", 0),
+        lots_named=len({str(r["lot_reference"]) for r in complaints if r["lot_reference"]}),
+    )
 
 
 def retained_samples(store: Store, today: date) -> dict[str, object]:
@@ -151,24 +151,24 @@ def retained_samples(store: Store, today: date) -> dict[str, object]:
     samples = store.all_records("retained_sample")
     stored = [s for s in samples if s["status"] in ("stored", "tested")]
     horizon = (today + timedelta(days=30)).isoformat()
-    return {
-        "as_of": today.isoformat(),
-        "stored_count": len(stored),
-        "stored_grams": sum(int(s["quantity_grams"] or 0) for s in stored),
-        "disposal_overdue": [
+    return as_of_report(
+        today,
+        stored_count=len(stored),
+        stored_grams=sum(int(s["quantity_grams"] or 0) for s in stored),
+        disposal_overdue=[
             pick(s, "code", "finished_lot", "retain_until", "storage_location")
             for s in stored
             if str(s["retain_until"]) < today.isoformat()
         ],
-        "expiring_within_30d": [
+        expiring_within_30d=[
             pick(s, "code", "finished_lot", "retain_until")
             for s in stored
             if today.isoformat() <= str(s["retain_until"]) <= horizon
         ],
-        "tested_count": sum(1 for s in samples if s["status"] == "tested"),
-        "disposed_count": sum(1 for s in samples if s["status"] == "disposed"),
-        "lots_covered": len({str(s["finished_lot"]) for s in stored}),
-    }
+        tested_count=sum(1 for s in samples if s["status"] == "tested"),
+        disposed_count=sum(1 for s in samples if s["status"] == "disposed"),
+        lots_covered=len({str(s["finished_lot"]) for s in stored}),
+    )
 
 
 def shelf_life_report(store: Store, today: date) -> dict[str, object]:
@@ -191,15 +191,15 @@ def shelf_life_report(store: Store, today: date) -> dict[str, object]:
             }
         )
     passed = [t for t in tests if t["status"] == "passed"]
-    return {
-        "as_of": today.isoformat(),
-        "running": sorted(running, key=lambda row: str(row["completes_on"])),
-        "running_count": len(running),
-        "passed_count": len(passed),
-        "failed_count": sum(1 for t in tests if t["status"] == "failed"),
-        "longest_proven_days": max((int(t["target_days"] or 0) for t in passed), default=0),
-        "products_proven": sorted({str(t["product_name"]) for t in passed}),
-    }
+    return as_of_report(
+        today,
+        running=sorted(running, key=lambda row: str(row["completes_on"])),
+        running_count=len(running),
+        passed_count=len(passed),
+        failed_count=sum(1 for t in tests if t["status"] == "failed"),
+        longest_proven_days=max((int(t["target_days"] or 0) for t in passed), default=0),
+        products_proven=sorted({str(t["product_name"]) for t in passed}),
+    )
 
 
 def composition_report(store: Store, period: str) -> dict[str, object]:
@@ -222,14 +222,14 @@ def composition_report(store: Store, period: str) -> dict[str, object]:
         for r in results
         if not r["within_spec"]
     ]
-    return {
-        "period": period,
-        "results": len(results),
-        "within_spec": sum(1 for r in results if r["within_spec"]),
-        "pass_rate_bp": ratio_bp(sum(1 for r in results if r["within_spec"]), len(results))
+    return period_report(
+        period,
+        results=len(results),
+        within_spec=sum(1 for r in results if r["within_spec"]),
+        pass_rate_bp=ratio_bp(sum(1 for r in results if r["within_spec"]), len(results))
         if results
         else 0,
-        "by_test_type": [
+        by_test_type=[
             {
                 "test_type": test_type,
                 **totals,
@@ -237,5 +237,5 @@ def composition_report(store: Store, period: str) -> dict[str, object]:
             }
             for test_type, totals in sorted(by_type.items())
         ],
-        "failures": failures,
-    }
+        failures=failures,
+    )
