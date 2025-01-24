@@ -5,6 +5,8 @@ from creamline.declarations import (
     choice,
     count,
     date_field,
+    grams,
+    integer,
     ref,
     text,
 )
@@ -191,4 +193,89 @@ PEST_CONTROL_VISIT = area.declare(
     summary="One pest-control contractor visit to an area. Checked "
     "stations may not exceed the stations installed, and the "
     "next visit must be scheduled after this one.",
+)
+
+CRITICAL_LIMIT = area.declare(
+    "critical_limit",
+    text("checkpoint", required=True, help="HACCP checkpoint this limit guards"),
+    choice(
+        "parameter",
+        "temperature_mdeg",
+        "ph_milli",
+        "time_minutes",
+        "pressure_kpa",
+        "chlorine_ppm",
+        required=True,
+    ),
+    integer("minimum_value", required=True, help="lowest acceptable measured value"),
+    integer("maximum_value", required=True, help="highest acceptable measured value"),
+    text("unit", required=True, help="unit both bounds are stated in"),
+    count("monitoring_interval_minutes", required=True, minimum=1),
+    text("corrective_procedure", help="what happens when monitoring breaches the limit"),
+    flow="active>superseded|archived; superseded>archived",
+    summary="One HACCP critical limit at a checkpoint: a measured "
+    "parameter must stay inside the stated band, monitored at the "
+    "stated interval; only one active limit per checkpoint and "
+    "parameter, superseding is explicit.",
+)
+
+MONITORING_RECORD = area.declare(
+    "monitoring_record",
+    ref("limit", "critical_limit", required=True, help="critical limit monitored"),
+    date_field("recorded_on", required=True),
+    text("recorded_at", required=True, help="time of day as HH:MM"),
+    integer("measured_value", required=True, help="measured value in the limit unit"),
+    boolean("within_limit", default=0, help="whether the measurement sat inside the band"),
+    text("operator", required=True, help="person who took the measurement"),
+    flow="recorded>reviewed|void; reviewed>void",
+    summary="One critical-limit monitoring observation. The "
+    "within-limit flag must match the band arithmetic exactly; a "
+    "breach is recorded as a breach, never rounded into compliance.",
+)
+
+DEVIATION_INCIDENT = area.declare(
+    "deviation_incident",
+    ref("monitoring", "monitoring_record", required=True, help="breaching monitoring record"),
+    date_field("detected_on", required=True),
+    choice("severity", "minor", "major", "critical", required=True),
+    grams("product_held_grams", minimum=0, default=0, help="product held pending disposition"),
+    choice("disposition", "release", "rework", "downgrade", "destroy", default="rework"),
+    text("root_cause"),
+    date_field("closed_on"),
+    flow="open>contained|escalated; contained>closed|escalated; escalated>closed",
+    summary="The incident opened when monitoring breaches a critical "
+    "limit: product held, disposition chosen, root cause stated "
+    "before closure; only a breaching record opens an incident.",
+)
+
+RECALL_EXERCISE = area.declare(
+    "recall_exercise",
+    text("scenario", required=True, help="mock recall scenario exercised"),
+    date_field("exercised_on", required=True),
+    count("target_minutes", required=True, minimum=1),
+    count("traced_minutes", minimum=0, default=0, help="minutes to trace every lot"),
+    count("lots_total", required=True, minimum=1),
+    count("lots_traced", minimum=0, default=0),
+    count("customers_total", minimum=0, default=0),
+    count("customers_reached", minimum=0, default=0),
+    text("gaps_found", help="traceability gaps the exercise exposed"),
+    flow="planned>running|cancelled; running>completed|failed; completed>reviewed; failed>reviewed",
+    summary="A timed mock-recall exercise distinct from drills on "
+    "paper: lots traced and customers reached against the clock; "
+    "completion claims must not exceed scope and a failed exercise "
+    "is reviewed, not quietly rerun.",
+)
+
+CUSTOMER_NOTIFICATION = area.declare(
+    "customer_notification",
+    ref("recall", "recall_case", required=True, help="recall case notified about"),
+    ref("customer", "customer", required=True, help="customer notified"),
+    date_field("notified_on", required=True),
+    choice("channel", "email", "phone", "letter", "portal", required=True),
+    date_field("acknowledged_on"),
+    text("response", help="what the customer confirmed back"),
+    flow="sent>acknowledged|bounced; bounced>resent; resent>acknowledged|bounced",
+    summary="One customer told about a recall: channel, dates, and "
+    "their acknowledgement; a bounced notice is resent explicitly "
+    "and acknowledgement cannot predate notification.",
 )
