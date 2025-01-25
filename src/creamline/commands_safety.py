@@ -13,12 +13,21 @@ from creamline.commands import (
 )
 from creamline.commands_rows import (
     code_command,
+    dated_command,
     on_command,
+    period_command,
     report_command,
     summary_command,
     window_command,
 )
 from creamline.declarations import Value
+from creamline.domain_haccp_reports import (
+    exercise_report,
+    incident_register,
+    limit_register,
+    monitoring_compliance,
+    notification_coverage,
+)
 from creamline.domain_safety import safety_summary, swab_report, trace_scope
 from creamline.domain_safety_actions import corrective_register, drill_report
 from creamline.domain_safety_hygiene import changeover_report, pest_report
@@ -84,3 +93,31 @@ window_command(
 
 
 on_command("safety", "pest-report", "latest pest visit per area and overdue areas", pest_report)
+
+
+period_command(
+    "safety",
+    "monitoring-compliance",
+    "critical-limit monitoring by checkpoint",
+    monitoring_compliance,
+)
+
+dated_command(
+    "safety", "incident-register", "deviation incidents, open and critical first", incident_register
+)
+
+period_command(
+    "safety", "exercise-report", "recall exercise pass evidence and trace speed", exercise_report
+)
+
+code_command(
+    "safety",
+    "notification-coverage",
+    "customer notification coverage for one recall",
+    "recall",
+    notification_coverage,
+)
+
+dated_command(
+    "safety", "limit-register", "active critical limits and latest verdicts", limit_register
+)
