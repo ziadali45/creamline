@@ -212,7 +212,8 @@ CIP_RECIPE = area.declare(
     count("contact_minutes", required=True, minimum=1),
     count("rinse_ph_min_centi", minimum=0, maximum=1400, default=650),
     count("rinse_ph_max_centi", minimum=0, maximum=1400, default=750),
-    flow="draft>approved|retired; approved>active|retired; active>superseded|retired; superseded>retired",
+    flow="draft>approved|retired; approved>active|retired; "
+    "active>superseded|retired; superseded>retired",
     summary="One validated CIP recipe for a circuit and chemical: "
     "target concentration with tolerance, minimum temperature, "
     "contact time, and final rinse pH band. Approval is a second "
