@@ -1,6 +1,17 @@
 """Operations declarations: equipment, CIP, maintenance, utilities, shifts."""
 
-from creamline.declarations import bp, choice, count, date_field, integer, mdeg, ml, ref, text
+from creamline.declarations import (
+    boolean,
+    bp,
+    choice,
+    count,
+    date_field,
+    integer,
+    mdeg,
+    ml,
+    ref,
+    text,
+)
 from creamline.registry import REGISTRY
 
 area = REGISTRY.area("operations", "equipment, cleaning-in-place, maintenance, utilities, shifts")
@@ -189,4 +200,90 @@ BOILER_LOG = area.declare(
     "level, blowdown, and treatment chemical. Only boiler "
     "equipment accepts boiler logs; reports flag pressure and "
     "level outside their operating bands.",
+)
+
+CIP_RECIPE = area.declare(
+    "cip_recipe",
+    text("circuit", required=True, help="CIP circuit this recipe cleans"),
+    choice("chemical", "caustic", "acid", "sanitiser", "detergent", required=True),
+    bp("target_concentration_bp", required=True, minimum=1, maximum=10000),
+    bp("tolerance_bp", minimum=0, maximum=5000, default=1000, help="allowed deviation from target"),
+    mdeg("min_temperature_mdeg", required=True, minimum=0, maximum=120000),
+    count("contact_minutes", required=True, minimum=1),
+    count("rinse_ph_min_centi", minimum=0, maximum=1400, default=650),
+    count("rinse_ph_max_centi", minimum=0, maximum=1400, default=750),
+    flow="draft>approved|retired; approved>active|retired; active>superseded|retired; superseded>retired",
+    summary="One validated CIP recipe for a circuit and chemical: "
+    "target concentration with tolerance, minimum temperature, "
+    "contact time, and final rinse pH band. Approval is a second "
+    "actor; only one active recipe per circuit and chemical.",
+)
+
+CIP_VALIDATION_RUN = area.declare(
+    "cip_validation_run",
+    ref("recipe", "cip_recipe", required=True, help="recipe this run validates against"),
+    ref("equipment", "equipment", required=True, help="equipment cleaned in the run"),
+    date_field("run_on", required=True),
+    bp("measured_concentration_bp", required=True, minimum=0, maximum=10000),
+    mdeg("measured_temperature_mdeg", required=True, minimum=0, maximum=120000),
+    count("contact_minutes_actual", required=True, minimum=0),
+    count("rinse_ph_centi", required=True, minimum=0, maximum=1400),
+    boolean("passed", default=0, help="whether every measured value met the recipe"),
+    text("operator", required=True),
+    flow="recorded>verified|void; verified>void",
+    summary="One CIP validation run measured against its recipe. "
+    "The passed flag must match concentration tolerance, "
+    "temperature, contact time, and rinse pH arithmetic exactly.",
+)
+
+CIP_ALARM = area.declare(
+    "cip_alarm",
+    ref("equipment", "equipment", required=True, help="equipment raising the alarm"),
+    date_field("raised_on", required=True),
+    text("raised_at", required=True, help="time of day as HH:MM"),
+    choice(
+        "alarm_type",
+        "low_concentration",
+        "low_temperature",
+        "short_contact",
+        "rinse_ph",
+        "flow_loss",
+        "valve_fault",
+        required=True,
+    ),
+    choice("severity", "minor", "major", "critical", required=True),
+    date_field("cleared_on"),
+    text("action_taken", help="what cleared or contained the alarm"),
+    flow="raised>acknowledged|escalated; acknowledged>cleared|escalated; escalated>cleared",
+    summary="One CIP alarm from the cleaning circuit. Clearing "
+    "needs a date and the action taken; a critical alarm must be "
+    "acknowledged or escalated, never cleared straight from raised.",
+)
+
+CHEMICAL_STOCK_CHECK = area.declare(
+    "chemical_stock_check",
+    ref("lot", "cip_chemical_lot", required=True, help="chemical lot counted"),
+    date_field("checked_on", required=True),
+    ml("counted_ml", required=True, minimum=0, help="volume physically counted"),
+    ml("book_ml", required=True, minimum=0, help="volume the dose ledger expects"),
+    integer("variance_ml", required=True, help="counted minus book, signed"),
+    text("counter", required=True, help="person who counted the lot"),
+    flow="counted>reconciled|investigated; investigated>reconciled",
+    summary="One physical count of a CIP chemical lot against the "
+    "dose ledger. The signed variance must reconcile exactly; a "
+    "shortage beyond tolerance is investigated before reconciling.",
+)
+
+RINSE_WATER_REUSE = area.declare(
+    "rinse_water_reuse",
+    ref("equipment", "equipment", required=True, help="equipment whose rinse was recovered"),
+    date_field("recorded_on", required=True),
+    ml("recovered_ml", required=True, minimum=0, help="final rinse water recovered"),
+    ml("reused_ml", minimum=0, default=0, help="recovered water reused as pre-rinse"),
+    ml("discharged_ml", minimum=0, default=0, help="recovered water sent to drain"),
+    count("turbidity_ntu", minimum=0, default=0, help="recovered water turbidity"),
+    flow="logged>reviewed|void; reviewed>void",
+    summary="Final rinse water recovered for reuse as the next "
+    "pre-rinse. Reused plus discharged may not exceed recovered, "
+    "and turbid water is discharged, never reused into product contact.",
 )
