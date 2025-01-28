@@ -18,6 +18,13 @@ from creamline.commands_rows import (
     window_command,
 )
 from creamline.declarations import Value
+from creamline.domain_cip_reports import (
+    alarm_register,
+    recipe_register,
+    stock_check_report,
+    validation_report,
+    water_reuse_report,
+)
 from creamline.domain_energy import energy_cost
 from creamline.domain_operations import (
     calibration_status,
@@ -145,4 +152,26 @@ window_command(
     "flags",
     boiler_report,
     default_days=30,
+)
+
+
+period_command(
+    "operations", "cip-validation", "CIP validation pass rates by circuit", validation_report
+)
+
+dated_command("operations", "cip-alarms", "CIP alarms, uncleared critical first", alarm_register)
+
+period_command(
+    "operations",
+    "chemical-stock-checks",
+    "chemical counts against the dose ledger",
+    stock_check_report,
+)
+
+period_command(
+    "operations", "water-reuse", "recovered rinse water accounting by equipment", water_reuse_report
+)
+
+dated_command(
+    "operations", "cip-recipes", "active CIP recipes and latest validation", recipe_register
 )
