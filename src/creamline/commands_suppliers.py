@@ -11,13 +11,7 @@ from creamline.commands import (
     read_command,
     write_command,
 )
-from creamline.commands_rows import (
-    code_command,
-    dated_command,
-    period_command,
-    summary_command,
-    window_command,
-)
+from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_milk_payment import build_payment_run
 from creamline.domain_milk_payment_reports import (
@@ -37,7 +31,10 @@ from creamline.domain_suppliers import (
 from creamline.errors import ValidationError
 from creamline.units import format_cents
 
-summary_command("suppliers", "suppliers, contracts, and slots by status", suppliers_summary)
+suppliers = area_commands("suppliers")
+
+
+suppliers.summary("suppliers, contracts, and slots by status", suppliers_summary)
 
 
 @read_command(
@@ -71,8 +68,7 @@ def contract_price(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-window_command(
-    "suppliers",
+suppliers.window(
     "expiring-contracts",
     "approved/active contracts ending within a window",
     "contracts",
@@ -108,8 +104,8 @@ def slots(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-period_command(
-    "suppliers", "scorecard", "per-supplier intake quality for a YYYY-MM period", supplier_scorecard
+suppliers.period(
+    "scorecard", "per-supplier intake quality for a YYYY-MM period", supplier_scorecard
 )
 
 
@@ -123,30 +119,24 @@ def build_run(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return build_payment_run(ctx.store, str(args["period"]), ctx.actor.name)
 
 
-code_command(
-    "suppliers",
+suppliers.code(
     "payment-run",
     "one payment run with lines, deduction share, advice state",
     "run",
     payment_run_detail,
 )
 
-code_command(
-    "suppliers",
+suppliers.code(
     "payment-history",
     "every payment line for one supplier, paid and outstanding",
     "supplier",
     supplier_payment_history,
 )
 
-period_command(
-    "suppliers", "deduction-register", "quality deductions by reason and status", deduction_register
+suppliers.period(
+    "deduction-register", "quality deductions by reason and status", deduction_register
 )
 
-period_command(
-    "suppliers", "bonus-ledger", "volume bonuses with threshold attainment", bonus_ledger
-)
+suppliers.period("bonus-ledger", "volume bonuses with threshold attainment", bonus_ledger)
 
-dated_command(
-    "suppliers", "unpaid-runs", "draft and approved payment runs awaiting payment", unpaid_runs
-)
+suppliers.dated("unpaid-runs", "draft and approved payment runs awaiting payment", unpaid_runs)

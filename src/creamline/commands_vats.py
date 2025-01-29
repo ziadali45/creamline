@@ -7,7 +7,7 @@ from creamline.commands import (
     code_arg,
     read_command,
 )
-from creamline.commands_rows import dated_command, period_command, summary_command
+from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_vats import batch_yield, vats_summary, yield_variance
 from creamline.domain_yield_reports import (
@@ -18,7 +18,10 @@ from creamline.domain_yield_reports import (
     whey_recovery,
 )
 
-summary_command("vats", "vats and batches by status, completed output", vats_summary)
+vats = area_commands("vats")
+
+
+vats.summary("vats and batches by status, completed output", vats_summary)
 
 
 @read_command("vats", "yield", "expected vs actual yield for one batch", args=(code_arg("batch"),))
@@ -55,24 +58,17 @@ def steps(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-period_command(
-    "vats",
-    "yield-variance",
-    "completed-batch yield variance by style for a YYYY-MM period",
-    yield_variance,
+vats.period(
+    "yield-variance", "completed-batch yield variance by style for a YYYY-MM period", yield_variance
 )
 
 
-dated_command(
-    "vats", "open-investigations", "unclosed yield investigations by variance", open_investigations
-)
+vats.dated("open-investigations", "unclosed yield investigations by variance", open_investigations)
 
-period_command("vats", "curd-loss", "net curd loss by make stage", curd_loss_by_stage)
+vats.period("curd-loss", "net curd loss by make stage", curd_loss_by_stage)
 
-period_command("vats", "whey-recovery", "whey disposition and residual fat", whey_recovery)
+vats.period("whey-recovery", "whey disposition and residual fat", whey_recovery)
 
-period_command(
-    "vats", "deviation-register", "make deviations by step and severity", deviation_register
-)
+vats.period("deviation-register", "make deviations by step and severity", deviation_register)
 
-period_command("vats", "turnarounds", "vat turnaround downtime by vat", turnaround_report)
+vats.period("turnarounds", "vat turnaround downtime by vat", turnaround_report)

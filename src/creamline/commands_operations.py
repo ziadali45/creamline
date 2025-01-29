@@ -10,13 +10,7 @@ from creamline.commands import (
     date_value,
     read_command,
 )
-from creamline.commands_rows import (
-    dated_command,
-    on_command,
-    period_command,
-    summary_command,
-    window_command,
-)
+from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_cip_reports import (
     alarm_register,
@@ -40,8 +34,10 @@ from creamline.domain_operations_plant import (
 )
 from creamline.units import parse_date
 
-summary_command(
-    "operations",
+operations = area_commands("operations")
+
+
+operations.summary(
     "equipment, maintenance due, CIP compliance, utilities, shifts today",
     operations_summary,
     dated=True,
@@ -105,48 +101,36 @@ def utility_costs(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-period_command(
-    "operations",
-    "labour-cost",
-    "worked-shift minutes and cost per person for a YYYY-MM period",
-    labour_cost,
+operations.period(
+    "labour-cost", "worked-shift minutes and cost per person for a YYYY-MM period", labour_cost
 )
 
 
-dated_command(
-    "operations",
+operations.dated(
     "calibration-status",
     "equipment with overdue, failed, or missing calibration",
     calibration_status,
 )
 
 
-period_command(
-    "operations",
+operations.period(
     "energy-cost",
     "contract-priced utility usage, standing charges, and variance for a YYYY-MM period",
     energy_cost,
 )
 
 
-on_command(
-    "operations",
-    "chemical-stock",
-    "remaining CIP chemical per lot with expiry warnings",
-    chemical_stock_report,
+operations.on(
+    "chemical-stock", "remaining CIP chemical per lot with expiry warnings", chemical_stock_report
 )
 
 
-period_command(
-    "operations",
-    "downtime-report",
-    "closed stoppage minutes and lost production for a period",
-    downtime_report,
+operations.period(
+    "downtime-report", "closed stoppage minutes and lost production for a period", downtime_report
 )
 
 
-window_command(
-    "operations",
+operations.window(
     "boiler-flags",
     "boiler logs outside pressure and water-level bands in a window",
     "flags",
@@ -155,23 +139,16 @@ window_command(
 )
 
 
-period_command(
-    "operations", "cip-validation", "CIP validation pass rates by circuit", validation_report
+operations.period("cip-validation", "CIP validation pass rates by circuit", validation_report)
+
+operations.dated("cip-alarms", "CIP alarms, uncleared critical first", alarm_register)
+
+operations.period(
+    "chemical-stock-checks", "chemical counts against the dose ledger", stock_check_report
 )
 
-dated_command("operations", "cip-alarms", "CIP alarms, uncleared critical first", alarm_register)
-
-period_command(
-    "operations",
-    "chemical-stock-checks",
-    "chemical counts against the dose ledger",
-    stock_check_report,
+operations.period(
+    "water-reuse", "recovered rinse water accounting by equipment", water_reuse_report
 )
 
-period_command(
-    "operations", "water-reuse", "recovered rinse water accounting by equipment", water_reuse_report
-)
-
-dated_command(
-    "operations", "cip-recipes", "active CIP recipes and latest validation", recipe_register
-)
+operations.dated("cip-recipes", "active CIP recipes and latest validation", recipe_register)
