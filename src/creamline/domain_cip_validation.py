@@ -174,8 +174,43 @@ def _reuse_validate(store: Store, values: dict[str, Value], existing: Record | N
         )
 
 
-register("cip_recipe", validate=_recipe_validate)
+def _recipe_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
+    if target != "active":
+        return
+    rival = first_rival(
+        store,
+        "cip_recipe",
+        {"circuit": record["circuit"], "chemical": record["chemical"], "status": "active"},
+        record,
+    )
+    if rival is not None:
+        raise conflict(
+            "cip_recipe_already_active",
+            f"recipe {rival['code']!r} already governs {record['chemical']} on "
+            f"{record['circuit']}; supersede it before activating another",
+        )
+
+
+def _stock_check_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
+    if target != "reconciled" or record["status"] == "investigated":
+        return
+    book = int(record["book_ml"] or 0)
+    variance = int(record["variance_ml"] or 0)
+    shortage_bp = apply_bp(book, STOCK_SHORTAGE_TOLERANCE_BP) if book else 0
+    if variance < -shortage_bp:
+        raise conflict(
+            "chemical_stock_shortage_uninvestigated",
+            f"shortage {-variance}ml exceeds the {shortage_bp}ml tolerance on "
+            f"book {book}ml; investigate before reconciling",
+        )
+
+
+register("cip_recipe", validate=_recipe_validate, before_transition=_recipe_before_transition)
 register("cip_validation_run", validate=_run_validate)
 register("cip_alarm", validate=_alarm_validate, before_transition=_alarm_before_transition)
-register("chemical_stock_check", validate=_stock_check_validate)
+register(
+    "chemical_stock_check",
+    validate=_stock_check_validate,
+    before_transition=_stock_check_before_transition,
+)
 register("rinse_water_reuse", validate=_reuse_validate)

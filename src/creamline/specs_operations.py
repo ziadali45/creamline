@@ -255,7 +255,7 @@ CIP_ALARM = area.declare(
     choice("severity", "minor", "major", "critical", required=True),
     date_field("cleared_on"),
     text("action_taken", help="what cleared or contained the alarm"),
-    flow="raised>acknowledged|escalated; acknowledged>cleared|escalated; escalated>cleared",
+    flow="raised>acknowledged|escalated|cleared; acknowledged>cleared|escalated; escalated>cleared",
     summary="One CIP alarm from the cleaning circuit. Clearing "
     "needs a date and the action taken; a critical alarm must be "
     "acknowledged or escalated, never cleared straight from raised.",
