@@ -1,22 +1,16 @@
 """Workforce commands: summary, training expiry, training matrix."""
 
-from creamline.commands_rows import (
-    dated_command,
-    on_command,
-    period_command,
-    summary_command,
-    window_command,
-)
+from creamline.commands_rows import area_commands
 from creamline.domain_workforce import training_expiring, training_matrix, workforce_summary
 from creamline.domain_workforce_depth import competency_coverage, overtime_report
 from creamline.domain_workforce_reports import swap_register, timesheet_report
 
-summary_command(
-    "workforce", "staff, who is away today, training expiring soon", workforce_summary, dated=True
-)
+workforce = area_commands("workforce")
 
-window_command(
-    "workforce",
+
+workforce.summary("staff, who is away today, training expiring soon", workforce_summary, dated=True)
+
+workforce.window(
     "training-expiring",
     "training records expiring inside a window",
     "training",
@@ -25,19 +19,12 @@ window_command(
 )
 
 
-dated_command(
-    "workforce",
-    "training-matrix",
-    "per-person held, expired, and missing required courses",
-    training_matrix,
+workforce.dated(
+    "training-matrix", "per-person held, expired, and missing required courses", training_matrix
 )
 
 
-period_command(
-    "workforce", "overtime", "approved overtime minutes and pay by person", overtime_report
-)
-on_command(
-    "workforce", "competency-coverage", "competent cover per required skill", competency_coverage
-)
-period_command("workforce", "timesheets", "paid minutes by person and long weeks", timesheet_report)
-on_command("workforce", "swap-register", "open shift swaps and acceptance rate", swap_register)
+workforce.period("overtime", "approved overtime minutes and pay by person", overtime_report)
+workforce.on("competency-coverage", "competent cover per required skill", competency_coverage)
+workforce.period("timesheets", "paid minutes by person and long weeks", timesheet_report)
+workforce.on("swap-register", "open shift swaps and acceptance rate", swap_register)

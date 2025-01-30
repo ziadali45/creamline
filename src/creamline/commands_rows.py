@@ -159,35 +159,3 @@ class AreaCommands:
 def area_commands(group: str) -> AreaCommands:
     """Bind report registrars to one command group for an area module."""
     return AreaCommands(group)
-
-
-# Transitional group-first wrappers while area modules move to
-# area-bound rows; deleted when the last module converts.
-def summary_command(group, summary, fn, *, dated=False):  # type: ignore[no-untyped-def]
-    return area_commands(group).summary(summary, fn, dated=dated)
-
-
-def report_command(group, name, summary, fn):  # type: ignore[no-untyped-def]
-    return area_commands(group).report(name, summary, fn)
-
-
-def dated_command(group, name, summary, fn):  # type: ignore[no-untyped-def]
-    return area_commands(group).dated(name, summary, fn)
-
-
-def on_command(group, name, summary, fn):  # type: ignore[no-untyped-def]
-    return area_commands(group).on(name, summary, fn)
-
-
-def period_command(group, name, summary, fn):  # type: ignore[no-untyped-def]
-    return area_commands(group).period(name, summary, fn)
-
-
-def code_command(group, name, summary, arg, fn, *, help="", optional=False):  # type: ignore[no-untyped-def]
-    return area_commands(group).code(name, summary, arg, fn, help=help, optional=optional)
-
-
-def window_command(group, name, summary, key, fn, *, default_days, totals=None):  # type: ignore[no-untyped-def]
-    return area_commands(group).window(
-        name, summary, key, fn, default_days=default_days, totals=totals
-    )

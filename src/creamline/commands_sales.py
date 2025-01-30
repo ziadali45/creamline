@@ -13,7 +13,7 @@ from creamline.commands import (
     read_command,
     write_command,
 )
-from creamline.commands_rows import summary_command
+from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_receivables import (
     customer_statement,
@@ -32,9 +32,10 @@ from creamline.domain_standing_orders import (
 from creamline.summaries import pick
 from creamline.units import format_cents
 
-summary_command(
-    "sales", "customers, orders, invoices, outstanding, expenses", sales_summary, dated=True
-)
+sales = area_commands("sales")
+
+
+sales.summary("customers, orders, invoices, outstanding, expenses", sales_summary, dated=True)
 
 
 @read_command(

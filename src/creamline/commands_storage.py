@@ -14,10 +14,7 @@ from creamline.commands import (
     within_days_value,
     write_command,
 )
-from creamline.commands_rows import (
-    code_command,
-    summary_command,
-)
+from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_storage import (
     complete_transfer,
@@ -25,6 +22,9 @@ from creamline.domain_storage import (
     expiring_inputs,
     storage_summary,
 )
+
+storage = area_commands("storage")
+
 
 _CODE = Arg("code", required=True, help="transfer code")
 _VOLUME = Arg("volume-ml", "int", required=True, help="millilitres to move")
@@ -34,7 +34,7 @@ def _on(args: dict[str, Value]) -> str:
     return date_value(args).isoformat()
 
 
-summary_command("storage", "silo levels and utilisation, runs, cultures", storage_summary)
+storage.summary("silo levels and utilisation, runs, cultures", storage_summary)
 
 
 @write_command(
@@ -114,8 +114,7 @@ def expiring(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return expiring_inputs(ctx.store, date.today(), within)
 
 
-code_command(
-    "storage",
+storage.code(
     "culture-lineage",
     "propagation ancestry, generation, and descendants of a culture",
     "culture",
