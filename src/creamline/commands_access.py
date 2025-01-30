@@ -14,10 +14,12 @@ from creamline.commands import (
     code_arg,
     read_command,
 )
-from creamline.commands_rows import report_command
+from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_access import access_summary
 from creamline.errors import ValidationError
+
+access = area_commands("access")
 
 
 @admin_command(
@@ -42,6 +44,9 @@ def set_credential(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
         policy=ctx.credential_policy,
     )
     return {"actor": record["code"], "credential_set_on": record["credential_set_on"]}
+
+
+access = area_commands("access")
 
 
 @admin_command(
@@ -75,6 +80,9 @@ def issue_token(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
+access = area_commands("access")
+
+
 @admin_command(
     "access", "revoke-token", "revoke an api token immediately", args=(code_arg("token"),)
 )
@@ -105,4 +113,4 @@ def setup_checklist(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return {"steps": steps, "done": sum(1 for step in steps if step["done"]), "total": len(steps)}
 
 
-report_command("access", "summary", "actors, tokens, and credential coverage", access_summary)
+access.report("summary", "actors, tokens, and credential coverage", access_summary)

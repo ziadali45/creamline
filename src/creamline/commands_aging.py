@@ -11,11 +11,7 @@ from creamline.commands import (
     date_value,
     read_command,
 )
-from creamline.commands_rows import (
-    code_command,
-    dated_command,
-    summary_command,
-)
+from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_affinage import cave_excursions, defect_register, wheel_weight_curve
 from creamline.domain_aging import (
@@ -25,7 +21,10 @@ from creamline.domain_aging import (
     wheel_info,
 )
 
-summary_command("aging", "room utilisation, wheels, tasks due today", aging_summary, dated=True)
+aging = area_commands("aging")
+
+
+aging.summary("room utilisation, wheels, tasks due today", aging_summary, dated=True)
 
 
 @read_command(
@@ -51,16 +50,13 @@ def wheel(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return wheel_info(ctx.store.get("cheese_wheel", str(args["wheel"])), date.today())
 
 
-code_command(
-    "aging", "wheel-history", "room movements recorded for one wheel", "wheel", wheel_history
-)
+aging.code("wheel-history", "room movements recorded for one wheel", "wheel", wheel_history)
 
 
-dated_command("aging", "inventory", "aging and ready wheels by style and age band", aging_inventory)
+aging.dated("inventory", "aging and ready wheels by style and age band", aging_inventory)
 
 
-code_command(
-    "aging",
+aging.code(
     "excursions",
     "cave readings outside room temperature and humidity bands",
     "room",
@@ -70,13 +66,10 @@ code_command(
 )
 
 
-dated_command(
-    "aging", "defect-register", "unresolved rind defects by severity and type", defect_register
-)
+aging.dated("defect-register", "unresolved rind defects by severity and type", defect_register)
 
 
-code_command(
-    "aging",
+aging.code(
     "weight-curve",
     "moulding weight and weighings with loss rate for one wheel",
     "wheel",

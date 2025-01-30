@@ -2,22 +2,17 @@
 
 from __future__ import annotations
 
-from creamline.commands_rows import (
-    code_command,
-    period_command,
-    report_command,
-    summary_command,
-)
+from creamline.commands_rows import area_commands
 from creamline.domain_dairy import churn_yield, dairy_summary, whey_value
 from creamline.domain_dairy_lines import packing_report, separation_report, separator_efficiency
 
-summary_command(
-    "dairy", "cream status, butter totals, yoghurt status, whey by disposition", dairy_summary
-)
+dairy = area_commands("dairy")
 
 
-code_command(
-    "dairy",
+dairy.summary("cream status, butter totals, yoghurt status, whey by disposition", dairy_summary)
+
+
+dairy.code(
     "churn-yield",
     "butter recovery against the fat ceiling for one churn",
     "churn",
@@ -26,27 +21,20 @@ code_command(
 )
 
 
-period_command(
-    "dairy",
-    "whey-value",
-    "used animal-feed whey priced under its contract for a period",
-    whey_value,
+dairy.period(
+    "whey-value", "used animal-feed whey priced under its contract for a period", whey_value
 )
 
 
-period_command(
-    "dairy",
-    "separation-report",
-    "separator totals and fat recovery for a period",
-    separation_report,
+dairy.period(
+    "separation-report", "separator totals and fat recovery for a period", separation_report
 )
 
 
-report_command("dairy", "packing-report", "unpacked butter and yoghurt remainders", packing_report)
+dairy.report("packing-report", "unpacked butter and yoghurt remainders", packing_report)
 
 
-code_command(
-    "dairy",
+dairy.code(
     "separator-efficiency",
     "fat recovery and skim account for one separator run",
     "run",

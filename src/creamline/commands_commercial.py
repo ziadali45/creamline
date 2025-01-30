@@ -7,7 +7,7 @@ from creamline.commands import (
     read_command,
     write_command,
 )
-from creamline.commands_rows import on_command, period_command, summary_command
+from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_commercial import (
     commercial_summary,
@@ -22,9 +22,10 @@ from creamline.domain_commercial_reports import (
     sales_target_attainment,
 )
 
-summary_command(
-    "commercial", "active prices, quotations, open quoted value", commercial_summary, dated=True
-)
+commercial = area_commands("commercial")
+
+
+commercial.summary("active prices, quotations, open quoted value", commercial_summary, dated=True)
 
 
 @read_command(
@@ -79,19 +80,11 @@ def convert(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return convert_quotation(ctx.store, str(args["quotation"]), str(args["order"]), ctx.actor.name)
 
 
-on_command(
-    "commercial", "discount-register", "active discount agreements and expiry", discount_register
+commercial.on("discount-register", "active discount agreements and expiry", discount_register)
+commercial.on(
+    "price-changes", "price moves awaiting approval or application", price_change_register
 )
-on_command(
-    "commercial",
-    "price-changes",
-    "price moves awaiting approval or application",
-    price_change_register,
-)
-on_command("commercial", "credit-exposure", "open balances against credit limits", credit_exposure)
-period_command(
-    "commercial",
-    "target-attainment",
-    "channel targets versus invoices issued",
-    sales_target_attainment,
+commercial.on("credit-exposure", "open balances against credit limits", credit_exposure)
+commercial.period(
+    "target-attainment", "channel targets versus invoices issued", sales_target_attainment
 )
