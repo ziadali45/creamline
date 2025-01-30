@@ -10,7 +10,7 @@ from creamline.commands import (
     read_command,
     write_command,
 )
-from creamline.commands_rows import dated_command, on_command, period_command, summary_command
+from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_market import (
     market_summary,
@@ -25,8 +25,10 @@ from creamline.domain_market_reports import (
     substitution_report,
 )
 
-summary_command(
-    "market",
+market = area_commands("market")
+
+
+market.summary(
     "stalls, market sales by method and stall, subscriptions due, box revenue",
     market_summary,
     dated=True,
@@ -67,15 +69,12 @@ def send(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     }
 
 
-dated_command(
-    "market",
-    "retention",
-    "subscription status mix, churn, monthly revenue, cohorts",
-    subscription_retention,
+market.dated(
+    "retention", "subscription status mix, churn, monthly revenue, cohorts", subscription_retention
 )
 
 
-on_command("market", "pause-calendar", "pauses holding boxes and starting soon", pause_calendar)
-on_command("market", "credit-ledger", "outstanding subscriber credit and expiry", credit_ledger)
-period_command("market", "substitutions", "box swaps by reason for a period", substitution_report)
-on_command("market", "gift-liability", "unclaimed gift boxes at plan price", gift_liability)
+market.on("pause-calendar", "pauses holding boxes and starting soon", pause_calendar)
+market.on("credit-ledger", "outstanding subscriber credit and expiry", credit_ledger)
+market.period("substitutions", "box swaps by reason for a period", substitution_report)
+market.on("gift-liability", "unclaimed gift boxes at plan price", gift_liability)

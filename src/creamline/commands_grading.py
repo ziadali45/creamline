@@ -3,11 +3,14 @@
 from __future__ import annotations
 
 from creamline.commands import Arg, Context, read_command
-from creamline.commands_rows import summary_command
+from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_grading import expected_grade, grading_summary
 
-summary_command("grading", "verified grades, overall yield, tastings", grading_summary)
+grading = area_commands("grading")
+
+
+grading.summary("verified grades, overall yield, tastings", grading_summary)
 
 
 @read_command(

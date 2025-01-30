@@ -1,10 +1,6 @@
 """Packaging commands: summary, expiring lots, pallet locations."""
 
-from creamline.commands_rows import (
-    report_command,
-    summary_command,
-    window_command,
-)
+from creamline.commands_rows import area_commands
 from creamline.domain_packaging import (
     expiring_lots,
     label_reprints,
@@ -12,10 +8,12 @@ from creamline.domain_packaging import (
     pallet_locations,
 )
 
-summary_command("packaging", "runs, lots, available units and value", packaging_summary, dated=True)
+packaging = area_commands("packaging")
 
-window_command(
-    "packaging",
+
+packaging.summary("runs, lots, available units and value", packaging_summary, dated=True)
+
+packaging.window(
     "expiring-lots",
     "available lots expiring within a window, soonest first",
     "lots",
@@ -25,14 +23,9 @@ window_command(
 )
 
 
-report_command(
-    "packaging",
-    "pallet-locations",
-    "stored pallets and units grouped by location",
-    pallet_locations,
+packaging.report(
+    "pallet-locations", "stored pallets and units grouped by location", pallet_locations
 )
 
 
-report_command(
-    "packaging", "label-reprints", "label reprint pressure per batch and reason", label_reprints
-)
+packaging.report("label-reprints", "label reprint pressure per batch and reason", label_reprints)

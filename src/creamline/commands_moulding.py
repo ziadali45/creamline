@@ -9,10 +9,7 @@ from creamline.commands import (
     date_value,
     read_command,
 )
-from creamline.commands_rows import (
-    report_command,
-    summary_command,
-)
+from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_moulding import (
     BRINE_MAX_BP,
@@ -22,7 +19,10 @@ from creamline.domain_moulding import (
     moulding_summary,
 )
 
-summary_command("moulding", "runs, wheels, brine, current immersions", moulding_summary)
+moulding = area_commands("moulding")
+
+
+moulding.summary("runs, wheels, brine, current immersions", moulding_summary)
 
 
 @read_command(
@@ -72,9 +72,6 @@ def immersions_due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return {"on": on, "due": due, "count": len(due)}
 
 
-report_command(
-    "moulding",
-    "brine-health",
-    "latest brine test per tank with salt needed to restore target",
-    brine_health,
+moulding.report(
+    "brine-health", "latest brine test per tank with salt needed to restore target", brine_health
 )

@@ -9,10 +9,7 @@ from creamline.commands import (
     read_command,
     write_command,
 )
-from creamline.commands_rows import (
-    report_command,
-    summary_command,
-)
+from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_intake import (
     intake_summary,
@@ -22,7 +19,10 @@ from creamline.domain_intake import (
 )
 from creamline.units import format_cents
 
-summary_command("intake", "loads and volume by status, weighted composition", intake_summary)
+intake = area_commands("intake")
+
+
+intake.summary("loads and volume by status, weighted composition", intake_summary)
 
 
 @read_command(
@@ -38,9 +38,7 @@ def value(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return result
 
 
-report_command(
-    "intake", "quality-report", "flagged received loads and test outcomes", quality_report
-)
+intake.report("quality-report", "flagged received loads and test outcomes", quality_report)
 
 
 @write_command(
