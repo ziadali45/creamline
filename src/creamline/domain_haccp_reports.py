@@ -11,19 +11,24 @@ from datetime import date
 
 from creamline.domain_haccp_monitoring import exercise_passed
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick, sorted_by
-from creamline.units import date_of, period_bounds, ratio_bp
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    period_report,
+    period_rows,
+    pick,
+    records_by_code,
+    sorted_by,
+)
+from creamline.units import date_of, ratio_bp
 
 
 def monitoring_compliance(store: Store, period: str) -> dict[str, object]:
     """Monitoring records in a period by checkpoint, with breach share."""
-    period_bounds(period)
-    limits = {str(row["code"]): row for row in store.all_records("critical_limit")}
-    records = [
-        row
-        for row in store.all_records("monitoring_record")
-        if row["status"] != "void" and str(row["recorded_on"]).startswith(period)
-    ]
+    limits = records_by_code(store, "critical_limit")
+    records = period_rows(
+        store, "monitoring_record", "recorded_on", period, exclude_statuses=("void",)
+    )
     checkpoints: dict[str, dict[str, int]] = {}
     breaches: list[dict[str, object]] = []
     for row in records:
@@ -66,8 +71,8 @@ def monitoring_compliance(store: Store, period: str) -> dict[str, object]:
 
 def incident_register(store: Store, today: date) -> dict[str, object]:
     """Deviation incidents, open first by severity, with held product."""
-    monitoring = {str(row["code"]): row for row in store.all_records("monitoring_record")}
-    limits = {str(row["code"]): row for row in store.all_records("critical_limit")}
+    monitoring = records_by_code(store, "monitoring_record")
+    limits = records_by_code(store, "critical_limit")
     rows: list[dict[str, object]] = []
     for row in store.all_records("deviation_incident"):
         breach = monitoring.get(str(row["monitoring"]))
@@ -111,7 +116,9 @@ def incident_register(store: Store, today: date) -> dict[str, object]:
 
 def exercise_report(store: Store, period: str) -> dict[str, object]:
     """Recall exercises in a period: pass evidence and trace speed."""
-    period_bounds(period)
+    exercises = period_rows(
+        store, "recall_exercise", "exercised_on", period, exclude_statuses=("cancelled",)
+    )
     rows: list[dict[str, object]] = [
         {
             **pick(
@@ -135,8 +142,7 @@ def exercise_report(store: Store, period: str) -> dict[str, object]:
             if int(row["customers_total"] or 0)
             else 10000,
         }
-        for row in store.all_records("recall_exercise")
-        if row["status"] != "cancelled" and str(row["exercised_on"]).startswith(period)
+        for row in exercises
     ]
     finished = [row for row in rows if row["status"] in ("completed", "failed", "reviewed")]
     passed = [row for row in finished if row["passed"]]
@@ -162,11 +168,8 @@ def notification_coverage(store: Store, recall_code: str) -> dict[str, object]:
     """Customer notification coverage for one recall case."""
     recall = store.get("recall_case", recall_code)
     rows = store.all_records("customer_notification", filters={"recall": recall_code})
-    by_status: dict[str, int] = {}
-    by_channel: dict[str, int] = {}
-    for row in rows:
-        by_status[str(row["status"])] = by_status.get(str(row["status"]), 0) + 1
-        by_channel[str(row["channel"])] = by_channel.get(str(row["channel"]), 0) + 1
+    by_status = count_by(rows, "status")
+    by_channel = count_by(rows, "channel")
     acknowledged = by_status.get("acknowledged", 0)
     return {
         "recall": recall["code"],

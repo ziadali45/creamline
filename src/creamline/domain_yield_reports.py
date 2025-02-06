@@ -11,13 +11,22 @@ from datetime import date
 from creamline.domain_vats import expected_cheese_grams
 from creamline.domain_yield_depth import INVESTIGATION_THRESHOLD_BP
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick, ranked_by, sorted_by
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    period_report,
+    period_rows,
+    pick,
+    ranked_by,
+    records_by_code,
+    sorted_by,
+)
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
 def open_investigations(store: Store, today: date) -> dict[str, object]:
     """Unclosed yield investigations, worst variance first, with age."""
-    batches = {str(row["code"]): row for row in store.all_records("vat_batch")}
+    batches = records_by_code(store, "vat_batch")
     rows: list[dict[str, object]] = [
         {
             **pick(row, "code", "batch", "opened_on", "variance_bp", "cause", "owner", "status"),
@@ -42,11 +51,8 @@ def open_investigations(store: Store, today: date) -> dict[str, object]:
 
 def curd_loss_by_stage(store: Store, period: str) -> dict[str, object]:
     """Net curd loss by make stage for batches started in a period."""
-    period_bounds(period)
     batches = {
-        str(row["code"]): row
-        for row in store.all_records("vat_batch")
-        if str(row["started_on"]).startswith(period)
+        str(row["code"]): row for row in period_rows(store, "vat_batch", "started_on", period)
     }
     stages: dict[str, dict[str, int]] = {}
     for row in store.all_records("curd_loss_record"):
@@ -75,20 +81,15 @@ def curd_loss_by_stage(store: Store, period: str) -> dict[str, object]:
 
 def whey_recovery(store: Store, period: str) -> dict[str, object]:
     """Whey disposition and residual fat for batches started in a period."""
-    period_bounds(period)
     batches = {
-        str(row["code"]): row
-        for row in store.all_records("vat_batch")
-        if str(row["started_on"]).startswith(period)
+        str(row["code"]): row for row in period_rows(store, "vat_batch", "started_on", period)
     }
     samples = [
         row
         for row in store.all_records("whey_quality_sample")
         if str(row["batch"]) in batches and row["status"] != "disposed"
     ]
-    by_disposition: dict[str, int] = {}
-    for row in samples:
-        by_disposition[str(row["disposition"])] = by_disposition.get(str(row["disposition"]), 0) + 1
+    by_disposition = count_by(samples, "disposition")
     whey_ml = sum(int(row["whey_ml"] or 0) for row in batches.values())
     fat_weighted = sum(
         int(batches[str(row["batch"])]["whey_ml"] or 0) * int(row["fat_bp"] or 0) for row in samples
@@ -110,11 +111,8 @@ def whey_recovery(store: Store, period: str) -> dict[str, object]:
 
 def deviation_register(store: Store, period: str) -> dict[str, object]:
     """Make deviations for batches started in a period, by step/severity."""
-    period_bounds(period)
     batches = {
-        str(row["code"]): row
-        for row in store.all_records("vat_batch")
-        if str(row["started_on"]).startswith(period)
+        str(row["code"]): row for row in period_rows(store, "vat_batch", "started_on", period)
     }
     sheets = {
         str(row["code"]): row

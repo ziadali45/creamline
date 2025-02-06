@@ -8,11 +8,13 @@ cannot drift in naming or in omitting empty states.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import date
 from typing import TypeVar
 
+from creamline.declarations import Record
 from creamline.store_api import Store
+from creamline.units import period_bounds
 
 
 def by_status(store: Store, **entities: str) -> dict[str, dict[str, int]]:
@@ -68,3 +70,64 @@ def period_report(period: str, **figures: object) -> dict[str, object]:
 def as_of_report(today: date, **figures: object) -> dict[str, object]:
     """A dated report envelope: as-of date first, figures after."""
     return {"as_of": today.isoformat(), **figures}
+
+
+def count_by(rows: Iterable[Mapping[str, object]], field: str) -> dict[str, int]:
+    """Row counts keyed by one field's text value.
+
+    Reports repeatedly tally rows by status, channel, type, or
+    severity; the tally loop is copied shape, the field is the
+    information.
+    """
+    counts: dict[str, int] = {}
+    for row in rows:
+        key = str(row[field])
+        counts[key] = counts.get(key, 0) + 1
+    return counts
+
+
+def sum_by(rows: list[Mapping[str, object]], key_field: str, value_field: str) -> dict[str, int]:
+    """Integer totals keyed by one field, summing another.
+
+    Money and quantity fields are integers throughout, so totals
+    stay exact; a missing value counts as zero, matching the
+    ``or 0`` every report loop spelled out.
+    """
+    totals: dict[str, int] = {}
+    for row in rows:
+        key = str(row[key_field])
+        totals[key] = totals.get(key, 0) + int(str(row[value_field] or 0))
+    return totals
+
+
+def period_rows(
+    store: Store,
+    entity: str,
+    date_field: str,
+    period: str,
+    *,
+    exclude_statuses: tuple[str, ...] = (),
+) -> list[Record]:
+    """Records of one entity dated inside a YYYY-MM period.
+
+    Validates the period shape first, so a malformed period refuses
+    instead of silently matching nothing; ISO dates make the
+    period a prefix. Statuses in ``exclude_statuses`` (void,
+    cancelled) never reach the report.
+    """
+    period_bounds(period)
+    return [
+        row
+        for row in store.all_records(entity)
+        if str(row[date_field]).startswith(period) and str(row["status"]) not in exclude_statuses
+    ]
+
+
+def records_by_code(store: Store, entity: str) -> dict[str, Record]:
+    """Every record of an entity keyed by code, for in-memory joins.
+
+    Reports join by scanning each entity once and grouping in
+    memory; the code index is the join shape, stated once here
+    instead of as a dict comprehension per report.
+    """
+    return {str(row["code"]): row for row in store.all_records(entity)}

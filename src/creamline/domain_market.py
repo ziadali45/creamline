@@ -15,7 +15,7 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, merged_summary, pick
+from creamline.summaries import as_of_report, merged_summary, pick, records_by_code
 from creamline.units import date_of
 
 
@@ -111,7 +111,7 @@ def subscription_retention(store: Store, today: date) -> dict[str, object]:
     so a shrinking intake is visible before churn moves.
     """
     subscriptions = store.all_records("subscription")
-    plans = {str(row["code"]): row for row in store.all_records("subscription_plan")}
+    plans = records_by_code(store, "subscription_plan")
     by_status: dict[str, int] = {}
     cohorts: dict[str, int] = {}
     monthly_cents = 0

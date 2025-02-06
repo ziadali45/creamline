@@ -16,7 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import period_report, pick
+from creamline.summaries import count_by, period_report, pick
 from creamline.units import period_bounds
 
 
@@ -279,9 +279,7 @@ def journal_register(store: Store, period: str) -> dict[str, object]:
                 "balanced": debits == credits and len(lines) >= 2,
             }
         )
-    by_status: dict[str, int] = {}
-    for entry in entries:
-        by_status[str(entry["status"])] = by_status.get(str(entry["status"]), 0) + 1
+    by_status = count_by(entries, "status")
     return period_report(
         period,
         entries=rows,

@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick
+from creamline.summaries import as_of_report, count_by, period_report, pick
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -37,9 +37,7 @@ def pause_calendar(store: Store, on: date) -> dict[str, object]:
         for pause in pauses
         if on.isoformat() < str(pause["starts_on"]) <= (on + timedelta(days=30)).isoformat()
     ]
-    by_reason: dict[str, int] = {}
-    for pause in pauses:
-        by_reason[str(pause["reason"])] = by_reason.get(str(pause["reason"]), 0) + 1
+    by_reason = count_by(pauses, "reason")
     return {
         "as_of": on.isoformat(),
         "holding_now": [

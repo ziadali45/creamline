@@ -11,19 +11,23 @@ from datetime import date
 
 from creamline.domain_cip_validation import validation_failures
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick, ranked_by, sorted_by
-from creamline.units import date_of, period_bounds, ratio_bp
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    period_report,
+    period_rows,
+    pick,
+    ranked_by,
+    records_by_code,
+    sorted_by,
+)
+from creamline.units import date_of, ratio_bp
 
 
 def validation_report(store: Store, period: str) -> dict[str, object]:
     """Validation runs in a period by circuit, with named failures."""
-    period_bounds(period)
-    recipes = {str(row["code"]): row for row in store.all_records("cip_recipe")}
-    runs = [
-        row
-        for row in store.all_records("cip_validation_run")
-        if row["status"] != "void" and str(row["run_on"]).startswith(period)
-    ]
+    recipes = records_by_code(store, "cip_recipe")
+    runs = period_rows(store, "cip_validation_run", "run_on", period, exclude_statuses=("void",))
     circuits: dict[str, dict[str, int]] = {}
     failed: list[dict[str, object]] = []
     for row in runs:
@@ -57,7 +61,7 @@ def validation_report(store: Store, period: str) -> dict[str, object]:
 
 def alarm_register(store: Store, today: date) -> dict[str, object]:
     """CIP alarms, uncleared critical first, with equipment names."""
-    equipment = {str(row["code"]): row for row in store.all_records("equipment")}
+    equipment = records_by_code(store, "equipment")
     rows: list[dict[str, object]] = [
         {
             **pick(
@@ -89,9 +93,7 @@ def alarm_register(store: Store, today: date) -> dict[str, object]:
         )
     )
     open_rows = [row for row in rows if row["status"] != "cleared"]
-    by_type: dict[str, int] = {}
-    for row in rows:
-        by_type[str(row["alarm_type"])] = by_type.get(str(row["alarm_type"]), 0) + 1
+    by_type = count_by(rows, "alarm_type")
     return as_of_report(
         today,
         alarms=rows,
@@ -105,8 +107,7 @@ def alarm_register(store: Store, today: date) -> dict[str, object]:
 
 def stock_check_report(store: Store, period: str) -> dict[str, object]:
     """Chemical stock counts in a period with signed variance totals."""
-    period_bounds(period)
-    lots = {str(row["code"]): row for row in store.all_records("cip_chemical_lot")}
+    lots = records_by_code(store, "cip_chemical_lot")
     rows: list[dict[str, object]] = [
         {
             **pick(
@@ -117,8 +118,7 @@ def stock_check_report(store: Store, period: str) -> dict[str, object]:
             if int(row["book_ml"] or 0)
             else 0,
         }
-        for row in store.all_records("chemical_stock_check")
-        if str(row["checked_on"]).startswith(period)
+        for row in period_rows(store, "chemical_stock_check", "checked_on", period)
     ]
     shortages = [row for row in rows if int(str(row["variance_ml"])) < 0]
     return period_report(
@@ -133,12 +133,9 @@ def stock_check_report(store: Store, period: str) -> dict[str, object]:
 
 def water_reuse_report(store: Store, period: str) -> dict[str, object]:
     """Recovered rinse water accounting for a period by equipment."""
-    period_bounds(period)
-    rows = [
-        row
-        for row in store.all_records("rinse_water_reuse")
-        if row["status"] != "void" and str(row["recorded_on"]).startswith(period)
-    ]
+    rows = period_rows(
+        store, "rinse_water_reuse", "recorded_on", period, exclude_statuses=("void",)
+    )
     by_equipment: dict[str, dict[str, int]] = {}
     for row in rows:
         cell = by_equipment.setdefault(

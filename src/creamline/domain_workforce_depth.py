@@ -16,7 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.specs_workforce import SKILLS
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick
+from creamline.summaries import as_of_report, period_report, pick, records_by_code
 from creamline.units import date_of, minutes_of_day, period_bounds, ratio_bp
 
 REQUIRED_SKILLS = SKILLS
@@ -160,7 +160,7 @@ register("timesheet_entry", validate=_timesheet_validate)
 def overtime_report(store: Store, period: str) -> dict[str, object]:
     """Approved overtime minutes and pay per person for a period."""
     start, end = period_bounds(period)
-    staff = {str(row["code"]): row for row in store.all_records("staff_member")}
+    staff = records_by_code(store, "staff_member")
     claims = [
         claim
         for claim in store.all_records("overtime_claim", filters={"status": "approved"})

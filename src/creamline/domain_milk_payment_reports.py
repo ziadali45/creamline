@@ -9,7 +9,14 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick, ranked_by, sorted_by
+from creamline.summaries import (
+    as_of_report,
+    period_report,
+    pick,
+    ranked_by,
+    records_by_code,
+    sorted_by,
+)
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -62,7 +69,7 @@ def payment_run_detail(store: Store, code: str) -> dict[str, object]:
 def supplier_payment_history(store: Store, supplier_code: str) -> dict[str, object]:
     """Every payment line for one supplier, newest run first."""
     supplier = store.get("supplier", supplier_code)
-    runs = {str(row["code"]): row for row in store.all_records("milk_payment_run")}
+    runs = records_by_code(store, "milk_payment_run")
     rows: list[dict[str, object]] = [
         {
             **pick(row, "code", "run", "loads", "volume_ml", "gross_cents", "net_cents"),

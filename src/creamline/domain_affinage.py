@@ -17,7 +17,7 @@ from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, pick
+from creamline.summaries import as_of_report, pick, records_by_code
 from creamline.units import date_of, days_between, ratio_bp
 
 
@@ -150,7 +150,7 @@ HUMIDITY_TOLERANCE_BP = 1000
 
 def cave_excursions(store: Store, room_code: str = "") -> dict[str, object]:
     """Recorded cave readings outside their room target bands."""
-    rooms = {str(row["code"]): row for row in store.all_records("aging_room")}
+    rooms = records_by_code(store, "aging_room")
     filters: dict[str, Value] = {"status": "recorded"}
     if room_code:
         store.get("aging_room", room_code)

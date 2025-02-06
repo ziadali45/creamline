@@ -14,6 +14,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
+from creamline.summaries import count_by
 from creamline.units import ratio_bp
 
 GRADE_BANDS = ((85, "premium"), (70, "first"), (50, "second"))
@@ -77,9 +78,7 @@ def _cut_validate(store: Store, values: Record) -> None:
 
 def grading_summary(store: Store) -> dict[str, object]:
     assessments = store.all_records("grade_assessment", filters={"status": "verified"})
-    by_grade: dict[str, int] = {}
-    for row in assessments:
-        by_grade[str(row["grade"])] = by_grade.get(str(row["grade"]), 0) + 1
+    by_grade = count_by(assessments, "grade")
     yields = store.all_records("yield_record", filters={"status": "verified"})
     milk = sum(int(row["milk_volume_ml"] or 0) for row in yields)
     cheese = sum(int(row["cheese_grams"] or 0) for row in yields)
