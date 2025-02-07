@@ -176,3 +176,109 @@ FUEL_PURCHASE = area.declare(
     "may not go backwards for a vehicle, so consumption per "
     "kilometre is computed from a trustworthy distance.",
 )
+
+TEMPERATURE_LOGGER = area.declare(
+    "temperature_logger",
+    text("serial", required=True, unique=True, help="logger serial number"),
+    ref("cold_store", "cold_store", required=True, help="store the logger monitors"),
+    date_field("calibrated_on", required=True),
+    date_field("calibration_due_on", required=True),
+    integer(
+        "offset_mdeg",
+        minimum=-5000,
+        maximum=5000,
+        default=0,
+        help="signed correction added to readings",
+    ),
+    count("interval_minutes", required=True, minimum=1, help="logging interval"),
+    flow="active>calibration_due|retired; calibration_due>active|retired",
+    summary="One calibrated temperature logger in a cold store. Its "
+    "signed offset corrects every reading it takes; calibration due "
+    "must follow calibration, and a retired logger takes no readings.",
+)
+
+LOGGER_READING = area.declare(
+    "logger_reading",
+    ref("logger", "temperature_logger", required=True, help="logger that took the reading"),
+    date_field("recorded_on", required=True),
+    text("recorded_at", required=True, help="time of day as HH:MM"),
+    mdeg("temperature_mdeg", required=True, minimum=-30000, maximum=40000),
+    mdeg(
+        "corrected_mdeg",
+        required=True,
+        minimum=-35000,
+        maximum=45000,
+        help="reading plus logger offset",
+    ),
+    flow="recorded>reviewed|void; reviewed>void",
+    summary="One logger observation. The corrected temperature must "
+    "equal the raw reading plus the logger's calibration offset "
+    "exactly; readings from a retired logger are refused.",
+)
+
+EXCURSION_ASSESSMENT = area.declare(
+    "excursion_assessment",
+    ref("excursion", "temperature_excursion", required=True, help="excursion assessed"),
+    date_field("assessed_on", required=True),
+    mdeg(
+        "mean_kinetic_mdeg",
+        required=True,
+        minimum=-30000,
+        maximum=40000,
+        help="mean kinetic temperature over the excursion",
+    ),
+    count("minutes_above_limit", required=True, minimum=0),
+    grams("product_at_risk_grams", minimum=0, default=0),
+    choice(
+        "product_disposition",
+        "release",
+        "shorten_shelf_life",
+        "quarantine",
+        "destroy",
+        required=True,
+    ),
+    text("rationale", help="why this disposition is safe for the product"),
+    flow="draft>approved|rejected; approved>closed; rejected>draft",
+    summary="The product-safety assessment behind an excursion "
+    "disposition: mean kinetic temperature, time above limit, and "
+    "mass at risk. Approval is a second actor; releasing product "
+    "after a long warm excursion needs a stated rationale.",
+)
+
+VEHICLE_TEMPERATURE_CHECK = area.declare(
+    "vehicle_temperature_check",
+    ref("vehicle", "vehicle", required=True, help="vehicle checked"),
+    date_field("checked_on", required=True),
+    text("checked_at", required=True, help="time of day as HH:MM"),
+    mdeg("setpoint_mdeg", required=True, minimum=-30000, maximum=15000),
+    mdeg("actual_mdeg", required=True, minimum=-30000, maximum=40000),
+    boolean("within_band", default=0, help="actual within two degrees of setpoint"),
+    text("checker", required=True),
+    flow="recorded>verified|void; verified>void",
+    summary="One load-space temperature check against the reefer "
+    "setpoint before loading. The within-band flag must match the "
+    "two-degree band arithmetic; an out-of-band vehicle is loaded "
+    "only after a later in-band check, never by editing this one.",
+)
+
+COLD_CHAIN_HANDOVER = area.declare(
+    "cold_chain_handover",
+    ref("shipment", "shipment", required=True, help="shipment handed over"),
+    date_field("handed_over_on", required=True),
+    text("from_party", required=True, help="party releasing custody"),
+    text("to_party", required=True, help="party accepting custody"),
+    mdeg(
+        "temperature_mdeg",
+        required=True,
+        minimum=-30000,
+        maximum=40000,
+        help="product temperature at handover",
+    ),
+    text("seal_number", help="tamper seal applied at handover"),
+    text("dispute_note", help="why custody or condition is disputed"),
+    flow="recorded>confirmed|disputed; disputed>resolved",
+    summary="Custody of a shipment passing between parties with the "
+    "product temperature at the moment of handover. Parties must "
+    "differ; a warm handover above 8.000 C cannot be confirmed, "
+    "only disputed and resolved with a note.",
+)

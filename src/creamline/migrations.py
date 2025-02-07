@@ -81,6 +81,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (60, "migrations_yield_depth"),
     (61, "migrations_haccp_monitoring"),
     (62, "migrations_cip_validation"),
+    (63, "migrations_cold_chain_depth"),
 )
 
 
