@@ -3,6 +3,14 @@
 from __future__ import annotations
 
 from creamline.commands_rows import area_commands
+from creamline.domain_cold_chain_reports import (
+    assessment_register,
+    calibration_due,
+    handover_report,
+    logger_health,
+    reading_compliance,
+    vehicle_check_report,
+)
 from creamline.domain_distribution import (
     distribution_summary,
     excursions,
@@ -72,4 +80,27 @@ distribution.period(
 
 distribution.period(
     "fuel-report", "fuel bought, distance, and consumption per vehicle for a period", fuel_report
+)
+
+
+distribution.dated("logger-health", "loggers, calibration state, latest readings", logger_health)
+
+distribution.period(
+    "reading-compliance", "logger readings by store with warm share", reading_compliance
+)
+
+distribution.dated(
+    "assessment-register", "excursion assessments and product at risk", assessment_register
+)
+
+distribution.period("vehicle-checks", "vehicle temperature checks by vehicle", vehicle_check_report)
+
+distribution.period("handovers", "cold-chain handovers, warmth and disputes", handover_report)
+
+distribution.window(
+    "calibration-due",
+    "loggers whose calibration falls due in a window",
+    "loggers",
+    calibration_due,
+    default_days=30,
 )
