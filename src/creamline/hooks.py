@@ -132,6 +132,8 @@ DOMAIN_MODULES: tuple[str, ...] = (
     "domain_haccp_reports",
     "domain_cip_validation",
     "domain_cip_reports",
+    "domain_cold_chain",
+    "domain_cold_chain_reports",
 )
 
 _loaded = False
