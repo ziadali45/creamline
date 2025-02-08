@@ -182,3 +182,113 @@ def test_unassessed_open_excursion_surfaces(seeded: SeedStore) -> None:
     seed_excursion(seeded)
     register = assessment_register(seeded, date(2026, 6, 10))
     assert register["open_excursions_without_assessment"] == ["exc-1"]
+
+
+def test_vehicle_check_band_arithmetic(seeded: SeedStore) -> None:
+    seed_vehicle(seeded)
+    with refuses("vehicle_check_band_mismatch"):
+        seed_vehicle_check(seeded, "vcheck-lie", actual_mdeg=7500, within_band=1)
+    with refuses("vehicle_check_band_mismatch"):
+        seed_vehicle_check(seeded, "vcheck-shy", actual_mdeg=5200, within_band=0)
+    seed_vehicle_check(seeded)
+    seed_vehicle_check(seeded, "vcheck-warm", checked_at="07:15", actual_mdeg=7500, within_band=0)
+    seed_vehicle_check(seeded, "vcheck-2", checked_on="2026-06-11", actual_mdeg=4300, within_band=1)
+    seeded.transition("vehicle_temperature_check", "vcheck-1", "verified", QA)
+    report = vehicle_check_report(seeded, "2026-06")
+    assert report["checks"] == 3
+    assert report["within_band"] == 2
+    assert report["within_band_bp"] == 6667
+    assert report["by_vehicle"]["van-1"]["registration"] == "ABC-123"
+    assert report["by_vehicle"]["van-1"]["latest"] == "within"
+    assert report["vehicles_latest_outside"] == []
+
+
+def _shipment(seeded: SeedStore) -> None:
+    seed_vehicle(seeded)
+    seed_run(seeded)
+    seed_lot(seeded, units=30)
+    seed_customer(seeded)
+    seeded.make(
+        "shipment",
+        "ship-1",
+        delivery_run="run-1",
+        customer="deli",
+        finished_lot="lot-1",
+        units=12,
+    )
+
+
+def test_handover_warm_cannot_confirm(seeded: SeedStore) -> None:
+    _shipment(seeded)
+    with refuses("handover_same_party"):
+        seed_handover(seeded, "hand-self", to_party="creamline dispatch")
+    seed_handover(seeded)
+    confirmed = seeded.transition("cold_chain_handover", "hand-1", "confirmed", QA)
+    assert confirmed["status"] == "confirmed"
+    seed_handover(
+        seeded,
+        "hand-warm",
+        temperature_mdeg=9400,
+        seal_number="",
+        to_party="City Cold Logistics",
+    )
+    with refuses("handover_too_warm_to_confirm"):
+        seeded.transition("cold_chain_handover", "hand-warm", "confirmed", QA)
+    with refuses("handover_dispute_note_missing"):
+        seeded.transition("cold_chain_handover", "hand-warm", "disputed", MAKER)
+    seeded.update(
+        "cold_chain_handover",
+        "hand-warm",
+        {"dispute_note": "arrived at 9.4C; product quarantined pending assessment"},
+        MAKER,
+    )
+    seeded.transition("cold_chain_handover", "hand-warm", "disputed", MAKER)
+    report = handover_report(seeded, "2026-06")
+    assert report["handovers"] == 2
+    assert report["warm_handovers"] == 1
+    assert report["warmest_mdeg"] == 9400
+    assert report["disputed"] == 1
+    assert report["unsealed"] == 1
+    assert report["warm_shipments"] == ["ship-1"]
+    assert report["by_party"]["Creamline dispatch"] == {"handovers": 2, "warm": 1}
+    resolved = seeded.transition("cold_chain_handover", "hand-warm", "resolved", QA)
+    assert resolved["status"] == "resolved"
+
+
+def test_cold_chain_commands_through_cli(cli: Cli) -> None:
+    cli.add_actor()
+    cli.add("distribution", "cold-store", "cold-1", name="Cold Store 1", capacity_pallets=40)
+    cli.add(
+        "distribution",
+        "temperature-logger",
+        "logger-1",
+        serial="LOG-001",
+        cold_store="cold-1",
+        calibrated_on="2026-01-15",
+        calibration_due_on="2027-06-15",
+        offset_mdeg=-300,
+        interval_minutes=15,
+    )
+    cli.add(
+        "distribution",
+        "logger-reading",
+        "read-1",
+        logger="logger-1",
+        recorded_on="2026-06-02",
+        recorded_at="08:00",
+        temperature_mdeg=4600,
+        corrected_mdeg=4300,
+    )
+    health = cli.json("distribution", "logger-health")
+    assert health["live_loggers"] == 1
+    assert health["silent_loggers"] == []
+    compliance = cli.json("distribution", "reading-compliance", "2026-06")
+    assert compliance["compliance_bp"] == 10000
+    register = cli.json("distribution", "assessment-register")
+    assert register["assessments"] == []
+    checks = cli.json("distribution", "vehicle-checks", "2026-06")
+    assert checks["checks"] == 0
+    handovers = cli.json("distribution", "handovers", "2026-06")
+    assert handovers["handovers"] == 0
+    due = cli.json("distribution", "calibration-due")
+    assert due["count"] == 0
