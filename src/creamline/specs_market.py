@@ -1,6 +1,6 @@
 """Market declarations: stalls, market sales, subscription plans and boxes."""
 
-from creamline.declarations import choice, count, date_field, integer, ref, text
+from creamline.declarations import boolean, choice, count, date_field, grams, integer, ref, text
 from creamline.registry import REGISTRY
 from creamline.units import WEEKDAYS
 
@@ -116,4 +116,91 @@ GIFT_SUBSCRIPTION = area.declare(
     summary="A prepaid run of boxes for someone else. Claimed boxes "
     "may not exceed the gift size, completion requires every box "
     "claimed, and unclaimed value is reported as a liability.",
+)
+
+BOX_CONTENT_LINE = area.declare(
+    "box_content_line",
+    ref("box", "subscription_box", required=True, help="box this line was packed into"),
+    text("product_name", required=True, help="cheese packed on this line"),
+    count("units", required=True, minimum=1),
+    grams("unit_weight_grams", required=True, minimum=1, help="weight of one unit"),
+    ref("lot", "finished_lot", help="finished lot the units came from"),
+    flow="packed>verified|removed; verified>removed",
+    summary="One product line inside a packed subscription box. "
+    "Cumulative line units may not exceed the box size, a product "
+    "appears once per box, and verification is a second pair of eyes "
+    "on what was actually packed.",
+)
+
+FULFILMENT_WAVE = area.declare(
+    "fulfilment_wave",
+    date_field("wave_on", required=True, help="day this packing wave runs"),
+    count("capacity_boxes", required=True, minimum=1, help="boxes the packing bench can handle"),
+    count("planned_boxes", required=True, minimum=0),
+    count("packed_boxes", minimum=0, default=0),
+    text("carrier", help="carrier collecting the wave"),
+    flow="planned>packing|cancelled; packing>dispatched|partially_dispatched; "
+    "partially_dispatched>dispatched",
+    summary="One packing wave of subscription boxes. Planned boxes "
+    "fit bench capacity, packed never exceeds planned, and a wave "
+    "dispatches whole only when every planned box is packed; "
+    "otherwise it is honestly partially dispatched.",
+)
+
+WAVE_ASSIGNMENT = area.declare(
+    "wave_assignment",
+    ref("wave", "fulfilment_wave", required=True, help="wave the subscription is assigned to"),
+    ref("subscription", "subscription", required=True, help="subscription due in this wave"),
+    ref("box", "subscription_box", help="box packed for this assignment"),
+    count("sequence", required=True, minimum=1, help="packing order inside the wave"),
+    text("hold_reason", help="why this assignment is held"),
+    flow="assigned>packed|held; packed>shipped|held; held>assigned",
+    summary="One subscription's slot in a fulfilment wave, in "
+    "packing sequence. A subscription holds one live slot per wave, "
+    "sequence is unique inside the wave, and shipping needs the "
+    "packed box named.",
+)
+
+MEMBER_PREFERENCE = area.declare(
+    "member_preference",
+    ref("subscription", "subscription", required=True, help="subscription the preference binds"),
+    choice(
+        "preference_type",
+        "no_blue",
+        "vegetarian_rennet",
+        "extra_aged",
+        "no_goat",
+        "mild_only",
+        "no_smoked",
+        required=True,
+    ),
+    text("note", help="member's own words for the preference"),
+    date_field("recorded_on", required=True),
+    flow="active>archived",
+    summary="One standing packing preference for a club member: no "
+    "blue, vegetarian rennet, extra aged. A preference is active "
+    "once per subscription; changing it archives the old row so "
+    "packing history stays explainable.",
+)
+
+CHURN_SURVEY = area.declare(
+    "churn_survey",
+    ref("subscription", "subscription", required=True, help="cancelled subscription surveyed"),
+    date_field("surveyed_on", required=True),
+    choice(
+        "reason", "price", "too_much_cheese", "quality", "delivery", "moved", "other", required=True
+    ),
+    count(
+        "satisfaction_score",
+        required=True,
+        minimum=1,
+        maximum=10,
+        help="overall satisfaction, 1 to 10",
+    ),
+    boolean("would_return", default=0, help="member would consider returning"),
+    text("comment", help="member's closing comment"),
+    flow="recorded>reviewed|void; reviewed>void",
+    summary="Why a member left, asked once after cancellation. "
+    "Only a cancelled subscription is surveyed, one live survey "
+    "per subscription, and the score is the member's own 1-to-10.",
 )
