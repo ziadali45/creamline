@@ -11,6 +11,7 @@ from creamline.commands import (
     write_command,
 )
 from creamline.commands_rows import area_commands
+from creamline.declarations import Value
 from creamline.domain_fulfilment_reports import (
     assignment_board,
     box_content_report,
@@ -18,7 +19,6 @@ from creamline.domain_fulfilment_reports import (
     preference_register,
     wave_report,
 )
-from creamline.declarations import Value
 from creamline.domain_market import (
     market_summary,
     send_box,
