@@ -11,6 +11,13 @@ from creamline.commands import (
     write_command,
 )
 from creamline.commands_rows import area_commands
+from creamline.domain_fulfilment_reports import (
+    assignment_board,
+    box_content_report,
+    churn_report,
+    preference_register,
+    wave_report,
+)
 from creamline.declarations import Value
 from creamline.domain_market import (
     market_summary,
@@ -78,3 +85,18 @@ market.on("pause-calendar", "pauses holding boxes and starting soon", pause_cale
 market.on("credit-ledger", "outstanding subscriber credit and expiry", credit_ledger)
 market.period("substitutions", "box swaps by reason for a period", substitution_report)
 market.on("gift-liability", "unclaimed gift boxes at plan price", gift_liability)
+
+
+market.period("wave-report", "fulfilment waves and assignment states", wave_report)
+
+market.code(
+    "box-contents", "content lines of one box against its unit count", "box", box_content_report
+)
+
+market.dated("preferences", "active member packing preferences", preference_register)
+
+market.period("churn-report", "churn reasons, scores, and return intent", churn_report)
+
+market.code(
+    "assignment-board", "one wave's assignments in packing sequence", "wave", assignment_board
+)
