@@ -147,3 +147,76 @@ def test_assignment_slots_sequence_and_shipping(seeded: SeedStore) -> None:
     report = wave_report(seeded, "2026-06")
     assert report["held_assignments"] == 1
     assert report["waves"][0]["assignments_by_status"] == {"shipped": 1, "held": 1}
+
+
+def test_member_preferences_bind_once(seeded: SeedStore) -> None:
+    seed_subscription(seeded)
+    seed_preference(seeded)
+    with refuses("preference_already_active"):
+        seed_preference(seeded, "pref-again")
+    seed_preference(seeded, "pref-2", preference_type="vegetarian_rennet", note="no animal rennet")
+    seed_subscription(seeded, "sub-2")
+    seed_preference(seeded, "pref-3", subscription="sub-2", preference_type="extra_aged")
+    seeded.transition("subscription", "sub-2", "paused", MAKER)
+    register = preference_register(seeded, date(2026, 6, 10))
+    assert register["by_type"] == {"no_blue": 1, "vegetarian_rennet": 1, "extra_aged": 1}
+    assert register["members_with_preferences"] == 2
+    assert register["active_subscriptions"] == 1
+    assert register["preferences_on_paused"] == 1
+    seeded.transition("member_preference", "pref-1", "archived", MAKER)
+    seed_preference(seeded, "pref-4", note="actually a little blue is fine now")
+    refreshed = preference_register(seeded, date(2026, 6, 11))
+    assert refreshed["by_type"]["no_blue"] == 1
+    seeded.transition("subscription", "sub-1", "cancelled", MAKER)
+    with refuses("preference_cancelled_subscription"):
+        seed_preference(seeded, "pref-late", preference_type="mild_only")
+
+
+def test_churn_survey_after_cancellation(seeded: SeedStore) -> None:
+    seed_subscription(seeded)
+    with refuses("churn_survey_not_cancelled"):
+        seed_churn(seeded)
+    seeded.transition("subscription", "sub-1", "cancelled", MAKER)
+    seed_churn(seeded)
+    with refuses("churn_survey_already_recorded"):
+        seed_churn(seeded, "churn-again", reason="price")
+    seed_subscription(seeded, "sub-2")
+    seeded.transition("subscription", "sub-2", "cancelled", MAKER)
+    seed_churn(
+        seeded,
+        "churn-2",
+        subscription="sub-2",
+        reason="price",
+        satisfaction_score=5,
+        would_return=0,
+        comment="",
+    )
+    seeded.transition("churn_survey", "churn-1", "reviewed", QA)
+    report = churn_report(seeded, "2026-06")
+    assert report["surveys"] == 2
+    assert report["by_reason"] == {"too_much_cheese": 1, "price": 1}
+    assert report["average_satisfaction_x100"] == 650
+    assert report["would_return_bp"] == 5000
+    assert report["reviewed"] == 1
+    assert report["cancelled_subscriptions"] == 2
+    assert report["survey_coverage_bp"] == 10000
+
+
+def test_fulfilment_commands_through_cli(cli: Cli) -> None:
+    cli.add_actor()
+    cli.add(
+        "market",
+        "fulfilment-wave",
+        "wave-1",
+        wave_on="2026-06-08",
+        capacity_boxes=60,
+        planned_boxes=42,
+    )
+    report = cli.json("market", "wave-report", "2026-06")
+    assert report["planned_boxes"] == 42
+    board = cli.json("market", "assignment-board", "wave-1")
+    assert board["assignments"] == []
+    preferences = cli.json("market", "preferences")
+    assert preferences["members_with_preferences"] == 0
+    churn = cli.json("market", "churn-report", "2026-06")
+    assert churn["surveys"] == 0
