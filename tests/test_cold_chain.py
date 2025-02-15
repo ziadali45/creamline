@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from conftest import ADMIN, MAKER, QA, Cli, SeedStore, refuses, seed_customer, seeder
-from test_distribution import seed_run, seed_store_room, seed_vehicle
+from test_distribution import seed_run, seed_shipment, seed_store_room, seed_vehicle
 from test_packaging import seed_lot
 
 from creamline.domain_cold_chain_reports import (
@@ -208,14 +208,7 @@ def _shipment(seeded: SeedStore) -> None:
     seed_run(seeded)
     seed_lot(seeded, units=30)
     seed_customer(seeded)
-    seeded.make(
-        "shipment",
-        "ship-1",
-        delivery_run="run-1",
-        customer="deli",
-        finished_lot="lot-1",
-        units=12,
-    )
+    seed_shipment(seeded)
 
 
 def test_handover_warm_cannot_confirm(seeded: SeedStore) -> None:

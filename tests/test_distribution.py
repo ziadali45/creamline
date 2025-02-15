@@ -28,6 +28,13 @@ seed_run = seeder(
 )
 
 
+seed_shipment = seeder(
+    "shipment",
+    {"delivery_run": "run-1", "customer": "deli", "finished_lot": "lot-1", "units": 12},
+    code="ship-1",
+)
+
+
 def test_excursion_log_needs_corrective_action(seeded: SeedStore) -> None:
     seed_store_room(seeded)
     log = {"cold_store": "cold-1", "logged_on": "2026-06-10", "logger": "mia"}

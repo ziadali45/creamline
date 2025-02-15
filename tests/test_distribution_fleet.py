@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 from conftest import MAKER, QA, Cli, SeedStore, refuses, seed_customer, seeder
-from test_distribution import seed_run, seed_store_room, seed_vehicle
+from test_distribution import seed_run, seed_shipment, seed_store_room, seed_vehicle
 from test_packaging import seed_lot
 
 from creamline.domain_distribution_fleet import (
@@ -119,14 +119,7 @@ def test_delivery_exception_units_and_credit_report(seeded: SeedStore) -> None:
     seed_run(seeded)
     seed_customer(seeded)
     seed_lot(seeded)
-    seeded.make(
-        "shipment",
-        "ship-1",
-        delivery_run="run-1",
-        customer="deli",
-        finished_lot="lot-1",
-        units=30,
-    )
+    seed_shipment(seeded, units=30)
     exception = {
         "delivery_run": "run-1",
         "customer": "deli",
