@@ -15,7 +15,7 @@ from creamline.domain_environment import BOD_LIMIT, COD_LIMIT, PH_MAX_CENTI, PH_
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick
+from creamline.summaries import as_of_report, period_report, period_rows, pick
 from creamline.units import period_bounds, ratio_bp
 
 # Global-warming potential per gram of gas, CO2 = 1 by definition.
@@ -82,12 +82,9 @@ register("chemical_spill", before_transition=_spill_transition)
 
 def refrigerant_report(store: Store, period: str) -> dict[str, object]:
     """Net gas added per refrigerant, converted to CO2e kilograms."""
-    start, end = period_bounds(period)
-    events = [
-        event
-        for event in store.all_records("refrigerant_event", filters={"status": "recorded"})
-        if start.isoformat() <= str(event["serviced_on"]) <= end.isoformat()
-    ]
+    events = period_rows(
+        store, "refrigerant_event", "serviced_on", period, only_statuses=("recorded",)
+    )
     by_gas: dict[str, dict[str, int]] = {}
     for event in events:
         bucket = by_gas.setdefault(
@@ -198,12 +195,9 @@ def _load_grams(volume_ml: int, mg_per_litre: int) -> int:
 
 def discharge_compliance(store: Store, period: str) -> dict[str, object]:
     """Daily discharge loads and consent breaches for a period."""
-    start, end = period_bounds(period)
-    days = [
-        row
-        for row in store.all_records("effluent_discharge", filters={"status": "recorded"})
-        if start.isoformat() <= str(row["discharged_on"]) <= end.isoformat()
-    ]
+    days = period_rows(
+        store, "effluent_discharge", "discharged_on", period, only_statuses=("recorded",)
+    )
     breach_days = [
         {
             "code": row["code"],

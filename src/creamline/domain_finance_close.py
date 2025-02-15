@@ -16,7 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import count_by, period_report, pick
+from creamline.summaries import count_by, period_report, period_rows, pick
 from creamline.units import period_bounds
 
 
@@ -46,13 +46,13 @@ def _line_totals(lines: list[Record]) -> tuple[int, int]:
 
 
 def _period_entries(store: Store, period: str, status: str | None = None) -> list[Record]:
-    start, end = period_bounds(period)
-    filters: dict[str, Value] | None = {"status": status} if status else None
-    return [
-        entry
-        for entry in store.all_records("journal_entry", filters=filters)
-        if start.isoformat() <= str(entry["posted_on"]) <= end.isoformat()
-    ]
+    return period_rows(
+        store,
+        "journal_entry",
+        "posted_on",
+        period,
+        only_statuses=(status,) if status else (),
+    )
 
 
 def _line_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:

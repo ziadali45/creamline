@@ -107,19 +107,23 @@ def period_rows(
     period: str,
     *,
     exclude_statuses: tuple[str, ...] = (),
+    only_statuses: tuple[str, ...] = (),
 ) -> list[Record]:
     """Records of one entity dated inside a YYYY-MM period.
 
     Validates the period shape first, so a malformed period refuses
     instead of silently matching nothing; ISO dates make the
     period a prefix. Statuses in ``exclude_statuses`` (void,
-    cancelled) never reach the report.
+    cancelled) never reach the report; ``only_statuses`` keeps
+    just the named lifecycle states (recorded, verified).
     """
     period_bounds(period)
     return [
         row
         for row in store.all_records(entity)
-        if str(row[date_field]).startswith(period) and str(row["status"]) not in exclude_statuses
+        if str(row[date_field]).startswith(period)
+        and str(row["status"]) not in exclude_statuses
+        and (not only_statuses or str(row["status"]) in only_statuses)
     ]
 
 

@@ -6,8 +6,8 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, period_report, pick
-from creamline.units import date_of, period_bounds, ratio_bp
+from creamline.summaries import as_of_report, count_by, period_report, period_rows, pick
+from creamline.units import date_of, ratio_bp
 
 
 def _deferred_boxes(store: Store, pause: Record, horizon: date) -> int:
@@ -88,11 +88,8 @@ def credit_ledger(store: Store, today: date) -> dict[str, object]:
 
 def substitution_report(store: Store, period: str) -> dict[str, object]:
     """What was swapped in boxes packed during a period, and why."""
-    start, end = period_bounds(period)
     boxes = {
-        str(box["code"]): box
-        for box in store.all_records("subscription_box")
-        if start.isoformat() <= str(box["packed_on"]) <= end.isoformat()
+        str(box["code"]): box for box in period_rows(store, "subscription_box", "packed_on", period)
     }
     swaps = [
         swap

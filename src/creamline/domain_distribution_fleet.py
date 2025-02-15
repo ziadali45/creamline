@@ -17,8 +17,8 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import period_report, pick
-from creamline.units import date_of, minutes_of_day, period_bounds
+from creamline.summaries import period_report, period_rows, pick
+from creamline.units import date_of, minutes_of_day
 
 EXCURSION_THRESHOLD_MDEG = 8000
 
@@ -90,16 +90,12 @@ def excursion_report(store: Store, period: str) -> dict[str, object]:
     peak are different events for the stock, and the report says
     so in one comparable integer (milli-degree minutes).
     """
-    start, end = period_bounds(period)
     rows: list[dict[str, object]] = []
     by_disposition: dict[str, int] = {}
     units_affected = 0
-    excursions = [
-        row
-        for row in store.all_records("temperature_excursion")
-        if row["status"] != "void"
-        and start.isoformat() <= str(row["started_on"]) <= end.isoformat()
-    ]
+    excursions = period_rows(
+        store, "temperature_excursion", "started_on", period, exclude_statuses=("void",)
+    )
     for row in excursions:
         minutes = _span_minutes(row)
         excess = int(row["peak_mdeg"] or 0) - EXCURSION_THRESHOLD_MDEG
@@ -182,16 +178,12 @@ def _exception_validate(store: Store, values: Record) -> None:
 
 def exception_report(store: Store, period: str) -> dict[str, object]:
     """Delivery exceptions in a month by type, customer, and credit."""
-    start, end = period_bounds(period)
     rows: list[dict[str, object]] = []
     by_type: dict[str, int] = {}
     credit_by_customer: dict[str, int] = {}
-    exceptions = [
-        row
-        for row in store.all_records("delivery_exception")
-        if row["status"] != "void"
-        and start.isoformat() <= str(row["reported_on"]) <= end.isoformat()
-    ]
+    exceptions = period_rows(
+        store, "delivery_exception", "reported_on", period, exclude_statuses=("void",)
+    )
     for row in exceptions:
         rows.append(
             {
@@ -251,11 +243,11 @@ def fuel_report(store: Store, period: str) -> dict[str, object]:
     vehicle with one purchase reports no consumption rate rather
     than a rate over zero kilometres.
     """
-    start, end = period_bounds(period)
     per_vehicle: dict[str, list[Record]] = {}
-    for row in store.all_records("fuel_purchase", filters={"status": "recorded"}):
-        if start.isoformat() <= str(row["purchased_on"]) <= end.isoformat():
-            per_vehicle.setdefault(str(row["vehicle"]), []).append(row)
+    for row in period_rows(
+        store, "fuel_purchase", "purchased_on", period, only_statuses=("recorded",)
+    ):
+        per_vehicle.setdefault(str(row["vehicle"]), []).append(row)
     rows: list[dict[str, object]] = []
     for vehicle in sorted(per_vehicle):
         purchases = sorted(

@@ -18,8 +18,8 @@ from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import pick
-from creamline.units import date_of, period_bounds, ratio_bp
+from creamline.summaries import period_rows, pick
+from creamline.units import date_of, ratio_bp
 
 
 def _drawn(
@@ -177,12 +177,7 @@ def _skim_validate(store: Store, values: Record) -> None:
 
 def separation_report(store: Store, period: str) -> dict[str, object]:
     """Separator totals for one month with fat-weighted recovery."""
-    start, end = period_bounds(period)
-    runs = [
-        row
-        for row in store.all_records("separator_run", filters={"status": "recorded"})
-        if start.isoformat() <= str(row["run_on"]) <= end.isoformat()
-    ]
+    runs = period_rows(store, "separator_run", "run_on", period, only_statuses=("recorded",))
     totals = {
         name: sum(int(row[name] or 0) for row in runs)
         for name in ("input_ml", "cream_ml", "skim_ml", "sludge_ml")

@@ -11,8 +11,8 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick
-from creamline.units import date_of, period_bounds, ratio_bp
+from creamline.summaries import as_of_report, period_report, period_rows, pick
+from creamline.units import date_of, ratio_bp
 
 
 def discount_register(store: Store, today: date) -> dict[str, object]:
@@ -88,15 +88,10 @@ def price_change_register(store: Store, today: date) -> dict[str, object]:
 
 def sales_target_attainment(store: Store, period: str) -> dict[str, object]:
     """Confirmed channel targets versus invoices issued in period."""
-    start, end = period_bounds(period)
     channels = {str(c["code"]): str(c["channel"]) for c in store.all_records("customer")}
     invoiced: dict[str, int] = {}
     invoice_count: dict[str, int] = {}
-    for invoice in store.all_records("invoice"):
-        if invoice["status"] == "void":
-            continue
-        if not start.isoformat() <= str(invoice["issued_on"]) <= end.isoformat():
-            continue
+    for invoice in period_rows(store, "invoice", "issued_on", period, exclude_statuses=("void",)):
         channel = channels.get(str(invoice["customer"]), "unknown")
         invoiced[channel] = invoiced.get(channel, 0) + int(invoice["amount_cents"] or 0)
         invoice_count[channel] = invoice_count.get(channel, 0) + 1
