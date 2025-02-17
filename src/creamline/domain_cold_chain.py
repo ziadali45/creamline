@@ -13,7 +13,7 @@ import re
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival
+from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -98,18 +98,18 @@ def _assessment_validate(store: Store, values: dict[str, Value], existing: Recor
             f"exceed the excursion peak {excursion['peak_mdeg']}",
         )
     if existing is None:
-        rival = first_rival(
+        require_unique(
             store,
             "excursion_assessment",
             {"excursion": values.get("excursion")},
+            None,
+            "assessment_already_open",
+            lambda rival: (
+                f"assessment {rival['code']!r} already covers excursion "
+                f"{excursion['code']!r}; reject it before drafting another"
+            ),
             where=lambda row: row["status"] in ("draft", "approved"),
         )
-        if rival is not None:
-            raise conflict(
-                "assessment_already_open",
-                f"assessment {rival['code']!r} already covers excursion "
-                f"{excursion['code']!r}; reject it before drafting another",
-            )
 
 
 def _vehicle_check_validate(

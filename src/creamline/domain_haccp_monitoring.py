@@ -14,7 +14,7 @@ import re
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival
+from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -33,7 +33,7 @@ def _limit_validate(store: Store, values: dict[str, Value], existing: Record | N
         )
     if values.get("status") not in (None, "active"):
         return
-    rival = first_rival(
+    require_unique(
         store,
         "critical_limit",
         {
@@ -42,13 +42,12 @@ def _limit_validate(store: Store, values: dict[str, Value], existing: Record | N
             "status": "active",
         },
         existing,
-    )
-    if rival is not None:
-        raise conflict(
-            "critical_limit_already_active",
+        "critical_limit_already_active",
+        lambda rival: (
             f"limit {rival['code']!r} already guards {values.get('parameter')} at "
-            f"{values.get('checkpoint')}; supersede it before stating a new band",
-        )
+            f"{values.get('checkpoint')}; supersede it before stating a new band"
+        ),
+    )
 
 
 def _monitoring_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
@@ -98,17 +97,17 @@ def _incident_validate(store: Store, values: dict[str, Value], existing: Record 
                 "incident_closed_on_missing", "a closed incident states when it closed"
             )
     if existing is None:
-        rival = first_rival(
+        require_unique(
             store,
             "deviation_incident",
             {"monitoring": values.get("monitoring")},
+            None,
+            "incident_already_open",
+            lambda rival: (
+                f"incident {rival['code']!r} already covers breach {monitoring['code']!r}"
+            ),
             where=lambda row: row["status"] in ("open", "contained", "escalated"),
         )
-        if rival is not None:
-            raise conflict(
-                "incident_already_open",
-                f"incident {rival['code']!r} already covers breach {monitoring['code']!r}",
-            )
 
 
 def _incident_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
@@ -183,18 +182,18 @@ def _notification_validate(store: Store, values: dict[str, Value], existing: Rec
             "an acknowledged notification states when the customer confirmed",
         )
     if existing is None:
-        rival = first_rival(
+        require_unique(
             store,
             "customer_notification",
             {"recall": values.get("recall"), "customer": values.get("customer")},
+            None,
+            "notification_already_sent",
+            lambda rival: (
+                f"notification {rival['code']!r} already covers this customer "
+                "for the recall; resend that one if it bounced"
+            ),
             where=lambda row: row["status"] in ("sent", "resent", "acknowledged"),
         )
-        if rival is not None:
-            raise conflict(
-                "notification_already_sent",
-                f"notification {rival['code']!r} already covers this customer "
-                "for the recall; resend that one if it bounced",
-            )
 
 
 register("critical_limit", validate=_limit_validate)
