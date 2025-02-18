@@ -13,7 +13,7 @@ from datetime import date
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival
+from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import as_of_report, period_report, pick
@@ -56,22 +56,22 @@ def _contract_price_validate(
         )
     if existing is not None or values.get("status") not in (None, "active"):
         return
-    rival = first_rival(
+    require_unique(
         store,
         "contract_price",
         {"vendor": values.get("vendor"), "status": "active"},
+        None,
+        "contract_price_overlap",
+        lambda rival: (
+            f"vendor already holds active price {rival['code']!r} for "
+            f"{values.get('item')!r} in that window; supersede it first"
+        ),
         where=lambda row: (
             str(row["item"]).lower() == str(values.get("item")).lower()
             and str(row["starts_on"]) <= str(values.get("ends_on"))
             and str(values.get("starts_on")) <= str(row["ends_on"])
         ),
     )
-    if rival is not None:
-        raise conflict(
-            "contract_price_overlap",
-            f"vendor already holds active price {rival['code']!r} for "
-            f"{values.get('item')!r} in that window; supersede it first",
-        )
 
 
 register("purchase_requisition", validate=_requisition_validate)

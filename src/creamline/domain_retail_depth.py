@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival
+from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -101,23 +101,22 @@ def _promotion_validate(store: Store, values: dict[str, Value], existing: Record
     if values.get("status") != "active":
         return
     product = str(values.get("product_name") or "").strip().lower()
-    rival = first_rival(
+    require_unique(
         store,
         "shop_promotion",
         {"status": "active"},
         existing,
+        "promotion_overlap",
+        lambda rival: (
+            f"promotion {rival['code']!r} already discounts "
+            f"{values.get('product_name') or 'the whole shop'} in that window"
+        ),
         where=lambda promo: (
             str(promo["product_name"] or "").strip().lower() == product
             and str(promo["starts_on"]) <= str(values.get("ends_on"))
             and str(values.get("starts_on")) <= str(promo["ends_on"])
         ),
     )
-    if rival is not None:
-        raise conflict(
-            "promotion_overlap",
-            f"promotion {rival['code']!r} already discounts "
-            f"{values.get('product_name') or 'the whole shop'} in that window",
-        )
 
 
 def _till_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:

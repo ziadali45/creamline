@@ -13,7 +13,7 @@ from __future__ import annotations
 from creamline.declarations import Record, Value
 from creamline.domain_commercial import current_price
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival
+from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of, period_bounds
@@ -105,18 +105,17 @@ def _target_validate(store: Store, values: dict[str, Value], existing: Record | 
     period_bounds(str(values.get("period") or ""))
     if values.get("status") != "confirmed":
         return
-    rival = first_rival(
+    require_unique(
         store,
         "sales_target",
         {"channel": values.get("channel"), "period": values.get("period"), "status": "confirmed"},
         existing,
-    )
-    if rival is not None:
-        raise conflict(
-            "sales_target_already_confirmed",
+        "sales_target_already_confirmed",
+        lambda rival: (
             f"target {rival['code']!r} already confirms "
-            f"{values.get('channel')} for {values.get('period')}",
-        )
+            f"{values.get('channel')} for {values.get('period')}"
+        ),
+    )
 
 
 def _target_transition(store: Store, record: Record, target: str, actor: str) -> None:
@@ -141,15 +140,17 @@ def _terms_validate(store: Store, values: dict[str, Value], existing: Record | N
         )
     if values.get("status") not in (None, "active"):
         return
-    rival = first_rival(
-        store, "customer_terms", {"customer": values.get("customer"), "status": "active"}, existing
-    )
-    if rival is not None:
-        raise conflict(
-            "customer_terms_already_active",
+    require_unique(
+        store,
+        "customer_terms",
+        {"customer": values.get("customer"), "status": "active"},
+        existing,
+        "customer_terms_already_active",
+        lambda rival: (
             f"terms {rival['code']!r} already govern "
-            f"{values.get('customer')}; close or suspend them first",
-        )
+            f"{values.get('customer')}; close or suspend them first"
+        ),
+    )
 
 
 def _terms_transition(store: Store, record: Record, target: str, actor: str) -> None:

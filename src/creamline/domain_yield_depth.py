@@ -13,7 +13,7 @@ from __future__ import annotations
 from creamline.declarations import Record, Value
 from creamline.domain_vats import batch_yield
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival, require_status
+from creamline.guards import require_status, require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -45,17 +45,15 @@ def _investigation_validate(
             "yield_finding_missing", "closing an investigation needs the root-cause finding"
         )
     if existing is None:
-        rival = first_rival(
+        require_unique(
             store,
             "yield_investigation",
             {"batch": values.get("batch")},
+            None,
+            "yield_investigation_already_open",
+            lambda rival: f"investigation {rival['code']!r} already covers batch {batch['code']!r}",
             where=lambda row: row["status"] in ("open", "investigating", "escalated"),
         )
-        if rival is not None:
-            raise conflict(
-                "yield_investigation_already_open",
-                f"investigation {rival['code']!r} already covers batch {batch['code']!r}",
-            )
 
 
 def _investigation_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
