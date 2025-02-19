@@ -17,7 +17,7 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import period_report, period_rows, pick
+from creamline.summaries import count_by, period_report, period_rows, pick
 from creamline.units import date_of, minutes_of_day
 
 EXCURSION_THRESHOLD_MDEG = 8000
@@ -91,7 +91,6 @@ def excursion_report(store: Store, period: str) -> dict[str, object]:
     so in one comparable integer (milli-degree minutes).
     """
     rows: list[dict[str, object]] = []
-    by_disposition: dict[str, int] = {}
     units_affected = 0
     excursions = period_rows(
         store, "temperature_excursion", "started_on", period, exclude_statuses=("void",)
@@ -109,7 +108,6 @@ def excursion_report(store: Store, period: str) -> dict[str, object]:
                 "disposition": row["disposition"],
             }
         )
-        by_disposition[str(row["disposition"])] = by_disposition.get(str(row["disposition"]), 0) + 1
         units_affected += int(row["units_affected"] or 0)
     rows.sort(key=lambda row: (str(row["started_on"]), str(row["code"])))
     return period_report(
@@ -117,7 +115,7 @@ def excursion_report(store: Store, period: str) -> dict[str, object]:
         excursions=rows,
         excursion_count=len(rows),
         open_count=sum(1 for row in rows if row["status"] == "open"),
-        by_disposition=by_disposition,
+        by_disposition=count_by(excursions, "disposition"),
         units_affected=units_affected,
     )
 
@@ -179,7 +177,6 @@ def _exception_validate(store: Store, values: Record) -> None:
 def exception_report(store: Store, period: str) -> dict[str, object]:
     """Delivery exceptions in a month by type, customer, and credit."""
     rows: list[dict[str, object]] = []
-    by_type: dict[str, int] = {}
     credit_by_customer: dict[str, int] = {}
     exceptions = period_rows(
         store, "delivery_exception", "reported_on", period, exclude_statuses=("void",)
@@ -200,7 +197,6 @@ def exception_report(store: Store, period: str) -> dict[str, object]:
                 "credit_cents": row["credit_cents"],
             }
         )
-        by_type[str(row["exception_type"])] = by_type.get(str(row["exception_type"]), 0) + 1
         customer = str(row["customer"])
         credit_by_customer[customer] = credit_by_customer.get(customer, 0) + int(
             row["credit_cents"] or 0
@@ -211,7 +207,7 @@ def exception_report(store: Store, period: str) -> dict[str, object]:
         exceptions=rows,
         exception_count=len(rows),
         open_count=sum(1 for row in rows if row["status"] == "open"),
-        by_type=by_type,
+        by_type=count_by(exceptions, "exception_type"),
         credit_by_customer_cents=credit_by_customer,
         total_credit_cents=sum(credit_by_customer.values()),
     )

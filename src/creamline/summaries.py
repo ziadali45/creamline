@@ -8,7 +8,7 @@ cannot drift in naming or in omitting empty states.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from datetime import date
 from typing import TypeVar
 
@@ -86,18 +86,42 @@ def count_by(rows: Iterable[Mapping[str, object]], field: str) -> dict[str, int]
     return counts
 
 
-def sum_by(rows: list[Mapping[str, object]], key_field: str, value_field: str) -> dict[str, int]:
-    """Integer totals keyed by one field, summing another.
+def sum_by(
+    rows: Iterable[Mapping[str, object]],
+    key_field: str,
+    value: str | Callable[[Mapping[str, object]], int],
+) -> dict[str, int]:
+    """Integer totals keyed by one field, summing another or a derivation.
 
     Money and quantity fields are integers throughout, so totals
     stay exact; a missing value counts as zero, matching the
-    ``or 0`` every report loop spelled out.
+    ``or 0`` every report loop spelled out. A callable value
+    carries derived amounts (units times price, stoppage minutes)
+    so the tally loop still lives in one home.
     """
     totals: dict[str, int] = {}
     for row in rows:
         key = str(row[key_field])
-        totals[key] = totals.get(key, 0) + int(str(row[value_field] or 0))
+        amount = value(row) if callable(value) else int(str(row[value] or 0))
+        totals[key] = totals.get(key, 0) + amount
     return totals
+
+
+def latest_by(rows: Iterable[Record], key_field: str, *stamp_fields: str) -> dict[str, Record]:
+    """Latest record per key value, ordered by the stamp fields.
+
+    Registers repeatedly reduce a scan to the newest record per
+    logger, limit, or recipe; ISO date/time text sorts correctly,
+    so the stamp is the field list and the reduction lives here.
+    """
+    latest: dict[str, Record] = {}
+    for row in rows:
+        key = str(row[key_field])
+        stamp = tuple(str(row[field]) for field in stamp_fields)
+        current = latest.get(key)
+        if current is None or stamp > tuple(str(current[field]) for field in stamp_fields):
+            latest[key] = row
+    return latest
 
 
 def period_rows(

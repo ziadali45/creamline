@@ -17,7 +17,7 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, pick
+from creamline.summaries import as_of_report, count_by, pick
 from creamline.units import date_of, days_between, ratio_bp
 
 OPEN_ACTION_STATES = ("open", "in_progress", "reopened")
@@ -79,8 +79,6 @@ def _corrective_before_transition(store: Store, record: Record, target: str, act
 def corrective_register(store: Store, today: date) -> dict[str, object]:
     """Open corrective actions, overdue first, by severity and owner."""
     rows: list[dict[str, object]] = []
-    by_severity: dict[str, int] = {}
-    by_owner: dict[str, int] = {}
     overdue = 0
     for action in store.all_records("corrective_action"):
         if action["status"] not in OPEN_ACTION_STATES:
@@ -106,16 +104,14 @@ def corrective_register(store: Store, today: date) -> dict[str, object]:
                 "days_overdue": max(0, days_between(due, today)) if is_overdue else 0,
             }
         )
-        by_severity[str(action["severity"])] = by_severity.get(str(action["severity"]), 0) + 1
-        by_owner[str(action["owner"])] = by_owner.get(str(action["owner"]), 0) + 1
     rows.sort(key=lambda row: (not row["overdue"], str(row["due_on"]), str(row["code"])))
     return as_of_report(
         today,
         open=rows,
         open_count=len(rows),
         overdue_count=overdue,
-        by_severity=by_severity,
-        by_owner=by_owner,
+        by_severity=count_by(rows, "severity"),
+        by_owner=count_by(rows, "owner"),
         critical_open=[row["code"] for row in rows if row["severity"] == "critical"],
     )
 

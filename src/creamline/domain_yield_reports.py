@@ -138,16 +138,11 @@ def deviation_register(store: Store, period: str) -> dict[str, object]:
         for row in store.all_records("make_deviation")
         if str(row["sheet"]) in sheets
     ]
-    by_severity: dict[str, int] = {}
-    by_step: dict[str, int] = {}
-    for row in rows:
-        by_severity[str(row["severity"])] = by_severity.get(str(row["severity"]), 0) + 1
-        by_step[str(row["step_name"])] = by_step.get(str(row["step_name"]), 0) + 1
     return period_report(
         period,
         deviations=sorted_by(rows, "step_name"),
-        by_severity=by_severity,
-        by_step=by_step,
+        by_severity=count_by(rows, "severity"),
+        by_step=count_by(rows, "step_name"),
         unverified=sum(1 for row in rows if row["status"] != "verified"),
     )
 

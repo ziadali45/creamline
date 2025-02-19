@@ -17,7 +17,7 @@ from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, pick, records_by_code
+from creamline.summaries import as_of_report, count_by, pick, records_by_code
 from creamline.units import date_of, days_between, ratio_bp
 
 
@@ -194,8 +194,6 @@ def cave_excursions(store: Store, room_code: str = "") -> dict[str, object]:
 def defect_register(store: Store, today: date) -> dict[str, object]:
     """Unresolved rind defects by severity and type, oldest first."""
     rows: list[dict[str, object]] = []
-    by_severity: dict[str, int] = {}
-    by_type: dict[str, int] = {}
     defects = [d for d in store.all_records("rind_defect") if d["status"] in ("open", "treated")]
     for defect in defects:
         detected = date_of(defect["detected_on"]) or today
@@ -206,15 +204,13 @@ def defect_register(store: Store, today: date) -> dict[str, object]:
                 "age_days": max(0, days_between(detected, today)),
             }
         )
-        by_severity[str(defect["severity"])] = by_severity.get(str(defect["severity"]), 0) + 1
-        by_type[str(defect["defect_type"])] = by_type.get(str(defect["defect_type"]), 0) + 1
     rows.sort(key=lambda row: (-int(str(row["age_days"])), str(row["code"])))
     return as_of_report(
         today,
         unresolved=rows,
         unresolved_count=len(rows),
-        by_severity=by_severity,
-        by_type=by_type,
+        by_severity=count_by(defects, "severity"),
+        by_type=count_by(defects, "defect_type"),
         critical_open=[row["code"] for row in rows if row["severity"] == "critical"],
     )
 

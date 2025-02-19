@@ -15,7 +15,7 @@ from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick
+from creamline.summaries import as_of_report, count_by, period_report, period_rows, pick
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -110,16 +110,9 @@ register("composition_result", validate=_composition_validate)
 def complaints_report(store: Store, period: str) -> dict[str, object]:
     """Complaint volume by category and severity, resolution ageing."""
     start, end = period_bounds(period)
-    complaints = [
-        row
-        for row in store.all_records("customer_complaint")
-        if start.isoformat() <= str(row["received_on"]) <= end.isoformat()
-    ]
-    by_category: dict[str, int] = {}
-    by_severity: dict[str, int] = {}
-    for row in complaints:
-        by_category[str(row["category"])] = by_category.get(str(row["category"]), 0) + 1
-        by_severity[str(row["severity"])] = by_severity.get(str(row["severity"]), 0) + 1
+    complaints = period_rows(store, "customer_complaint", "received_on", period)
+    by_category = count_by(complaints, "category")
+    by_severity = count_by(complaints, "severity")
     resolved = [r for r in complaints if r["status"] == "resolved" and r["resolved_on"]]
     resolution_days = [
         ((date_of(r["resolved_on"]) or end) - (date_of(r["received_on"]) or start)).days
