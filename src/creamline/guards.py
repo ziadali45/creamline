@@ -65,24 +65,3 @@ def first_rival(
         if str(row["code"]) != own and (where is None or where(row)):
             return row
     return None
-
-
-def require_unique(
-    store: Store,
-    entity: str,
-    filters: dict[str, Value],
-    existing: Record | None,
-    code: str,
-    message: Callable[[Record], str],
-    *,
-    where: Callable[[Record], bool] | None = None,
-) -> None:
-    """Refuse when another record already matches ``filters``.
-
-    The uniqueness shape — scan siblings, skip self, refuse naming
-    the rival — lives here; callers state the filters, the stable
-    error code, and how the rival is named in the message.
-    """
-    rival = first_rival(store, entity, filters, existing, where=where)
-    if rival is not None:
-        raise conflict(code, message(rival))

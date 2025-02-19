@@ -12,7 +12,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_unique
+from creamline.guards import first_rival
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import as_of_report, period_report, pick, sorted_by
@@ -23,17 +23,18 @@ def _forecast_validate(store: Store, values: dict[str, Value], existing: Record 
     period_bounds(str(values.get("period") or ""))
     if values.get("status") != "published":
         return
-    require_unique(
+    rival = first_rival(
         store,
         "demand_forecast",
         {"style": values.get("style"), "period": values.get("period"), "status": "published"},
         existing,
-        "forecast_already_published",
-        lambda rival: (
-            f"forecast {rival['code']!r} already publishes "
-            f"{values.get('style')} for {values.get('period')}; supersede it first"
-        ),
     )
+    if rival is not None:
+        raise conflict(
+            "forecast_already_published",
+            f"forecast {rival['code']!r} already publishes "
+            f"{values.get('style')} for {values.get('period')}; supersede it first",
+        )
 
 
 def _forecast_transition(store: Store, record: Record, target: str, actor: str) -> None:
@@ -60,21 +61,22 @@ def _ingredient_validate(store: Store, values: dict[str, Value], existing: Recor
 def _seasonal_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
     if values.get("status") not in (None, "draft", "approved"):
         return
-    require_unique(
+    rival = first_rival(
         store,
         "seasonal_plan",
         {"season": values.get("season"), "year": values.get("year")},
         existing,
-        "seasonal_plan_duplicate",
-        lambda rival: (
-            f"{values.get('season')} {values.get('year')} already plans "
-            f"{values.get('style')} as {rival['code']!r}"
-        ),
         where=lambda row: (
             row["status"] in ("draft", "approved")
             and str(row["style"]).lower() == str(values.get("style")).lower()
         ),
     )
+    if rival is not None:
+        raise conflict(
+            "seasonal_plan_duplicate",
+            f"{values.get('season')} {values.get('year')} already plans "
+            f"{values.get('style')} as {rival['code']!r}",
+        )
 
 
 def _reservation_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
