@@ -9,13 +9,21 @@ and a box cannot go out before its scheduled date.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, merged_summary, pick, records_by_code
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    merged_summary,
+    pick,
+    records_by_code,
+    sum_by,
+)
 from creamline.units import date_of
 
 
@@ -74,14 +82,14 @@ def send_box(store: Store, code: str, actor: str, on: date) -> Record:
         return box
 
 
+def _sale_total_cents(row: Mapping[str, object]) -> int:
+    return int(str(row["units"] or 0)) * int(str(row["unit_price_cents"] or 0))
+
+
 def market_summary(store: Store, today: date) -> dict[str, object]:
     sales = store.all_records("market_sale", filters={"status": "recorded"})
-    by_method: dict[str, int] = {}
-    by_stall: dict[str, int] = {}
-    for row in sales:
-        total = int(row["units"] or 0) * int(row["unit_price_cents"] or 0)
-        by_method[str(row["payment_method"])] = by_method.get(str(row["payment_method"]), 0) + total
-        by_stall[str(row["stall"])] = by_stall.get(str(row["stall"]), 0) + total
+    by_method = sum_by(sales, "payment_method", _sale_total_cents)
+    by_stall = sum_by(sales, "stall", _sale_total_cents)
     due = subscriptions_due(store, today)
     return merged_summary(
         store,
@@ -112,11 +120,10 @@ def subscription_retention(store: Store, today: date) -> dict[str, object]:
     """
     subscriptions = store.all_records("subscription")
     plans = records_by_code(store, "subscription_plan")
-    by_status: dict[str, int] = {}
+    by_status = count_by(subscriptions, "status")
     cohorts: dict[str, int] = {}
     monthly_cents = 0
     for row in subscriptions:
-        by_status[str(row["status"])] = by_status.get(str(row["status"]), 0) + 1
         month = str(row["started_on"])[:7]
         cohorts[month] = cohorts.get(month, 0) + 1
         if row["status"] == "active":

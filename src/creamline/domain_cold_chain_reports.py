@@ -14,6 +14,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    latest_by,
     period_report,
     period_rows,
     pick,
@@ -25,22 +26,19 @@ from creamline.units import date_of, ratio_bp
 
 def logger_health(store: Store, today: date) -> dict[str, object]:
     """Loggers with calibration state and latest corrected reading."""
-    latest: dict[str, dict[str, object]] = {}
-    warm_readings = 0
-    for row in store.all_records("logger_reading"):
-        if row["status"] == "void":
-            continue
-        if int(row["corrected_mdeg"] or 0) > HANDOVER_LIMIT_MDEG:
-            warm_readings += 1
-        key = str(row["logger"])
-        stamp = f"{row['recorded_on']} {row['recorded_at']}"
-        if key not in latest or stamp > str(latest[key]["stamp"]):
-            latest[key] = {
-                "stamp": stamp,
-                "code": row["code"],
-                "corrected_mdeg": row["corrected_mdeg"],
-                "recorded_on": row["recorded_on"],
-            }
+    readings = [row for row in store.all_records("logger_reading") if row["status"] != "void"]
+    warm_readings = sum(
+        1 for row in readings if int(row["corrected_mdeg"] or 0) > HANDOVER_LIMIT_MDEG
+    )
+    latest = {
+        key: {
+            "stamp": f"{row['recorded_on']} {row['recorded_at']}",
+            "code": row["code"],
+            "corrected_mdeg": row["corrected_mdeg"],
+            "recorded_on": row["recorded_on"],
+        }
+        for key, row in latest_by(readings, "logger", "recorded_on", "recorded_at").items()
+    }
     rows: list[dict[str, object]] = []
     for row in store.all_records("temperature_logger"):
         due = date_of(row["calibration_due_on"]) or today

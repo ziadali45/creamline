@@ -14,6 +14,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    latest_by,
     period_report,
     period_rows,
     pick,
@@ -174,18 +175,19 @@ def water_reuse_report(store: Store, period: str) -> dict[str, object]:
 
 def recipe_register(store: Store, today: date) -> dict[str, object]:
     """Active CIP recipes with their latest validation verdict."""
-    latest: dict[str, dict[str, object]] = {}
-    for row in store.all_records("cip_validation_run"):
-        if row["status"] == "void":
-            continue
-        key = str(row["recipe"])
-        if key not in latest or str(row["run_on"]) > str(latest[key]["run_on"]):
-            latest[key] = {
-                "run_on": row["run_on"],
-                "code": row["code"],
-                "passed": bool(row["passed"]),
-                "equipment": row["equipment"],
-            }
+    latest = {
+        key: {
+            "run_on": row["run_on"],
+            "code": row["code"],
+            "passed": bool(row["passed"]),
+            "equipment": row["equipment"],
+        }
+        for key, row in latest_by(
+            (row for row in store.all_records("cip_validation_run") if row["status"] != "void"),
+            "recipe",
+            "run_on",
+        ).items()
+    }
     rows: list[dict[str, object]] = [
         {
             **pick(

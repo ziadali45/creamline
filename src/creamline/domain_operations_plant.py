@@ -18,8 +18,8 @@ from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick
-from creamline.units import date_of, minutes_of_day, period_bounds
+from creamline.summaries import as_of_report, period_report, period_rows, pick, sum_by
+from creamline.units import date_of, minutes_of_day
 
 BOILER_PRESSURE_MIN_KPA = 400
 BOILER_PRESSURE_MAX_KPA = 1000
@@ -189,24 +189,19 @@ def _downtime_before_transition(store: Store, record: Record, target: str, actor
 
 def downtime_report(store: Store, period: str) -> dict[str, object]:
     """Closed stoppage minutes and lost production for one month."""
-    start, end = period_bounds(period)
-    rows: list[dict[str, object]] = []
-    by_cause: dict[str, int] = {}
-    by_equipment: dict[str, int] = {}
-    lost_ml = 0
-    closed = store.all_records("equipment_downtime", filters={"status": "closed"})
-    for row in [r for r in closed if start.isoformat() <= str(r["started_on"]) <= end.isoformat()]:
-        minutes = downtime_minutes(row) or 0
-        rows.append(
-            {
-                **pick(row, "code", "equipment", "cause", "started_on", "ended_on"),
-                "minutes": minutes,
-                "production_lost_ml": row["production_lost_ml"],
-            }
+    rows: list[dict[str, object]] = [
+        {
+            **pick(row, "code", "equipment", "cause", "started_on", "ended_on"),
+            "minutes": downtime_minutes(row) or 0,
+            "production_lost_ml": row["production_lost_ml"],
+        }
+        for row in period_rows(
+            store, "equipment_downtime", "started_on", period, only_statuses=("closed",)
         )
-        by_cause[str(row["cause"])] = by_cause.get(str(row["cause"]), 0) + minutes
-        by_equipment[str(row["equipment"])] = by_equipment.get(str(row["equipment"]), 0) + minutes
-        lost_ml += int(row["production_lost_ml"] or 0)
+    ]
+    by_cause = sum_by(rows, "cause", "minutes")
+    by_equipment = sum_by(rows, "equipment", "minutes")
+    lost_ml = sum(int(str(row["production_lost_ml"] or 0)) for row in rows)
     rows.sort(key=lambda row: (-int(str(row["minutes"])), str(row["code"])))
     return period_report(
         period,

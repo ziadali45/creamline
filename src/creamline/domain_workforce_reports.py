@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from creamline.domain_workforce_depth import paid_minutes
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick
+from creamline.summaries import as_of_report, count_by, period_report, pick
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -62,9 +62,7 @@ def swap_register(store: Store, today: date) -> dict[str, object]:
         (s for s in swaps if s["status"] == "requested"),
         key=lambda s: (str(s["shift_on"]), str(s["code"])),
     )
-    by_status: dict[str, int] = {}
-    for swap in swaps:
-        by_status[str(swap["status"])] = by_status.get(str(swap["status"]), 0) + 1
+    by_status = count_by(swaps, "status")
     decided = by_status.get("accepted", 0) + by_status.get("declined", 0)
     return as_of_report(
         today,

@@ -14,6 +14,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    latest_by,
     period_report,
     period_rows,
     pick,
@@ -192,20 +193,21 @@ def notification_coverage(store: Store, recall_code: str) -> dict[str, object]:
 
 def limit_register(store: Store, today: date) -> dict[str, object]:
     """Active critical limits with their latest monitoring verdict."""
-    latest: dict[str, dict[str, object]] = {}
-    for row in store.all_records("monitoring_record"):
-        if row["status"] == "void":
-            continue
-        key = str(row["limit"])
-        stamp = f"{row['recorded_on']} {row['recorded_at']}"
-        if key not in latest or stamp > str(latest[key]["stamp"]):
-            latest[key] = {
-                "stamp": stamp,
-                "code": row["code"],
-                "measured_value": row["measured_value"],
-                "within_limit": bool(row["within_limit"]),
-                "recorded_on": row["recorded_on"],
-            }
+    latest = {
+        key: {
+            "stamp": f"{row['recorded_on']} {row['recorded_at']}",
+            "code": row["code"],
+            "measured_value": row["measured_value"],
+            "within_limit": bool(row["within_limit"]),
+            "recorded_on": row["recorded_on"],
+        }
+        for key, row in latest_by(
+            (row for row in store.all_records("monitoring_record") if row["status"] != "void"),
+            "limit",
+            "recorded_on",
+            "recorded_at",
+        ).items()
+    }
     rows: list[dict[str, object]] = [
         {
             **pick(
