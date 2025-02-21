@@ -1,6 +1,7 @@
 """Safety declarations: lab samples/results, HACCP, recall, traceability."""
 
 from creamline.declarations import (
+    SEVERITIES,
     boolean,
     choice,
     count,
@@ -131,7 +132,7 @@ CORRECTIVE_ACTION = area.declare(
     text("source_code", required=True, help="source code of this corrective action"),
     text("description", required=True, help="description of this corrective action"),
     text("owner", required=True),
-    choice("severity", "minor", "major", "critical", required=True, default="major"),
+    choice("severity", *SEVERITIES, required=True, default="major"),
     date_field("opened_on", required=True, help="date this corrective action was opened"),
     date_field("due_on", required=True, help="date this corrective action was due"),
     date_field("completed_on", help="date this corrective action was completed"),
@@ -237,7 +238,7 @@ DEVIATION_INCIDENT = area.declare(
     "deviation_incident",
     ref("monitoring", "monitoring_record", required=True, help="breaching monitoring record"),
     date_field("detected_on", required=True),
-    choice("severity", "minor", "major", "critical", required=True),
+    choice("severity", *SEVERITIES, required=True),
     grams("product_held_grams", minimum=0, default=0, help="product held pending disposition"),
     choice("disposition", "release", "rework", "downgrade", "destroy", default="rework"),
     text("root_cause"),

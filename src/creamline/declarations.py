@@ -39,6 +39,12 @@ KINDS = (
     "ref",
 )
 
+# Choice vocabularies several areas share verbatim; one home so a
+# severity or channel means the same set everywhere it is declared.
+SEVERITIES = ("minor", "major", "critical")
+SALES_CHANNELS = ("wholesale", "retail", "market", "subscription")
+CIP_CHEMICALS = ("caustic", "acid", "sanitiser", "detergent")
+
 # States that need a second pair of eyes: the actor who created the
 # record may not move it into one of these (segregation of duties).
 APPROVAL_STATES = frozenset({"approved", "released", "published", "verified", "accepted"})

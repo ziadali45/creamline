@@ -1,6 +1,6 @@
 """Commercial declarations: price lists and quotations."""
 
-from creamline.declarations import bp, choice, count, date_field, integer, ref, text
+from creamline.declarations import SALES_CHANNELS, bp, choice, count, date_field, integer, ref, text
 from creamline.registry import REGISTRY
 
 area = REGISTRY.area("commercial", "channel price lists and customer quotations")
@@ -8,7 +8,7 @@ area = REGISTRY.area("commercial", "channel price lists and customer quotations"
 PRICE_ENTRY = area.declare(
     "price_entry",
     text("product_name", required=True, help="product name of this price entry"),
-    choice("channel", "wholesale", "retail", "market", "subscription", required=True),
+    choice("channel", *SALES_CHANNELS, required=True),
     integer("price_cents", required=True, minimum=0, help="price cents of this price entry"),
     date_field("effective_from", required=True),
     flow="draft>active|retired; active>retired",
@@ -59,7 +59,7 @@ DISCOUNT_AGREEMENT = area.declare(
 PRICE_CHANGE_REQUEST = area.declare(
     "price_change_request",
     text("product_name", required=True, help="product whose price would change"),
-    choice("channel", "wholesale", "retail", "market", "subscription", required=True),
+    choice("channel", *SALES_CHANNELS, required=True),
     integer("current_price_cents", required=True, minimum=0, help="price in force today"),
     integer("proposed_price_cents", required=True, minimum=0, help="price being requested"),
     date_field("effective_from", required=True, help="date the new price would start"),
@@ -73,7 +73,7 @@ PRICE_CHANGE_REQUEST = area.declare(
 
 SALES_TARGET = area.declare(
     "sales_target",
-    choice("channel", "wholesale", "retail", "market", "subscription", required=True),
+    choice("channel", *SALES_CHANNELS, required=True),
     text("period", required=True, help="target month as YYYY-MM"),
     integer("target_cents", required=True, minimum=1, help="invoiced cents aimed for"),
     count("target_units", minimum=0, default=0, help="units aimed for, if stated"),

@@ -1,6 +1,7 @@
 """Packaging declarations: runs, labels, finished lots, pallets."""
 
 from creamline.declarations import (
+    SALES_CHANNELS,
     choice,
     count,
     date_field,
@@ -47,7 +48,7 @@ FINISHED_LOT = area.declare(
     date_field("packed_on", required=True, help="date this finished lot was packed"),
     date_field("expires_on", required=True, help="expires on of this finished lot"),
     integer("unit_price_cents", required=True, minimum=0, help="finished lot unit price cents"),
-    choice("channel", "wholesale", "retail", "market", "subscription", default="wholesale"),
+    choice("channel", *SALES_CHANNELS, default="wholesale"),
     flow="available>reserved|shipped|expired|recalled; "
     "reserved>available|shipped|recalled; shipped>recalled; "
     "expired>recalled",

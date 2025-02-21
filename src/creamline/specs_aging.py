@@ -1,6 +1,7 @@
 """Aging declarations: caves, wheels, affinage tasks, rind care."""
 
 from creamline.declarations import (
+    SEVERITIES,
     bp,
     choice,
     count,
@@ -105,7 +106,7 @@ RIND_DEFECT = area.declare(
         "soft_spot",
         required=True,
     ),
-    choice("severity", "minor", "major", "critical", required=True),
+    choice("severity", *SEVERITIES, required=True),
     date_field("detected_on", required=True),
     text("action_taken"),
     date_field("resolved_on"),

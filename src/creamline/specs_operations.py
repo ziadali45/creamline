@@ -1,6 +1,8 @@
 """Operations declarations: equipment, CIP, maintenance, utilities, shifts."""
 
 from creamline.declarations import (
+    CIP_CHEMICALS,
+    SEVERITIES,
     boolean,
     bp,
     choice,
@@ -133,7 +135,7 @@ ENERGY_CONTRACT = area.declare(
 
 CIP_CHEMICAL_LOT = area.declare(
     "cip_chemical_lot",
-    choice("chemical", "caustic", "acid", "sanitiser", "detergent", required=True),
+    choice("chemical", *CIP_CHEMICALS, required=True),
     text("supplier"),
     date_field("received_on", required=True, help="date this cip chemical lot was received"),
     ml("quantity_ml", required=True, minimum=1),
@@ -205,7 +207,7 @@ BOILER_LOG = area.declare(
 CIP_RECIPE = area.declare(
     "cip_recipe",
     text("circuit", required=True, help="CIP circuit this recipe cleans"),
-    choice("chemical", "caustic", "acid", "sanitiser", "detergent", required=True),
+    choice("chemical", *CIP_CHEMICALS, required=True),
     bp("target_concentration_bp", required=True, minimum=1, maximum=10000),
     bp("tolerance_bp", minimum=0, maximum=5000, default=1000, help="allowed deviation from target"),
     mdeg("min_temperature_mdeg", required=True, minimum=0, maximum=120000),
@@ -252,7 +254,7 @@ CIP_ALARM = area.declare(
         "valve_fault",
         required=True,
     ),
-    choice("severity", "minor", "major", "critical", required=True),
+    choice("severity", *SEVERITIES, required=True),
     date_field("cleared_on"),
     text("action_taken", help="what cleared or contained the alarm"),
     flow="raised>acknowledged|escalated|cleared; acknowledged>cleared|escalated; escalated>cleared",

@@ -15,7 +15,7 @@ from creamline.domain_environment import BOD_LIMIT, COD_LIMIT, PH_MAX_CENTI, PH_
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, period_rows, pick
+from creamline.summaries import as_of_report, period_report, period_rows, pick, sum_by
 from creamline.units import period_bounds, ratio_bp
 
 # Global-warming potential per gram of gas, CO2 = 1 by definition.
@@ -233,11 +233,7 @@ def spill_register(store: Store, today: date) -> dict[str, object]:
     """Open spills needing action, with drain and notification state."""
     spills = store.all_records("chemical_spill")
     open_spills = [s for s in spills if s["status"] in ("reported", "contained")]
-    by_substance: dict[str, int] = {}
-    for spill in spills:
-        by_substance[str(spill["substance"])] = by_substance.get(str(spill["substance"]), 0) + int(
-            spill["volume_ml"] or 0
-        )
+    by_substance = sum_by(spills, "substance", "volume_ml")
     return as_of_report(
         today,
         open_spills=[

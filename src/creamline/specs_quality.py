@@ -1,6 +1,16 @@
 """Quality declarations: competitions and sensory panels."""
 
-from creamline.declarations import boolean, choice, count, date_field, grams, mdeg, ref, text
+from creamline.declarations import (
+    SEVERITIES,
+    boolean,
+    choice,
+    count,
+    date_field,
+    grams,
+    mdeg,
+    ref,
+    text,
+)
 from creamline.registry import REGISTRY
 
 area = REGISTRY.area("quality", "competition entries, sensory panels and scores")
@@ -55,7 +65,7 @@ CUSTOMER_COMPLAINT = area.declare(
         "service",
         required=True,
     ),
-    choice("severity", "minor", "major", "critical", required=True),
+    choice("severity", *SEVERITIES, required=True),
     text("description", required=True, help="what the customer reported"),
     date_field("resolved_on", help="stamped when the complaint resolves"),
     flow="open>investigating|rejected; investigating>resolved|rejected",

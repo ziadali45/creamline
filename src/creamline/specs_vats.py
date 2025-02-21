@@ -1,6 +1,7 @@
 """Vat declarations: cheese vats, batches, make sheets, doses."""
 
 from creamline.declarations import (
+    SEVERITIES,
     bp,
     choice,
     count,
@@ -142,7 +143,7 @@ MAKE_DEVIATION = area.declare(
     integer("planned_value", required=True, help="planned value in the stated unit"),
     integer("actual_value", required=True, help="actual value in the stated unit"),
     text("unit", required=True, help="unit both values are stated in, such as minutes or milli-pH"),
-    choice("severity", "minor", "major", "critical", required=True),
+    choice("severity", *SEVERITIES, required=True),
     text("action_taken", help="correction applied during the make"),
     flow="raised>accepted|corrected; corrected>verified; accepted>verified",
     summary="A make-sheet step that ran off plan: planned against actual in one stated "

@@ -1,6 +1,7 @@
 """Sales declarations: customers, orders, invoices, payments, expenses."""
 
 from creamline.declarations import (
+    SALES_CHANNELS,
     choice,
     count,
     date_field,
@@ -16,7 +17,7 @@ area = REGISTRY.area("sales", "customers, orders, invoicing, payments, expenses"
 CUSTOMER = area.declare(
     "customer",
     text("name", required=True, help="display name of the customer"),
-    choice("channel", "wholesale", "retail", "market", "subscription", default="wholesale"),
+    choice("channel", *SALES_CHANNELS, default="wholesale"),
     text("email", help="email of this customer"),
     count("payment_terms_days", minimum=0, maximum=365, default=14),
     integer("credit_limit_cents", minimum=0, default=0),

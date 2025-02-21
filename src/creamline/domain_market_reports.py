@@ -6,7 +6,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, period_report, period_rows, pick
+from creamline.summaries import as_of_report, count_by, period_report, period_rows, pick, sum_by
 from creamline.units import date_of, ratio_bp
 
 
@@ -96,14 +96,8 @@ def substitution_report(store: Store, period: str) -> dict[str, object]:
         for swap in store.all_records("box_substitution", filters={"status": "recorded"})
         if str(swap["box"]) in boxes
     ]
-    units_by_reason: dict[str, int] = {}
-    substitute_units: dict[str, int] = {}
-    for swap in swaps:
-        units_by_reason[str(swap["reason"])] = units_by_reason.get(str(swap["reason"]), 0) + int(
-            swap["units"] or 0
-        )
-        name = str(swap["substitute_product"])
-        substitute_units[name] = substitute_units.get(name, 0) + int(swap["units"] or 0)
+    units_by_reason = sum_by(swaps, "reason", "units")
+    substitute_units = sum_by(swaps, "substitute_product", "units")
     affected = {str(swap["box"]) for swap in swaps}
     return period_report(
         period,

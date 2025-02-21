@@ -16,6 +16,7 @@ from creamline.summaries import (
     ranked_by,
     records_by_code,
     sorted_by,
+    sum_by,
 )
 from creamline.units import date_of, period_bounds, ratio_bp
 
@@ -94,15 +95,8 @@ def deduction_register(store: Store, period: str) -> dict[str, object]:
     """Quality deductions for a period by reason and status."""
     period_bounds(period)
     rows = store.all_records("quality_deduction", filters={"period": period})
-    by_reason: dict[str, int] = {}
-    by_status: dict[str, int] = {}
-    for row in rows:
-        by_reason[str(row["reason"])] = by_reason.get(str(row["reason"]), 0) + int(
-            row["amount_cents"] or 0
-        )
-        by_status[str(row["status"])] = by_status.get(str(row["status"]), 0) + int(
-            row["amount_cents"] or 0
-        )
+    by_reason = sum_by(rows, "reason", "amount_cents")
+    by_status = sum_by(rows, "status", "amount_cents")
     return period_report(
         period,
         deductions=sorted_by(
