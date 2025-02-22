@@ -14,8 +14,8 @@ from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick
-from creamline.units import date_of, period_bounds
+from creamline.summaries import as_of_report, period_report, period_rows, pick
+from creamline.units import date_of
 
 
 def _inspection_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
@@ -197,12 +197,9 @@ def tool_loans(store: Store, today: date) -> dict[str, object]:
 
 def part_receipts(store: Store, period: str) -> dict[str, object]:
     """Parts received in a period, units and spend by part."""
-    start, end = period_bounds(period)
-    receipts = [
-        row
-        for row in store.all_records("part_receipt", filters={"status": "recorded"})
-        if start.isoformat() <= str(row["received_on"]) <= end.isoformat()
-    ]
+    receipts = period_rows(
+        store, "part_receipt", "received_on", period, only_statuses=("recorded",)
+    )
     by_part: dict[str, dict[str, int]] = {}
     for row in receipts:
         bucket = by_part.setdefault(str(row["part"]), {"receipts": 0, "units": 0, "spend_cents": 0})

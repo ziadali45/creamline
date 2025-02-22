@@ -6,19 +6,16 @@ from datetime import date, timedelta
 
 from creamline.domain_workforce_depth import paid_minutes
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, period_report, pick
+from creamline.summaries import as_of_report, count_by, period_report, period_rows, pick
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
 def timesheet_report(store: Store, period: str) -> dict[str, object]:
     """Paid minutes per person, flagging weeks beyond forty hours."""
-    start, end = period_bounds(period)
-    entries = [
-        entry
-        for entry in store.all_records("timesheet_entry")
-        if entry["status"] in ("recorded", "approved")
-        and start.isoformat() <= str(entry["work_on"]) <= end.isoformat()
-    ]
+    entries = period_rows(
+        store, "timesheet_entry", "work_on", period, only_statuses=("recorded", "approved")
+    )
+    start = period_bounds(period)[0]
     per_person: dict[str, dict[str, int]] = {}
     weekly: dict[tuple[str, str], int] = {}
     for entry in entries:

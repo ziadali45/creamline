@@ -5,8 +5,8 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick
-from creamline.units import period_bounds, ratio_bp
+from creamline.summaries import as_of_report, period_report, period_rows, pick, sum_by
+from creamline.units import ratio_bp
 
 
 def _vendor_bucket() -> dict[str, int]:
@@ -22,30 +22,24 @@ def _vendor_bucket() -> dict[str, int]:
 
 def vendor_performance(store: Store, period: str) -> dict[str, object]:
     """Spend, on-time receipts, and claims per vendor for a period."""
-    start, end = period_bounds(period)
-    orders = [
-        order
-        for order in store.all_records("purchase_order")
-        if order["status"] in ("approved", "received")
-        and start.isoformat() <= str(order["ordered_on"]) <= end.isoformat()
-    ]
+    orders = period_rows(
+        store, "purchase_order", "ordered_on", period, only_statuses=("approved", "received")
+    )
     lines = store.all_records("purchase_line")
     receipts = store.all_records("goods_receipt", filters={"status": "recorded"})
     line_order = {str(line["code"]): str(line["purchase_order"]) for line in lines}
     order_vendor = {str(order["code"]): str(order["vendor"]) for order in orders}
     order_expected = {str(order["code"]): order["expected_on"] for order in orders}
+    spend_by_order = sum_by(
+        (line for line in lines if line["status"] != "cancelled"),
+        "purchase_order",
+        lambda line: int(str(line["units"] or 0)) * int(str(line["unit_price_cents"] or 0)),
+    )
     vendors: dict[str, dict[str, int]] = {}
     for order in orders:
-        bucket = vendors.setdefault(
-            str(order["vendor"]),
-            _vendor_bucket(),
-        )
+        bucket = vendors.setdefault(str(order["vendor"]), _vendor_bucket())
         bucket["orders"] += 1
-        bucket["spend_cents"] += sum(
-            int(line["units"] or 0) * int(line["unit_price_cents"] or 0)
-            for line in lines
-            if str(line["purchase_order"]) == str(order["code"]) and line["status"] != "cancelled"
-        )
+        bucket["spend_cents"] += spend_by_order.get(str(order["code"]), 0)
     for receipt in receipts:
         order_code = line_order.get(str(receipt["purchase_line"]), "")
         vendor = order_vendor.get(order_code)
@@ -55,13 +49,8 @@ def vendor_performance(store: Store, period: str) -> dict[str, object]:
         expected = order_expected.get(order_code)
         if expected and str(receipt["received_on"]) <= str(expected):
             vendors[vendor]["on_time_receipts"] += 1
-    for claim in store.all_records("supplier_claim"):
-        if not (start.isoformat() <= str(claim["claimed_on"]) <= end.isoformat()):
-            continue
-        bucket = vendors.setdefault(
-            str(claim["vendor"]),
-            _vendor_bucket(),
-        )
+    for claim in period_rows(store, "supplier_claim", "claimed_on", period):
+        bucket = vendors.setdefault(str(claim["vendor"]), _vendor_bucket())
         bucket["claims"] += 1
         bucket["claimed_cents"] += int(claim["claim_amount_cents"] or 0)
     return period_report(

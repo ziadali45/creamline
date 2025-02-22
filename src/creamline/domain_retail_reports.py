@@ -12,7 +12,7 @@ from datetime import date, timedelta
 
 from creamline.domain_retail_depth import POINT_VALUE_CENTS
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick, ranked_by
+from creamline.summaries import as_of_report, period_report, period_rows, pick, ranked_by
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -79,13 +79,9 @@ def promotion_report(store: Store, period: str) -> dict[str, object]:
 
 def till_report(store: Store, period: str) -> dict[str, object]:
     """Till variance by till and day, unexplained-tolerance breaches."""
-    start, end = period_bounds(period)
-    rows = [
-        row
-        for row in store.all_records("till_reconciliation")
-        if row["status"] in ("recorded", "approved")
-        and start.isoformat() <= str(row["business_on"]) <= end.isoformat()
-    ]
+    rows = period_rows(
+        store, "till_reconciliation", "business_on", period, only_statuses=("recorded", "approved")
+    )
     detailed = []
     for row in rows:
         counted = int(row["cash_cents"] or 0) + int(row["card_cents"] or 0)

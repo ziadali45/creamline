@@ -197,12 +197,9 @@ def shelf_life_report(store: Store, today: date) -> dict[str, object]:
 
 def composition_report(store: Store, period: str) -> dict[str, object]:
     """Composition pass rate by test type, failures named."""
-    start, end = period_bounds(period)
-    results = [
-        row
-        for row in store.all_records("composition_result", filters={"status": "recorded"})
-        if start.isoformat() <= str(row["sampled_on"]) <= end.isoformat()
-    ]
+    results = period_rows(
+        store, "composition_result", "sampled_on", period, only_statuses=("recorded",)
+    )
     by_type: dict[str, dict[str, int]] = {}
     for row in results:
         bucket = by_type.setdefault(str(row["test_type"]), {"results": 0, "within_spec": 0})

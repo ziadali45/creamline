@@ -16,8 +16,8 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import first_rival
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick
-from creamline.units import date_of, period_bounds, ratio_bp
+from creamline.summaries import as_of_report, period_report, period_rows, pick
+from creamline.units import date_of, ratio_bp
 
 
 def _requisition_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
@@ -119,12 +119,7 @@ def requisition_pipeline(store: Store, today: date) -> dict[str, object]:
 
 def claims_report(store: Store, period: str) -> dict[str, object]:
     """Claimed versus recovered by vendor and kind for a period."""
-    start, end = period_bounds(period)
-    claims = [
-        claim
-        for claim in store.all_records("supplier_claim")
-        if start.isoformat() <= str(claim["claimed_on"]) <= end.isoformat()
-    ]
+    claims = period_rows(store, "supplier_claim", "claimed_on", period)
 
     def totals(rows: list[Record]) -> dict[str, int]:
         claimed = sum(int(r["claim_amount_cents"] or 0) for r in rows)
@@ -158,13 +153,9 @@ def claims_report(store: Store, period: str) -> dict[str, object]:
 
 def stock_variance(store: Store, period: str) -> dict[str, object]:
     """Count variance valued at cost, worst shrinkage first."""
-    start, end = period_bounds(period)
-    counts = [
-        row
-        for row in store.all_records("stock_count")
-        if row["status"] in ("recorded", "approved")
-        and start.isoformat() <= str(row["counted_on"]) <= end.isoformat()
-    ]
+    counts = period_rows(
+        store, "stock_count", "counted_on", period, only_statuses=("recorded", "approved")
+    )
     rows = []
     for row in counts:
         variance = int(row["counted_units"] or 0) - int(row["expected_units"] or 0)

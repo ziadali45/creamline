@@ -15,8 +15,8 @@ from creamline.domain_visitors import consignment_manifest
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick, sorted_by
-from creamline.units import date_of, minutes_of_day, period_bounds, ratio_bp
+from creamline.summaries import as_of_report, period_report, period_rows, pick, sorted_by
+from creamline.units import date_of, minutes_of_day, ratio_bp
 
 VENUE_CAPACITY = {"tasting_room": 24, "cave": 12, "courtyard": 60}
 
@@ -98,12 +98,7 @@ register("customs_declaration", validate=_customs_validate)
 
 def events_report(store: Store, period: str) -> dict[str, object]:
     """Private-event revenue, deposits held, and venue use."""
-    start, end = period_bounds(period)
-    events = [
-        event
-        for event in store.all_records("private_event")
-        if start.isoformat() <= str(event["event_on"]) <= end.isoformat()
-    ]
+    events = period_rows(store, "private_event", "event_on", period)
     live = [e for e in events if e["status"] in ("confirmed", "completed")]
     by_venue: dict[str, dict[str, int]] = {}
     for event in live:
@@ -140,12 +135,7 @@ def events_report(store: Store, period: str) -> dict[str, object]:
 
 def feedback_report(store: Store, period: str) -> dict[str, object]:
     """Ratings by source, would-return share, low ratings named."""
-    start, end = period_bounds(period)
-    rows = [
-        row
-        for row in store.all_records("visitor_feedback", filters={"status": "recorded"})
-        if start.isoformat() <= str(row["visit_on"]) <= end.isoformat()
-    ]
+    rows = period_rows(store, "visitor_feedback", "visit_on", period, only_statuses=("recorded",))
     by_source: dict[str, dict[str, int]] = {}
     for row in rows:
         bucket = by_source.setdefault(
@@ -187,13 +177,9 @@ def feedback_report(store: Store, period: str) -> dict[str, object]:
 
 def freight_report(store: Store, period: str) -> dict[str, object]:
     """Freight spend by mode and carrier, cost per manifest kilogram."""
-    start, end = period_bounds(period)
-    bookings = [
-        booking
-        for booking in store.all_records("freight_booking")
-        if booking["status"] != "cancelled"
-        and start.isoformat() <= str(booking["departs_on"]) <= end.isoformat()
-    ]
+    bookings = period_rows(
+        store, "freight_booking", "departs_on", period, exclude_statuses=("cancelled",)
+    )
     by_mode: dict[str, dict[str, int]] = {}
     total_weight = 0
     transit_days: list[int] = []
