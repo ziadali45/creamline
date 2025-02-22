@@ -75,10 +75,7 @@ def _parameter_validate(store: Store, values: dict[str, Value], existing: Record
     target = int(values.get("target_value") or 0)
     high = int(values.get("maximum_value") or 0)
     if low >= high:
-        raise ValidationError(
-            "parameter_band_empty",
-            f"parameter band {low}..{high} has no width",
-        )
+        raise ValidationError("parameter_band_empty", f"parameter band {low}..{high} has no width")
     if not low <= target <= high:
         raise ValidationError(
             "parameter_target_outside_band",
@@ -171,11 +168,7 @@ register(
     before_transition=_substitution_transition,
 )
 register("make_parameter", validate=_parameter_validate)
-register(
-    "recipe_costing",
-    validate=_costing_validate,
-    before_transition=_costing_transition,
-)
+register("recipe_costing", validate=_costing_validate, before_transition=_costing_transition)
 register(
     "recipe_change_request",
     validate_create=_change_validate_create,

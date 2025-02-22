@@ -134,9 +134,7 @@ def stock_check_report(store: Store, period: str) -> dict[str, object]:
 
 def water_reuse_report(store: Store, period: str) -> dict[str, object]:
     """Recovered rinse water accounting for a period by equipment."""
-    rows = period_rows(
-        store, "rinse_water_reuse", "recorded_on", period, exclude_statuses=("void",)
-    )
+    rows = period_rows(store, "rinse_water_reuse", "recorded_on", period, exclude_statuses=("void"))
     by_equipment: dict[str, dict[str, int]] = {}
     for row in rows:
         cell = by_equipment.setdefault(

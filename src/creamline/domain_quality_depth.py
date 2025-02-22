@@ -97,11 +97,7 @@ def _composition_validate(store: Store, values: dict[str, Value], existing: Reco
         )
 
 
-register(
-    "customer_complaint",
-    validate=_complaint_validate,
-    after_transition=_complaint_after,
-)
+register("customer_complaint", validate=_complaint_validate, after_transition=_complaint_after)
 register("retained_sample", validate=_retained_validate)
 register("shelf_life_test", before_transition=_shelf_life_transition)
 register("composition_result", validate=_composition_validate)

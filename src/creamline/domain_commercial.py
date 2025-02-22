@@ -78,10 +78,7 @@ def _quotation_before_transition(store: Store, record: Record, target: str, acto
         )
     valid = date_of(record["valid_until"])
     if valid is not None and valid < date.today():
-        raise conflict(
-            "quotation_expired",
-            f"quotation {record['code']!r} validity closed {valid}",
-        )
+        raise conflict("quotation_expired", f"quotation {record['code']!r} validity closed {valid}")
 
 
 def _line_validate(store: Store, values: Record) -> None:

@@ -53,10 +53,7 @@ def _redemption_validate(store: Store, values: Record) -> None:
     expires = date_of(card["expires_on"])
     redeemed = date_of(values.get("redeemed_on"))
     if expires and redeemed and redeemed > expires:
-        raise conflict(
-            "gift_card_expired",
-            f"gift card {card['code']!r} expired {expires}",
-        )
+        raise conflict("gift_card_expired", f"gift card {card['code']!r} expired {expires}")
     if int(values.get("amount_cents") or 0) > int(card["balance_cents"] or 0):
         raise conflict(
             "redemption_exceeds_balance",

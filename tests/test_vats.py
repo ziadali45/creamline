@@ -133,12 +133,7 @@ def test_vats_cli(cli_admin: Cli) -> None:
 
 
 def complete_batch(seeded: Store, code: str, actual: int, whey: int) -> None:
-    seeded.update(
-        "vat_batch",
-        code,
-        {"actual_cheese_grams": actual, "whey_ml": whey},
-        MAKER,
-    )
+    seeded.update("vat_batch", code, {"actual_cheese_grams": actual, "whey_ml": whey}, MAKER)
     for target in ("filling", "ripening", "cutting", "cooking", "draining", "completed"):
         seeded.move("vat_batch", code, target)
 

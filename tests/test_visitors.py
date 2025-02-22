@@ -20,10 +20,7 @@ seed_tour_booking = seeder(
 )
 
 
-seed_booking = seeder(
-    "tasting_booking",
-    {"session": "taste-1", "visitor_name": "Ana", "seats": 7},
-)
+seed_booking = seeder("tasting_booking", {"session": "taste-1", "visitor_name": "Ana", "seats": 7})
 
 seed_document = seeder("export_document", {"consignment": "exp-1"})
 

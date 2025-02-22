@@ -157,23 +157,11 @@ def _terms_transition(store: Store, record: Record, target: str, actor: str) -> 
         _terms_validate(store, {**record, "status": "active"}, record)
 
 
-register(
-    "discount_agreement",
-    validate=_discount_validate,
-    before_transition=_discount_transition,
-)
+register("discount_agreement", validate=_discount_validate, before_transition=_discount_transition)
 register(
     "price_change_request",
     validate_create=_price_change_validate,
     after_transition=_price_change_after,
 )
-register(
-    "sales_target",
-    validate=_target_validate,
-    before_transition=_target_transition,
-)
-register(
-    "customer_terms",
-    validate=_terms_validate,
-    before_transition=_terms_transition,
-)
+register("sales_target", validate=_target_validate, before_transition=_target_transition)
+register("customer_terms", validate=_terms_validate, before_transition=_terms_transition)

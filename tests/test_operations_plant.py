@@ -167,11 +167,7 @@ def test_boiler_logs_and_band_flags(seeded: SeedStore) -> None:
         "blog-2",
         **{**log, "logged_on": "2026-06-11", "pressure_kpa": 1200, "water_level_bp": 2000},
     )
-    seeded.make(
-        "boiler_log",
-        "blog-old",
-        **{**log, "logged_on": "2026-01-01", "pressure_kpa": 100},
-    )
+    seeded.make("boiler_log", "blog-old", **{**log, "logged_on": "2026-01-01", "pressure_kpa": 100})
     flags = boiler_report(seeded, date(2026, 6, 15), 30)
     assert [row["code"] for row in flags] == ["blog-2"]
     assert flags[0]["flags"] == ["pressure_high", "water_level_low"]

@@ -159,9 +159,5 @@ def _promotion_transition(store: Store, record: Record, target: str, actor: str)
         _promotion_validate(store, {**record, "status": "active"}, record)
 
 
-register(
-    "shop_promotion",
-    validate=_promotion_validate,
-    before_transition=_promotion_transition,
-)
+register("shop_promotion", validate=_promotion_validate, before_transition=_promotion_transition)
 register("till_reconciliation", validate=_till_validate)

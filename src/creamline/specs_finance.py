@@ -95,11 +95,7 @@ BANK_RECONCILIATION = area.declare(
     "bank_reconciliation",
     text("account_name", required=True, help="bank account being reconciled"),
     text("period", required=True, help="statement period as YYYY-MM"),
-    integer(
-        "statement_balance_cents",
-        required=True,
-        help="closing balance on the bank statement",
-    ),
+    integer("statement_balance_cents", required=True, help="closing balance on the bank statement"),
     integer("book_balance_cents", required=True, help="closing balance in the ledger"),
     date_field("reconciled_on", help="date this reconciliation was completed"),
     flow="draft>completed|void",

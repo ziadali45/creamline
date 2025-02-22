@@ -106,11 +106,7 @@ def _reservation_validate(store: Store, values: dict[str, Value], existing: Reco
         )
 
 
-register(
-    "demand_forecast",
-    validate=_forecast_validate,
-    before_transition=_forecast_transition,
-)
+register("demand_forecast", validate=_forecast_validate, before_transition=_forecast_transition)
 register("ingredient_requirement", validate=_ingredient_validate)
 register("seasonal_plan", validate=_seasonal_validate)
 register("capacity_reservation", validate=_reservation_validate)
