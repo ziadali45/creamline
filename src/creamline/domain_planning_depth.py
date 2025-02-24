@@ -15,7 +15,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import first_rival
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick, sorted_by
+from creamline.summaries import as_of_report, period_report, period_rows, pick, sorted_by
 from creamline.units import period_bounds, ratio_bp
 
 
@@ -119,26 +119,17 @@ def forecast_accuracy(store: Store, period: str) -> dict[str, object]:
     the forecast style, packed inside the forecast period. Error is
     signed: positive means over-forecast, negative under.
     """
-    start, end = period_bounds(period)
-    forecasts = [
-        row
-        for row in store.all_records(
-            "demand_forecast", filters={"period": period, "status": "published"}
-        )
-    ]
-    lots = [
-        lot
-        for lot in store.all_records("finished_lot")
-        if lot["status"] != "recalled"
-        and start.isoformat() <= str(lot["packed_on"]) <= end.isoformat()
-    ]
+    forecasts = store.all_records(
+        "demand_forecast", filters={"period": period, "status": "published"}
+    )
+    lots = period_rows(store, "finished_lot", "packed_on", period, exclude_statuses=("recalled",))
+    packed_by_style: dict[str, int] = {}
+    for lot in lots:
+        style = str(lot["product_name"]).lower()
+        packed_by_style[style] = packed_by_style.get(style, 0) + int(str(lot["units"] or 0))
     rows: list[dict[str, object]] = []
     for forecast in forecasts:
-        packed = sum(
-            int(lot["units"] or 0)
-            for lot in lots
-            if str(lot["product_name"]).lower() == str(forecast["style"]).lower()
-        )
+        packed = packed_by_style.get(str(forecast["style"]).lower(), 0)
         forecast_units = int(forecast["forecast_units"] or 0)
         error = forecast_units - packed
         rows.append(

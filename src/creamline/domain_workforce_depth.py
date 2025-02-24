@@ -16,8 +16,8 @@ from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.specs_workforce import SKILLS
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, pick, records_by_code
-from creamline.units import date_of, minutes_of_day, period_bounds, ratio_bp
+from creamline.summaries import as_of_report, period_report, period_rows, pick, records_by_code
+from creamline.units import date_of, minutes_of_day, ratio_bp
 
 REQUIRED_SKILLS = SKILLS
 MINIMUM_COVER = 2
@@ -159,13 +159,8 @@ register("timesheet_entry", validate=_timesheet_validate)
 
 def overtime_report(store: Store, period: str) -> dict[str, object]:
     """Approved overtime minutes and pay per person for a period."""
-    start, end = period_bounds(period)
     staff = records_by_code(store, "staff_member")
-    claims = [
-        claim
-        for claim in store.all_records("overtime_claim", filters={"status": "approved"})
-        if start.isoformat() <= str(claim["worked_on"]) <= end.isoformat()
-    ]
+    claims = period_rows(store, "overtime_claim", "worked_on", period, only_statuses=("approved",))
     per_person: dict[str, dict[str, int]] = {}
     for claim in claims:
         person = per_person.setdefault(
@@ -179,11 +174,9 @@ def overtime_report(store: Store, period: str) -> dict[str, object]:
         person["claims"] += 1
         person["minutes"] += int(claim["minutes"] or 0)
         person["pay_cents"] += overtime_pay_cents(claim, rate)
-    pending = [
-        claim
-        for claim in store.all_records("overtime_claim", filters={"status": "submitted"})
-        if start.isoformat() <= str(claim["worked_on"]) <= end.isoformat()
-    ]
+    pending = period_rows(
+        store, "overtime_claim", "worked_on", period, only_statuses=("submitted",)
+    )
     return period_report(
         period,
         approved_claims=len(claims),

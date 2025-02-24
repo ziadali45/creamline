@@ -11,6 +11,8 @@ seed_entry = seeder(
     {"posted_on": "2026-06-15", "memo": "June depreciation", "source": "depreciation"},
     code="je-1",
 )
+seed_line = seeder("journal_line", {"entry": "je-1", "account": "cash"})
+seed_item = seeder("reconciling_item", {"reconciliation": "rec-1"})
 seed_reconciliation = seeder(
     "bank_reconciliation",
     {
@@ -25,11 +27,9 @@ seed_reconciliation = seeder(
 
 def seed_balanced_journal(seeded: SeedStore, code: str = "je-1", amount: int = 40_000) -> None:
     seed_entry(seeded, code)
-    seeded.make(
-        "journal_line", f"{code}-dr", entry=code, account="depreciation_expense", debit_cents=amount
-    )
-    seeded.make(
-        "journal_line",
+    seed_line(seeded, f"{code}-dr", entry=code, account="depreciation_expense", debit_cents=amount)
+    seed_line(
+        seeded,
         f"{code}-cr",
         entry=code,
         account="accumulated_depreciation",
@@ -40,34 +40,28 @@ def seed_balanced_journal(seeded: SeedStore, code: str = "je-1", amount: int = 4
 def test_journal_line_sides_and_draft_only(seeded: SeedStore) -> None:
     seed_entry(seeded)
     with refuses("journal_line_sides"):
-        seeded.make(
-            "journal_line", "both", entry="je-1", account="cash", debit_cents=100, credit_cents=100
-        )
+        seed_line(seeded, "both", debit_cents=100, credit_cents=100)
     with refuses("journal_line_sides"):
-        seeded.make("journal_line", "neither", entry="je-1", account="cash")
-    seeded.make("journal_line", "je-1-dr", entry="je-1", account="rent_expense", debit_cents=9_500)
-    seeded.make("journal_line", "je-1-cr", entry="je-1", account="cash", credit_cents=9_500)
+        seed_line(seeded, "neither")
+    seed_line(seeded, "je-1-dr", account="rent_expense", debit_cents=9_500)
+    seed_line(seeded, "je-1-cr", credit_cents=9_500)
     with refuses("segregation_of_duties"):
         seeded.move("journal_entry", "je-1", "approved", actor=MAKER)
     seeded.move("journal_entry", "je-1", "approved", actor=ADMIN)
     with refuses("journal_not_draft"):
-        seeded.make("journal_line", "late", entry="je-1", account="cash", credit_cents=1)
+        seed_line(seeded, "late", credit_cents=1)
     assert seeded.move("journal_entry", "je-1", "posted", actor=ADMIN)["status"] == "posted"
 
 
 def test_unbalanced_journal_cannot_post(seeded: SeedStore) -> None:
     seed_entry(seeded, "je-short")
-    seeded.make(
-        "journal_line", "short-dr", entry="je-short", account="wages_expense", debit_cents=12_000
-    )
-    seeded.make(
-        "journal_line", "short-cr", entry="je-short", account="wages_payable", credit_cents=11_999
-    )
+    seed_line(seeded, "short-dr", entry="je-short", account="wages_expense", debit_cents=12_000)
+    seed_line(seeded, "short-cr", entry="je-short", account="wages_payable", credit_cents=11_999)
     seeded.move("journal_entry", "je-short", "approved", actor=ADMIN)
     with refuses("journal_unbalanced"):
         seeded.move("journal_entry", "je-short", "posted", actor=ADMIN)
     seed_entry(seeded, "je-lonely", memo="one-sided memo")
-    seeded.make("journal_line", "lonely-dr", entry="je-lonely", account="cash", debit_cents=500)
+    seed_line(seeded, "lonely-dr", entry="je-lonely", debit_cents=500)
     seeded.move("journal_entry", "je-lonely", "approved", actor=ADMIN)
     with refuses("journal_too_few_lines"):
         seeded.move("journal_entry", "je-lonely", "posted", actor=ADMIN)
@@ -80,7 +74,7 @@ def test_trial_balance_from_posted_only(seeded: SeedStore) -> None:
     seed_balanced_journal(seeded, "je-1", 40_000)
     seed_balanced_journal(seeded, "je-2", 15_250)
     seed_entry(seeded, "je-draft", posted_on="2026-06-20", memo="not yet approved")
-    seeded.make("journal_line", "draft-dr", entry="je-draft", account="cash", debit_cents=777_000)
+    seed_line(seeded, "draft-dr", entry="je-draft", debit_cents=777_000)
     for code in ("je-1", "je-2"):
         seeded.move("journal_entry", code, "approved", actor=ADMIN)
         seeded.move("journal_entry", code, "posted", actor=ADMIN)
@@ -101,31 +95,26 @@ def test_reconciliation_must_explain_difference(seeded: SeedStore) -> None:
     with refuses("reconciliation_unexplained"):
         seeded.move("bank_reconciliation", "rec-1", "completed")
     with refuses("reconciling_item_zero"):
-        seeded.make(
-            "reconciling_item", "zero", reconciliation="rec-1", kind="bank_fee", amount_cents=0
-        )
-    seeded.make(
-        "reconciling_item",
+        seed_item(seeded, "zero", kind="bank_fee", amount_cents=0)
+    seed_item(
+        seeded,
         "deposit",
-        reconciliation="rec-1",
         kind="deposit_in_transit",
         amount_cents=6_500,
         expected_clear_on="2026-07-02",
     )
-    seeded.make(
-        "reconciling_item",
+    seed_item(
+        seeded,
         "cheque",
-        reconciliation="rec-1",
         kind="outstanding_cheque",
         amount_cents=-1_500,
     )
     completed = seeded.move("bank_reconciliation", "rec-1", "completed")
     assert completed["reconciled_on"] is not None
     with refuses("reconciliation_not_draft"):
-        seeded.make(
-            "reconciling_item",
+        seed_item(
+            seeded,
             "late-item",
-            reconciliation="rec-1",
             kind="interest",
             amount_cents=25,
         )
@@ -143,10 +132,9 @@ def test_period_close_blockers_then_close_and_reopen(seeded: SeedStore) -> None:
     with refuses("period_close_blocked"):
         seeded.move("period_close", "close-2026-06", "closed")
     seeded.move("journal_entry", "je-open", "void")
-    seeded.make(
-        "reconciling_item",
+    seed_item(
+        seeded,
         "explain",
-        reconciliation="rec-1",
         kind="deposit_in_transit",
         amount_cents=5_000,
     )
