@@ -21,18 +21,36 @@ seed_vehicle = seeder(
 )
 
 
-seed_run = seeder(
+_seed_run = seeder(
     "delivery_run",
     {"vehicle": "van-1", "run_on": "2026-06-10", "driver": "mia", "route_name": "north loop"},
     code="run-1",
 )
 
 
-seed_shipment = seeder(
+def seed_run(seeded: SeedStore, code: str | None = None, **overrides: object) -> None:
+    """Seed a delivery run, ensuring its vehicle exists first."""
+    if seeded.find("vehicle", str(overrides.get("vehicle", "van-1"))) is None:
+        seed_vehicle(seeded, str(overrides.get("vehicle", "van-1")))
+    _seed_run(seeded, code, **overrides)
+
+
+_seed_shipment = seeder(
     "shipment",
     {"delivery_run": "run-1", "customer": "deli", "finished_lot": "lot-1", "units": 12},
     code="ship-1",
 )
+
+
+def seed_shipment(seeded: SeedStore, code: str | None = None, **overrides: object) -> None:
+    """Seed a shipment, ensuring run, customer, and lot exist first."""
+    if seeded.find("delivery_run", "run-1") is None:
+        seed_run(seeded)
+    if seeded.find("customer", "deli") is None:
+        seed_customer(seeded)
+    if seeded.find("finished_lot", "lot-1") is None:
+        seed_lot(seeded)
+    _seed_shipment(seeded, code, **overrides)
 
 
 def test_excursion_log_needs_corrective_action(seeded: SeedStore) -> None:
@@ -67,7 +85,6 @@ def test_run_needs_active_vehicle_and_return_temperature(seeded: SeedStore) -> N
 
 
 def test_shipment_units_bounded_by_lot(seeded: SeedStore) -> None:
-    seed_vehicle(seeded)
     seed_run(seeded)
     seed_lot(seeded, units=30)
     seed_customer(seeded)
@@ -120,7 +137,6 @@ seed_stop = seeder(
 
 
 def test_route_stop_sequence_and_delivery_totals(seeded: SeedStore) -> None:
-    seed_vehicle(seeded)
     seed_run(seeded)
     seed_customer(seeded)
     seed_customer(seeded, "cafe", name="Cafe Co")
@@ -145,7 +161,6 @@ def test_route_stop_sequence_and_delivery_totals(seeded: SeedStore) -> None:
 
 
 def test_route_stop_refused_on_closed_run(seeded: SeedStore) -> None:
-    seed_vehicle(seeded)
     seed_run(seeded)
     seed_customer(seeded)
     seeded.move("delivery_run", "run-1", "cancelled")

@@ -44,7 +44,6 @@ seed_bonus = seeder(
 
 
 def _payable_june(seeded: SeedStore) -> None:
-    seed_supplier(seeded)
     seed_contract(seeded)
     seeded.transition("contract", "hill-2026", "approved", ADMIN)
     seed_load(seeded)

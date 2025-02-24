@@ -22,7 +22,6 @@ seed_load = seeder("milk_intake", LOAD_DEFAULTS, code="load-001")
 
 
 def test_accept_happy_path_and_value(seeded: Store) -> None:
-    seed_supplier(seeded)
     seed_contract(seeded)
     seeded.transition("contract", "hill-2026", "approved", ADMIN)
     seed_load(seeded)
@@ -112,7 +111,6 @@ def test_intake_cli(cli_admin: Cli) -> None:
 
 
 def test_supplier_statement_prices_accepted_loads(seeded: Store) -> None:
-    seed_supplier(seeded)
     seed_contract(seeded)
     seeded.transition("contract", "hill-2026", "approved", ADMIN)
     seed_load(seeded, "load-1")

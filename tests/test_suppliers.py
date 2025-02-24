@@ -15,7 +15,7 @@ def seed_supplier(store: Store, code: str = "hill-farm") -> None:
     store.transition("supplier", code, "active", ADMIN)
 
 
-seed_contract = seeder(
+_seed_contract = seeder(
     "contract",
     {
         "supplier": "hill-farm",
@@ -31,6 +31,14 @@ seed_contract = seeder(
 )
 
 
+def seed_contract(store: Store, code: str | None = None, **overrides: object) -> None:
+    """Seed a contract, ensuring its supplier exists and is active."""
+    supplier = str(overrides.get("supplier", "hill-farm"))
+    if store.find("supplier", supplier) is None:
+        seed_supplier(store, supplier)
+    _seed_contract(store, code, **overrides)
+
+
 seed_slot = seeder(
     "delivery_slot",
     {
@@ -43,7 +51,6 @@ seed_slot = seeder(
 
 
 def test_contract_approval_segregation(seeded: Store) -> None:
-    seed_supplier(seeded)
     seed_contract(seeded)
     with refuses("segregation_of_duties"):
         seeded.transition("contract", "hill-2026", "approved", MAKER)
@@ -60,7 +67,6 @@ def test_contract_window_and_volume_refusals(seeded: Store) -> None:
 
 
 def test_contract_overlap_refused_for_approved(seeded: Store) -> None:
-    seed_supplier(seeded)
     seed_contract(seeded)
     seeded.transition("contract", "hill-2026", "approved", ADMIN)
     with refuses("contract_overlap"):
@@ -70,7 +76,6 @@ def test_contract_overlap_refused_for_approved(seeded: Store) -> None:
 
 
 def test_pricing_exact(seeded: Store) -> None:
-    seed_supplier(seeded)
     seed_contract(seeded)
     seeded.transition("contract", "hill-2026", "approved", ADMIN)
     contract = active_contract(seeded, "hill-farm", date(2026, 6, 1))

@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, QA, Cli, SeedStore, refuses, seed_customer, seeder
-from test_distribution import seed_run, seed_shipment, seed_store_room, seed_vehicle
-from test_packaging import seed_lot
+from conftest import ADMIN, MAKER, QA, Cli, SeedStore, refuses, seeder
+from test_distribution import seed_shipment, seed_store_room, seed_vehicle
 
 from creamline.domain_cold_chain_reports import (
     assessment_register,
@@ -204,10 +203,6 @@ def test_vehicle_check_band_arithmetic(seeded: SeedStore) -> None:
 
 
 def _shipment(seeded: SeedStore) -> None:
-    seed_vehicle(seeded)
-    seed_run(seeded)
-    seed_lot(seeded, units=30)
-    seed_customer(seeded)
     seed_shipment(seeded)
 
 
