@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, QA, Cli, SeedStore, refuses, seeder
-from test_operations import seed_equipment
+from conftest import ADMIN, MAKER, QA, Cli, SeedStore, ensure_equipment, refuses, seeder
 
 from creamline.domain_cip_reports import (
     alarm_register,
@@ -42,6 +41,7 @@ seed_run = seeder(
         "operator": "mia",
     },
     code="val-1",
+    needs=(ensure_equipment,),
 )
 seed_alarm = seeder(
     "cip_alarm",
@@ -53,6 +53,7 @@ seed_alarm = seeder(
         "severity": "critical",
     },
     code="alarm-1",
+    needs=(ensure_equipment,),
 )
 seed_lot = seeder(
     "cip_chemical_lot",
@@ -89,18 +90,17 @@ seed_reuse = seeder(
         "turbidity_ntu": 12,
     },
     code="reuse-1",
+    needs=(ensure_equipment,),
 )
 
 
 def _active_recipe(seeded: SeedStore) -> None:
-    seed_equipment(seeded)
     seed_recipe(seeded)
     seeded.transition("cip_recipe", "recipe-caustic", "approved", ADMIN)
     seeded.transition("cip_recipe", "recipe-caustic", "active", MAKER)
 
 
 def test_recipe_approval_and_single_active(seeded: SeedStore) -> None:
-    seed_equipment(seeded)
     with refuses("cip_recipe_ph_band_inverted"):
         seed_recipe(seeded, "recipe-bad", rinse_ph_min_centi=800, rinse_ph_max_centi=700)
     seed_recipe(seeded)
@@ -150,14 +150,12 @@ def test_validation_verdict_matches_recipe_bands(seeded: SeedStore) -> None:
 
 
 def test_validation_refuses_unapproved_recipe(seeded: SeedStore) -> None:
-    seed_equipment(seeded)
     seed_recipe(seeded)
     with refuses("cip_recipe_not_approved"):
         seed_run(seeded)
 
 
 def test_critical_alarm_must_be_owned_before_clearing(seeded: SeedStore) -> None:
-    seed_equipment(seeded)
     with refuses("cip_alarm_time_shape"):
         seed_alarm(seeded, "alarm-time", raised_at="9am")
     seed_alarm(seeded)
@@ -212,7 +210,6 @@ def test_chemical_stock_variance_and_shortage(seeded: SeedStore) -> None:
 
 
 def test_rinse_water_accounting_and_turbidity(seeded: SeedStore) -> None:
-    seed_equipment(seeded)
     with refuses("rinse_reuse_exceeds_recovered"):
         seed_reuse(seeded, "reuse-over", reused_ml=800_000, discharged_ml=200_000)
     with refuses("rinse_reuse_too_turbid"):

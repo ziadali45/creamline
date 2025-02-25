@@ -4,8 +4,15 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import Cli, SeedStore, add_equipment, refuses, seeder
-from test_operations import seed_equipment
+from conftest import (
+    Cli,
+    SeedStore,
+    add_equipment,
+    ensure_equipment,
+    refuses,
+    seed_equipment,
+    seeder,
+)
 
 from creamline.domain_workshop import reorder_report, workshop_summary
 
@@ -19,6 +26,7 @@ seed_part = seeder(
         "unit_cost_cents": 1250,
     },
     code="gasket-1",
+    needs=(ensure_equipment,),
 )
 
 seed_order = seeder(
@@ -31,6 +39,7 @@ seed_order = seeder(
         "due_on": "2026-06-12",
     },
     code="wo-1",
+    needs=(ensure_equipment,),
 )
 
 seed_issue = seeder(
@@ -39,7 +48,6 @@ seed_issue = seeder(
 
 
 def test_part_issue_moves_stock_and_refuses_beyond(seeded: SeedStore) -> None:
-    seed_equipment(seeded)
     seed_part(seeded)
     seed_order(seeded)
     seed_issue(seeded, "issue-1")
@@ -53,7 +61,6 @@ def test_part_issue_moves_stock_and_refuses_beyond(seeded: SeedStore) -> None:
 
 
 def test_work_order_lifecycle_and_closed_issue_refusal(seeded: SeedStore) -> None:
-    seed_equipment(seeded)
     seed_part(seeded)
     with refuses("work_order_window"):
         seed_order(seeded, due_on="2026-06-01")

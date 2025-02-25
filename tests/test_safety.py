@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import MAKER, QA, Cli, SeedStore, add_equipment, refuses, seeder
+from conftest import MAKER, QA, Cli, SeedStore, add_equipment, ensure_equipment, refuses, seeder
 from test_packaging import seed_lot
 
 from creamline.domain_safety import safety_summary, trace_scope
@@ -166,13 +166,11 @@ seed_swab = seeder(
         "rlu": 42,
         "passed": 1,
     },
+    needs=(ensure_equipment,),
 )
 
 
 def test_atp_swab_pass_flag_must_match_reading(seeded: SeedStore) -> None:
-    from test_operations import seed_equipment
-
-    seed_equipment(seeded)
     seed_swab(seeded, "swab-1")
     with refuses("swab_pass_mismatch"):
         seed_swab(seeded, "swab-2", rlu=900, passed=1)

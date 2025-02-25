@@ -4,8 +4,17 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, SeedStore, add_equipment, refuses, seeder
-from test_operations import seed_equipment
+from conftest import (
+    ADMIN,
+    MAKER,
+    Cli,
+    SeedStore,
+    add_equipment,
+    ensure_equipment,
+    refuses,
+    seed_equipment,
+    seeder,
+)
 from test_workshop import seed_issue, seed_order, seed_part
 
 from creamline.domain_workshop_depth import inspection_due, part_receipts, tool_loans
@@ -20,6 +29,7 @@ seed_inspection = seeder(
         "result": "pass",
     },
     code="insp-1",
+    needs=(ensure_equipment,),
 )
 seed_loan = seeder(
     "tool_loan",
@@ -45,7 +55,6 @@ seed_receipt = seeder(
 
 
 def test_inspection_findings_must_be_consistent(seeded: SeedStore) -> None:
-    seed_equipment(seeded)
     with refuses("inspection_pass_with_defects"):
         seed_inspection(seeded, "insp-bad", defect_count=2)
     with refuses("inspection_notes_required"):
@@ -103,7 +112,6 @@ def test_tool_out_once_and_overdue_named(seeded: SeedStore) -> None:
 
 
 def test_receipt_moves_stock_and_void_reverses(seeded: SeedStore) -> None:
-    seed_equipment(seeded)
     seed_part(seeded)  # 6 in stock
     seed_receipt(seeded)
     assert seeded.get("spare_part", "gasket-1")["stock_count"] == 10

@@ -186,21 +186,46 @@ def seed(
     return store.create(entity, code, {**defaults, **(overrides or {})}, actor)
 
 
-def seeder(entity: str, defaults: dict[str, Any], code: str | None = None) -> Callable[..., Any]:
+def seeder(
+    entity: str,
+    defaults: dict[str, Any],
+    code: str | None = None,
+    needs: tuple[Callable[[Store], None], ...] = (),
+) -> Callable[..., Any]:
     """Build a seed helper from an entity defaults table.
 
     ``seed_transfer = seeder("silo_transfer", {...}, code="fill-1")``
     then ``seed_transfer(seeded, volume_ml=5)`` states only what
     varies. One factory shape instead of a copied helper per entity.
+    ``needs`` are ensure-callables for prerequisite records, so call
+    sites never restate the prerequisite seeding sequence.
     """
 
     def seed_one(store: Store, record_code: str | None = None, **overrides: Any) -> Any:
+        for ensure in needs:
+            ensure(store)
         return seed(store, entity, record_code or code or "", defaults, overrides)
 
     return seed_one
 
 
 seed_customer = seeder("customer", {"name": "Deli Co"}, code="deli")
+seed_equipment = seeder(
+    "equipment",
+    {
+        "name": "Pasteuriser 1",
+        "kind": "pasteuriser",
+        "location": "make room",
+        "service_interval_days": 90,
+    },
+    code="past-1",
+)
+
+
+def ensure_equipment(store: Store) -> None:
+    """Seed the pasteuriser once; prerequisite for equipment-bound rows."""
+    if store.find("equipment", "past-1") is None:
+        seed_equipment(store)
 
 
 def make(store: Store, entity: str, code: str, actor: str = MAKER, **values: Any) -> Any:

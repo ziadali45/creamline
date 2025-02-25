@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from conftest import MAKER, QA, Cli, SeedStore, refuses, seeder
+from conftest import MAKER, QA, Cli, SeedStore, ensure_equipment, refuses, seed_equipment, seeder
 
 from creamline.domain_operations import cip_failures, operations_summary
 
@@ -17,20 +17,11 @@ COMPLIANT = {
 }
 
 
-seed_equipment = seeder(
-    "equipment",
-    {
-        "name": "Pasteuriser 1",
-        "kind": "pasteuriser",
-        "location": "make room",
-        "service_interval_days": 90,
-    },
-    code="past-1",
-)
-
-
 seed_cycle = seeder(
-    "cip_cycle", {"equipment": "past-1", "cycle_on": "2026-06-01", **COMPLIANT}, code="cip-1"
+    "cip_cycle",
+    {"equipment": "past-1", "cycle_on": "2026-06-01", **COMPLIANT},
+    code="cip-1",
+    needs=(ensure_equipment,),
 )
 
 
@@ -42,6 +33,7 @@ seed_maintenance = seeder(
         "due_on": "2026-06-10",
         "interval_days": 30,
     },
+    needs=(ensure_equipment,),
 )
 
 
@@ -57,7 +49,6 @@ seed_utility = seeder(
 
 
 def test_compliant_cip_verifies_with_second_actor(seeded: SeedStore) -> None:
-    seed_equipment(seeded)
     seed_cycle(seeded)
     assert cip_failures(seeded.get("cip_cycle", "cip-1")) == []
     # Segregation: the creator may not verify their own cycle.
@@ -81,7 +72,6 @@ def test_compliant_cip_verifies_with_second_actor(seeded: SeedStore) -> None:
 def test_cip_band_failures_are_named_and_block_verification(
     seeded: SeedStore, field: str, value: object, fragment: str
 ) -> None:
-    seed_equipment(seeded)
     seed_cycle(seeded, **{field: value})
     failures = cip_failures(seeded.get("cip_cycle", "cip-1"))
     assert len(failures) == 1 and fragment in failures[0]
@@ -92,7 +82,6 @@ def test_cip_band_failures_are_named_and_block_verification(
 
 
 def test_maintenance_recurrence_stamps_equipment(seeded: SeedStore) -> None:
-    seed_equipment(seeded)
     seed_maintenance(seeded, "cal-1", task_type="calibrate", cost_cents=12_500)
     seeded.move("maintenance_task", "cal-1", "done")
     done = seeded.get("maintenance_task", "cal-1")
@@ -104,7 +93,6 @@ def test_maintenance_recurrence_stamps_equipment(seeded: SeedStore) -> None:
 
 
 def test_retired_equipment_gets_no_recurrence(seeded: SeedStore) -> None:
-    seed_equipment(seeded)
     seed_maintenance(seeded, "fix-1", task_type="repair")
     seeded.move("equipment", "past-1", "retired")
     seeded.move("maintenance_task", "fix-1", "done")
@@ -137,7 +125,6 @@ def test_shift_overlap_and_window_rules(seeded: SeedStore) -> None:
 
 
 def test_operations_summary_aggregates(seeded: SeedStore) -> None:
-    seed_equipment(seeded)
     seed_cycle(seeded)
     seed_cycle(seeded, "cip-2", caustic_bp=100)
     seed_maintenance(seeded, "insp-1", due_on="2026-06-01", interval_days=0)
