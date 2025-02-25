@@ -139,40 +139,27 @@ def test_receipt_moves_stock_and_void_reverses(seeded: SeedStore) -> None:
 def test_workshop_depth_cli(cli_admin: Cli) -> None:
     add_equipment(cli_admin)
     workshop = cli_admin.group("workshop")
-    workshop.ok(
+    workshop.add(
         "equipment-inspection",
-        "add",
-        "--code",
         "insp-cli",
-        "--equipment",
-        "past-1",
-        "--inspected-on",
-        "2026-06-01",
-        "--next-due-on",
-        "2026-09-01",
-        "--checklist",
-        "guard-and-interlock v3",
-        "--result",
-        "pass",
+        equipment="past-1",
+        inspected_on="2026-06-01",
+        next_due_on="2026-09-01",
+        checklist="guard-and-interlock v3",
+        result="pass",
         actor=MAKER,
     )
     workshop.ok("equipment-inspection", "transition", "insp-cli", "verified")
     due = workshop.json("inspection-due", "--on", "2026-08-20")
     assert due["inspected_equipment"] == 1
     assert due["due_within_30d"] == 1
-    workshop.ok(
+    workshop.add(
         "tool-loan",
-        "add",
-        "--code",
         "loan-cli",
-        "--tool-name",
-        "torque wrench",
-        "--borrower",
-        "mia",
-        "--loaned-on",
-        "2026-06-10",
-        "--due-on",
-        "2026-06-12",
+        tool_name="torque wrench",
+        borrower="mia",
+        loaned_on="2026-06-10",
+        due_on="2026-06-12",
     )
     loans = workshop.json("tool-loans", "--on", "2026-06-15")
     assert loans["overdue_loans"] == 1

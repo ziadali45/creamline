@@ -159,21 +159,14 @@ def test_discharge_loads_and_breach_days(seeded: SeedStore) -> None:
 
 def test_environment_depth_cli(cli_admin: Cli) -> None:
     environment = cli_admin.group("environment")
-    environment.ok(
+    environment.add(
         "refrigerant-event",
-        "add",
-        "--code",
         "ref-cli",
-        "--system-name",
-        "Cold store 2",
-        "--refrigerant",
-        "co2",
-        "--serviced-on",
-        "2026-06-10",
-        "--added-grams",
-        "3000",
-        "--leak-found",
-        "true",
+        system_name="Cold store 2",
+        refrigerant="co2",
+        serviced_on="2026-06-10",
+        added_grams="3000",
+        leak_found="true",
     )
     report = environment.json("refrigerant", "2026-06")
     assert report["total_net_grams"] == 3000

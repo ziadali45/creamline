@@ -190,23 +190,15 @@ def test_vendor_performance_and_contract_prices(seeded: SeedStore) -> None:
 
 def test_procurement_depth_cli(cli_admin: Cli) -> None:
     procurement = cli_admin.group("procurement")
-    procurement.ok(
+    procurement.add(
         "purchase-requisition",
-        "add",
-        "--code",
         "req-cli",
-        "--requested-by",
-        "mia",
-        "--submitted-on",
-        "2026-06-01",
-        "--needed-on",
-        "2026-06-10",
-        "--description",
-        "Rennet",
-        "--estimated-cost-cents",
-        "45000",
-        "--urgency",
-        "critical",
+        requested_by="mia",
+        submitted_on="2026-06-01",
+        needed_on="2026-06-10",
+        description="Rennet",
+        estimated_cost_cents="45000",
+        urgency="critical",
         actor=MAKER,
     )
     pipeline = procurement.json("requisitions", "--on", "2026-06-20")

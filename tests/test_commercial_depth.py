@@ -207,22 +207,15 @@ def test_credit_exposure_against_limit(seeded: SeedStore) -> None:
 
 def test_commercial_depth_cli(cli_admin: Cli) -> None:
     commercial = cli_admin.group("commercial")
-    cli_admin.group("sales").ok("customer", "add", "--code", "deli", "--name", "Deli Co")
-    commercial.ok(
+    cli_admin.group("sales").add("customer", "deli", name="Deli Co")
+    commercial.add(
         "discount-agreement",
-        "add",
-        "--code",
         "disc-cli",
-        "--customer",
-        "deli",
-        "--product-name",
-        "cheddar 250g",
-        "--discount-bp",
-        "750",
-        "--starts-on",
-        "2026-06-01",
-        "--ends-on",
-        "2026-06-30",
+        customer="deli",
+        product_name="cheddar 250g",
+        discount_bp="750",
+        starts_on="2026-06-01",
+        ends_on="2026-06-30",
     )
     commercial.ok("discount-agreement", "transition", "disc-cli", "active")
     register = commercial.json("discount-register", "--on", "2026-06-15")

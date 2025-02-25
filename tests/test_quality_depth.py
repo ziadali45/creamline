@@ -173,25 +173,16 @@ def test_composition_pass_flag_must_agree(seeded: SeedStore) -> None:
 
 def test_quality_depth_cli(cli_admin: Cli) -> None:
     quality = cli_admin.group("quality")
-    quality.ok(
+    quality.add(
         "customer-complaint",
-        "add",
-        "--code",
         "comp-cli",
-        "--complainant",
-        "Deli Co",
-        "--received-on",
-        "2026-06-05",
-        "--product-name",
-        "Aged Cheddar 500g",
-        "--lot-reference",
-        "lot-9",
-        "--category",
-        "packaging",
-        "--severity",
-        "minor",
-        "--description",
-        "Seal split",
+        complainant="Deli Co",
+        received_on="2026-06-05",
+        product_name="Aged Cheddar 500g",
+        lot_reference="lot-9",
+        category="packaging",
+        severity="minor",
+        description="Seal split",
     )
     complaints = quality.json("complaints", "2026-06")
     assert complaints["complaints"] == 1

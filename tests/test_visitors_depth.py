@@ -171,45 +171,29 @@ def test_customs_duty_variance_and_held(seeded: SeedStore) -> None:
 
 def test_visitors_depth_cli(cli_admin: Cli) -> None:
     visitors = cli_admin.group("visitors")
-    visitors.ok(
+    visitors.add(
         "private-event",
-        "add",
-        "--code",
         "event-cli",
-        "--host-name",
-        "Ana",
-        "--event-on",
-        "2026-06-20",
-        "--starts-at",
-        "18:00",
-        "--ends-at",
-        "21:00",
-        "--venue",
-        "courtyard",
-        "--guests",
-        "45",
-        "--hire-fee-cents",
-        "90000",
-        "--deposit-cents",
-        "30000",
+        host_name="Ana",
+        event_on="2026-06-20",
+        starts_at="18:00",
+        ends_at="21:00",
+        venue="courtyard",
+        guests="45",
+        hire_fee_cents="90000",
+        deposit_cents="30000",
     )
     visitors.ok("private-event", "transition", "event-cli", "confirmed")
     events = visitors.json("events", "2026-06")
     assert events["hire_revenue_cents"] == 90_000
     assert events["balance_due_cents"] == 60_000
-    visitors.ok(
+    visitors.add(
         "visitor-feedback",
-        "add",
-        "--code",
         "fb-cli",
-        "--visit-on",
-        "2026-06-20",
-        "--source",
-        "event",
-        "--rating",
-        "5",
-        "--would-return",
-        "true",
+        visit_on="2026-06-20",
+        source="event",
+        rating="5",
+        would_return="true",
     )
     assert visitors.json("feedback", "2026-06")["average_rating_tenths"] == 50
     assert visitors.json("freight", "2026-06")["bookings"] == 0

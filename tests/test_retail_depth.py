@@ -170,24 +170,15 @@ def test_gift_card_ageing_buckets(seeded: SeedStore) -> None:
 
 def test_retail_depth_cli(cli_admin: Cli) -> None:
     retail = cli_admin.group("retail")
-    retail.ok(
-        "loyalty-member", "add", "--code", "ana", "--name", "Ana", "--joined-on", "2026-01-05"
-    )
-    retail.ok(
+    retail.add("loyalty-member", "ana", name="Ana", joined_on="2026-01-05")
+    retail.add(
         "loyalty-transaction",
-        "add",
-        "--code",
         "pts-cli",
-        "--member",
-        "ana",
-        "--transacted-on",
-        "2026-06-10",
-        "--kind",
-        "earn",
-        "--points",
-        "55",
-        "--spend-cents",
-        "5500",
+        member="ana",
+        transacted_on="2026-06-10",
+        kind="earn",
+        points="55",
+        spend_cents="5500",
     )
     loyalty = retail.json("loyalty", "--on", "2026-06-20")
     assert loyalty["points_outstanding"] == 55

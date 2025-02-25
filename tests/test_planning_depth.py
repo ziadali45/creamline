@@ -173,17 +173,12 @@ def test_vat_reservation_capacity_per_day(seeded: SeedStore) -> None:
 
 def test_planning_depth_cli(cli_admin: Cli) -> None:
     planning = cli_admin.group("planning")
-    planning.ok(
+    planning.add(
         "demand-forecast",
-        "add",
-        "--code",
         "fc-cli",
-        "--style",
-        "Cheddar 500g",
-        "--period",
-        "2026-09",
-        "--forecast-units",
-        "110",
+        style="Cheddar 500g",
+        period="2026-09",
+        forecast_units="110",
         actor=MAKER,
     )
     planning.ok("demand-forecast", "transition", "fc-cli", "published")
@@ -192,21 +187,14 @@ def test_planning_depth_cli(cli_admin: Cli) -> None:
     assert accuracy["total_packed_units"] == 0
     assert planning.json("ingredient-shortages", "--on", "2026-06-08")["shortage_count"] == 0
     assert planning.json("vat-utilisation", "--on", "2026-06-15")["reservations"] == 0
-    planning.ok(
+    planning.add(
         "seasonal-plan",
-        "add",
-        "--code",
         "season-cli",
-        "--season",
-        "autumn",
-        "--year",
-        "2026",
-        "--style",
-        "cheddar",
-        "--target-wheels",
-        "300",
-        "--milk-budget-ml",
-        "30000000",
+        season="autumn",
+        year="2026",
+        style="cheddar",
+        target_wheels="300",
+        milk_budget_ml="30000000",
         actor=MAKER,
     )
     planning.ok("seasonal-plan", "transition", "season-cli", "approved")

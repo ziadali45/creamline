@@ -239,57 +239,36 @@ def test_high_risk_change_needs_verified_trial(seeded: SeedStore) -> None:
 
 def test_recipes_depth_cli(cli_admin: Cli) -> None:
     recipes = cli_admin.group("recipes")
-    recipes.ok(
+    recipes.add(
         "cheese-recipe",
-        "add",
-        "--code",
         "cheddar-1",
-        "--name",
-        "Farmhouse Cheddar",
-        "--style",
-        "cheddar",
-        "--target-yield-bp",
-        "1050",
+        name="Farmhouse Cheddar",
+        style="cheddar",
+        target_yield_bp="1050",
         actor=MAKER,
     )
-    recipes.ok(
+    recipes.add(
         "make-parameter",
-        "add",
-        "--code",
         "param-cook",
-        "--recipe",
-        "cheddar-1",
-        "--parameter",
-        "cook_temperature",
-        "--target-value",
-        "38500",
-        "--minimum-value",
-        "38000",
-        "--maximum-value",
-        "39000",
-        "--unit",
-        "milli-degrees C",
+        recipe="cheddar-1",
+        parameter="cook_temperature",
+        target_value="38500",
+        minimum_value="38000",
+        maximum_value="39000",
+        unit="milli-degrees C",
     )
     sheet = recipes.json("parameter-sheet", "cheddar-1")
     assert sheet["stated_count"] == 1
     assert sheet["complete"] is False
-    recipes.ok(
+    recipes.add(
         "recipe-trial",
-        "add",
-        "--code",
         "trial-1",
-        "--recipe",
-        "cheddar-1",
-        "--trial-on",
-        "2026-06-02",
-        "--milk-ml",
-        "200000",
-        "--actual-yield-bp",
-        "1040",
-        "--sensory-score",
-        "82",
-        "--outcome",
-        "promising",
+        recipe="cheddar-1",
+        trial_on="2026-06-02",
+        milk_ml="200000",
+        actual_yield_bp="1040",
+        sensory_score="82",
+        outcome="promising",
         actor=MAKER,
     )
     recipes.ok("recipe-trial", "transition", "trial-1", "verified")

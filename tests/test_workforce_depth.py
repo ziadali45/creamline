@@ -172,33 +172,21 @@ def test_timesheet_overlap_break_and_long_week(seeded: SeedStore) -> None:
 
 def test_workforce_depth_cli(cli_admin: Cli) -> None:
     workforce = cli_admin.group("workforce")
-    workforce.ok(
+    workforce.add(
         "staff-member",
-        "add",
-        "--code",
         "mia",
-        "--name",
-        "Mia Maker",
-        "--role",
-        "maker",
-        "--started-on",
-        "2025-03-01",
-        "--hourly-rate-cents",
-        "2000",
+        name="Mia Maker",
+        role="maker",
+        started_on="2025-03-01",
+        hourly_rate_cents="2000",
     )
-    workforce.ok(
+    workforce.add(
         "overtime-claim",
-        "add",
-        "--code",
         "ot-cli",
-        "--staff",
-        "mia",
-        "--worked-on",
-        "2026-06-12",
-        "--minutes",
-        "90",
-        "--reason",
-        "late vat",
+        staff="mia",
+        worked_on="2026-06-12",
+        minutes="90",
+        reason="late vat",
         actor=MAKER,
     )
     workforce.ok("overtime-claim", "transition", "ot-cli", "approved")

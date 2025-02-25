@@ -150,42 +150,23 @@ def test_period_close_blockers_then_close_and_reopen(seeded: SeedStore) -> None:
 
 def test_finance_close_cli(cli_admin: Cli) -> None:
     finance = cli_admin.group("finance")
-    finance.ok(
+    finance.add(
         "journal-entry",
-        "add",
-        "--code",
         "je-cli",
-        "--posted-on",
-        "2026-06-10",
-        "--memo",
-        "CLI accrual",
-        "--source",
-        "accrual",
+        posted_on="2026-06-10",
+        memo="CLI accrual",
+        source="accrual",
         actor=MAKER,
     )
-    finance.ok(
-        "journal-line",
-        "add",
-        "--code",
-        "je-cli-dr",
-        "--entry",
-        "je-cli",
-        "--account",
-        "utilities_expense",
-        "--debit-cents",
-        "8200",
+    finance.add(
+        "journal-line", "je-cli-dr", entry="je-cli", account="utilities_expense", debit_cents="8200"
     )
-    finance.ok(
+    finance.add(
         "journal-line",
-        "add",
-        "--code",
         "je-cli-cr",
-        "--entry",
-        "je-cli",
-        "--account",
-        "accrued_liabilities",
-        "--credit-cents",
-        "8200",
+        entry="je-cli",
+        account="accrued_liabilities",
+        credit_cents="8200",
     )
     finance.ok("journal-entry", "transition", "je-cli", "approved")
     finance.ok("journal-entry", "transition", "je-cli", "posted")
