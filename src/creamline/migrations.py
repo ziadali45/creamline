@@ -83,6 +83,7 @@ MIGRATIONS: tuple[tuple[int, str], ...] = (
     (62, "migrations_cip_validation"),
     (63, "migrations_cold_chain_depth"),
     (64, "migrations_fulfilment_depth"),
+    (65, "migrations_export_packs"),
 )
 
 

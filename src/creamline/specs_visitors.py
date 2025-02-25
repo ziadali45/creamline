@@ -1,6 +1,16 @@
 """Visitor declarations: tours, tastings, export consignments."""
 
-from creamline.declarations import boolean, choice, count, date_field, integer, ref, text
+from creamline.declarations import (
+    boolean,
+    choice,
+    count,
+    date_field,
+    grams,
+    integer,
+    mdeg,
+    ref,
+    text,
+)
 from creamline.registry import REGISTRY
 
 area = REGISTRY.area("visitors", "creamery tours and tastings, export consignments and documents")
@@ -144,4 +154,75 @@ CUSTOMS_DECLARATION = area.declare(
     "declared value times the duty rate; variance against duty "
     "paid is reported, and held declarations stay visible until "
     "they clear.",
+)
+
+
+EXPORT_PACK = area.declare(
+    "export_pack",
+    ref("consignment", "export_consignment", required=True, help="consignment this pack ships in"),
+    text("pack_number", required=True, help="printed number on the outer pack"),
+    date_field("packed_on", required=True, help="date the pack was closed"),
+    grams("gross_grams", required=True, minimum=1, help="scale weight of the closed pack"),
+    grams("tare_grams", required=True, minimum=0, help="packaging weight inside the gross"),
+    grams("net_grams", required=True, minimum=1, help="cheese weight inside the pack"),
+    text("seal_number", help="tamper seal applied when the pack is sealed"),
+    ref("pallet", "export_pallet", help="export pallet the pack is stacked on"),
+    flow="packed>sealed|opened; sealed>shipped|opened; opened>sealed",
+    summary="One outer pack inside an export consignment. Gross is "
+    "tare plus net exactly, a pack number is live once per "
+    "consignment, sealing needs the seal number recorded, and a "
+    "pack ships only after a passing inspection.",
+)
+
+PACK_LINE = area.declare(
+    "pack_line",
+    ref("pack", "export_pack", required=True, help="pack this line was packed into"),
+    ref("finished_lot", "finished_lot", required=True, help="lot the units came from"),
+    count("units", required=True, minimum=1, help="units of the lot in the pack"),
+    grams("unit_weight_grams", required=True, minimum=1, help="weight of one unit"),
+    flow="packed>removed",
+    summary="Units of one finished lot inside one export pack. Lines "
+    "change only while the pack is open, and line weight across "
+    "live lines may not exceed the pack net weight.",
+)
+
+EXPORT_PALLET = area.declare(
+    "export_pallet",
+    ref("consignment", "export_consignment", required=True, help="consignment on this pallet"),
+    count("position", required=True, minimum=1, help="loading position in the vehicle"),
+    date_field("stacked_on", required=True, help="date packs were stacked"),
+    grams("max_load_grams", required=True, minimum=1, help="rated load for this pallet"),
+    flow="built>wrapped|broken_down; wrapped>loaded",
+    summary="One export pallet at a loading position. A position is "
+    "live once per consignment, wrapping needs at least one pack "
+    "stacked, and stacked gross weight may not exceed the rated "
+    "load.",
+)
+
+PACK_INSPECTION = area.declare(
+    "pack_inspection",
+    ref("pack", "export_pack", required=True, help="pack inspected"),
+    date_field("inspected_on", required=True, help="date of the inspection"),
+    text("inspector", required=True, help="who inspected the pack"),
+    choice("result", "pass", "fail", required=True, help="inspection verdict"),
+    count("defect_count", minimum=0, default=0, help="defects found"),
+    text("notes", help="what the inspector saw"),
+    flow="recorded>void",
+    summary="One inspection of an export pack. A pass finds no "
+    "defects and a fail names at least one; the latest inspection "
+    "decides whether a sealed pack may ship.",
+)
+
+TEMPERATURE_INDICATOR = area.declare(
+    "temperature_indicator",
+    ref("pack", "export_pack", required=True, help="pack carrying the indicator"),
+    choice("indicator_type", "chemical", "electronic", required=True),
+    mdeg("threshold_mdeg", required=True, help="temperature the indicator trips at"),
+    boolean("triggered", default=0, help="indicator showed a breach"),
+    date_field("read_on", help="date the indicator was read"),
+    flow="armed>read|void",
+    summary="One temperature indicator riding inside an export pack. "
+    "Reading it records the date, a triggered indicator is never "
+    "quietly re-armed, and readiness reporting names every "
+    "triggered pack before the consignment ships.",
 )
