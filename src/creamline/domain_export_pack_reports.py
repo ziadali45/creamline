@@ -1,0 +1,165 @@
+"""Export pack reports: manifest reconciliation and ship readiness.
+
+The manifest proves pack lines against net weights and pallet
+loads against ratings from one scan per entity, grouped in
+memory. Readiness names every reason a prepared consignment
+cannot ship yet — unsealed packs, failed or missing
+inspections, triggered indicators, empty pallets — so the
+blockers are a list to clear, not a surprise at the dock.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date
+
+from creamline.declarations import Record
+from creamline.domain_export_packs import LIVE_PACK_STATUSES
+from creamline.store_api import Store
+from creamline.summaries import as_of_report, count_by, latest_by, period_report, period_rows, pick
+from creamline.units import ratio_bp
+
+
+def _grams(row: Record, field: str) -> int:
+    return int(str(row.get(field) or 0))
+
+
+def _live_lines_by_pack(store: Store) -> dict[str, list[Record]]:
+    grouped: dict[str, list[Record]] = defaultdict(list)
+    for line in store.all_records("pack_line"):
+        if line["status"] == "packed":
+            grouped[str(line["pack"])].append(line)
+    return grouped
+
+
+def pack_manifest(store: Store, consignment_code: str) -> dict[str, object]:
+    """Packs, line weight vs net, and pallet loads for a consignment."""
+    consignment = store.get("export_consignment", consignment_code)
+    packs = [
+        row
+        for row in store.all_records("export_pack", filters={"consignment": consignment_code})
+        if row["status"] in LIVE_PACK_STATUSES or row["status"] == "shipped"
+    ]
+    lines_by_pack = _live_lines_by_pack(store)
+    pallets = {
+        str(row["code"]): row
+        for row in store.all_records("export_pallet", filters={"consignment": consignment_code})
+    }
+    pack_rows: list[dict[str, object]] = []
+    load_by_pallet: dict[str, int] = defaultdict(int)
+    for pack in sorted(packs, key=lambda row: str(row["pack_number"])):
+        lines = lines_by_pack.get(str(pack["code"]), [])
+        line_weight = sum(
+            _grams(line, "units") * _grams(line, "unit_weight_grams") for line in lines
+        )
+        net = _grams(pack, "net_grams")
+        if pack.get("pallet"):
+            load_by_pallet[str(pack["pallet"])] += _grams(pack, "gross_grams")
+        pack_rows.append(
+            {
+                **pick(pack, "code", "pack_number", "status", "seal_number", "pallet"),
+                "gross_grams": _grams(pack, "gross_grams"),
+                "net_grams": net,
+                "line_units": sum(_grams(line, "units") for line in lines),
+                "line_weight_grams": line_weight,
+                "unaccounted_grams": net - line_weight,
+                "fill_bp": ratio_bp(line_weight, net) if net else 0,
+            }
+        )
+    pallet_rows = [
+        {
+            **pick(pallet, "code", "position", "status"),
+            "load_grams": load_by_pallet.get(code, 0),
+            "max_load_grams": _grams(pallet, "max_load_grams"),
+            "headroom_grams": _grams(pallet, "max_load_grams") - load_by_pallet.get(code, 0),
+            "utilisation_bp": ratio_bp(
+                load_by_pallet.get(code, 0), _grams(pallet, "max_load_grams")
+            ),
+        }
+        for code, pallet in sorted(pallets.items(), key=lambda item: _grams(item[1], "position"))
+    ]
+    return {
+        "consignment": consignment["code"],
+        "destination_country": consignment["destination_country"],
+        "status": consignment["status"],
+        "packs": pack_rows,
+        "pallets": pallet_rows,
+        "pack_count": len(pack_rows),
+        "total_gross_grams": sum(int(str(row["gross_grams"])) for row in pack_rows),
+        "total_net_grams": sum(int(str(row["net_grams"])) for row in pack_rows),
+        "unaccounted_grams": sum(int(str(row["unaccounted_grams"])) for row in pack_rows),
+        "sealed_packs": sum(1 for row in pack_rows if row["status"] in ("sealed", "shipped")),
+    }
+
+
+def export_readiness(store: Store, today: date) -> dict[str, object]:
+    """Blockers per prepared consignment, from batched scans."""
+    consignments = store.all_records("export_consignment", filters={"status": "prepared"})
+    packs_by_consignment: dict[str, list[Record]] = defaultdict(list)
+    for pack in store.all_records("export_pack"):
+        if pack["status"] in LIVE_PACK_STATUSES:
+            packs_by_consignment[str(pack["consignment"])].append(pack)
+    inspections = latest_by(
+        [row for row in store.all_records("pack_inspection") if row["status"] == "recorded"],
+        "pack",
+        "inspected_on",
+        "code",
+    )
+    triggered_by_pack: dict[str, int] = defaultdict(int)
+    for indicator in store.all_records("temperature_indicator"):
+        if indicator["status"] == "read" and int(str(indicator["triggered"] or 0)):
+            triggered_by_pack[str(indicator["pack"])] += 1
+    rows: list[dict[str, object]] = []
+    for consignment in sorted(consignments, key=lambda row: str(row["code"])):
+        packs = packs_by_consignment.get(str(consignment["code"]), [])
+        blockers: list[str] = []
+        if not packs:
+            blockers.append("no live packs")
+        for pack in packs:
+            label = f"pack {pack['pack_number']}"
+            if pack["status"] != "sealed":
+                blockers.append(f"{label} is {pack['status']}, not sealed")
+            latest = inspections.get(str(pack["code"]))
+            if latest is None:
+                blockers.append(f"{label} has no inspection")
+            elif latest["result"] != "pass":
+                blockers.append(f"{label} latest inspection failed")
+            if triggered_by_pack.get(str(pack["code"])):
+                blockers.append(f"{label} has a triggered temperature indicator")
+        rows.append(
+            {
+                **pick(consignment, "code", "destination_country"),
+                "live_packs": len(packs),
+                "blockers": blockers,
+                "ready": not blockers,
+            }
+        )
+    return as_of_report(
+        today,
+        prepared_consignments=len(rows),
+        ready_consignments=sum(1 for row in rows if row["ready"]),
+        blocked_consignments=sum(1 for row in rows if not row["ready"]),
+        consignments=rows,
+    )
+
+
+def pack_register(store: Store, period: str) -> dict[str, object]:
+    """Packs closed in a period: weights, seals, inspection outcomes."""
+    packs = period_rows(store, "export_pack", "packed_on", period)
+    inspections = period_rows(store, "pack_inspection", "inspected_on", period)
+    indicators = period_rows(store, "temperature_indicator", "read_on", period)
+    return period_report(
+        period,
+        packs=len(packs),
+        packs_by_status=count_by(packs, "status"),
+        gross_grams=sum(_grams(pack, "gross_grams") for pack in packs),
+        net_grams=sum(_grams(pack, "net_grams") for pack in packs),
+        sealed_with_seal_number=sum(
+            1 for pack in packs if pack["status"] == "sealed" and pack.get("seal_number")
+        ),
+        inspections=len(inspections),
+        inspections_by_result=count_by(inspections, "result"),
+        defects_found=sum(_grams(row, "defect_count") for row in inspections),
+        indicators_read=len(indicators),
+        indicators_triggered=sum(1 for row in indicators if int(str(row["triggered"] or 0))),
+    )

@@ -11,6 +11,11 @@ from creamline.commands import (
 )
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
+from creamline.domain_export_pack_reports import (
+    export_readiness,
+    pack_manifest,
+    pack_register,
+)
 from creamline.domain_visitors import (
     consignment_manifest,
     missing_export_documents,
@@ -74,3 +79,12 @@ visitors.period("events", "private-event revenue, deposits, venue use", events_r
 visitors.period("feedback", "visitor ratings by source, low ratings named", feedback_report)
 visitors.period("freight", "freight spend and cost per manifest kilogram", freight_report)
 visitors.on("customs", "customs declarations and duty variance", customs_register)
+
+visitors.code(
+    "pack-manifest",
+    "packs, line weight vs net, and pallet loads for one consignment",
+    "consignment",
+    pack_manifest,
+)
+visitors.dated("export-readiness", "ship blockers per prepared consignment", export_readiness)
+visitors.period("pack-register", "packs closed, inspections, indicators", pack_register)
