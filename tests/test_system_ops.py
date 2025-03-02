@@ -131,11 +131,8 @@ def test_encrypted_backup(cli_admin: Cli, tmp_path: Path) -> None:
     assert manifest["path"].endswith(".enc")
     raw = Path(manifest["path"]).read_bytes()
     assert not raw.startswith(b"SQLite format 3")
-    restored = system_cli.ok(
-        "restore",
-        "--path",
-        manifest["path"],
-        env={"CREAMLINE_BACKUP_KEY": key},
+    restored = system_cli.command(
+        "restore", path=manifest["path"], env={"CREAMLINE_BACKUP_KEY": key}
     )
     assert "restored_from:" in restored.out
     no_key = system_cli.run("restore", "--path", manifest["path"])

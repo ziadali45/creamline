@@ -145,6 +145,20 @@ class GroupCli:
     def add(self, entity_name: str, code: str, **fields: Any) -> Result:
         return self._cli.add(self._group, entity_name, code, **fields)
 
+    def command(self, name: str, **fields: Any) -> Result:
+        """Run one flag-pair command: ``access.command("issue-token", code=...)``.
+
+        Field names become ``--kebab`` flags in order; ``actor`` and
+        ``env`` pass through to the runner instead of becoming flags.
+        """
+        actor = fields.pop("actor", ADMIN)
+        env = fields.pop("env", None)
+        json_output = fields.pop("json_output", False)
+        argv = [name]
+        for field, value in fields.items():
+            argv += [f"--{field.replace('_', '-')}", str(value)]
+        return self.ok(*argv, actor=actor, env=env, json_output=json_output)
+
     def json(self, *args: str, **kwargs: Any) -> Any:
         return self._cli.json(self._group, *args, **kwargs)
 
