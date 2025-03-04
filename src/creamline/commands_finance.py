@@ -13,7 +13,14 @@ from creamline.commands import (
 )
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
+from creamline.domain_ageing_reports import (
+    ageing_report,
+    collections_report,
+    credit_holds_report,
+    snapshot_history,
+)
 from creamline.domain_finance import finance_summary, unmatched_bank, vat_net_cents
+from creamline.domain_finance_ageing import build_ageing_snapshot
 from creamline.domain_finance_close import close_checklist, journal_register, trial_balance
 from creamline.domain_payment_plans import (
     create_payment_plan,
@@ -114,3 +121,19 @@ def position(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 finance.period("trial-balance", "posted journal totals by account", trial_balance)
 finance.period("close-checklist", "what still blocks the period close", close_checklist)
 finance.period("journal-register", "journals in a period with balance state", journal_register)
+
+
+finance.dated("ageing", "receivables buckets overall and per customer", ageing_report)
+finance.period("collections", "dunning, promises, write-off pipeline", collections_report)
+finance.dated("credit-holds", "active holds and overdue blocking release", credit_holds_report)
+finance.period("ageing-history", "ageing snapshots struck in the period", snapshot_history)
+
+
+@write_command(
+    "finance",
+    "build-ageing-snapshot",
+    "strike and record the receivables ageing snapshot for a date",
+    args=(ON_ARG,),
+)
+def build_snapshot(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return build_ageing_snapshot(ctx.store, date_value(args), ctx.actor.name)
