@@ -139,3 +139,74 @@ PERIOD_CLOSE = area.declare(
     "refused while draft journals or incomplete reconciliations "
     "for the period remain; reopening is a deliberate transition.",
 )
+
+
+DUNNING_NOTICE = area.declare(
+    "dunning_notice",
+    ref("invoice", "invoice", required=True, help="invoice being chased"),
+    date_field("sent_on", required=True, help="date the notice was sent"),
+    count("level", required=True, minimum=1, maximum=4, help="escalation level, 1 to 4"),
+    choice("channel", "email", "post", "phone", required=True),
+    integer("fee_cents", minimum=0, default=0, help="late fee charged with this notice"),
+    flow="sent>acknowledged|void",
+    summary="One escalation step chasing an open invoice. Levels "
+    "climb one at a time from the live notices already sent, a "
+    "fee rides only on level two or later, and a paid or void "
+    "invoice is never chased.",
+)
+
+PAYMENT_PROMISE = area.declare(
+    "payment_promise",
+    ref("invoice", "invoice", required=True, help="invoice the promise covers"),
+    date_field("promised_on", required=True, help="date payment was promised for"),
+    integer("amount_cents", required=True, minimum=1, help="amount promised"),
+    text("contact", help="who made the promise"),
+    flow="promised>kept|broken|cancelled",
+    summary="A customer's dated promise to pay part or all of an "
+    "open invoice. One live promise per invoice, never more than "
+    "the outstanding balance, and broken promises stay on the "
+    "record when credit is reviewed.",
+)
+
+BAD_DEBT_WRITE_OFF = area.declare(
+    "bad_debt_write_off",
+    ref("invoice", "invoice", required=True, help="invoice proposed for write-off"),
+    date_field("proposed_on", required=True, help="date the write-off was proposed"),
+    integer("amount_cents", required=True, minimum=1, help="amount to write off"),
+    choice("reason", "insolvent", "untraceable", "disputed", "uneconomic", required=True),
+    flow="proposed>approved|rejected; approved>recovered",
+    summary="A proposed write-off of overdue debt. Approval is a "
+    "second pair of eyes, the amount never exceeds what is "
+    "outstanding, one live proposal per invoice, and a later "
+    "recovery is recorded rather than rewriting history.",
+)
+
+CREDIT_HOLD = area.declare(
+    "credit_hold",
+    ref("customer", "customer", required=True, help="customer placed on hold"),
+    date_field("placed_on", required=True, help="date the hold was placed"),
+    choice("reason", "overdue", "broken_promises", "limit_breach", "dispute", required=True),
+    integer("overdue_cents_at_placement", minimum=0, default=0, help="overdue balance then"),
+    flow="active>released",
+    summary="A stop on further credit for one customer. One active "
+    "hold per customer, and release refuses while the customer "
+    "still carries overdue invoices, so the hold cannot be "
+    "lifted by forgetting why it was placed.",
+)
+
+AGEING_SNAPSHOT = area.declare(
+    "ageing_snapshot",
+    date_field("as_of", required=True, help="date the ageing was struck"),
+    integer("current_cents", minimum=0, default=0, help="not yet due"),
+    integer("days_1_30_cents", minimum=0, default=0, help="1 to 30 days overdue"),
+    integer("days_31_60_cents", minimum=0, default=0, help="31 to 60 days overdue"),
+    integer("days_61_90_cents", minimum=0, default=0, help="61 to 90 days overdue"),
+    integer("over_90_cents", minimum=0, default=0, help="over 90 days overdue"),
+    integer("total_cents", required=True, minimum=0, help="total receivables"),
+    count("open_invoices", minimum=0, default=0, help="open invoices counted"),
+    flow="recorded>void",
+    summary="Receivables ageing struck at a date, in five buckets "
+    "by days past due. Buckets sum to the total exactly and one "
+    "live snapshot stands per date, so month-end ageing can be "
+    "compared without recomputing history.",
+)
