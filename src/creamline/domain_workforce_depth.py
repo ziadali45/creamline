@@ -174,9 +174,7 @@ def overtime_report(store: Store, period: str) -> dict[str, object]:
         person["claims"] += 1
         person["minutes"] += int(claim["minutes"] or 0)
         person["pay_cents"] += overtime_pay_cents(claim, rate)
-    pending = period_rows(
-        store, "overtime_claim", "worked_on", period, only_statuses=("submitted",)
-    )
+    pending = period_rows(store, "overtime_claim", "worked_on", period, only_statuses=("submitted"))
     return period_report(
         period,
         approved_claims=len(claims),

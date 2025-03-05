@@ -147,7 +147,7 @@ def test_safety_cli(cli_admin: Cli) -> None:
         due_on="2026-09-01",
         actor=QA,
     )
-    overdue = safety_cli.json("overdue-checks", "--on", "2026-09-10")
+    overdue = safety_cli.json("overdue-checks", on="2026-09-10")
     assert overdue["count"] == 1
     scope = safety_cli.json("recall-scope", "lot-unknown")
     assert scope["reached_count"] == 0
@@ -201,6 +201,6 @@ def test_swab_failures_cli(cli_admin: Cli) -> None:
         passed=0,
         corrective_action="re-cleaned",
     )
-    report = cli_admin.json("safety", "swab-failures", "--within-days", "7")
+    report = cli_admin.json("safety", "swab-failures", within_days="7")
     assert report["count"] == 1
     assert report["swabs"][0]["rlu"] == 900

@@ -89,7 +89,7 @@ def test_aging_cli(cli_admin: Cli) -> None:
     aging_cli.add("aging-room", "cave-1", name="Cave 1", capacity_wheels="100")
     summary = aging_cli.json("summary")
     assert summary["rooms"][0]["utilisation_bp"] == 0
-    due = aging_cli.json("due-tasks", "--on", "2026-06-10")
+    due = aging_cli.json("due-tasks", on="2026-06-10")
     assert due["count"] == 0
     missing = aging_cli.run("wheel-info", "ghost")
     assert missing.code == 1

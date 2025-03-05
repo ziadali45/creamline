@@ -11,7 +11,7 @@ from conftest import ADMIN, Cli
 
 def test_export_import_round_trip(cli_admin: Cli, tmp_path: Path) -> None:
     bundle_path = tmp_path / "bundle.json"
-    exported = cli_admin.json("system", "export", "--path", str(bundle_path))
+    exported = cli_admin.json("system", "export", path=str(bundle_path))
     assert exported["format"] == "creamline-bundle/1"
     assert exported["counts"]["actor"] == 4
     assert exported["total_rows"] == 4
@@ -100,7 +100,7 @@ def test_import_status_opt_in(cli_admin: Cli, tmp_path: Path) -> None:
 def test_backup_restore_and_checksum(cli_admin: Cli, tmp_path: Path) -> None:
     system_cli = cli_admin.group("system")
     backup_path = tmp_path / "backup.db"
-    manifest = system_cli.json("backup", "--path", str(backup_path))
+    manifest = system_cli.json("backup", path=str(backup_path))
     assert manifest["encrypted"] is False
     assert manifest["bytes"] > 0
     assert len(manifest["sha256"]) == 64
@@ -110,9 +110,7 @@ def test_backup_restore_and_checksum(cli_admin: Cli, tmp_path: Path) -> None:
 
     # Mutate, then restore back: the mutation must disappear.
     cli_admin.add("access", "actor", "temp", display_name="Temp", role="viewer", actor=ADMIN)
-    restored = system_cli.json(
-        "restore", "--path", str(backup_path), "--sha256", manifest["sha256"]
-    )
+    restored = system_cli.json("restore", path=str(backup_path), sha256=manifest["sha256"])
     assert restored["restored_from"] == str(backup_path)
     gone = cli_admin.run("access", "actor", "show", "temp")
     assert gone.code == 1
@@ -144,7 +142,7 @@ def test_metrics_and_audit_commands(cli_admin: Cli) -> None:
     metrics = system_cli.ok("metrics")
     assert "creamline_commands_total" in metrics.out
     assert 'entity="actor"' in metrics.out
-    audit = system_cli.json("audit", "--limit", "3")
+    audit = system_cli.json("audit", limit="3")
     assert audit["shown"] == 3 and audit["total"] >= 4
     verify = system_cli.json("audit-verify")
     assert verify["ok"] is True

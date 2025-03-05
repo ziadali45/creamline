@@ -175,7 +175,7 @@ def test_boiler_logs_and_band_flags(seeded: SeedStore) -> None:
 
 def test_plant_cli_reports(cli_admin: Cli) -> None:
     operations = cli_admin.group("operations")
-    stock = operations.json("chemical-stock", "--on", "2026-06-15")
+    stock = operations.json("chemical-stock", on="2026-06-15")
     assert stock["lot_count"] == 0
     downtime = operations.json("downtime-report", "2026-06")
     assert downtime["total_minutes"] == 0

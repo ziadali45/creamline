@@ -116,7 +116,7 @@ def test_distribution_cli(cli_admin: Cli) -> None:
         temperature_mdeg=9900,
         corrective_action="compressor serviced",
     )
-    report = distribution_cli.json("excursions", "--within-days", "7")
+    report = distribution_cli.json("excursions", within_days="7")
     assert report["count"] == 1
     assert report["excursions"][0]["code"] == "log-1"
     distribution_cli.add("vehicle", "van-1", registration="ABC-123", kind="refrigerated_van")

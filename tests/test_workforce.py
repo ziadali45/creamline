@@ -93,7 +93,7 @@ def test_workforce_cli(cli_admin: Cli) -> None:
         completed_on="2025-07-01",
         expires_on=expires,
     )
-    report = workforce_cli.json("training-expiring", "--within-days", "60")
+    report = workforce_cli.json("training-expiring", within_days="60")
     assert report["count"] == 1
     summary = workforce_cli.json("summary")
     assert summary["staff_by_status"]["active"] == 1

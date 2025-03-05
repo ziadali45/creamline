@@ -172,9 +172,9 @@ def test_operations_cli(cli_admin: Cli) -> None:
         quantity=200,
         cost_cents=3000,
     )
-    june = operations_cli.json("utility-costs", "--from", "2026-06-01", "--to", "2026-06-30")
+    june = operations_cli.json("utility-costs", from_="2026-06-01", to="2026-06-30")
     assert june["total_cost_cents"] == 1500
-    due = operations_cli.json("maintenance-due", "--on", "2026-06-02")
+    due = operations_cli.json("maintenance-due", on="2026-06-02")
     assert due["count"] == 0
     summary = operations_cli.json("summary")
     assert summary["equipment_by_status"]["active"] == 1

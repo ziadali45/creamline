@@ -160,7 +160,14 @@ class GroupCli:
         return self.ok(*argv, actor=actor, env=env, json_output=json_output)
 
     def json(self, *args: str, **kwargs: Any) -> Any:
-        return self._cli.json(self._group, *args, **kwargs)
+        """JSON command; extra kwargs become ``--kebab`` flags in order."""
+        actor = kwargs.pop("actor", ADMIN)
+        env = kwargs.pop("env", None)
+        argv = list(args)
+        for field, value in kwargs.items():
+            flag = field[:-1] if field.endswith("_") else field
+            argv += [f"--{flag.replace('_', '-')}", str(value)]
+        return self._cli.json(self._group, *argv, actor=actor, env=env)
 
     def run(self, *args: str, **kwargs: Any) -> Result:
         return self._cli.run(self._group, *args, **kwargs)

@@ -183,20 +183,11 @@ def test_payment_plan_cli(cli_admin: Cli) -> None:
         amount_cents=10000,
     )
     created = finance_cli.json(
-        "create-plan",
-        "plan-1",
-        "--invoice",
-        "inv-1",
-        "--instalments",
-        "3",
-        "--first-due",
-        "2026-07-01",
+        "create-plan", "plan-1", invoice="inv-1", instalments="3", first_due="2026-07-01"
     )
     assert created["total_cents"] == 10000
     assert [row["amount_cents"] for row in created["schedule"]] == [3334, 3333, 3333]
-    paid = finance_cli.json(
-        "pay-instalment", "plan-1-i1", "--amount-cents", "3334", "--on", "2026-07-01"
-    )
+    paid = finance_cli.json("pay-instalment", "plan-1-i1", amount_cents="3334", on="2026-07-01")
     assert paid["remaining_cents"] == 0
     position = finance_cli.json("plan-position", "plan-1")
     assert position["paid_cents"] == 3334

@@ -150,7 +150,7 @@ def test_workshop_depth_cli(cli_admin: Cli) -> None:
         actor=MAKER,
     )
     workshop.ok("equipment-inspection", "transition", "insp-cli", "verified")
-    due = workshop.json("inspection-due", "--on", "2026-08-20")
+    due = workshop.json("inspection-due", on="2026-08-20")
     assert due["inspected_equipment"] == 1
     assert due["due_within_30d"] == 1
     workshop.add(
@@ -161,6 +161,6 @@ def test_workshop_depth_cli(cli_admin: Cli) -> None:
         loaned_on="2026-06-10",
         due_on="2026-06-12",
     )
-    loans = workshop.json("tool-loans", "--on", "2026-06-15")
+    loans = workshop.json("tool-loans", on="2026-06-15")
     assert loans["overdue_loans"] == 1
     assert workshop.json("part-receipts", "2026-06")["receipt_count"] == 0

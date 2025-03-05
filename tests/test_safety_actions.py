@@ -190,12 +190,12 @@ def test_pest_visit_rules_and_report(seeded: SeedStore) -> None:
 
 def test_safety_actions_cli_reports(cli_admin: Cli) -> None:
     safety = cli_admin.group("safety")
-    register = safety.json("corrective-register", "--on", "2026-09-25")
+    register = safety.json("corrective-register", on="2026-09-25")
     assert register["open_count"] == 0
     drills = safety.json("drill-report")
     assert drills["completed_count"] == 0
     assert drills["pass_rate_bp"] is None
-    pest = safety.json("pest-report", "--on", "2026-09-25")
+    pest = safety.json("pest-report", on="2026-09-25")
     assert pest["area_count"] == 0
     changeovers = safety.json("changeovers")
     assert changeovers["count"] == 0

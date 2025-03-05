@@ -180,9 +180,9 @@ def test_retail_depth_cli(cli_admin: Cli) -> None:
         points="55",
         spend_cents="5500",
     )
-    loyalty = retail.json("loyalty", "--on", "2026-06-20")
+    loyalty = retail.json("loyalty", on="2026-06-20")
     assert loyalty["points_outstanding"] == 55
     assert loyalty["by_tier"] == [{"tier": "bronze", "members": 1, "points": 55}]
     assert retail.json("promotions", "2026-06")["active_count"] == 0
     assert retail.json("till-variance", "2026-06")["reconciliations"] == 0
-    assert retail.json("gift-card-ageing", "--on", "2026-06-20")["liability_cents"] == 0
+    assert retail.json("gift-card-ageing", on="2026-06-20")["liability_cents"] == 0

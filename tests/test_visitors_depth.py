@@ -197,4 +197,4 @@ def test_visitors_depth_cli(cli_admin: Cli) -> None:
     )
     assert visitors.json("feedback", "2026-06")["average_rating_tenths"] == 50
     assert visitors.json("freight", "2026-06")["bookings"] == 0
-    assert visitors.json("customs", "--on", "2026-06-20")["held_count"] == 0
+    assert visitors.json("customs", on="2026-06-20")["held_count"] == 0

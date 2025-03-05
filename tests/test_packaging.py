@@ -117,7 +117,7 @@ def test_packaging_cli(cli_admin: Cli) -> None:
     summary = packaging_cli.json("summary")
     assert summary["available_units"] == 100
     assert summary["available_value_cents"] == 85_000
-    expiring = packaging_cli.json("expiring-lots", "--within-days", "3650")
+    expiring = packaging_cli.json("expiring-lots", within_days="3650")
     assert expiring["count"] == 1
     assert expiring["value_at_risk_cents"] == 85_000
 

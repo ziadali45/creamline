@@ -277,4 +277,4 @@ def test_recipes_depth_cli(cli_admin: Cli) -> None:
     assert report["trials"][0]["variance_bp"] == -10
     assert recipes.json("substitutions")["approved_substitutions"] == 0
     assert recipes.json("costing-report")["published_costings"] == 0
-    assert recipes.json("change-register", "--on", "2026-06-20")["submitted"] == 0
+    assert recipes.json("change-register", on="2026-06-20")["submitted"] == 0

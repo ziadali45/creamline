@@ -117,7 +117,7 @@ def test_market_cli(cli_admin: Cli) -> None:
         started_on=today,
         next_box_on=today,
     )
-    due = market_cli.json("subscriptions-due", "--on", today)
+    due = market_cli.json("subscriptions-due", on=today)
     assert due["count"] == 1
     sent = market_cli.json("send-box", "sub-1", "--on", today, actor=MAKER)
     assert sent["box"] == "sub-1-box-1"

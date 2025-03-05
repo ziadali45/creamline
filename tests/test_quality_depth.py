@@ -187,6 +187,6 @@ def test_quality_depth_cli(cli_admin: Cli) -> None:
     complaints = quality.json("complaints", "2026-06")
     assert complaints["complaints"] == 1
     assert complaints["by_category"] == {"packaging": 1}
-    assert quality.json("retained-samples", "--on", "2026-06-20")["stored_count"] == 0
-    assert quality.json("shelf-life", "--on", "2026-06-20")["running_count"] == 0
+    assert quality.json("retained-samples", on="2026-06-20")["stored_count"] == 0
+    assert quality.json("shelf-life", on="2026-06-20")["running_count"] == 0
     assert quality.json("composition", "2026-06")["results"] == 0

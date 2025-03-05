@@ -110,7 +110,7 @@ def test_visitors_cli(cli_admin: Cli) -> None:
         party_size=6,
         price_cents_per_person=1500,
     )
-    sheet = visitors_cli.json("tour-sheet", "--on", today)
+    sheet = visitors_cli.json("tour-sheet", on=today)
     assert sheet["count"] == 1
     assert sheet["tours"][0]["revenue_cents"] == 9000
     cli_admin.add("sales", "customer", "deli", name="Deli Co")

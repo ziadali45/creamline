@@ -201,10 +201,10 @@ def test_procurement_depth_cli(cli_admin: Cli) -> None:
         urgency="critical",
         actor=MAKER,
     )
-    pipeline = procurement.json("requisitions", "--on", "2026-06-20")
+    pipeline = procurement.json("requisitions", on="2026-06-20")
     assert pipeline["open_count"] == 1
     assert pipeline["overdue"][0]["days_overdue"] == 10
     assert procurement.json("claims", "2026-06")["claims"] == 0
     assert procurement.json("stock-variance", "2026-06")["counts"] == 0
     assert procurement.json("vendor-performance", "2026-06")["vendors"] == []
-    assert procurement.json("contract-prices", "--on", "2026-06-20")["active_count"] == 0
+    assert procurement.json("contract-prices", on="2026-06-20")["active_count"] == 0

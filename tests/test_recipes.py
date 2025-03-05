@@ -62,7 +62,7 @@ def test_recipes_cli(cli_admin: Cli) -> None:
     recipes_cli.add(
         "recipe-ingredient", "ing-salt", recipe="cheddar-1", ingredient="salt", grams_per_100l=2500
     )
-    scaled = recipes_cli.json("scale", "cheddar-1", "--milk-ml", "450000")
+    scaled = recipes_cli.json("scale", "cheddar-1", milk_ml="450000")
     assert scaled["ingredients"][0]["grams"] == 11250
     assert scaled["expected_cheese_grams"] == 47250
     summary = recipes_cli.json("summary")

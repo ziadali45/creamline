@@ -173,4 +173,4 @@ def test_environment_depth_cli(cli_admin: Cli) -> None:
     assert report["total_co2e_kg"] == 3  # CO2 GWP is 1 by definition
     assert environment.json("water-usage", "2026-06")["total_usage_ml"] == 0
     assert environment.json("discharge", "2026-06")["discharge_days"] == 0
-    assert environment.json("spills", "--on", "2026-06-20")["open_count"] == 0
+    assert environment.json("spills", on="2026-06-20")["open_count"] == 0

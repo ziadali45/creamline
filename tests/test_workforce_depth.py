@@ -192,7 +192,7 @@ def test_workforce_depth_cli(cli_admin: Cli) -> None:
     workforce.ok("overtime-claim", "transition", "ot-cli", "approved")
     overtime = workforce.json("overtime", "2026-06")
     assert overtime["approved_pay_cents"] == 4500  # 90 min, 2000/h, x1.5
-    coverage = workforce.json("competency-coverage", "--on", "2026-06-15")
+    coverage = workforce.json("competency-coverage", on="2026-06-15")
     assert coverage["skills_covered"] == 0 and coverage["skills_required"] == 6
     assert workforce.json("timesheets", "2026-06")["entries"] == 0
-    assert workforce.json("swap-register", "--on", "2026-06-15")["open_count"] == 0
+    assert workforce.json("swap-register", on="2026-06-15")["open_count"] == 0

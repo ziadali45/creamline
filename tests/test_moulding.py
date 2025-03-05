@@ -131,7 +131,7 @@ def test_moulding_cli(cli_admin: Cli) -> None:
     assert check["fit"] is True and check["reuses_left"] == 20
     summary = moulding_cli.json("summary")
     assert summary["wheels_moulded"] == 0
-    due = moulding_cli.json("immersions-due", "--on", "2026-06-10")
+    due = moulding_cli.json("immersions-due", on="2026-06-10")
     assert due["count"] == 0
 
 

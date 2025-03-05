@@ -218,11 +218,11 @@ def test_commercial_depth_cli(cli_admin: Cli) -> None:
         ends_on="2026-06-30",
     )
     commercial.ok("discount-agreement", "transition", "disc-cli", "active")
-    register = commercial.json("discount-register", "--on", "2026-06-15")
+    register = commercial.json("discount-register", on="2026-06-15")
     assert register["live_today"] == 1
     assert register["deepest_discount_bp"] == 750
-    assert commercial.json("price-changes", "--on", "2026-06-15")["submitted"] == 0
-    assert commercial.json("credit-exposure", "--on", "2026-06-15")["customers_without_terms"] == [
+    assert commercial.json("price-changes", on="2026-06-15")["submitted"] == 0
+    assert commercial.json("credit-exposure", on="2026-06-15")["customers_without_terms"] == [
         "deli"
     ]
     assert commercial.json("target-attainment", "2026-06")["target_cents"] == 0

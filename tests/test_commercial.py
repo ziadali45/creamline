@@ -109,7 +109,7 @@ def test_commercial_cli(cli_admin: Cli) -> None:
         effective_from="2026-06-01",
     )
     commercial_cli.run("price-entry", "transition", "price-1", "active")
-    price = commercial_cli.json("current-price", "cheddar 250g", "--channel", "wholesale")
+    price = commercial_cli.json("current-price", "cheddar 250g", channel="wholesale")
     assert price["price_cents"] == 850
     cli_admin.add("sales", "customer", "deli", name="Deli Co")
     valid = (date.today() + timedelta(days=30)).isoformat()
@@ -132,7 +132,7 @@ def test_commercial_cli(cli_admin: Cli) -> None:
     assert total["total_cents"] == 34000
     commercial_cli.run("quotation", "transition", "quote-1", "sent")
     commercial_cli.run("quotation", "transition", "quote-1", "accepted")
-    converted = commercial_cli.json("convert-quotation", "quote-1", "--order", "order-1")
+    converted = commercial_cli.json("convert-quotation", "quote-1", order="order-1")
     assert converted["order"] == "order-1"
     summary = commercial_cli.json("summary")
     assert summary["active_prices"] == 1

@@ -98,7 +98,7 @@ def test_compliance_cli(cli_admin: Cli) -> None:
         issued_on="2026-01-01",
         expires_on=expires,
     )
-    report = compliance_cli.json("expiring", "--within-days", "60")
+    report = compliance_cli.json("expiring", within_days="60")
     assert report["count"] == 1
     assert report["certificates"][0]["code"] == "cert-1"
     summary = compliance_cli.json("summary")

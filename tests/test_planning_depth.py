@@ -185,8 +185,8 @@ def test_planning_depth_cli(cli_admin: Cli) -> None:
     accuracy = planning.json("forecast-accuracy", "2026-09")
     assert accuracy["total_forecast_units"] == 110
     assert accuracy["total_packed_units"] == 0
-    assert planning.json("ingredient-shortages", "--on", "2026-06-08")["shortage_count"] == 0
-    assert planning.json("vat-utilisation", "--on", "2026-06-15")["reservations"] == 0
+    assert planning.json("ingredient-shortages", on="2026-06-08")["shortage_count"] == 0
+    assert planning.json("vat-utilisation", on="2026-06-15")["reservations"] == 0
     planning.add(
         "seasonal-plan",
         "season-cli",

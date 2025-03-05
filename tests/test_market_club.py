@@ -234,8 +234,8 @@ def test_club_cli_reports(cli_admin: Cli) -> None:
         ),
     ):
         market.ok(*args)
-    liability = market.json("gift-liability", "--on", "2026-06-20")
+    liability = market.json("gift-liability", on="2026-06-20")
     assert liability["liability_cents"] == 18_000
-    assert market.json("credit-ledger", "--on", "2026-06-20")["outstanding_cents"] == 0
-    assert market.json("pause-calendar", "--on", "2026-06-20")["holding_count"] == 0
+    assert market.json("credit-ledger", on="2026-06-20")["outstanding_cents"] == 0
+    assert market.json("pause-calendar", on="2026-06-20")["holding_count"] == 0
     assert market.json("substitutions", "2026-06")["boxes_packed"] == 0

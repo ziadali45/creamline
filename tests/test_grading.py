@@ -69,7 +69,7 @@ def test_cut_mass(seeded: Store) -> None:
 
 def test_grading_cli(cli_admin: Cli) -> None:
     result = cli_admin.json(
-        "grading", "expected-grade", "--appearance", "90", "--texture", "88", "--flavour", "92"
+        "grading", "expected-grade", appearance="90", texture="88", flavour="92"
     )
     assert result["grade"] == "premium" and result["score_sum"] == 270
     summary = cli_admin.json("grading", "summary")

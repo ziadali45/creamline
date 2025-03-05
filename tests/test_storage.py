@@ -114,7 +114,7 @@ def test_storage_cli(cli_admin: Cli) -> None:
     storage_cli.add("silo", "silo-1", name="Silo 1", capacity_ml="10000000", contents="raw_milk")
     summary = storage_cli.json("summary")
     assert summary["silos"][0]["utilisation_bp"] == 0
-    expiring = storage_cli.json("expiring-inputs", "--within-days", "30")
+    expiring = storage_cli.json("expiring-inputs", within_days="30")
     assert expiring == {"starter_culture": [], "rennet_lot": []}
     bad = storage_cli.run(
         "fill",

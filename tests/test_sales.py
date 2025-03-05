@@ -152,7 +152,7 @@ def test_sales_cli(cli_admin: Cli) -> None:
     assert short.code == 1 and "order_not_confirmed" in short.err
     summary = sales_cli.json("summary")
     assert summary["orders_by_status"]["draft"] == 1
-    report = sales_cli.json("receivables", "--on", "2026-10-01")
+    report = sales_cli.json("receivables", on="2026-10-01")
     assert report["total_outstanding_cents"] == 0
 
 
@@ -235,10 +235,8 @@ def test_standing_order_window_and_cli(cli_admin: Cli) -> None:
         weekday="monday",
         starts_on="2026-06-01",
     )
-    due = sales_cli.json("standing-due", "--on", "2026-06-08")
+    due = sales_cli.json("standing-due", on="2026-06-08")
     assert due["count"] == 1
-    generated = sales_cli.json(
-        "generate-standing", "standing-1", "--order", "order-9", "--on", "2026-06-08"
-    )
+    generated = sales_cli.json("generate-standing", "standing-1", order="order-9", on="2026-06-08")
     assert generated["order"] == "order-9"
     assert generated["value_cents"] == 20400
