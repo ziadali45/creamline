@@ -7,8 +7,8 @@ domain_milk_payment and reports in domain_milk_payment_reports.
 from __future__ import annotations
 
 from creamline.declarations import Record, Value
-from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival, require_status
+from creamline.errors import ValidationError
+from creamline.guards import require_status, require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of, period_bounds
@@ -18,19 +18,15 @@ def _run_validate(store: Store, values: dict[str, Value], existing: Record | Non
     period_bounds(str(values.get("period") or ""))
     if values.get("status") == "void":
         return
-    rival = first_rival(
+    require_unique(
         store,
         "milk_payment_run",
         {"period": values.get("period")},
         existing,
+        "payment_run_already_exists",
+        f"a payment run for period {values.get('period')}",
         where=lambda row: row["status"] != "void",
     )
-    if rival is not None:
-        raise conflict(
-            "payment_run_already_exists",
-            f"run {rival['code']!r} already pays period {values.get('period')}; "
-            "void it before rebuilding",
-        )
 
 
 def _line_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
@@ -52,17 +48,15 @@ def _line_validate(store: Store, values: dict[str, Value], existing: Record | No
     if existing is None:
         run = store.get("milk_payment_run", str(values.get("run")))
         require_status(run, "draft", "payment_run_not_draft", "lines join a draft run only")
-        rival = first_rival(
+        require_unique(
             store,
             "supplier_payment_line",
             {"run": values.get("run"), "supplier": values.get("supplier")},
+            None,
+            "payment_line_duplicate",
+            f"a payment line for {values.get('supplier')!r} in this run",
             where=lambda row: row["status"] != "void",
         )
-        if rival is not None:
-            raise conflict(
-                "payment_line_duplicate",
-                f"line {rival['code']!r} already pays {values.get('supplier')} in this run",
-            )
 
 
 def _deduction_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:

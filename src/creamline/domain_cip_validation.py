@@ -13,7 +13,7 @@ import re
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival
+from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import apply_bp, date_of
@@ -33,18 +33,15 @@ def _recipe_validate(store: Store, values: dict[str, Value], existing: Record | 
         )
     if values.get("status") != "active":
         return
-    rival = first_rival(
+    require_unique(
         store,
         "cip_recipe",
         {"circuit": values.get("circuit"), "chemical": values.get("chemical"), "status": "active"},
         existing,
+        "cip_recipe_already_active",
+        f"an active {values.get('chemical')} recipe on {values.get('circuit')!r}"
+        " (supersede it first)",
     )
-    if rival is not None:
-        raise conflict(
-            "cip_recipe_already_active",
-            f"recipe {rival['code']!r} already governs {values.get('chemical')} on "
-            f"{values.get('circuit')}; supersede it before activating another",
-        )
 
 
 def validation_failures(recipe: Record, run: Record) -> list[str]:
@@ -177,18 +174,14 @@ def _reuse_validate(store: Store, values: dict[str, Value], existing: Record | N
 def _recipe_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
     if target != "active":
         return
-    rival = first_rival(
+    require_unique(
         store,
         "cip_recipe",
         {"circuit": record["circuit"], "chemical": record["chemical"], "status": "active"},
         record,
+        "cip_recipe_already_active",
+        f"an active {record['chemical']} recipe on {record['circuit']!r} (supersede it first)",
     )
-    if rival is not None:
-        raise conflict(
-            "cip_recipe_already_active",
-            f"recipe {rival['code']!r} already governs {record['chemical']} on "
-            f"{record['circuit']}; supersede it before activating another",
-        )
 
 
 def _stock_check_before_transition(store: Store, record: Record, target: str, actor: str) -> None:

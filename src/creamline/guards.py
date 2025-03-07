@@ -65,3 +65,25 @@ def first_rival(
         if str(row["code"]) != own and (where is None or where(row)):
             return row
     return None
+
+
+def require_unique(
+    store: Store,
+    entity: str,
+    filters: dict[str, Value],
+    existing: Record | None,
+    code: str,
+    subject: str,
+    *,
+    where: Callable[[Record], bool] | None = None,
+) -> None:
+    """Refuse when a rival record already matches ``filters``.
+
+    Uniqueness validators state the rival scan and the subject in
+    words ("a live promise for invoice 'inv-1'"); the refusal
+    shape — stable code, subject, rival code — lives here so
+    messages cannot drift between areas.
+    """
+    rival = first_rival(store, entity, filters, existing, where=where)
+    if rival is not None:
+        raise conflict(code, f"{subject} already stands as {rival['code']!r}")

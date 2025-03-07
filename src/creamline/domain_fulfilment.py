@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival
+from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -146,7 +146,7 @@ def _preference_validate(store: Store, values: dict[str, Value], existing: Recor
         )
     if values.get("status") not in (None, "active"):
         return
-    rival = first_rival(
+    require_unique(
         store,
         "member_preference",
         {
@@ -155,13 +155,9 @@ def _preference_validate(store: Store, values: dict[str, Value], existing: Recor
             "status": "active",
         },
         existing,
+        "preference_already_active",
+        f"an active {values.get('preference_type')} preference for this member",
     )
-    if rival is not None:
-        raise conflict(
-            "preference_already_active",
-            f"preference {rival['code']!r} already states "
-            f"{values.get('preference_type')} for this member",
-        )
 
 
 def _churn_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
@@ -180,17 +176,15 @@ def _churn_validate(store: Store, values: dict[str, Value], existing: Record | N
             f"surveyed {surveyed} before the subscription started {started}",
         )
     if existing is None:
-        rival = first_rival(
+        require_unique(
             store,
             "churn_survey",
             {"subscription": values.get("subscription")},
+            None,
+            "churn_survey_already_recorded",
+            f"a churn survey for subscription {values.get('subscription')!r}",
             where=lambda row: row["status"] in ("recorded", "reviewed"),
         )
-        if rival is not None:
-            raise conflict(
-                "churn_survey_already_recorded",
-                f"survey {rival['code']!r} already asked this member why they left",
-            )
 
 
 register("box_content_line", validate=_content_line_validate)

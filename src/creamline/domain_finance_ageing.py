@@ -14,7 +14,7 @@ from datetime import date
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival
+from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -157,18 +157,14 @@ def _promise_validate(store: Store, values: Record, existing: Record | None) -> 
             f"promise dated {values.get('promised_on')} predates invoice "
             f"issue {invoice['issued_on']}",
         )
-    rival = first_rival(
+    require_unique(
         store,
         "payment_promise",
         {"invoice": values.get("invoice"), "status": "promised"},
         existing,
+        "promise_already_live",
+        f"a live promise for invoice {values.get('invoice')!r}",
     )
-    if rival is not None:
-        raise conflict(
-            "promise_already_live",
-            f"invoice {values.get('invoice')!r} already carries live promise "
-            f"{rival['code']!r} for {rival['promised_on']}",
-        )
 
 
 def _write_off_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -187,32 +183,25 @@ def _write_off_validate(store: Store, values: Record, existing: Record | None) -
             f"write-off {values.get('amount_cents')}c exceeds outstanding "
             f"{outstanding_cents(invoice)}c on invoice {invoice['code']!r}",
         )
-    rival = first_rival(
+    require_unique(
         store,
         "bad_debt_write_off",
         {"invoice": values.get("invoice"), "status": "proposed"},
         existing,
+        "write_off_already_proposed",
+        f"a live write-off proposal for invoice {values.get('invoice')!r}",
     )
-    if rival is not None:
-        raise conflict(
-            "write_off_already_proposed",
-            f"invoice {values.get('invoice')!r} already has live proposal {rival['code']!r}",
-        )
 
 
 def _hold_validate(store: Store, values: Record, existing: Record | None) -> None:
-    rival = first_rival(
+    require_unique(
         store,
         "credit_hold",
         {"customer": values.get("customer"), "status": "active"},
         existing,
+        "credit_hold_already_active",
+        f"an active credit hold for customer {values.get('customer')!r}",
     )
-    if rival is not None:
-        raise conflict(
-            "credit_hold_already_active",
-            f"customer {values.get('customer')!r} is already on hold {rival['code']!r} "
-            f"since {rival['placed_on']}",
-        )
 
 
 def _hold_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
@@ -240,18 +229,14 @@ def _snapshot_validate(store: Store, values: Record, existing: Record | None) ->
             "ageing_buckets_do_not_sum",
             f"buckets sum to {bucket_total}c, not the stated total {values.get('total_cents')}c",
         )
-    rival = first_rival(
+    require_unique(
         store,
         "ageing_snapshot",
         {"as_of": values.get("as_of"), "status": "recorded"},
         existing,
+        "ageing_snapshot_exists",
+        f"ageing for {values.get('as_of')} (void it before striking a replacement)",
     )
-    if rival is not None:
-        raise conflict(
-            "ageing_snapshot_exists",
-            f"ageing for {values.get('as_of')} already stands as {rival['code']!r}; "
-            "void it before striking a replacement",
-        )
 
 
 register("dunning_notice", validate=_dunning_validate)

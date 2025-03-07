@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival, require_status
+from creamline.guards import require_status, require_unique
 from creamline.hooks import register
 from creamline.specs_recipes import MAKE_PARAMETERS
 from creamline.store_api import Store
@@ -49,18 +49,15 @@ def _substitution_validate(store: Store, values: dict[str, Value], existing: Rec
         )
     if values.get("status") != "approved":
         return
-    rival = first_rival(
+    require_unique(
         store,
         "ingredient_substitution",
         {"recipe": values.get("recipe"), "original": values.get("original"), "status": "approved"},
         existing,
+        "substitution_already_approved",
+        f"an approved substitution of {values.get('original')!r}"
+        f" in recipe {values.get('recipe')!r}",
     )
-    if rival is not None:
-        raise conflict(
-            "substitution_already_approved",
-            f"{rival['code']!r} already approves a swap for "
-            f"{values.get('original')} in {values.get('recipe')}",
-        )
 
 
 def _substitution_transition(store: Store, record: Record, target: str, actor: str) -> None:
@@ -83,7 +80,7 @@ def _parameter_validate(store: Store, values: dict[str, Value], existing: Record
         )
     if values.get("status") not in (None, "recorded"):
         return
-    rival = first_rival(
+    require_unique(
         store,
         "make_parameter",
         {
@@ -92,13 +89,10 @@ def _parameter_validate(store: Store, values: dict[str, Value], existing: Record
             "status": "recorded",
         },
         existing,
+        "parameter_already_stated",
+        f"a stated {values.get('parameter')} parameter for {values.get('recipe')!r}"
+        " (void it to revise)",
     )
-    if rival is not None:
-        raise conflict(
-            "parameter_already_stated",
-            f"{values.get('recipe')} already states {values.get('parameter')} "
-            f"as {rival['code']!r}; void it to revise",
-        )
 
 
 def _costing_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
@@ -119,15 +113,14 @@ def _costing_validate(store: Store, values: dict[str, Value], existing: Record |
         )
     if values.get("status") != "published":
         return
-    rival = first_rival(
-        store, "recipe_costing", {"recipe": values.get("recipe"), "status": "published"}, existing
+    require_unique(
+        store,
+        "recipe_costing",
+        {"recipe": values.get("recipe"), "status": "published"},
+        existing,
+        "costing_already_published",
+        f"a published costing for recipe {values.get('recipe')!r}",
     )
-    if rival is not None:
-        raise conflict(
-            "costing_already_published",
-            f"costing {rival['code']!r} is already published for "
-            f"{values.get('recipe')}; supersede it first",
-        )
 
 
 def _costing_transition(store: Store, record: Record, target: str, actor: str) -> None:

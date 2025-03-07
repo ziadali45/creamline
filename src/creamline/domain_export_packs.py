@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival, require_status
+from creamline.guards import require_status, require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 
@@ -33,19 +33,15 @@ def _pack_validate(store: Store, values: Record, existing: Record | None) -> Non
             f"gross {gross}g is not tare {tare}g plus net {net}g; "
             "reweigh the pack or correct the packaging weight",
         )
-    rival = first_rival(
+    require_unique(
         store,
         "export_pack",
         {"consignment": values.get("consignment"), "pack_number": values.get("pack_number")},
         existing,
+        "export_pack_number_live",
+        f"pack number {values.get('pack_number')!r} live in this consignment",
         where=lambda row: row["status"] in LIVE_PACK_STATUSES,
     )
-    if rival is not None:
-        raise conflict(
-            "export_pack_number_live",
-            f"pack number {values.get('pack_number')!r} is already live on "
-            f"pack {rival['code']!r} in this consignment",
-        )
     pallet_code = values.get("pallet")
     if pallet_code:
         pallet = store.find("export_pallet", str(pallet_code))
@@ -138,19 +134,15 @@ def _line_validate(store: Store, values: Record, existing: Record | None) -> Non
 
 
 def _pallet_validate(store: Store, values: Record, existing: Record | None) -> None:
-    rival = first_rival(
+    require_unique(
         store,
         "export_pallet",
         {"consignment": values.get("consignment"), "position": values.get("position")},
         existing,
+        "export_pallet_position_live",
+        f"pallet position {values.get('position')} live in this consignment",
         where=lambda row: row["status"] in ("built", "wrapped"),
     )
-    if rival is not None:
-        raise conflict(
-            "export_pallet_position_live",
-            f"position {values.get('position')} is already live on pallet "
-            f"{rival['code']!r} in this consignment",
-        )
 
 
 def _pallet_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
