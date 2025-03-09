@@ -1,6 +1,6 @@
 """Workforce declarations: staff, training, absence."""
 
-from creamline.declarations import choice, count, date_field, integer, ref, text
+from creamline.declarations import boolean, bp, choice, count, date_field, integer, ref, text
 from creamline.registry import REGISTRY
 
 area = REGISTRY.area("workforce", "staff members, training records, absence")
@@ -110,4 +110,71 @@ TIMESHEET_ENTRY = area.declare(
     summary="One worked span. Windows may not overlap for the same "
     "person on the same day, breaks must fit inside the span, and "
     "paid minutes are span minus break, never negative.",
+)
+
+
+TRAINING_COURSE = area.declare(
+    "training_course",
+    text("title", required=True, help="course title as certificated"),
+    choice("skill", *SKILLS, required=True),
+    count("duration_minutes", required=True, minimum=15, help="scheduled course length"),
+    count("validity_months", required=True, minimum=1, maximum=60, help="certificate life"),
+    boolean("mandatory", default=0, help="every active staff member must hold it"),
+    flow="active>retired",
+    summary="One course in the training catalogue, bound to a skill. "
+    "A title is active once per skill, validity states how long "
+    "the certificate lives, and mandatory courses drive the "
+    "compliance report for every active staff member.",
+)
+
+COURSE_SESSION = area.declare(
+    "course_session",
+    ref("course", "training_course", required=True, help="course being delivered"),
+    date_field("session_on", required=True, help="date the session runs"),
+    text("trainer", required=True, help="who delivers the session"),
+    count("capacity", required=True, minimum=1, maximum=60, help="seats in the room"),
+    text("location", help="where the session runs"),
+    flow="scheduled>held|cancelled",
+    summary="One dated delivery of a training course. Sessions run "
+    "only for active courses, enrolments may not exceed seats, "
+    "and a session is held only when somebody actually attended.",
+)
+
+SESSION_ENROLMENT = area.declare(
+    "session_enrolment",
+    ref("session", "course_session", required=True, help="session enrolled on"),
+    ref("staff", "staff_member", required=True, help="person enrolled"),
+    flow="enrolled>attended|no_show|cancelled",
+    summary="One person's seat on one session. A person enrols once "
+    "per session, seats are bounded by room capacity, and marking "
+    "attendance writes the training record with its expiry "
+    "computed from the course validity.",
+)
+
+ASSESSMENT_ATTEMPT = area.declare(
+    "assessment_attempt",
+    ref("staff", "staff_member", required=True, help="person assessed"),
+    choice("skill", *SKILLS, required=True),
+    date_field("attempted_on", required=True, help="date of the attempt"),
+    bp("score_bp", required=True, minimum=0, maximum=10000, help="score in basis points"),
+    bp("pass_mark_bp", minimum=1, maximum=10000, default=7000, help="pass threshold"),
+    choice("result", "pass", "fail", required=True),
+    flow="recorded>void",
+    summary="One scored assessment attempt. The verdict must match "
+    "the score against the pass mark, one attempt per person, "
+    "skill, and day, and pass rates report by skill so weak "
+    "training shows up before an audit does.",
+)
+
+REFRESHER_PLAN = area.declare(
+    "refresher_plan",
+    ref("staff", "staff_member", required=True, help="person due a refresher"),
+    choice("skill", *SKILLS, required=True),
+    date_field("due_on", required=True, help="date the refresher is due by"),
+    ref("session", "course_session", help="session booked to cover it"),
+    flow="planned>booked|cancelled; booked>completed|cancelled",
+    summary="A planned refresher for a lapsing competency. One live "
+    "plan per person and skill; the builder strikes plans from "
+    "competencies expiring inside the window so renewals are "
+    "booked before cover lapses, not after.",
 )
