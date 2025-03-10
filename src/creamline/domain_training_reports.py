@@ -129,8 +129,12 @@ def session_register(store: Store, period: str) -> dict[str, object]:
                 "outcomes": outcomes,
             }
         )
-    attended = sum(int(str(row["outcomes"].get("attended", 0))) for row in rows)  # type: ignore[union-attr]
-    no_shows = sum(int(str(row["outcomes"].get("no_show", 0))) for row in rows)  # type: ignore[union-attr]
+    period_enrolments = [
+        row for session in sessions for row in enrolments_by_session.get(str(session["code"]), [])
+    ]
+    outcomes_total = count_by(period_enrolments, "status")
+    attended = outcomes_total.get("attended", 0)
+    no_shows = outcomes_total.get("no_show", 0)
     decided = attended + no_shows
     return period_report(
         period,
