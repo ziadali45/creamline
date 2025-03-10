@@ -1,6 +1,15 @@
 """Workforce commands: summary, training expiry, training matrix."""
 
+from creamline.commands import ON_ARG, Context, date_value, write_command
 from creamline.commands_rows import area_commands
+from creamline.declarations import Value
+from creamline.domain_training import build_refresher_plans
+from creamline.domain_training_reports import (
+    assessment_report,
+    refresher_register,
+    session_register,
+    training_compliance,
+)
 from creamline.domain_workforce import training_expiring, training_matrix, workforce_summary
 from creamline.domain_workforce_depth import competency_coverage, overtime_report
 from creamline.domain_workforce_reports import swap_register, timesheet_report
@@ -28,3 +37,18 @@ workforce.period("overtime", "approved overtime minutes and pay by person", over
 workforce.on("competency-coverage", "competent cover per required skill", competency_coverage)
 workforce.period("timesheets", "paid minutes by person and long weeks", timesheet_report)
 workforce.on("swap-register", "open shift swaps and acceptance rate", swap_register)
+
+workforce.dated("training-compliance", "mandatory-skill gaps for active staff", training_compliance)
+workforce.period("session-register", "course sessions and enrolment outcomes", session_register)
+workforce.period("assessments", "assessment attempts and pass share by skill", assessment_report)
+workforce.dated("refresher-register", "live refresher plans by urgency", refresher_register)
+
+
+@write_command(
+    "workforce",
+    "build-refresher-plans",
+    "strike refresher plans for competencies lapsing inside the window",
+    args=(ON_ARG,),
+)
+def build_refreshers(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
+    return build_refresher_plans(ctx.store, date_value(args), ctx.actor.name)
