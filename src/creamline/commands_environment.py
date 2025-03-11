@@ -9,6 +9,12 @@ from creamline.commands import (
 )
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
+from creamline.domain_effluent_reports import (
+    consent_compliance,
+    peak_demand_report,
+    utility_bill_report,
+    water_balance_report,
+)
 from creamline.domain_environment import carbon_intensity, effluent_breaches, environment_summary
 from creamline.domain_environment_depth import (
     discharge_compliance,
@@ -55,3 +61,10 @@ environment.period("refrigerant", "net refrigerant added and CO2e by gas", refri
 environment.period("water-usage", "water usage per meter against milk intake", water_usage)
 environment.period("discharge", "effluent loads and consent breaches", discharge_compliance)
 environment.on("spills", "open chemical spills and notification state", spill_register)
+
+environment.period(
+    "consent-compliance", "results against discharge consent limits", consent_compliance
+)
+environment.period("water-balance", "intake shares and unaccounted trend", water_balance_report)
+environment.period("utility-bills", "billed against contract-expected cost", utility_bill_report)
+environment.period("peak-demand", "peak demand by utility", peak_demand_report)
