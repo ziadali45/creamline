@@ -1,6 +1,7 @@
 """Environment declarations: waste streams, collections, effluent."""
 
 from creamline.declarations import (
+    UTILITIES,
     boolean,
     choice,
     count,
@@ -138,4 +139,85 @@ EFFLUENT_DISCHARGE = area.declare(
     summary="One day's effluent discharge with lab results. Loads "
     "are volume times concentration in exact grams, and consent "
     "compliance reuses the sample bands plus a solids limit.",
+)
+
+
+DISCHARGE_CONSENT = area.declare(
+    "discharge_consent",
+    choice(
+        "parameter",
+        "bod",
+        "cod",
+        "suspended_solids",
+        "ammonia",
+        "ph",
+        "daily_volume",
+        required=True,
+    ),
+    count("limit_max", required=True, minimum=1, help="upper consent limit"),
+    count("limit_min", minimum=0, help="lower consent limit, pH band only"),
+    choice("unit", "mg_per_litre", "centi_ph", "ml_per_day", required=True),
+    date_field("valid_from", required=True, help="consent start date"),
+    date_field("valid_to", required=True, help="consent expiry date"),
+    text("authority", help="regulator issuing the consent"),
+    flow="active>suspended|revoked; suspended>active|revoked",
+    summary="One discharge consent limit for one parameter. A "
+    "parameter holds one active consent, pH states both band "
+    "edges, and results sampled outside the validity window "
+    "cannot claim this consent.",
+)
+
+CONSENT_RESULT = area.declare(
+    "consent_result",
+    ref("consent", "discharge_consent", required=True, help="consent the result tests"),
+    date_field("sampled_on", required=True, help="date the sample was taken"),
+    count("measured_value", required=True, minimum=0, help="lab result in consent units"),
+    text("laboratory", help="lab that ran the sample"),
+    flow="recorded>void",
+    summary="One lab result against one consent limit. Sampling "
+    "must fall inside consent validity; compliance reporting "
+    "names breaches and headroom against the limit, never a "
+    "stated verdict on the result itself.",
+)
+
+WATER_BALANCE = area.declare(
+    "water_balance",
+    text("period", required=True, help="YYYY-MM period balanced"),
+    ml("intake_ml", required=True, minimum=0, help="mains and borehole intake"),
+    ml("process_ml", required=True, minimum=0, help="water into product and rinses"),
+    ml("cip_ml", required=True, minimum=0, help="cleaning-in-place water"),
+    ml("domestic_ml", required=True, minimum=0, help="domestic and amenities water"),
+    ml("effluent_ml", required=True, minimum=0, help="discharged effluent volume"),
+    ml("unaccounted_ml", required=True, help="intake less every accounted use"),
+    flow="recorded>void",
+    summary="One month's water balance. Intake is process, CIP, "
+    "domestic, and effluent plus the unaccounted remainder "
+    "exactly; one live balance per period, and the unaccounted "
+    "share is the leak signal nobody can average away.",
+)
+
+UTILITY_BILL = area.declare(
+    "utility_bill",
+    ref("contract", "energy_contract", required=True, help="supply contract billed"),
+    text("period", required=True, help="YYYY-MM period billed"),
+    count("units", required=True, minimum=0, help="units billed"),
+    integer("billed_cents", required=True, minimum=0, help="invoice total"),
+    flow="received>verified|disputed; disputed>verified",
+    summary="One supplier bill against an energy contract. "
+    "Expected cost is units at the contract unit price plus the "
+    "standing charge for the period's days; a bill verifies "
+    "only inside tolerance, otherwise it is disputed first.",
+)
+
+DEMAND_PEAK = area.declare(
+    "demand_peak",
+    choice("utility", *UTILITIES, required=True),
+    date_field("occurred_on", required=True, help="date of the peak"),
+    count("peak_units", required=True, minimum=1, help="peak demand in utility units"),
+    count("duration_minutes", required=True, minimum=1, help="how long the peak held"),
+    text("cause", help="what drove the peak"),
+    flow="recorded>void",
+    summary="One day's peak demand for one utility. One peak per "
+    "utility per day; reporting ranks peaks and totals peak "
+    "minutes so capacity charges can be challenged with dates.",
 )

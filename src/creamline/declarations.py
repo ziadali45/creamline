@@ -44,6 +44,7 @@ KINDS = (
 SEVERITIES = ("minor", "major", "critical")
 SALES_CHANNELS = ("wholesale", "retail", "market", "subscription")
 CIP_CHEMICALS = ("caustic", "acid", "sanitiser", "detergent")
+UTILITIES = ("electricity_kwh", "water_litres", "steam_kg", "gas_m3", "refrigerant_kg")
 
 # States that need a second pair of eyes: the actor who created the
 # record may not move it into one of these (segregation of duties).

@@ -3,6 +3,7 @@
 from creamline.declarations import (
     CIP_CHEMICALS,
     SEVERITIES,
+    UTILITIES,
     boolean,
     bp,
     choice,
@@ -18,7 +19,6 @@ from creamline.registry import REGISTRY
 
 area = REGISTRY.area("operations", "equipment, cleaning-in-place, maintenance, utilities, shifts")
 
-UTILITIES = ("electricity_kwh", "water_litres", "steam_kg", "gas_m3", "refrigerant_kg")
 
 EQUIPMENT = area.declare(
     "equipment",
