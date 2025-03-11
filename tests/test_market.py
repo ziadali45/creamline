@@ -33,18 +33,19 @@ seed_sale = seeder(
 )
 
 
+PLAN_DEFAULTS = {
+    "name": "Monthly Club",
+    "price_cents": 4500,
+    "interval_days": 30,
+    "units_per_box": 4,
+}
+
+
 def seed_subscription(seeded: SeedStore, code: str = "sub-1", **overrides: object) -> None:
     if seeded.find("customer", "deli") is None:
         seed_customer(seeded)
     if seeded.find("subscription_plan", "club-monthly") is None:
-        seeded.make(
-            "subscription_plan",
-            "club-monthly",
-            name="Monthly Club",
-            price_cents=4500,
-            interval_days=30,
-            units_per_box=4,
-        )
+        seeded.make("subscription_plan", "club-monthly", **PLAN_DEFAULTS)
     seed(
         seeded,
         "subscription",
@@ -133,7 +134,7 @@ def test_subscription_retention_churn_and_revenue(seeded: SeedStore) -> None:
     seed_subscription(seeded, "sub-3", started_on="2026-05-15")
     seeded.move("subscription", "sub-2", "cancelled")
     seeded.move("subscription", "sub-3", "paused")
-    seeded.update("subscription", "sub-1", {"boxes_sent": 5}, "mia")
+    seeded.update("subscription", "sub-1", boxes_sent=5, actor="mia")
     from creamline.domain_market import subscription_retention
 
     report = subscription_retention(seeded, date(2026, 6, 20))

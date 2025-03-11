@@ -52,7 +52,7 @@ def test_password_policy_accepts() -> None:
 
 
 def test_set_credential_clears_failures_and_lock(seeded: SeedStore) -> None:
-    seeded.update("actor", MAKER, {"failed_attempts": 4, "locked_until": "2026-12-31"}, ADMIN)
+    seeded.update("actor", MAKER, failed_attempts=4, locked_until="2026-12-31", actor=ADMIN)
     updated = set_credential(seeded, MAKER, "Str0ng!password", ADMIN, policy="strict")
     assert updated["failed_attempts"] == 0
     assert updated["locked_until"] is None

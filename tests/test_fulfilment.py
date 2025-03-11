@@ -102,11 +102,11 @@ def test_wave_capacity_and_honest_dispatch(seeded: SeedStore) -> None:
     seeded.transition("fulfilment_wave", "wave-1", "packing", MAKER)
     with refuses("wave_nothing_packed"):
         seeded.transition("fulfilment_wave", "wave-1", "partially_dispatched", MAKER)
-    seeded.update("fulfilment_wave", "wave-1", {"packed_boxes": 40}, MAKER)
+    seeded.update("fulfilment_wave", "wave-1", packed_boxes=40)
     with refuses("wave_not_fully_packed"):
         seeded.transition("fulfilment_wave", "wave-1", "dispatched", MAKER)
     seeded.transition("fulfilment_wave", "wave-1", "partially_dispatched", MAKER)
-    seeded.update("fulfilment_wave", "wave-1", {"packed_boxes": 42}, MAKER)
+    seeded.update("fulfilment_wave", "wave-1", packed_boxes=42)
     dispatched = seeded.transition("fulfilment_wave", "wave-1", "dispatched", MAKER)
     assert dispatched["status"] == "dispatched"
     report = wave_report(seeded, "2026-06")
@@ -132,12 +132,12 @@ def test_assignment_slots_sequence_and_shipping(seeded: SeedStore) -> None:
     seeded.transition("wave_assignment", "assign-1", "packed", MAKER)
     with refuses("assignment_box_missing"):
         seeded.transition("wave_assignment", "assign-1", "shipped", MAKER)
-    seeded.update("wave_assignment", "assign-1", {"box": "box-1"}, MAKER)
+    seeded.update("wave_assignment", "assign-1", box="box-1")
     shipped = seeded.transition("wave_assignment", "assign-1", "shipped", MAKER)
     assert shipped["status"] == "shipped"
     with refuses("assignment_hold_reason_missing"):
         seeded.transition("wave_assignment", "assign-2", "held", MAKER)
-    seeded.update("wave_assignment", "assign-2", {"hold_reason": "member on holiday"}, MAKER)
+    seeded.update("wave_assignment", "assign-2", hold_reason="member on holiday")
     seeded.transition("wave_assignment", "assign-2", "held", MAKER)
     board = assignment_board(seeded, "wave-1")
     assert board["by_status"] == {"shipped": 1, "held": 1}

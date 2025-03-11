@@ -55,24 +55,14 @@ def test_vat_capacity_and_mass_balance(seeded: Store) -> None:
         seed_vat_batch(seeded, milk_volume_ml=6_000_000)
     seed_vat_batch(seeded)
     with refuses("mass_balance"):
-        seeded.update(
-            "vat_batch",
-            "batch-1",
-            {"actual_cheese_grams": 500_000, "whey_ml": 3_600_000},
-            MAKER,
-        )
+        seeded.update("vat_batch", "batch-1", actual_cheese_grams=500_000, whey_ml=3_600_000)
 
 
 def test_yield_arithmetic(seeded: Store) -> None:
     seed_vat_batch(seeded)
     batch = seeded.get("vat_batch", "batch-1")
     assert expected_cheese_grams(batch) == 400_000
-    seeded.update(
-        "vat_batch",
-        "batch-1",
-        {"actual_cheese_grams": 420_000, "whey_ml": 3_500_000},
-        MAKER,
-    )
+    seeded.update("vat_batch", "batch-1", actual_cheese_grams=420_000, whey_ml=3_500_000)
     result = batch_yield(seeded.get("vat_batch", "batch-1"))
     assert result["actual_yield_bp"] == 1050
     assert result["variance_bp"] == 500  # 5% over expected
@@ -133,7 +123,7 @@ def test_vats_cli(cli_admin: Cli) -> None:
 
 
 def complete_batch(seeded: Store, code: str, actual: int, whey: int) -> None:
-    seeded.update("vat_batch", code, {"actual_cheese_grams": actual, "whey_ml": whey}, MAKER)
+    seeded.update("vat_batch", code, actual_cheese_grams=actual, whey_ml=whey)
     for target in ("filling", "ripening", "cutting", "cooking", "draining", "completed"):
         seeded.move("vat_batch", code, target)
 

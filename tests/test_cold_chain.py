@@ -227,8 +227,7 @@ def test_handover_warm_cannot_confirm(seeded: SeedStore) -> None:
     seeded.update(
         "cold_chain_handover",
         "hand-warm",
-        {"dispute_note": "arrived at 9.4C; product quarantined pending assessment"},
-        MAKER,
+        dispute_note="arrived at 9.4C; product quarantined pending assessment",
     )
     seeded.transition("cold_chain_handover", "hand-warm", "disputed", MAKER)
     report = handover_report(seeded, "2026-06")

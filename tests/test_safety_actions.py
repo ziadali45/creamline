@@ -108,7 +108,7 @@ def test_drill_counts_and_completion_evidence(seeded: SeedStore) -> None:
     seeded.move("recall_drill", "drill-1", "running")
     with refuses("drill_no_duration"):
         seeded.move("recall_drill", "drill-1", "completed")
-    seeded.update("recall_drill", "drill-1", {"actual_minutes": 200}, MAKER)
+    seeded.update("recall_drill", "drill-1", actual_minutes=200)
     with refuses("drill_nothing_traced"):
         seeded.move("recall_drill", "drill-1", "completed")
 

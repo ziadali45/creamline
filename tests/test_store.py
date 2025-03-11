@@ -67,16 +67,16 @@ def test_reference_must_exist(seeded: Store) -> None:
 
 
 def test_update_versioning_and_status_guard(seeded: Store) -> None:
-    updated = seeded.update("actor", MAKER, {"email": "mia@example.org"}, ADMIN)
+    updated = seeded.update("actor", MAKER, email="mia@example.org", actor=ADMIN)
     assert updated["version"] == 2
     assert updated["email"] == "mia@example.org"
     with pytest.raises(ConflictError) as caught:
-        seeded.update("actor", MAKER, {"email": "x@y.z"}, ADMIN, expected_version=1)
+        seeded.update("actor", MAKER, email="x@y.z", actor=ADMIN, expected_version=1)
     assert caught.value.code == "version_conflict"
     with pytest.raises(ValidationError) as caught:
-        seeded.update("actor", MAKER, {"status": "archived"}, ADMIN)
+        seeded.update("actor", MAKER, status="archived", actor=ADMIN)
     assert caught.value.code == "status_via_transition"
-    unchanged = seeded.update("actor", MAKER, {}, ADMIN)
+    unchanged = seeded.update("actor", MAKER, actor=ADMIN)
     assert unchanged["version"] == 2  # no-op update does not bump
 
 
@@ -97,7 +97,7 @@ def test_transition_rules_and_last_admin(seeded: Store) -> None:
 
 
 def test_audit_chain_and_tamper_detection(seeded: Store) -> None:
-    seeded.update("actor", MAKER, {"email": "mia@example.org"}, ADMIN)
+    seeded.update("actor", MAKER, email="mia@example.org", actor=ADMIN)
     report = audit_log.verify_chain(seeded.conn)
     assert report["ok"] is True
     assert int(report["checked"]) >= 5

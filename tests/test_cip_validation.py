@@ -160,10 +160,7 @@ def test_critical_alarm_must_be_owned_before_clearing(seeded: SeedStore) -> None
         seed_alarm(seeded, "alarm-time", raised_at="9am")
     seed_alarm(seeded)
     seeded.update(
-        "cip_alarm",
-        "alarm-1",
-        {"action_taken": "steam trap replaced", "cleared_on": "2026-06-02"},
-        MAKER,
+        "cip_alarm", "alarm-1", action_taken="steam trap replaced", cleared_on="2026-06-02"
     )
     with refuses("cip_alarm_critical_unacknowledged"):
         seeded.transition("cip_alarm", "alarm-1", "cleared", MAKER)

@@ -29,9 +29,7 @@ def test_strict_actors_refuse_unknown(cli_admin: Cli) -> None:
 
 def test_viewer_cannot_write_or_admin(cli_admin: Cli) -> None:
     access_cli = cli_admin.group("access")
-    write = access_cli.run(
-        "actor", "add", "--code", "new", "--display-name", "New", "--role", "viewer", actor=VIEWER
-    )
+    write = access_cli.try_add("actor", "new", display_name="New", role="viewer", actor=VIEWER)
     assert write.code == 1 and "permission_denied" in write.err
     admin = access_cli.run("posture", actor=VIEWER)
     assert admin.code == 0  # posture is a read command
@@ -87,17 +85,8 @@ def test_scoped_token_gates_dispatch(cli_admin: Cli) -> None:
     env = {"CREAMLINE_API_TOKEN": presented}
     read = access_cli.run("summary", actor=None, env=env)
     assert read.code == 0
-    write = access_cli.run(
-        "actor",
-        "add",
-        "--code",
-        "nope",
-        "--display-name",
-        "Nope",
-        "--role",
-        "viewer",
-        actor=None,
-        env=env,
+    write = access_cli.try_add(
+        "actor", "nope", display_name="Nope", role="viewer", actor=None, env=env
     )
     assert write.code == 1 and "permission_denied" in write.err
     # Allowance is 2: the read consumed one, the category-refused

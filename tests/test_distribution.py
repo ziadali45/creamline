@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from conftest import MAKER, Cli, SeedStore, refuses, seed_customer, seeder
+from conftest import Cli, SeedStore, refuses, seed_customer, seeder
 from test_packaging import seed_lot
 
 seed_store_room = seeder(
@@ -80,7 +80,7 @@ def test_run_needs_active_vehicle_and_return_temperature(seeded: SeedStore) -> N
     seeded.move("delivery_run", "run-1", "departed")
     with refuses("return_temperature_required"):
         seeded.move("delivery_run", "run-1", "returned")
-    seeded.update("delivery_run", "run-1", {"return_temperature_mdeg": 5200}, MAKER)
+    seeded.update("delivery_run", "run-1", return_temperature_mdeg=5200)
     assert seeded.move("delivery_run", "run-1", "returned")["status"] == "returned"
 
 
@@ -145,8 +145,8 @@ def test_route_stop_sequence_and_delivery_totals(seeded: SeedStore) -> None:
         seed_stop(seeded, "stop-2", customer="cafe")
     seed_stop(seeded, "stop-2", customer="cafe", sequence=2, planned_units=12)
     with refuses("stop_over_delivered"):
-        seeded.update("route_stop", "stop-1", {"delivered_units": 25}, MAKER)
-    seeded.update("route_stop", "stop-1", {"delivered_units": 24}, MAKER)
+        seeded.update("route_stop", "stop-1", delivered_units=25)
+    seeded.update("route_stop", "stop-1", delivered_units=24)
     seeded.move("route_stop", "stop-1", "delivered")
     seeded.move("route_stop", "stop-2", "skipped")
     from creamline.domain_distribution import route_sheet

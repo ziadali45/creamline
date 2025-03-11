@@ -135,10 +135,7 @@ def test_incident_needs_breach_and_root_cause(seeded: SeedStore) -> None:
     with refuses("incident_root_cause_missing"):
         seeded.transition("deviation_incident", "inc-1", "closed", QA)
     seeded.update(
-        "deviation_incident",
-        "inc-1",
-        {"root_cause": "steam trap failed", "closed_on": "2026-06-05"},
-        MAKER,
+        "deviation_incident", "inc-1", root_cause="steam trap failed", closed_on="2026-06-05"
     )
     closed = seeded.transition("deviation_incident", "inc-1", "closed", QA)
     assert closed["status"] == "closed"
@@ -168,7 +165,7 @@ def test_exercise_pass_evidence_and_review(seeded: SeedStore) -> None:
     seeded.transition("recall_exercise", "ex-1", "completed", MAKER)
     with refuses("exercise_gaps_missing"):
         seeded.transition("recall_exercise", "ex-1", "reviewed", QA)
-    seeded.update("recall_exercise", "ex-1", {"gaps_found": "none found"}, MAKER)
+    seeded.update("recall_exercise", "ex-1", gaps_found="none found")
     seeded.transition("recall_exercise", "ex-1", "reviewed", QA)
     seed_exercise(
         seeded,
@@ -201,14 +198,14 @@ def test_notification_coverage_and_resend(seeded: SeedStore) -> None:
     with refuses("notification_already_sent"):
         seed_notification(seeded, "note-again")
     with refuses("notification_acknowledged_before_sent"):
-        seeded.update("customer_notification", "note-1", {"acknowledged_on": "2026-06-15"}, MAKER)
+        seeded.update("customer_notification", "note-1", acknowledged_on="2026-06-15")
     seeded.transition("customer_notification", "note-1", "bounced", MAKER)
     seeded.transition("customer_notification", "note-1", "resent", MAKER)
     seeded.update(
         "customer_notification",
         "note-1",
-        {"acknowledged_on": "2026-06-18", "response": "stock quarantined"},
-        MAKER,
+        acknowledged_on="2026-06-18",
+        response="stock quarantined",
     )
     seeded.transition("customer_notification", "note-1", "acknowledged", QA)
     coverage = notification_coverage(seeded, "recall-1")

@@ -60,7 +60,7 @@ def test_excursion_threshold_and_assessment_segregation(seeded: SeedStore) -> No
     seed_excursion(seeded)
     with refuses("excursion_no_disposition"):
         seeded.move("temperature_excursion", "exc-1", "assessed", actor=QA)
-    seeded.update("temperature_excursion", "exc-1", {"disposition": "quarantined"}, MAKER)
+    seeded.update("temperature_excursion", "exc-1", disposition="quarantined")
     with refuses("excursion_self_assess"):
         seeded.move("temperature_excursion", "exc-1", "assessed", actor=MAKER)
     assessed = seeded.move("temperature_excursion", "exc-1", "assessed", actor=QA)

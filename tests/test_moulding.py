@@ -16,12 +16,7 @@ seed_brine_test = seeder(
 def seed_run(store: Store, **overrides: object) -> None:
     if store.find("vat_batch", "batch-1") is None:
         seed_vat_batch(store)
-        store.update(
-            "vat_batch",
-            "batch-1",
-            {"actual_cheese_grams": 420_000, "whey_ml": 3_500_000},
-            MAKER,
-        )
+        store.update("vat_batch", "batch-1", actual_cheese_grams=420_000, whey_ml=3_500_000)
     seed(
         store,
         "moulding_run",
@@ -98,7 +93,7 @@ def test_brine_immersion_rules(seeded: Store) -> None:
     assert seeded.get("brine_batch", "brine-a")["reuse_count"] == 1
     with refuses("removal_date_required"):
         seeded.transition("brine_immersion", "imm-1", "removed", MAKER)
-    seeded.update("brine_immersion", "imm-1", {"removed_on": "2026-06-06"}, MAKER)
+    seeded.update("brine_immersion", "imm-1", removed_on="2026-06-06")
     removed = seeded.transition("brine_immersion", "imm-1", "removed", MAKER)
     assert removed["status"] == "removed"
     with refuses("immersion_exceeds_run"):
@@ -110,7 +105,7 @@ def test_brine_band_and_reuse_limit(seeded: Store) -> None:
     seed_brine(seeded, concentration_bp=1200)
     with refuses("brine_concentration"):
         seed_immersion(seeded, "imm-1")
-    seeded.update("brine_batch", "brine-a", {"concentration_bp": 2100}, MAKER)
+    seeded.update("brine_batch", "brine-a", concentration_bp=2100)
     for index in (1, 2):
         seed_immersion(seeded, f"imm-{index}")
     with refuses("brine_spent"):

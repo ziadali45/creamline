@@ -186,7 +186,7 @@ def test_refresher_plan_live_once_and_session_before_due(seeded: SeedStore) -> N
     with refuses("refresher_plan_already_live"):
         seed_plan(seeded, "plan-2")
     with refuses("refresher_session_after_due"):
-        seeded.update("refresher_plan", "plan-1", {"session": "sess-1"}, "mia")
+        seeded.update("refresher_plan", "plan-1", session="sess-1", actor="mia")
     seeded.move("refresher_plan", "plan-1", "cancelled")
     seed_plan(seeded, "plan-2", due_on="2026-09-01", session="sess-1")
     seeded.move("refresher_plan", "plan-2", "booked")

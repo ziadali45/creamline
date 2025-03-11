@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from conftest import Cli, SeedStore, refuses, seeder
-from test_market import seed_subscription
+from test_market import PLAN_DEFAULTS, seed_subscription
 
 from creamline.domain_market_reports import (
     credit_ledger,
@@ -177,7 +177,7 @@ def test_gift_liability_and_claim_rules(seeded: SeedStore) -> None:
     seed_subscription(seeded)  # creates the 4500-cent monthly plan
     seed_gift(seeded)
     with refuses("gift_overclaimed"):
-        seeded.update("gift_subscription", "gift-1", {"boxes_claimed": 7}, "mia")
+        seeded.update("gift_subscription", "gift-1", boxes_claimed=7, actor="mia")
     with refuses("gift_to_self"):
         seed_gift(seeded, "gift-self", recipient_name="ana")
     with refuses("gift_incomplete"):
@@ -190,50 +190,25 @@ def test_gift_liability_and_claim_rules(seeded: SeedStore) -> None:
     assert report["unclaimed_boxes"] == 4
     assert report["liability_cents"] == 4 * 4500
     assert report["expiring_within_30d_cents"] == 0
-    seeded.update("gift_subscription", "gift-1", {"boxes_claimed": 6}, "mia")
+    seeded.update("gift_subscription", "gift-1", boxes_claimed=6, actor="mia")
     assert seeded.move("gift_subscription", "gift-1", "completed")["status"] == "completed"
     assert gift_liability(seeded, date(2026, 6, 20))["liability_cents"] == 0
 
 
 def test_club_cli_reports(cli_admin: Cli) -> None:
     market = cli_admin.group("market")
-    for args in (
-        (
-            "subscription-plan",
-            "add",
-            "--code",
-            "club-monthly",
-            "--name",
-            "Monthly Club",
-            "--price-cents",
-            "4500",
-            "--interval-days",
-            "30",
-            "--units-per-box",
-            "4",
-        ),
-        (
-            "gift-subscription",
-            "add",
-            "--code",
-            "gift-1",
-            "--plan",
-            "club-monthly",
-            "--giver-name",
-            "Ana",
-            "--recipient-name",
-            "Ben",
-            "--starts-on",
-            "2026-07-01",
-            "--expires-on",
-            "2027-07-01",
-            "--boxes-total",
-            "6",
-            "--boxes-claimed",
-            "2",
-        ),
-    ):
-        market.ok(*args)
+    market.add("subscription-plan", "club-monthly", **PLAN_DEFAULTS)
+    market.add(
+        "gift-subscription",
+        "gift-1",
+        plan="club-monthly",
+        giver_name="Ana",
+        recipient_name="Ben",
+        starts_on="2026-07-01",
+        expires_on="2027-07-01",
+        boxes_total=6,
+        boxes_claimed=2,
+    )
     liability = market.json("gift-liability", on="2026-06-20")
     assert liability["liability_cents"] == 18_000
     assert market.json("credit-ledger", on="2026-06-20")["outstanding_cents"] == 0

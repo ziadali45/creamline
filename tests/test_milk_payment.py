@@ -116,10 +116,10 @@ def test_run_approval_segregation_and_advice_rules(seeded: SeedStore) -> None:
     )
     assert advice["status"] == "issued"
     with refuses("advice_acknowledged_before_issue"):
-        seeded.update("payment_advice", "adv-1", {"acknowledged_on": "2026-07-01"}, MAKER)
+        seeded.update("payment_advice", "adv-1", acknowledged_on="2026-07-01")
     with refuses("advice_dispute_reason"):
         seeded.transition("payment_advice", "adv-1", "disputed", MAKER)
-    seeded.update("payment_advice", "adv-1", {"dispute_reason": "fat result contested"}, MAKER)
+    seeded.update("payment_advice", "adv-1", dispute_reason="fat result contested")
     seeded.transition("payment_advice", "adv-1", "disputed", MAKER)
     detail = payment_run_detail(seeded, "pay-2026-06")
     assert detail["lines"][0]["disputed"] is True

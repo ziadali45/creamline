@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import MAKER, QA, Cli, SeedStore, add_equipment, ensure_equipment, refuses, seeder
+from conftest import QA, Cli, SeedStore, add_equipment, ensure_equipment, refuses, seeder
 from test_packaging import seed_lot
 
 from creamline.domain_safety import safety_summary, trace_scope
@@ -80,12 +80,10 @@ def test_haccp_completion_and_recurrence(seeded: Store) -> None:
     seed_haccp(seeded)
     with refuses("haccp_result_required"):
         seeded.move("haccp_check", "past-temp-1", "done")
-    seeded.update("haccp_check", "past-temp-1", {"result": "fail"}, MAKER)
+    seeded.update("haccp_check", "past-temp-1", result="fail")
     with refuses("corrective_action_required"):
         seeded.move("haccp_check", "past-temp-1", "done")
-    seeded.update(
-        "haccp_check", "past-temp-1", {"corrective_action": "diverted and re-pasteurised"}, MAKER
-    )
+    seeded.update("haccp_check", "past-temp-1", corrective_action="diverted and re-pasteurised")
     seeded.move("haccp_check", "past-temp-1", "done")
     done = seeded.get("haccp_check", "past-temp-1")
     assert done["checked_on"] == date.today().isoformat()

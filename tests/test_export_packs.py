@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import MAKER, Cli, SeedStore, refuses, seeder
+from conftest import Cli, SeedStore, refuses, seeder
 from test_packaging import seed_lot
 from test_visitors import seed_consignment
 
@@ -85,7 +85,7 @@ def test_sealing_needs_seal_and_lines_freeze(seeded: SeedStore) -> None:
     seed_pack(seeded)
     with refuses("export_pack_seal_missing"):
         seeded.move("export_pack", "pack-1", "sealed")
-    seeded.update("export_pack", "pack-1", {"seal_number": "SEAL-9"}, MAKER)
+    seeded.update("export_pack", "pack-1", seal_number="SEAL-9")
     seeded.move("export_pack", "pack-1", "sealed")
     with refuses("export_pack_not_open"):
         seed_line(seeded)
@@ -139,7 +139,7 @@ def test_pallet_position_load_and_wrap_gate(seeded: SeedStore) -> None:
         seed_pack(seeded, "pack-2", pack_number="P-002", pallet="pallet-1")
     with refuses("export_pallet_unsealed_packs"):
         seeded.move("export_pallet", "pallet-1", "wrapped")
-    seeded.update("export_pack", "pack-1", {"seal_number": "SEAL-1"}, MAKER)
+    seeded.update("export_pack", "pack-1", seal_number="SEAL-1")
     seeded.move("export_pack", "pack-1", "sealed")
     seeded.move("export_pallet", "pallet-1", "wrapped")
     manifest = pack_manifest(seeded, "exp-1")
@@ -155,10 +155,10 @@ def test_indicator_read_once(seeded: SeedStore) -> None:
     seed_indicator(seeded)
     with refuses("temperature_indicator_read_on_missing"):
         seeded.move("temperature_indicator", "ind-1", "read")
-    seeded.update("temperature_indicator", "ind-1", {"read_on": "2026-06-15"}, MAKER)
+    seeded.update("temperature_indicator", "ind-1", read_on="2026-06-15")
     seeded.move("temperature_indicator", "ind-1", "read")
     with refuses("temperature_indicator_already_read"):
-        seeded.update("temperature_indicator", "ind-1", {"triggered": 1}, MAKER)
+        seeded.update("temperature_indicator", "ind-1", triggered=1)
 
 
 def test_readiness_and_register_reports(seeded: SeedStore) -> None:

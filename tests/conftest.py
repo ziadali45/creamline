@@ -45,6 +45,25 @@ class SeedStore(Store):
     def move(self, entity: str, code: str, target: str, actor: str = MAKER) -> Any:
         return self.transition(entity, code, target, actor)
 
+    def update(  # type: ignore[override]
+        self,
+        entity: str,
+        code: str,
+        changes: dict[str, Any] | None = None,
+        actor: str = MAKER,
+        *,
+        expected_version: int | None = None,
+        **fields: Any,
+    ) -> Any:
+        """Patch fields as kwargs: ``seeded.update("pack", "p-1", seal_number="S")``."""
+        return super().update(
+            entity,
+            code,
+            {**(changes or {}), **fields},
+            actor,
+            expected_version=expected_version,
+        )
+
 
 @pytest.fixture()
 def seeded(tmp_path: Path) -> Iterator[SeedStore]:
@@ -118,10 +137,16 @@ class Cli:
         Parameter names avoid colliding with record field names such
         as ``area`` on a HACCP check.
         """
+        return self.ok(*self._add_argv(group_name, entity_name, code, fields), actor=actor)
+
+    @staticmethod
+    def _add_argv(
+        group_name: str, entity_name: str, code: str, fields: dict[str, Any]
+    ) -> list[str]:
         argv = [group_name, entity_name, "add", "--code", code]
         for name, value in fields.items():
             argv += [f"--{name.replace('_', '-')}", str(value)]
-        return self.ok(*argv, actor=actor)
+        return argv
 
     def json(self, *args: str, actor: str = ADMIN, env: dict[str, str] | None = None) -> Any:
         """Run a command and return its parsed JSON payload."""
@@ -144,6 +169,18 @@ class GroupCli:
 
     def add(self, entity_name: str, code: str, **fields: Any) -> Result:
         return self._cli.add(self._group, entity_name, code, **fields)
+
+    def try_add(
+        self,
+        entity_name: str,
+        code: str,
+        actor: str | None = MAKER,
+        env: dict[str, str] | None = None,
+        **fields: Any,
+    ) -> Result:
+        """Add without asserting success, for refusal tests."""
+        argv = self._cli._add_argv(self._group, entity_name, code, fields)
+        return self._cli.run(*argv, actor=actor, env=env)
 
     def command(self, name: str, **fields: Any) -> Result:
         """Run one flag-pair command: ``access.command("issue-token", code=...)``.

@@ -37,7 +37,7 @@ def test_one_live_entry_per_wheel_per_competition(seeded: SeedStore) -> None:
     seed_entry(seeded, "entry-2", competition="Regional Show")
     seeded.move("competition_entry", "entry-1", "withdrawn")
     seed_entry(seeded, "entry-3")
-    seeded.update("competition_entry", "entry-3", {"medal": "gold"}, "maker")
+    seeded.update("competition_entry", "entry-3", medal="gold", actor="maker")
     seeded.move("competition_entry", "entry-3", "judged")
     seeded.move("competition_entry", "entry-2", "judged")
     assert medal_table(seeded) == {"gold": 1, "silver": 0, "bronze": 0, "none": 1}

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import MAKER, Cli, SeedStore, make, refuses, seeder
+from conftest import Cli, SeedStore, make, refuses, seeder
 
 from creamline.domain_operations_plant import (
     achieved_concentration_bp,
@@ -112,18 +112,8 @@ def test_downtime_lifecycle_and_duration(seeded: SeedStore) -> None:
     with refuses("downtime_no_end"):
         seeded.move("equipment_downtime", "down-1", "closed")
     with refuses("downtime_end_not_after_start"):
-        seeded.update(
-            "equipment_downtime",
-            "down-1",
-            {"ended_on": "2026-06-10", "ended_at": "21:00"},
-            MAKER,
-        )
-    seeded.update(
-        "equipment_downtime",
-        "down-1",
-        {"ended_on": "2026-06-11", "ended_at": "01:30"},
-        MAKER,
-    )
+        seeded.update("equipment_downtime", "down-1", ended_on="2026-06-10", ended_at="21:00")
+    seeded.update("equipment_downtime", "down-1", ended_on="2026-06-11", ended_at="01:30")
     closed = seeded.move("equipment_downtime", "down-1", "closed")
     assert downtime_minutes(closed) == 210  # 22:00 to 01:30 next day
     seed_downtime(

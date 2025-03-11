@@ -98,7 +98,7 @@ def test_investigation_variance_must_match_batch_record(seeded: SeedStore) -> No
     seeded.transition("yield_investigation", "inv-1", "investigating", MAKER)
     with refuses("yield_finding_missing"):
         seeded.transition("yield_investigation", "inv-1", "closed", QA)
-    seeded.update("yield_investigation", "inv-1", {"finding": "cut size drifted coarse"}, MAKER)
+    seeded.update("yield_investigation", "inv-1", finding="cut size drifted coarse")
     closed = seeded.transition("yield_investigation", "inv-1", "closed", QA)
     assert closed["status"] == "closed"
     assert open_investigations(seeded, date(2026, 6, 20))["open_count"] == 0

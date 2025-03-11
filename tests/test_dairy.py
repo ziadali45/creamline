@@ -97,7 +97,7 @@ def test_yoghurt_sets_only_inside_ph_band(seeded: SeedStore, ph: object) -> None
     seed_yoghurt(seeded, final_ph_milli=ph)
     with refuses("yoghurt_ph_band"):
         seeded.move("yoghurt_batch", "yog-1", "set")
-    seeded.update("yoghurt_batch", "yog-1", {"final_ph_milli": 4500}, "mia")
+    seeded.update("yoghurt_batch", "yog-1", final_ph_milli=4500, actor="mia")
     assert seeded.move("yoghurt_batch", "yog-1", "set")["status"] == "set"
 
 

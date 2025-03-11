@@ -113,7 +113,7 @@ def test_spill_drain_notification_gates_closure(seeded: SeedStore) -> None:
     assert register["open_count"] == 1
     assert register["awaiting_authority_notification"] == 1
     assert register["volume_by_substance_ml"] == {"caustic soda": 5000}
-    seeded.update("chemical_spill", "spill-1", {"authority_notified": 1}, "mia")
+    seeded.update("chemical_spill", "spill-1", authority_notified=1, actor="mia")
     assert seeded.move("chemical_spill", "spill-1", "closed")["status"] == "closed"
     seed_spill(
         seeded,
