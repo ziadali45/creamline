@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import Cli, SeedStore, refuses, seed_customer, seeder
+from conftest import Cli, SeedStore, ensure_customer, refuses, seeder
 
 from creamline.domain_finance import finance_summary, vat_net_cents
 
@@ -12,6 +12,7 @@ seed_invoice = seeder(
     "invoice",
     {"customer": "deli", "issued_on": "2026-06-01", "due_on": "2026-06-15", "amount_cents": 10000},
     code="inv-1",
+    needs=(ensure_customer,),
 )
 
 seed_payment = seeder(
@@ -31,14 +32,8 @@ seed_credit = seeder(
 )
 
 
-def seed_customer_invoice(seeded: SeedStore) -> None:
-    if seeded.find("customer", "deli") is None:
-        seed_customer(seeded)
-    seed_invoice(seeded)
-
-
 def test_credit_note_reduces_and_void_restores(seeded: SeedStore) -> None:
-    seed_customer_invoice(seeded)
+    seed_invoice(seeded)
     seed_payment(seeded)
     seed_credit(seeded, "cn-1")
     seeded.move("credit_note", "cn-1", "issued")
@@ -55,7 +50,7 @@ def test_credit_note_reduces_and_void_restores(seeded: SeedStore) -> None:
 
 
 def test_credit_can_settle_invoice(seeded: SeedStore) -> None:
-    seed_customer_invoice(seeded)
+    seed_invoice(seeded)
     seed_payment(seeded, amount_cents=7500)
     seed_credit(seeded, "cn-1")
     seeded.move("credit_note", "cn-1", "issued")
@@ -82,7 +77,7 @@ def test_vat_period_unique_and_net(seeded: SeedStore) -> None:
 
 
 def test_bank_matching_exact_and_unclaimed(seeded: SeedStore) -> None:
-    seed_customer_invoice(seeded)
+    seed_invoice(seeded)
     seed_payment(seeded)
     seed_bank(seeded, "bank-1", amount_cents=3999)
     with refuses("bank_amount_mismatch"):
@@ -130,7 +125,7 @@ def test_finance_cli(cli_admin: Cli) -> None:
 
 
 def test_payment_plan_split_pay_and_complete(seeded: SeedStore) -> None:
-    seed_customer_invoice(seeded)  # inv-1, 10000 cents
+    seed_invoice(seeded)  # inv-1, 10000 cents
     seeded.make("payment", "pay-0", invoice="inv-1", paid_on="2026-06-03", amount_cents=1)
     from datetime import date
 

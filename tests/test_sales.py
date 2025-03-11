@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, make, refuses, seed_customer, seeder
+from conftest import ADMIN, MAKER, Cli, ensure_customer, make, refuses, seed_customer, seeder
 from test_packaging import seed_lot
 
 from creamline.domain_receivables import receivables
@@ -45,6 +45,7 @@ seed_invoice = seeder(
         "due_on": "2026-08-15",
         "amount_cents": 5_000,
     },
+    needs=(ensure_customer,),
 )
 
 
@@ -108,7 +109,6 @@ def test_payments_update_invoice_and_refuse_overpay(seeded: Store) -> None:
 
 
 def test_receivables_aging_and_expense_approval(seeded: Store) -> None:
-    seed_customer(seeded)
     seed_invoice(seeded, "inv-old")
     seed_invoice(
         seeded,

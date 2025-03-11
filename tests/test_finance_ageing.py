@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seed_customer, seeder
+from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seeder
 from test_sales import seed_invoice
 
 from creamline.domain_ageing_reports import ageing_report, collections_report, credit_holds_report
@@ -33,8 +33,6 @@ seed_hold = seeder(
 
 
 def _invoice(seeded: SeedStore, code: str = "inv-1", **overrides: object) -> None:
-    if seeded.find("customer", "deli") is None:
-        seed_customer(seeded)
     defaults: dict[str, object] = {
         "issued_on": "2026-06-01",
         "due_on": "2026-06-15",

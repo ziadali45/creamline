@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from conftest import ADMIN, Cli, SeedStore, refuses, seed_customer, seeder
+from conftest import ADMIN, Cli, SeedStore, ensure_customer, refuses, seeder
 
 from creamline.domain_commercial import (
     convert_quotation,
@@ -26,6 +26,7 @@ seed_quotation = seeder(
     "quotation",
     {"customer": "deli", "quoted_on": "2026-12-01", "valid_until": "2027-01-15"},
     code="quote-1",
+    needs=(ensure_customer,),
 )
 
 seed_line = seeder(
@@ -49,14 +50,8 @@ def test_one_active_price_per_product_channel(seeded: SeedStore) -> None:
     assert current_price(seeded, "cheddar 250g", "wholesale") == 900
 
 
-def seed_customer_quotation(seeded: SeedStore) -> None:
-    if seeded.find("customer", "deli") is None:
-        seed_customer(seeded)
-    seed_quotation(seeded)
-
-
 def test_quotation_send_rules_and_total(seeded: SeedStore) -> None:
-    seed_customer_quotation(seeded)
+    seed_quotation(seeded)
     with refuses("quotation_has_no_lines"):
         seeded.move("quotation", "quote-1", "sent")
     seed_line(seeded, "qline-1")
@@ -70,8 +65,6 @@ def test_quotation_send_rules_and_total(seeded: SeedStore) -> None:
 
 
 def test_expired_quotation_cannot_send(seeded: SeedStore) -> None:
-    if seeded.find("customer", "deli") is None:
-        seed_customer(seeded)
     yesterday = (date.today() - timedelta(days=1)).isoformat()
     seed_quotation(seeded, quoted_on="2026-01-01", valid_until=yesterday)
     seed_line(seeded, "qline-1")
@@ -80,7 +73,7 @@ def test_expired_quotation_cannot_send(seeded: SeedStore) -> None:
 
 
 def test_accepted_quotation_converts_once(seeded: SeedStore) -> None:
-    seed_customer_quotation(seeded)
+    seed_quotation(seeded)
     seed_line(seeded, "qline-1")
     with refuses("quotation_not_accepted"):
         convert_quotation(seeded, "quote-1", "order-1", "mia")

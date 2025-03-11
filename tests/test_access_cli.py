@@ -46,11 +46,7 @@ def test_credential_mode(cli_admin: Cli) -> None:
     assert "short" not in weak.err.split("weak_password")[-1]
     missing = access_cli.run("set-credential", ADMIN, env={})
     assert missing.code == 2 and "credential_missing" in missing.err
-    access_cli.ok(
-        "set-credential",
-        ADMIN,
-        env={"CREAMLINE_NEW_PASSWORD": "correct horse battery"},
-    )
+    access_cli.ok("set-credential", ADMIN, env={"CREAMLINE_NEW_PASSWORD": "correct horse battery"})
     shown = access_cli.ok("actor", "show", ADMIN)
     assert "pbkdf2" not in shown.out  # secret field never displayed
     env = {"CREAMLINE_REQUIRE_CREDENTIAL": "1"}

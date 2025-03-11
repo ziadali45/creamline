@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, Cli, SeedStore, refuses, seed, seed_customer, seeder
+from conftest import ADMIN, Cli, SeedStore, ensure_customer, refuses, seed, seeder
 
 from creamline.domain_visitors import missing_export_documents, visitors_summary
 
@@ -63,8 +63,7 @@ def test_tasting_seats_reserve_and_release(seeded: SeedStore) -> None:
 
 
 def seed_consignment(seeded: SeedStore, **overrides: object) -> None:
-    if seeded.find("customer", "deli") is None:
-        seed_customer(seeded)
+    ensure_customer(seeded)
     seed(
         seeded,
         "export_consignment",

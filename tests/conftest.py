@@ -268,6 +268,14 @@ def seeder(
 
 
 seed_customer = seeder("customer", {"name": "Deli Co"}, code="deli")
+
+
+def ensure_customer(store: Store) -> None:
+    """Seed the deli customer once; prerequisite for customer-bound rows."""
+    if store.find("customer", "deli") is None:
+        seed_customer(store)
+
+
 seed_equipment = seeder(
     "equipment",
     {

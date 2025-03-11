@@ -33,11 +33,7 @@ COMMAND_SECONDS = Histogram(
     "Command wall time in seconds",
     ["group", "command"],
 )
-RECORDS = Gauge(
-    "creamline_records",
-    "Records per entity at last metrics refresh",
-    ["entity"],
-)
+RECORDS = Gauge("creamline_records", "Records per entity at last metrics refresh", ["entity"])
 MUTATIONS = Counter(
     "creamline_mutations_total",
     "Record mutations by entity and action",

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, Cli, SeedStore, refuses, seed_customer, seeder
+from conftest import ADMIN, Cli, SeedStore, ensure_customer, refuses, seed_customer, seeder
 from test_commercial import seed_price
 from test_finance import seed_invoice
 
@@ -27,6 +27,7 @@ seed_discount = seeder(
         "ends_on": "2026-06-30",
     },
     code="disc-1",
+    needs=(ensure_customer,),
 )
 seed_change = seeder(
     "price_change_request",
@@ -56,11 +57,11 @@ seed_terms = seeder(
         "effective_from": "2026-06-01",
     },
     code="terms-1",
+    needs=(ensure_customer,),
 )
 
 
 def test_discount_overlap_product_and_whole_range(seeded: SeedStore) -> None:
-    seed_customer(seeded)
     seed_discount(seeded)
     seeded.move("discount_agreement", "disc-1", "active")
     seed_discount(seeded, "disc-2", discount_bp=1000)
@@ -120,7 +121,6 @@ def test_price_change_governed_and_applied(seeded: SeedStore) -> None:
 
 
 def test_sales_target_attainment_by_channel(seeded: SeedStore) -> None:
-    seed_customer(seeded)  # deli, wholesale
     seed_customer(seeded, "cafe", name="Cafe Co", channel="retail")
     seed_invoice(
         seeded, "inv-june", issued_on="2026-06-10", due_on="2026-06-24", amount_cents=60_000
@@ -163,7 +163,6 @@ def test_sales_target_attainment_by_channel(seeded: SeedStore) -> None:
 
 
 def test_credit_exposure_against_limit(seeded: SeedStore) -> None:
-    seed_customer(seeded)
     seed_customer(seeded, "cafe", name="Cafe Co", channel="retail")
     seed_terms(seeded)
     with refuses("customer_terms_already_active"):

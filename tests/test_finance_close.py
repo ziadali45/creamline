@@ -103,21 +103,11 @@ def test_reconciliation_must_explain_difference(seeded: SeedStore) -> None:
         amount_cents=6_500,
         expected_clear_on="2026-07-02",
     )
-    seed_item(
-        seeded,
-        "cheque",
-        kind="outstanding_cheque",
-        amount_cents=-1_500,
-    )
+    seed_item(seeded, "cheque", kind="outstanding_cheque", amount_cents=-1_500)
     completed = seeded.move("bank_reconciliation", "rec-1", "completed")
     assert completed["reconciled_on"] is not None
     with refuses("reconciliation_not_draft"):
-        seed_item(
-            seeded,
-            "late-item",
-            kind="interest",
-            amount_cents=25,
-        )
+        seed_item(seeded, "late-item", kind="interest", amount_cents=25)
 
 
 def test_period_close_blockers_then_close_and_reopen(seeded: SeedStore) -> None:
@@ -132,12 +122,7 @@ def test_period_close_blockers_then_close_and_reopen(seeded: SeedStore) -> None:
     with refuses("period_close_blocked"):
         seeded.move("period_close", "close-2026-06", "closed")
     seeded.move("journal_entry", "je-open", "void")
-    seed_item(
-        seeded,
-        "explain",
-        kind="deposit_in_transit",
-        amount_cents=5_000,
-    )
+    seed_item(seeded, "explain", kind="deposit_in_transit", amount_cents=5_000)
     seeded.move("bank_reconciliation", "rec-1", "completed")
     assert close_checklist(seeded, "2026-06")["ready_to_close"] is True
     closed = seeded.move("period_close", "close-2026-06", "closed")

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import MAKER, QA, Cli, SeedStore, refuses, seed_customer, seeder
+from conftest import MAKER, QA, Cli, SeedStore, ensure_customer, refuses, seeder
 from test_packaging import seed_lot
 from test_safety import seed_recall
 
@@ -75,6 +75,7 @@ seed_notification = seeder(
         "channel": "email",
     },
     code="note-1",
+    needs=(ensure_customer,),
 )
 
 
@@ -193,7 +194,6 @@ def test_exercise_pass_evidence_and_review(seeded: SeedStore) -> None:
 def test_notification_coverage_and_resend(seeded: SeedStore) -> None:
     seed_lot(seeded)
     seed_recall(seeded)
-    seed_customer(seeded)
     seed_notification(seeded)
     with refuses("notification_already_sent"):
         seed_notification(seeded, "note-again")

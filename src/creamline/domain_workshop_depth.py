@@ -197,7 +197,9 @@ def tool_loans(store: Store, today: date) -> dict[str, object]:
 
 def part_receipts(store: Store, period: str) -> dict[str, object]:
     """Parts received in a period, units and spend by part."""
-    receipts = period_rows(store, "part_receipt", "received_on", period, only_statuses=("recorded"))
+    receipts = period_rows(
+        store, "part_receipt", "received_on", period, only_statuses=("recorded",)
+    )
     by_part: dict[str, dict[str, int]] = {}
     for row in receipts:
         bucket = by_part.setdefault(str(row["part"]), {"receipts": 0, "units": 0, "spend_cents": 0})

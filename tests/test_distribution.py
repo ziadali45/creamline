@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from conftest import Cli, SeedStore, refuses, seed_customer, seeder
+from conftest import Cli, SeedStore, ensure_customer, refuses, seed_customer, seeder
 from test_packaging import seed_lot
 
 seed_store_room = seeder(
@@ -132,13 +132,14 @@ def test_distribution_cli(cli_admin: Cli) -> None:
 
 
 seed_stop = seeder(
-    "route_stop", {"delivery_run": "run-1", "customer": "deli", "sequence": 1, "planned_units": 24}
+    "route_stop",
+    {"delivery_run": "run-1", "customer": "deli", "sequence": 1, "planned_units": 24},
+    needs=(ensure_customer,),
 )
 
 
 def test_route_stop_sequence_and_delivery_totals(seeded: SeedStore) -> None:
     seed_run(seeded)
-    seed_customer(seeded)
     seed_customer(seeded, "cafe", name="Cafe Co")
     seed_stop(seeded, "stop-1")
     with refuses("stop_sequence_taken"):
@@ -162,7 +163,6 @@ def test_route_stop_sequence_and_delivery_totals(seeded: SeedStore) -> None:
 
 def test_route_stop_refused_on_closed_run(seeded: SeedStore) -> None:
     seed_run(seeded)
-    seed_customer(seeded)
     seeded.move("delivery_run", "run-1", "cancelled")
     with refuses("run_closed"):
         seed_stop(seeded, "stop-1")
