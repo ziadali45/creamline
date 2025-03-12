@@ -551,7 +551,7 @@ One day's peak demand for one utility. One peak per utility per day; reporting r
 - `creamline environment discharge period` — effluent loads and consent breaches [read]
 - `creamline environment spills --on` — open chemical spills and notification state [read]
 - `creamline environment consent-compliance period` — results against discharge consent limits [read]
-- `creamline environment water-balance period` — intake shares and unaccounted trend [read]
+- `creamline environment water-balance-trend period` — intake shares and unaccounted trend [read]
 - `creamline environment utility-bills period` — billed against contract-expected cost [read]
 - `creamline environment peak-demand period` — peak demand by utility [read]
 

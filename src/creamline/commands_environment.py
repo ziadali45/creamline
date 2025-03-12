@@ -65,6 +65,8 @@ environment.on("spills", "open chemical spills and notification state", spill_re
 environment.period(
     "consent-compliance", "results against discharge consent limits", consent_compliance
 )
-environment.period("water-balance", "intake shares and unaccounted trend", water_balance_report)
+environment.period(
+    "water-balance-trend", "intake shares and unaccounted trend", water_balance_report
+)
 environment.period("utility-bills", "billed against contract-expected cost", utility_bill_report)
 environment.period("peak-demand", "peak demand by utility", peak_demand_report)
