@@ -38,8 +38,7 @@ def _batch_validate(store: Store, values: Record, existing: Record | None) -> No
     whey = int(values.get("whey_ml") or 0)
     if cheese + whey > volume and volume:
         raise ValidationError(
-            "mass_balance",
-            f"cheese {cheese} g plus whey {whey} ml exceeds milk in {volume} ml",
+            "mass_balance", f"cheese {cheese} g plus whey {whey} ml exceeds milk in {volume} ml"
         )
 
 
@@ -167,8 +166,7 @@ def yield_variance(store: Store, period: str) -> dict[str, object]:
         by_style[style] = {
             **cell,
             "variance_bp": ratio_bp(
-                cell["actual_grams"] - cell["expected_grams"],
-                cell["expected_grams"],
+                cell["actual_grams"] - cell["expected_grams"], cell["expected_grams"]
             )
             if cell["expected_grams"]
             else 0,

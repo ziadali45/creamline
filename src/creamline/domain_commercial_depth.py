@@ -38,8 +38,7 @@ def _discount_validate(store: Store, values: dict[str, Value], existing: Record 
     own = str(existing["code"]) if existing else ""
     product = _product_key(values)
     for row in store.all_records(
-        "discount_agreement",
-        filters={"customer": values.get("customer"), "status": "active"},
+        "discount_agreement", filters={"customer": values.get("customer"), "status": "active"}
     ):
         if str(row["code"]) == own:
             continue
@@ -126,8 +125,7 @@ def _terms_validate(store: Store, values: dict[str, Value], existing: Record | N
     terms_days = int(values.get("payment_terms_days") or 0)
     if discount and not window:
         raise ValidationError(
-            "terms_early_window_missing",
-            "an early-payment discount needs an early window in days",
+            "terms_early_window_missing", "an early-payment discount needs an early window in days"
         )
     if discount and window >= terms_days:
         raise ValidationError(

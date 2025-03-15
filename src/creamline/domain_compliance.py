@@ -40,8 +40,7 @@ def _certificate_validate(store: Store, values: Record, existing: Record | None)
     issued, expires = date_of(values.get("issued_on")), date_of(values.get("expires_on"))
     if issued and expires and expires <= issued:
         raise ValidationError(
-            "certificate_window",
-            f"certificate expires {expires} on or before issue {issued}",
+            "certificate_window", f"certificate expires {expires} on or before issue {issued}"
         )
 
 

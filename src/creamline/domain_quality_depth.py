@@ -22,13 +22,11 @@ from creamline.units import date_of, period_bounds, ratio_bp
 def _complaint_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
     if values.get("severity") == "critical" and not str(values.get("lot_reference") or "").strip():
         raise ValidationError(
-            "complaint_lot_required",
-            "a critical complaint must name the lot code from the pack",
+            "complaint_lot_required", "a critical complaint must name the lot code from the pack"
         )
     if values.get("category") == "foreign_body" and values.get("severity") == "minor":
         raise ValidationError(
-            "complaint_severity_floor",
-            "a foreign-body complaint is at least major severity",
+            "complaint_severity_floor", "a foreign-body complaint is at least major severity"
         )
 
 

@@ -35,13 +35,11 @@ def _inspection_validate(store: Store, values: dict[str, Value], existing: Recor
         )
     if result != "pass" and not str(values.get("notes") or "").strip():
         raise ValidationError(
-            "inspection_notes_required",
-            f"a {result} inspection must state its findings in notes",
+            "inspection_notes_required", f"a {result} inspection must state its findings in notes"
         )
     if result == "defects_found" and not defects:
         raise ValidationError(
-            "inspection_defect_count_missing",
-            "defects_found needs a defect count above zero",
+            "inspection_defect_count_missing", "defects_found needs a defect count above zero"
         )
 
 

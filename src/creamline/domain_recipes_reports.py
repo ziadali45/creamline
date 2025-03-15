@@ -97,8 +97,7 @@ def parameter_sheet(store: Store, recipe_code: str) -> dict[str, object]:
     stated = {
         str(row["parameter"]): row
         for row in store.all_records(
-            "make_parameter",
-            filters={"recipe": recipe_code, "status": "recorded"},
+            "make_parameter", filters={"recipe": recipe_code, "status": "recorded"}
         )
     }
     rows = []

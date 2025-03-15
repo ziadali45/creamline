@@ -145,8 +145,7 @@ def _exercise_validate(store: Store, values: dict[str, Value], existing: Record 
         values.get("traced_minutes") or 0
     ):
         raise ValidationError(
-            "exercise_minutes_missing",
-            "a finished exercise states how long tracing actually took",
+            "exercise_minutes_missing", "a finished exercise states how long tracing actually took"
         )
 
 
@@ -193,13 +192,9 @@ def _notification_validate(store: Store, values: dict[str, Value], existing: Rec
 register("critical_limit", validate=_limit_validate)
 register("monitoring_record", validate=_monitoring_validate)
 register(
-    "deviation_incident",
-    validate=_incident_validate,
-    before_transition=_incident_before_transition,
+    "deviation_incident", validate=_incident_validate, before_transition=_incident_before_transition
 )
 register(
-    "recall_exercise",
-    validate=_exercise_validate,
-    before_transition=_exercise_before_transition,
+    "recall_exercise", validate=_exercise_validate, before_transition=_exercise_before_transition
 )
 register("customer_notification", validate=_notification_validate)

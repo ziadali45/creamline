@@ -170,8 +170,7 @@ def _skim_validate(store: Store, values: Record) -> None:
     run_on = date_of(run["run_on"])
     if dispatched is not None and run_on is not None and dispatched < run_on:
         raise conflict(
-            "skim_before_separation",
-            f"skim dispatched {dispatched} before separator run {run_on}",
+            "skim_before_separation", f"skim dispatched {dispatched} before separator run {run_on}"
         )
 
 

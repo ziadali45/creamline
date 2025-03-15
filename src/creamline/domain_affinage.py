@@ -127,9 +127,7 @@ def _weighing_before_transition(store: Store, record: Record, target: str, actor
 
 register("cave_reading", validate_create=_cave_reading_validate)
 register(
-    "rind_defect",
-    validate=_rind_defect_validate,
-    before_transition=_rind_defect_before_transition,
+    "rind_defect", validate=_rind_defect_validate, before_transition=_rind_defect_before_transition
 )
 register(
     "wheel_weighing",

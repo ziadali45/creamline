@@ -138,8 +138,7 @@ def _handover_validate(store: Store, values: dict[str, Value], existing: Record 
         == str(values.get("to_party") or "").strip().lower()
     ):
         raise ValidationError(
-            "handover_same_party",
-            "custody cannot pass from a party to itself; name both sides",
+            "handover_same_party", "custody cannot pass from a party to itself; name both sides"
         )
     if values.get("status") == "disputed" and not str(values.get("dispute_note") or "").strip():
         raise ValidationError(

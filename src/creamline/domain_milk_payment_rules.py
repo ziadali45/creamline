@@ -65,8 +65,7 @@ def _deduction_validate(store: Store, values: dict[str, Value], existing: Record
         raise ValidationError("deduction_amount", "a deduction must charge a positive amount")
     if values.get("status") == "waived" and not str(values.get("evidence") or "").strip():
         raise ValidationError(
-            "deduction_waiver_evidence",
-            "waiving a deduction needs the evidence field to state why",
+            "deduction_waiver_evidence", "waiving a deduction needs the evidence field to state why"
         )
 
 
@@ -111,8 +110,7 @@ def _advice_validate(store: Store, values: dict[str, Value], existing: Record | 
 def _deduction_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
     if target == "waived" and not str(record.get("evidence") or "").strip():
         raise ValidationError(
-            "deduction_waiver_evidence",
-            "waiving a deduction needs the evidence field to state why",
+            "deduction_waiver_evidence", "waiving a deduction needs the evidence field to state why"
         )
 
 

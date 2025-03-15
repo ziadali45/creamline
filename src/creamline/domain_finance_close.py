@@ -47,11 +47,7 @@ def _line_totals(lines: list[Record]) -> tuple[int, int]:
 
 def _period_entries(store: Store, period: str, status: str | None = None) -> list[Record]:
     return period_rows(
-        store,
-        "journal_entry",
-        "posted_on",
-        period,
-        only_statuses=(status,) if status else (),
+        store, "journal_entry", "posted_on", period, only_statuses=(status,) if status else ()
     )
 
 
@@ -237,8 +233,7 @@ def close_checklist(store: Store, period: str) -> dict[str, object]:
     """Everything still blocking a period close, plus close state."""
     blockers = _close_blockers(store, period)
     close = next(
-        (row for row in store.all_records("period_close") if str(row["period"]) == period),
-        None,
+        (row for row in store.all_records("period_close") if str(row["period"]) == period), None
     )
     reconciliations = [
         row

@@ -27,8 +27,7 @@ def _contract_validate(store: Store, values: Record, existing: Record | None) ->
     maximum = int(values.get("max_volume_ml") or 0)
     if maximum and minimum > maximum:
         raise ValidationError(
-            "contract_volume",
-            f"min volume {minimum} ml exceeds max volume {maximum} ml",
+            "contract_volume", f"min volume {minimum} ml exceeds max volume {maximum} ml"
         )
     if existing is None:
         for other in store.all_records("contract", filters={"supplier": values.get("supplier")}):

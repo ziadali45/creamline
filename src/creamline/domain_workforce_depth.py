@@ -135,8 +135,7 @@ def _timesheet_validate(store: Store, values: dict[str, Value], existing: Record
         raise ValidationError("timesheet_break", "the unpaid break must fit inside the worked span")
     own = str(existing["code"]) if existing else ""
     siblings = store.all_records(
-        "timesheet_entry",
-        filters={"staff": values.get("staff"), "work_on": values.get("work_on")},
+        "timesheet_entry", filters={"staff": values.get("staff"), "work_on": values.get("work_on")}
     )
     for other in siblings:
         if str(other["code"]) == own or other["status"] == "void":

@@ -49,8 +49,7 @@ def _yield_validate(store: Store, values: Record, existing: Record | None) -> No
     whey = int(values.get("whey_ml") or 0)
     if cheese + whey > milk:
         raise ValidationError(
-            "mass_balance",
-            f"cheese {cheese} g plus whey {whey} ml exceeds milk in {milk} ml",
+            "mass_balance", f"cheese {cheese} g plus whey {whey} ml exceeds milk in {milk} ml"
         )
     stated = int(values.get("yield_bp") or 0)
     if stated and milk:

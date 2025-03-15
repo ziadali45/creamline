@@ -134,8 +134,7 @@ def _turnaround_validate(store: Store, values: dict[str, Value], existing: Recor
     next_fill = date_of(values.get("next_fill_on"))
     if drained and cleaned and cleaned < drained:
         raise ValidationError(
-            "turnaround_cleaned_before_drain",
-            f"vat cleaned {cleaned} before it drained {drained}",
+            "turnaround_cleaned_before_drain", f"vat cleaned {cleaned} before it drained {drained}"
         )
     if cleaned and next_fill and next_fill < cleaned:
         raise ValidationError(

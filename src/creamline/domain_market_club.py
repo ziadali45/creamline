@@ -72,8 +72,7 @@ def _credit_transition(store: Store, record: Record, target: str, actor: str) ->
         )
     if target == "expired" and date.today() <= expires:
         raise conflict(
-            "credit_not_expired",
-            f"credit {record['code']!r} is redeemable until {expires}",
+            "credit_not_expired", f"credit {record['code']!r} is redeemable until {expires}"
         )
 
 

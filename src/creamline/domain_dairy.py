@@ -25,8 +25,7 @@ def _cream_validate(store: Store, values: Record, existing: Record | None) -> No
     drawn = int(values.get("input_ml") or 0)
     if total != drawn:
         raise ValidationError(
-            "separation_balance",
-            f"cream plus skim is {total} ml, separator input was {drawn} ml",
+            "separation_balance", f"cream plus skim is {total} ml, separator input was {drawn} ml"
         )
 
 
@@ -121,8 +120,7 @@ def _whey_contract_validate(store: Store, values: Record, existing: Record | Non
     starts, ends = date_of(values.get("starts_on")), date_of(values.get("ends_on"))
     if starts and ends and ends < starts:
         raise ValidationError(
-            "whey_contract_window",
-            f"whey contract ends {ends} before it starts {starts}",
+            "whey_contract_window", f"whey contract ends {ends} before it starts {starts}"
         )
 
 

@@ -235,10 +235,7 @@ def aging_inventory(store: Store, today: date) -> dict[str, object]:
         total_wheels += 1
         total_grams += weight
     return as_of_report(
-        today,
-        by_style=bands,
-        total_wheels=total_wheels,
-        total_weight_grams=total_grams,
+        today, by_style=bands, total_wheels=total_wheels, total_weight_grams=total_grams
     )
 
 

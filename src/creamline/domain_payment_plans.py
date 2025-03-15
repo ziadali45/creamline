@@ -51,8 +51,7 @@ def create_payment_plan(
         outstanding = int(invoice["amount_cents"] or 0) - int(invoice["paid_cents"] or 0)
         if outstanding <= 0:
             raise conflict(
-                "nothing_outstanding",
-                f"invoice {invoice_code!r} has no outstanding balance",
+                "nothing_outstanding", f"invoice {invoice_code!r} has no outstanding balance"
             )
         if instalments > outstanding:
             raise conflict(

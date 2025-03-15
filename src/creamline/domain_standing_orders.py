@@ -23,8 +23,7 @@ def _standing_order_validate(store: Store, values: Record, existing: Record | No
     starts, ends = date_of(values.get("starts_on")), date_of(values.get("ends_on"))
     if starts and ends and ends < starts:
         raise ValidationError(
-            "standing_order_window",
-            f"standing order ends {ends} before it starts {starts}",
+            "standing_order_window", f"standing order ends {ends} before it starts {starts}"
         )
     if existing is None:
         customer = store.find("customer", str(values.get("customer")))

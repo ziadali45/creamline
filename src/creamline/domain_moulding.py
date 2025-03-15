@@ -107,8 +107,7 @@ def _immersion_transition(store: Store, record: Record, target: str, actor: str)
         )
     if immersed and removed < immersed:
         raise ValidationError(
-            "removal_before_immersion",
-            f"removed {removed} before immersed {immersed}",
+            "removal_before_immersion", f"removed {removed} before immersed {immersed}"
         )
 
 

@@ -73,8 +73,7 @@ def _quotation_before_transition(store: Store, record: Record, target: str, acto
         return
     if not quotation_lines(store, str(record["code"])):
         raise conflict(
-            "quotation_has_no_lines",
-            f"quotation {record['code']!r} has no live lines to send",
+            "quotation_has_no_lines", f"quotation {record['code']!r} has no live lines to send"
         )
     valid = date_of(record["valid_until"])
     if valid is not None and valid < date.today():

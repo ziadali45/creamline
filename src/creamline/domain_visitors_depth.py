@@ -33,8 +33,7 @@ def _event_validate(store: Store, values: dict[str, Value], existing: Record | N
     capacity = VENUE_CAPACITY.get(venue, 0)
     if guests > capacity:
         raise conflict(
-            "event_over_capacity",
-            f"{venue} holds {capacity} guests; {guests} were booked",
+            "event_over_capacity", f"{venue} holds {capacity} guests; {guests} were booked"
         )
     fee, deposit = int(values.get("hire_fee_cents") or 0), int(values.get("deposit_cents") or 0)
     if deposit > fee:

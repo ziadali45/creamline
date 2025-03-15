@@ -231,9 +231,7 @@ def build_refresher_plans(store: Store, today: date, actor: str) -> dict[str, ob
 register("training_course", validate=_course_validate)
 register("course_session", validate=_session_validate, before_transition=_session_before_transition)
 register(
-    "session_enrolment",
-    validate=_enrolment_validate,
-    after_transition=_enrolment_after_transition,
+    "session_enrolment", validate=_enrolment_validate, after_transition=_enrolment_after_transition
 )
 register("assessment_attempt", validate=_attempt_validate)
 register("refresher_plan", validate=_plan_validate)

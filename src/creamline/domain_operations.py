@@ -226,8 +226,7 @@ def _calibration_validate(store: Store, values: Record, existing: Record | None)
     due = date_of(values.get("due_on"))
     if calibrated and due and due <= calibrated:
         raise ValidationError(
-            "calibration_window",
-            f"calibration due {due} on or before calibrated {calibrated}",
+            "calibration_window", f"calibration due {due} on or before calibrated {calibrated}"
         )
 
 

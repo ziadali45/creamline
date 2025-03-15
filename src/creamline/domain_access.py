@@ -39,8 +39,7 @@ def _token_validate(store: Store, values: Record) -> None:
     owner = store.find("actor", str(values.get("owner")))
     if owner is None or owner["status"] != "active":
         raise conflict(
-            "token_owner_inactive",
-            f"token owner {values.get('owner')!r} is not an active actor",
+            "token_owner_inactive", f"token owner {values.get('owner')!r} is not an active actor"
         )
 
 

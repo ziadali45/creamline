@@ -77,11 +77,7 @@ def _transfer_transition(store: Store, record: Record, target: str, actor: str) 
             )
     if record.get("from_silo"):
         _adjust_silo(
-            store,
-            str(record["from_silo"]),
-            -volume,
-            actor,
-            f"transfer {record['code']} out",
+            store, str(record["from_silo"]), -volume, actor, f"transfer {record['code']} out"
         )
     _adjust_silo(store, str(record["to_silo"]), volume, actor, f"transfer {record['code']} in")
 
@@ -180,8 +176,7 @@ def _propagation_validate(store: Store, values: Record) -> None:
         )
     if int(parent["doses"] or 0) < 1:
         raise conflict(
-            "culture_no_doses",
-            f"parent culture {parent['code']!r} has no doses left to propagate",
+            "culture_no_doses", f"parent culture {parent['code']!r} has no doses left to propagate"
         )
     child_expiry = date_of(values.get("child_expires_on"))
     if propagated and child_expiry and child_expiry <= propagated:
@@ -191,8 +186,7 @@ def _propagation_validate(store: Store, values: Record) -> None:
         )
     if store.find("starter_culture", str(values.get("child_code"))) is not None:
         raise conflict(
-            "child_code_taken",
-            f"starter culture {values.get('child_code')!r} already exists",
+            "child_code_taken", f"starter culture {values.get('child_code')!r} already exists"
         )
 
 

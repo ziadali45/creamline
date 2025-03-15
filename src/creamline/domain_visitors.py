@@ -50,8 +50,7 @@ def _tasting_booking_validate(store: Store, values: Record) -> None:
         return
     if session["status"] != "scheduled":
         raise conflict(
-            "session_not_scheduled",
-            f"tasting session {session['code']!r} is {session['status']}",
+            "session_not_scheduled", f"tasting session {session['code']!r} is {session['status']}"
         )
     booked = int(session["booked_seats"] or 0)
     wanted = int(values.get("seats") or 0)
@@ -168,8 +167,7 @@ def _consignment_line_validate(store: Store, values: Record, existing: Record | 
         return
     if lot["status"] in ("recalled", "expired"):
         raise conflict(
-            "lot_not_exportable",
-            f"lot {lot['code']!r} is {lot['status']} and cannot be exported",
+            "lot_not_exportable", f"lot {lot['code']!r} is {lot['status']} and cannot be exported"
         )
     packed = sum(
         int(row["units"] or 0)

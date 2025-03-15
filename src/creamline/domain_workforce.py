@@ -23,8 +23,7 @@ def _training_validate(store: Store, values: Record, existing: Record | None) ->
     expires = date_of(values.get("expires_on"))
     if completed and expires and expires <= completed:
         raise ValidationError(
-            "training_window",
-            f"training expires {expires} on or before completion {completed}",
+            "training_window", f"training expires {expires} on or before completion {completed}"
         )
 
 

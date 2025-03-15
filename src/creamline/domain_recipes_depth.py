@@ -23,8 +23,7 @@ def _live_recipe(store: Store, values: dict[str, Value]) -> Record:
     recipe = store.get("cheese_recipe", str(values.get("recipe")))
     if recipe["status"] == "retired":
         raise conflict(
-            "recipe_retired",
-            f"recipe {recipe['code']!r} is retired; its record is closed",
+            "recipe_retired", f"recipe {recipe['code']!r} is retired; its record is closed"
         )
     return recipe
 
@@ -108,8 +107,7 @@ def _costing_validate(store: Store, values: dict[str, Value], existing: Record |
     )
     if total <= 0:
         raise ValidationError(
-            "costing_total_zero",
-            "a costing whose every line is zero prices cheese at nothing",
+            "costing_total_zero", "a costing whose every line is zero prices cheese at nothing"
         )
     if values.get("status") != "published":
         return
@@ -142,8 +140,7 @@ def _change_transition(store: Store, record: Record, target: str, actor: str) ->
     if target != "implemented" or record["risk"] != "high":
         return
     verified = store.all_records(
-        "recipe_trial",
-        filters={"recipe": record["recipe"], "status": "verified"},
+        "recipe_trial", filters={"recipe": record["recipe"], "status": "verified"}
     )
     backing = [row for row in verified if row["outcome"] in ("adopted", "promising")]
     if not backing:

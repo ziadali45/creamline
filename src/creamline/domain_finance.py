@@ -78,8 +78,7 @@ def _vat_validate(store: Store, values: Record, existing: Record | None) -> None
     )
     if code is not None:
         raise conflict(
-            "vat_period_taken",
-            f"period {values.get('period')!r} already has return {code!r}",
+            "vat_period_taken", f"period {values.get('period')!r} already has return {code!r}"
         )
 
 
@@ -88,8 +87,7 @@ def _bank_before_transition(store: Store, record: Record, target: str, actor: st
         return
     if not record.get("payment"):
         raise conflict(
-            "bank_match_needs_payment",
-            f"bank line {record['code']!r} names no payment to match",
+            "bank_match_needs_payment", f"bank line {record['code']!r} names no payment to match"
         )
     payment = store.get("payment", str(record["payment"]))
     if int(payment["amount_cents"] or 0) != int(record["amount_cents"] or 0):
@@ -105,8 +103,7 @@ def _bank_before_transition(store: Store, record: Record, target: str, actor: st
     )
     if code is not None:
         raise conflict(
-            "payment_already_matched",
-            f"payment {record['payment']!r} already matched by {code!r}",
+            "payment_already_matched", f"payment {record['payment']!r} already matched by {code!r}"
         )
 
 

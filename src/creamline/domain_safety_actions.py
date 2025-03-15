@@ -29,8 +29,7 @@ def _corrective_validate(store: Store, values: Record, existing: Record | None) 
     completed = date_of(values.get("completed_on"))
     if opened is not None and due is not None and due < opened:
         raise conflict(
-            "corrective_due_before_opened",
-            f"corrective action due {due} before it opened {opened}",
+            "corrective_due_before_opened", f"corrective action due {due} before it opened {opened}"
         )
     if opened is not None and completed is not None and completed < opened:
         raise conflict(
@@ -121,8 +120,7 @@ def _drill_validate(store: Store, values: Record, existing: Record | None) -> No
     scope = int(values.get("lots_in_scope") or 0)
     if traced > scope:
         raise conflict(
-            "drill_traced_exceeds_scope",
-            f"drill traced {traced} lots from a scope of {scope}",
+            "drill_traced_exceeds_scope", f"drill traced {traced} lots from a scope of {scope}"
         )
     contacted = int(values.get("customers_contacted") or 0)
     customers = int(values.get("customers_total") or 0)

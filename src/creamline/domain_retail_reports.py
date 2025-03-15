@@ -55,7 +55,7 @@ def promotion_report(store: Store, period: str) -> dict[str, object]:
         for promo in store.all_records("shop_promotion")
         if str(promo["starts_on"]) <= end.isoformat() and str(promo["ends_on"]) >= start.isoformat()
     ]
-    rows = [
+    rows: list[dict[str, object]] = [
         {
             **pick(p, "code", "name", "product_name", "starts_on", "ends_on", "status"),
             "discount_bp": int(p["discount_bp"] or 0),

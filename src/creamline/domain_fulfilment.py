@@ -53,8 +53,7 @@ def _wave_validate(store: Store, values: dict[str, Value], existing: Record | No
         )
     if packed > planned:
         raise ValidationError(
-            "wave_packed_exceeds_planned",
-            f"packed {packed} boxes from a plan of {planned}",
+            "wave_packed_exceeds_planned", f"packed {packed} boxes from a plan of {planned}"
         )
 
 
@@ -74,8 +73,7 @@ def _wave_before_transition(store: Store, record: Record, target: str, actor: st
         )
     if target == "partially_dispatched" and packed >= planned:
         raise conflict(
-            "wave_fully_packed",
-            f"all {planned} planned boxes are packed; dispatch the wave whole",
+            "wave_fully_packed", f"all {planned} planned boxes are packed; dispatch the wave whole"
         )
 
 
@@ -119,8 +117,7 @@ def _assignment_validate(store: Store, values: dict[str, Value], existing: Recor
 def _assignment_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
     if target == "shipped" and not record.get("box"):
         raise ValidationError(
-            "assignment_box_missing",
-            "name the packed box before shipping the assignment",
+            "assignment_box_missing", "name the packed box before shipping the assignment"
         )
     if target == "held" and not str(record.get("hold_reason") or "").strip():
         raise ValidationError(

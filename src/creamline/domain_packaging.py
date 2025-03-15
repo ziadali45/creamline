@@ -178,8 +178,7 @@ def _label_reprint_validate(store: Store, values: Record) -> None:
         return
     if batch["status"] == "void":
         raise conflict(
-            "label_batch_void",
-            f"label batch {batch['code']!r} is void; print a new batch",
+            "label_batch_void", f"label batch {batch['code']!r} is void; print a new batch"
         )
     reprinted_on = date_of(values.get("reprinted_on"))
     printed_on = date_of(batch["printed_on"])

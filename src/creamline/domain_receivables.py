@@ -49,10 +49,7 @@ def receivables(store: Store, today: date) -> dict[str, object]:
         )
     rows.sort(key=lambda row: str(row["due_on"]))
     return as_of_report(
-        today,
-        buckets_cents=buckets,
-        total_outstanding_cents=sum(buckets.values()),
-        invoices=rows,
+        today, buckets_cents=buckets, total_outstanding_cents=sum(buckets.values()), invoices=rows
     )
 
 

@@ -58,8 +58,7 @@ def _consent_validate(store: Store, values: Record, existing: Record | None) -> 
         limit_min = values.get("limit_min")
         if limit_min is None or int(str(limit_min)) >= _int(values, "limit_max"):
             raise ValidationError(
-                "discharge_consent_ph_band",
-                "a pH consent states a lower edge below the upper edge",
+                "discharge_consent_ph_band", "a pH consent states a lower edge below the upper edge"
             )
         if values.get("unit") != "centi_ph":
             raise ValidationError(

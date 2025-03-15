@@ -30,9 +30,7 @@ EXPIRY_WARNING_DAYS = 30
 
 def _lot_drawn(store: Store, lot_code: str) -> int:
     return store.sum_column(
-        "chemical_dose",
-        "dosed_ml",
-        filters={"chemical_lot": lot_code, "status": "recorded"},
+        "chemical_dose", "dosed_ml", filters={"chemical_lot": lot_code, "status": "recorded"}
     )
 
 
@@ -167,8 +165,7 @@ def _downtime_validate(store: Store, values: Record, existing: Record | None) ->
     if existing is not None:
         return
     open_rows = store.all_records(
-        "equipment_downtime",
-        filters={"equipment": str(values.get("equipment")), "status": "open"},
+        "equipment_downtime", filters={"equipment": str(values.get("equipment")), "status": "open"}
     )
     if open_rows:
         raise conflict(
@@ -262,8 +259,6 @@ register(
     before_transition=_dose_before_transition,
 )
 register(
-    "equipment_downtime",
-    validate=_downtime_validate,
-    before_transition=_downtime_before_transition,
+    "equipment_downtime", validate=_downtime_validate, before_transition=_downtime_before_transition
 )
 register("boiler_log", validate_create=_boiler_validate)
