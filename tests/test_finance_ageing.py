@@ -169,12 +169,7 @@ def test_ageing_cli(cli_admin: Cli) -> None:
     )
     finance = cli_admin.group("finance")
     finance.add(
-        "dunning-notice",
-        "dun-1",
-        invoice="inv-1",
-        sent_on="2026-06-10",
-        level=1,
-        channel="email",
+        "dunning-notice", "dun-1", invoice="inv-1", sent_on="2026-06-10", level=1, channel="email"
     )
     built = finance.json("build-ageing-snapshot", on="2026-06-30")
     assert built["total_cents"] == 10_000

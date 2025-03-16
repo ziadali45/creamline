@@ -118,11 +118,7 @@ def test_reading_correction_matches_offset(seeded: SeedStore) -> None:
         seed_reading(seeded, "read-lie", corrected_mdeg=4600)
     seed_reading(seeded)
     seed_reading(
-        seeded,
-        "read-warm",
-        recorded_at="09:00",
-        temperature_mdeg=8600,
-        corrected_mdeg=8300,
+        seeded, "read-warm", recorded_at="09:00", temperature_mdeg=8600, corrected_mdeg=8300
     )
     seed_reading(
         seeded, "read-2", recorded_on="2026-06-03", temperature_mdeg=4400, corrected_mdeg=4100
@@ -214,11 +210,7 @@ def test_handover_warm_cannot_confirm(seeded: SeedStore) -> None:
     confirmed = seeded.transition("cold_chain_handover", "hand-1", "confirmed", QA)
     assert confirmed["status"] == "confirmed"
     seed_handover(
-        seeded,
-        "hand-warm",
-        temperature_mdeg=9400,
-        seal_number="",
-        to_party="City Cold Logistics",
+        seeded, "hand-warm", temperature_mdeg=9400, seal_number="", to_party="City Cold Logistics"
     )
     with refuses("handover_too_warm_to_confirm"):
         seeded.transition("cold_chain_handover", "hand-warm", "confirmed", QA)

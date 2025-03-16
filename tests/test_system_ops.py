@@ -85,12 +85,7 @@ def test_import_status_opt_in(cli_admin: Cli, tmp_path: Path) -> None:
         )
     )
     result = cli_admin.ok(
-        "system",
-        "import",
-        "--path",
-        str(bundle_path),
-        "--allow-status-import",
-        json_output=True,
+        "system", "import", "--path", str(bundle_path), "--allow-status-import", json_output=True
     )
     assert result.json()["imported"]["actor"] == 1
     shown = cli_admin.ok("access", "actor", "show", "old")

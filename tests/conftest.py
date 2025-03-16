@@ -57,11 +57,7 @@ class SeedStore(Store):
     ) -> Any:
         """Patch fields as kwargs: ``seeded.update("pack", "p-1", seal_number="S")``."""
         return super().update(
-            entity,
-            code,
-            {**(changes or {}), **fields},
-            actor,
-            expected_version=expected_version,
+            entity, code, {**(changes or {}), **fields}, actor, expected_version=expected_version
         )
 
 

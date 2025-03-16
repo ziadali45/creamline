@@ -41,10 +41,7 @@ def test_create_refusals(seeded: Store) -> None:
     # bool is not an int, float is never a quantity
     with refuses("invalid_integer"):
         seeded.create(
-            "actor",
-            "x4",
-            {"display_name": "X", "role": "viewer", "failed_attempts": True},
-            ADMIN,
+            "actor", "x4", {"display_name": "X", "role": "viewer", "failed_attempts": True}, ADMIN
         )
     with refuses("invalid_integer"):
         seeded.create(
@@ -157,10 +154,7 @@ def test_health_and_private_permissions(tmp_path: Path) -> None:
 def test_token_unbounded_refused(seeded: Store) -> None:
     with pytest.raises(ConflictError) as caught:
         seeded.create(
-            "api_token",
-            "t9",
-            {"owner": ADMIN, "token_hash": "abc", "scope": "read"},
-            ADMIN,
+            "api_token", "t9", {"owner": ADMIN, "token_hash": "abc", "scope": "read"}, ADMIN
         )
     assert caught.value.code == "token_unbounded"
 
@@ -225,10 +219,7 @@ def test_migration_checksum_mismatch_refuses_to_open(tmp_path: Path) -> None:
 def test_adjust_cannot_jump_lifecycle_or_enter_approval(store: Store) -> None:
     store.create("customer", "deli", {"name": "Deli Co"}, "bootstrap")
     store.create(
-        "sales_order",
-        "order-1",
-        {"customer": "deli", "ordered_on": "2026-06-01"},
-        "bootstrap",
+        "sales_order", "order-1", {"customer": "deli", "ordered_on": "2026-06-01"}, "bootstrap"
     )
     # draft -> fulfilled skips confirmation: not an edge, not a reversal.
     with pytest.raises(TransitionError) as jump:

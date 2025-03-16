@@ -128,11 +128,7 @@ def test_assessment_verdict_matches_score(seeded: SeedStore) -> None:
 def test_compliance_gaps_and_cover(seeded: SeedStore) -> None:
     seed_course(seeded)
     seed_course(
-        seeded,
-        "course-lab",
-        title="Lab testing basics",
-        skill="lab_testing",
-        validity_months=24,
+        seeded, "course-lab", title="Lab testing basics", skill="lab_testing", validity_months=24
     )
     seed_staff(seeded)
     seed_staff(seeded, "tom", name="Tom Packer", role="packer")
@@ -160,12 +156,7 @@ def test_refresher_builder_strikes_lapsing_competencies(seeded: SeedStore) -> No
     seed_staff(seeded, "tom", name="Tom Packer", role="packer")
     seed_competency(seeded, expires_on="2026-07-20")  # mia, inside window
     seed_competency(
-        seeded,
-        "comp-2",
-        staff="tom",
-        skill="forklift",
-        level="competent",
-        expires_on="2027-06-01",
+        seeded, "comp-2", staff="tom", skill="forklift", level="competent", expires_on="2027-06-01"
     )
     built = build_refresher_plans(seeded, date(2026, 6, 30), "mia")
     assert built["plans_created"] == 1

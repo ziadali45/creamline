@@ -16,9 +16,7 @@ seed_invoice = seeder(
 )
 
 seed_payment = seeder(
-    "payment",
-    {"invoice": "inv-1", "paid_on": "2026-06-03", "amount_cents": 4000},
-    code="pay-1",
+    "payment", {"invoice": "inv-1", "paid_on": "2026-06-03", "amount_cents": 4000}, code="pay-1"
 )
 
 seed_bank = seeder(

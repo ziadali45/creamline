@@ -11,10 +11,7 @@ from creamline.store import Store
 
 def seed_silo(store: Store, code: str = "silo-1", capacity: int = 10_000_000) -> None:
     store.create(
-        "silo",
-        code,
-        {"name": code, "capacity_ml": capacity, "contents": "raw_milk"},
-        MAKER,
+        "silo", code, {"name": code, "capacity_ml": capacity, "contents": "raw_milk"}, MAKER
     )
 
 

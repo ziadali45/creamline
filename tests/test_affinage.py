@@ -89,11 +89,7 @@ def test_defect_dates_and_register(seeded: SeedStore) -> None:
         seed_defect(seeded, resolved_on="2026-06-19")
     seed_defect(seeded)
     seed_defect(
-        seeded,
-        "defect-2",
-        defect_type="mites",
-        severity="critical",
-        detected_on="2026-06-05",
+        seeded, "defect-2", defect_type="mites", severity="critical", detected_on="2026-06-05"
     )
     seed_defect(seeded, "defect-3", severity="major", detected_on="2026-06-25")
     seeded.move("rind_defect", "defect-3", "condemned")

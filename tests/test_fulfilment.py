@@ -31,9 +31,7 @@ seed_line = seeder(
     code="line-1",
 )
 seed_assignment = seeder(
-    "wave_assignment",
-    {"wave": "wave-1", "subscription": "sub-1", "sequence": 1},
-    code="assign-1",
+    "wave_assignment", {"wave": "wave-1", "subscription": "sub-1", "sequence": 1}, code="assign-1"
 )
 seed_preference = seeder(
     "member_preference",

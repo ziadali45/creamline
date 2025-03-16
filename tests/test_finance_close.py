@@ -29,11 +29,7 @@ def seed_balanced_journal(seeded: SeedStore, code: str = "je-1", amount: int = 4
     seed_entry(seeded, code)
     seed_line(seeded, f"{code}-dr", entry=code, account="depreciation_expense", debit_cents=amount)
     seed_line(
-        seeded,
-        f"{code}-cr",
-        entry=code,
-        account="accumulated_depreciation",
-        credit_cents=amount,
+        seeded, f"{code}-cr", entry=code, account="accumulated_depreciation", credit_cents=amount
     )
 
 

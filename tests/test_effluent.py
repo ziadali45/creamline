@@ -61,6 +61,12 @@ seed_peak = seeder(
 )
 
 
+def seed_ph_consent(seeded: SeedStore) -> None:
+    seed_consent(
+        seeded, "consent-ph", parameter="ph", limit_max=900, limit_min=600, unit="centi_ph"
+    )
+
+
 def test_consent_one_active_per_parameter_and_ph_band(seeded: SeedStore) -> None:
     seed_consent(seeded)
     with refuses("discharge_consent_already_active"):
@@ -69,14 +75,7 @@ def test_consent_one_active_per_parameter_and_ph_band(seeded: SeedStore) -> None
         seed_consent(seeded, "consent-cod", parameter="cod", limit_min=10)
     with refuses("discharge_consent_ph_band"):
         seed_consent(seeded, "consent-ph", parameter="ph", limit_max=900, unit="centi_ph")
-    seed_consent(
-        seeded,
-        "consent-ph",
-        parameter="ph",
-        limit_max=900,
-        limit_min=600,
-        unit="centi_ph",
-    )
+    seed_ph_consent(seeded)
     with refuses("discharge_consent_window"):
         seed_consent(
             seeded,
@@ -104,14 +103,7 @@ def test_result_inside_validity_and_breach_reporting(seeded: SeedStore) -> None:
 
 
 def test_ph_result_below_band_breaches(seeded: SeedStore) -> None:
-    seed_consent(
-        seeded,
-        "consent-ph",
-        parameter="ph",
-        limit_max=900,
-        limit_min=600,
-        unit="centi_ph",
-    )
+    seed_ph_consent(seeded)
     seed_result(seeded, consent="consent-ph", measured_value=550)
     seed_result(seeded, "res-2", consent="consent-ph", sampled_on="2026-06-11", measured_value=720)
     report = consent_compliance(seeded, "2026-06")
@@ -131,11 +123,7 @@ def test_water_balance_identity_and_shares(seeded: SeedStore) -> None:
     assert report["shares_bp"]["unaccounted_ml"] == 400
     assert report["unaccounted_flagged"] is False
     seed_balance(
-        seeded,
-        "wb-2026-07",
-        period="2026-07",
-        effluent_ml=1_900_000,
-        unaccounted_ml=1_100_000,
+        seeded, "wb-2026-07", period="2026-07", effluent_ml=1_900_000, unaccounted_ml=1_100_000
     )
     july = water_balance_report(seeded, "2026-07")
     assert july["unaccounted_flagged"] is True

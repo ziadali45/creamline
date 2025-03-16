@@ -18,8 +18,7 @@ seed_entry = seeder(
 )
 
 seed_score = seeder(
-    "sensory_score",
-    {"panel": "panel-1", "panellist": "ana", "attribute": "flavour", "score": 70},
+    "sensory_score", {"panel": "panel-1", "panellist": "ana", "attribute": "flavour", "score": 70}
 )
 
 seed_panel = seeder(
