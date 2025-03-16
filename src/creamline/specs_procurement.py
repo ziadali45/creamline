@@ -1,6 +1,6 @@
 """Procurement declarations: vendors, purchase orders, goods receipts."""
 
-from creamline.declarations import choice, count, date_field, integer, ref, text
+from creamline.declarations import bp, choice, count, date_field, integer, ref, text
 from creamline.registry import REGISTRY
 
 area = REGISTRY.area("procurement", "vendors, purchase orders for cultures and packaging, receipts")
@@ -111,4 +111,71 @@ CONTRACT_PRICE = area.declare(
     summary="One agreed vendor price for a window. A vendor holds "
     "one active price per item at a time; expiring prices are "
     "reported before they lapse into spot pricing.",
+)
+
+
+SUPPLY_AGREEMENT = area.declare(
+    "supply_agreement",
+    ref("vendor", "vendor", required=True, help="vendor bound by the agreement"),
+    text("title", required=True, help="what the agreement covers"),
+    date_field("starts_on", required=True, help="agreement start date"),
+    date_field("ends_on", required=True, help="agreement expiry date"),
+    count("notice_days", minimum=0, default=30, help="termination notice period"),
+    bp("rebate_bp", minimum=0, maximum=10000, default=0, help="spend rebate rate"),
+    integer("minimum_spend_cents", minimum=0, default=0, help="committed minimum spend"),
+    flow="draft>active|terminated; active>expired|terminated",
+    summary="One supply agreement with a vendor. A vendor holds "
+    "one active agreement at a time, rebate accrues on order "
+    "spend inside the window, and expiry inside the notice "
+    "period is reported before it lapses.",
+)
+
+AGREEMENT_MILESTONE = area.declare(
+    "agreement_milestone",
+    ref("agreement", "supply_agreement", required=True, help="agreement milestone belongs to"),
+    date_field("due_on", required=True, help="date the milestone falls due"),
+    text("description", required=True, help="what must happen"),
+    integer("amount_cents", minimum=0, default=0, help="payment tied to the milestone"),
+    flow="pending>met|missed|waived",
+    summary="One dated commitment inside a supply agreement. "
+    "Milestones fall due inside the agreement window; overdue "
+    "pending milestones are named in the agreement register.",
+)
+
+VENDOR_AUDIT = area.declare(
+    "vendor_audit",
+    ref("vendor", "vendor", required=True, help="vendor audited"),
+    date_field("audited_on", required=True, help="date of the audit"),
+    text("auditor", required=True, help="who carried out the audit"),
+    bp("score_bp", required=True, minimum=0, maximum=10000, help="audit score"),
+    count("findings_count", minimum=0, default=0, help="findings raised"),
+    flow="recorded>void",
+    summary="One vendor quality audit. Scores below seventy "
+    "percent halve the re-audit interval; reporting names "
+    "vendors whose latest audit is overdue or weak.",
+)
+
+TENDER = area.declare(
+    "tender",
+    text("item", required=True, help="item being tendered"),
+    date_field("issued_on", required=True, help="date the tender was issued"),
+    date_field("closes_on", required=True, help="bid closing date"),
+    count("estimated_units", required=True, minimum=1, help="expected volume"),
+    flow="open>awarded|cancelled",
+    summary="One competitive tender for an item. Awarding needs "
+    "at least two submitted bids, so a single-bid award is "
+    "refused rather than dressed as competition.",
+)
+
+TENDER_BID = area.declare(
+    "tender_bid",
+    ref("tender", "tender", required=True, help="tender bid into"),
+    ref("vendor", "vendor", required=True, help="bidding vendor"),
+    integer("unit_price_cents", required=True, minimum=0, help="bid unit price"),
+    count("lead_days", minimum=0, default=0, help="promised lead time"),
+    date_field("submitted_on", required=True, help="date the bid was submitted"),
+    flow="submitted>shortlisted|rejected; shortlisted>awarded|rejected",
+    summary="One vendor bid in a tender. A vendor bids once per "
+    "tender and only before closing; award reporting compares "
+    "the winning price against the bid spread.",
 )
