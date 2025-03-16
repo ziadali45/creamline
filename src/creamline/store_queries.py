@@ -75,8 +75,7 @@ def list_records(
     total = int(conn.execute(f"SELECT COUNT(*) FROM {table}{where}", params).fetchone()[0])
     order = check_column(registry, entity, order_by)
     cursor = conn.execute(
-        f"SELECT * FROM {table}{where} ORDER BY {order} LIMIT ? OFFSET ?",
-        [*params, limit, offset],
+        f"SELECT * FROM {table}{where} ORDER BY {order} LIMIT ? OFFSET ?", [*params, limit, offset]
     )
     return _rows(cursor), total
 
@@ -143,8 +142,7 @@ def sum_column(
     checked = check_column(registry, entity, column)
     where, params = _where(registry, entity, filters or {}, "")
     row = conn.execute(
-        f"SELECT COALESCE(SUM({checked}), 0) FROM {ident(entity.table_name())}{where}",
-        params,
+        f"SELECT COALESCE(SUM({checked}), 0) FROM {ident(entity.table_name())}{where}", params
     ).fetchone()
     return int(row[0])
 

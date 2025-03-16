@@ -91,10 +91,7 @@ def import_(ctx: Context, args: dict[str, Value]) -> tuple[object, int]:
     if not isinstance(bundle, dict):
         raise ValidationError("bad_bundle", "bundle root must be a JSON object")
     report = interchange.import_bundle(
-        ctx.store,
-        bundle,
-        ctx.actor.name,
-        allow_status_import=bool(args["allow-status-import"]),
+        ctx.store, bundle, ctx.actor.name, allow_status_import=bool(args["allow-status-import"])
     )
     return report, 1 if report["partial"] else 0
 

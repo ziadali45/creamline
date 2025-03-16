@@ -57,13 +57,7 @@ CUSTOMER_COMPLAINT = area.declare(
     text("product_name", required=True, help="product complained about"),
     text("lot_reference", help="lot code from the pack, when known"),
     choice(
-        "category",
-        "quality",
-        "foreign_body",
-        "packaging",
-        "labelling",
-        "service",
-        required=True,
+        "category", "quality", "foreign_body", "packaging", "labelling", "service", required=True
     ),
     choice("severity", *SEVERITIES, required=True),
     text("description", required=True, help="what the customer reported"),
@@ -104,16 +98,7 @@ SHELF_LIFE_TEST = area.declare(
 COMPOSITION_RESULT = area.declare(
     "composition_result",
     text("sample_reference", required=True, help="sample the result belongs to"),
-    choice(
-        "test_type",
-        "moisture",
-        "fat",
-        "salt",
-        "ph",
-        "protein",
-        "calcium",
-        required=True,
-    ),
+    choice("test_type", "moisture", "fat", "salt", "ph", "protein", "calcium", required=True),
     date_field("sampled_on", required=True, help="date the sample was taken"),
     count("result_milli", required=True, minimum=0, help="measured result in milli-units"),
     count("limit_milli", required=True, minimum=0, help="specification limit in milli-units"),

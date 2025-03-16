@@ -69,13 +69,11 @@ class WriteMixin:
         unknown = (set(changes) | set(increments or {})) - allowed
         if unknown:
             raise ValidationError(
-                "unknown_column",
-                f"{entity_name} has no adjustable column(s): {sorted(unknown)}",
+                "unknown_column", f"{entity_name} has no adjustable column(s): {sorted(unknown)}"
             )
         if "status" in changes and changes["status"] not in entity.states:
             raise ValidationError(
-                "invalid_status",
-                f"{entity_name} status must be one of {', '.join(entity.states)}",
+                "invalid_status", f"{entity_name} status must be one of {', '.join(entity.states)}"
             )
         with self.transaction():
             existing = self.get(entity_name, code)

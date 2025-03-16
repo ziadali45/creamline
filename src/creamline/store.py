@@ -121,8 +121,7 @@ class Store(ReadMixin, WriteMixin):
         target_status = status or entity.initial
         if target_status not in entity.states:
             raise ValidationError(
-                "invalid_status",
-                f"{entity_name} status must be one of {', '.join(entity.states)}",
+                "invalid_status", f"{entity_name} status must be one of {', '.join(entity.states)}"
             )
         with self.transaction():
             cleaned = validate_values(entity, values)
@@ -169,8 +168,7 @@ class Store(ReadMixin, WriteMixin):
         entity = self.entity(entity_name)
         if "status" in values:
             raise ValidationError(
-                "status_via_transition",
-                "status changes go through transition, not update",
+                "status_via_transition", "status changes go through transition, not update"
             )
         with self.transaction():
             existing = self.get(entity_name, code)

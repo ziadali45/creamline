@@ -160,8 +160,7 @@ def record_token_use(store: Store, actor: Actor) -> None:
     )
     if not consumed:
         raise PermissionDeniedError(
-            "token_allowance",
-            f"api token {actor.token_code!r} has used its allowance",
+            "token_allowance", f"api token {actor.token_code!r} has used its allowance"
         )
 
 

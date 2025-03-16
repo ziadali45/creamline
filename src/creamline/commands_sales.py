@@ -120,9 +120,5 @@ def standing_due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 )
 def generate_standing(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return generate_standing_order(
-        ctx.store,
-        str(args["standing"]),
-        str(args["order"]),
-        date_value(args),
-        ctx.actor.name,
+        ctx.store, str(args["standing"]), str(args["order"]), date_value(args), ctx.actor.name
     )

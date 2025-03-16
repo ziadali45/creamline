@@ -37,11 +37,7 @@ def set_credential(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
             "are never accepted as command arguments",
         )
     record = credentials.set_credential(
-        ctx.store,
-        str(args["actor"]),
-        candidate,
-        ctx.actor.name,
-        policy=ctx.credential_policy,
+        ctx.store, str(args["actor"]), candidate, ctx.actor.name, policy=ctx.credential_policy
     )
     return {"actor": record["code"], "credential_set_on": record["credential_set_on"]}
 

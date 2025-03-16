@@ -96,8 +96,7 @@ def restore_backup(
         fernet = _fernet()
         if fernet is None:
             raise EnvironmentError_(
-                "backup_key_missing",
-                "backup is encrypted but CREAMLINE_BACKUP_KEY is not set",
+                "backup_key_missing", "backup is encrypted but CREAMLINE_BACKUP_KEY is not set"
             )
         from cryptography.fernet import InvalidToken
 

@@ -198,8 +198,7 @@ def split_exact(total: int, weights: list[int]) -> list[int]:
     floors = [total * weight // weight_sum for weight in weights]
     leftover = total - sum(floors)
     order = sorted(
-        range(len(weights)),
-        key=lambda i: (-(total * weights[i] - floors[i] * weight_sum), i),
+        range(len(weights)), key=lambda i: (-(total * weights[i] - floors[i] * weight_sum), i)
     )
     for index in order[:leftover]:
         floors[index] += 1

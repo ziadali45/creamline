@@ -54,8 +54,7 @@ def check_password_policy(password: str, *, strict: bool) -> None:
         ]
         if sum(classes) < 4:
             raise ValidationError(
-                "weak_password",
-                "strict policy needs lower, upper, digit, and symbol characters",
+                "weak_password", "strict policy needs lower, upper, digit, and symbol characters"
             )
 
 
