@@ -3,6 +3,11 @@
 from __future__ import annotations
 
 from creamline.commands_rows import area_commands
+from creamline.domain_agreement_reports import (
+    agreement_register,
+    tender_report,
+    vendor_audit_report,
+)
 from creamline.domain_procurement import order_total_cents, procurement_summary
 from creamline.domain_procurement_depth import (
     claims_report,
@@ -35,3 +40,7 @@ procurement.period(
     "vendor-performance", "spend, on-time receipts, claims by vendor", vendor_performance
 )
 procurement.on("contract-prices", "active contract prices expiring soon", contract_prices)
+
+procurement.on("agreements", "active agreements, spend, rebate, expiry", agreement_register)
+procurement.period("tenders", "tender bids, spread, winning margin", tender_report)
+procurement.on("vendor-audits", "latest vendor audit, weak and overdue", vendor_audit_report)
