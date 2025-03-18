@@ -85,3 +85,69 @@ TILL_RECONCILIATION = area.declare(
     "beyond 500 cents either way requires a written explanation, "
     "and approval is segregated from the person who counted.",
 )
+
+
+PRICE_LABEL = area.declare(
+    "price_label",
+    text("product_name", required=True, help="product the label prices"),
+    integer("price_cents", required=True, minimum=0, help="shelf price"),
+    date_field("effective_from", required=True, help="first day the label applies"),
+    date_field("effective_to", required=True, help="last day the label applies"),
+    flow="active>superseded|expired",
+    summary="One shelf price label for a product. A product "
+    "holds one active label; superseding is explicit so the "
+    "shelf never shows two prices for the same cheese.",
+)
+
+STOCK_TRANSFER = area.declare(
+    "stock_transfer",
+    text("from_location", required=True, help="where stock leaves"),
+    text("to_location", required=True, help="where stock arrives"),
+    text("product_name", required=True, help="product moved"),
+    count("units", required=True, minimum=1, help="units transferred"),
+    date_field("transferred_on", required=True, help="date dispatched"),
+    flow="dispatched>received|cancelled",
+    summary="One stock movement between shop, store, and market "
+    "stall. Source and destination differ, and in-transit "
+    "transfers older than a week are named as stuck.",
+)
+
+CUSTOMER_RETURN = area.declare(
+    "customer_return",
+    text("product_name", required=True, help="product returned"),
+    date_field("returned_on", required=True, help="date returned"),
+    count("units", required=True, minimum=1, help="units returned"),
+    integer("refund_cents", required=True, minimum=0, help="money refunded"),
+    choice("reason", "quality", "damaged", "wrong_item", "changed_mind", required=True),
+    choice("condition", "resalable", "quarantine", "disposed", required=True),
+    flow="recorded>void",
+    summary="One customer return at the till. A quality return "
+    "is never resalable; reporting values refunds by reason so "
+    "a failing batch shows up as money, not anecdotes.",
+)
+
+SHOP_WASTAGE = area.declare(
+    "shop_wastage",
+    text("product_name", required=True, help="product wasted"),
+    date_field("wasted_on", required=True, help="date wasted"),
+    count("units", required=True, minimum=1, help="units wasted"),
+    integer("unit_cost_cents", required=True, minimum=0, help="cost per unit"),
+    choice("reason", "expired", "damaged", "spoiled", "shrinkage", required=True),
+    flow="recorded>void",
+    summary="One shop wastage line. Value is units at cost, "
+    "reported by reason and product; expiry wastage above "
+    "damage points at ordering, not handling.",
+)
+
+CLICK_COLLECT_ORDER = area.declare(
+    "click_collect_order",
+    text("customer_name", required=True, help="who collects"),
+    date_field("ordered_on", required=True, help="date ordered"),
+    date_field("collect_on", required=True, help="promised collection date"),
+    integer("total_cents", required=True, minimum=0, help="order total"),
+    count("units", required=True, minimum=1, help="items in the order"),
+    flow="placed>ready|cancelled; ready>collected|no_show",
+    summary="One click-and-collect order. Collection is promised "
+    "no earlier than ordering; reporting states fulfilment and "
+    "no-show rates with the value left uncollected.",
+)
