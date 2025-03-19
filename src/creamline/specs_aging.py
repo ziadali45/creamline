@@ -7,6 +7,7 @@ from creamline.declarations import (
     count,
     date_field,
     grams,
+    integer,
     mdeg,
     ref,
     text,
@@ -128,4 +129,78 @@ WHEEL_WEIGHING = area.declare(
     "wheel current weight; voiding restores the previous weighing "
     "or the moulding weight. Weighings may not be backdated before "
     "the latest recorded weighing for the wheel.",
+)
+
+
+WHEEL_RESERVATION = area.declare(
+    "wheel_reservation",
+    ref("wheel", "cheese_wheel", required=True, help="wheel held for a customer"),
+    text("customer_name", required=True, help="who the wheel is held for"),
+    date_field("reserved_on", required=True, help="date reserved"),
+    date_field("collect_by", required=True, help="collection deadline"),
+    integer("deposit_cents", minimum=0, default=0, help="deposit taken"),
+    flow="held>collected|released|expired",
+    summary="One wheel held for a named customer. A wheel holds "
+    "one live reservation, collection is promised after "
+    "reserving, and deposits on expired holds are named.",
+)
+
+AFFINAGE_PLAN = area.declare(
+    "affinage_plan",
+    text("style", required=True, help="cheese style the plan governs"),
+    count("target_age_days", required=True, minimum=1, help="days to maturity"),
+    count("turn_interval_days", required=True, minimum=1, help="turning cadence"),
+    count("wash_interval_days", minimum=0, default=0, help="washing cadence, 0 is none"),
+    mdeg("target_temp_mdeg", required=True, minimum=-5000, maximum=30000),
+    bp("target_humidity_bp", required=True, minimum=0, maximum=10000),
+    flow="active>retired",
+    summary="The affinage regime for one style: target age, "
+    "turning and washing cadence, cave conditions. One active "
+    "plan per style, so task scheduling has one source.",
+)
+
+CAVE_EXCURSION = area.declare(
+    "cave_excursion",
+    ref("room", "aging_room", required=True, help="room that excursed"),
+    date_field("started_on", required=True, help="date the excursion began"),
+    date_field("ended_on", required=True, help="date conditions recovered"),
+    mdeg("peak_temp_mdeg", required=True, minimum=-10000, maximum=40000),
+    choice(
+        "cause",
+        "door_left_open",
+        "cooler_failure",
+        "power_cut",
+        "defrost",
+        required=True,
+    ),
+    count("wheels_affected", minimum=0, default=0, help="wheels in the room"),
+    flow="recorded>void",
+    summary="One cave temperature excursion with its cause. "
+    "Duration and wheels affected are reported by room and "
+    "cause, so repeat cooler failures cannot hide as weather.",
+)
+
+GRADING_PANEL = area.declare(
+    "grading_panel",
+    date_field("panel_on", required=True, help="date the panel sits"),
+    text("chair", required=True, help="panel chair"),
+    count("member_count", required=True, minimum=2, help="scorers on the panel"),
+    flow="scheduled>held|cancelled",
+    summary="One grading panel session. A panel is held only "
+    "once scores exist; per-wheel averages and scorer spread "
+    "come from panel scores, never a single palate.",
+)
+
+PANEL_SCORE = area.declare(
+    "panel_score",
+    ref("panel", "grading_panel", required=True, help="panel scoring"),
+    ref("wheel", "cheese_wheel", required=True, help="wheel scored"),
+    text("scorer", required=True, help="who scored"),
+    count("appearance_score", required=True, minimum=0, maximum=100),
+    count("texture_score", required=True, minimum=0, maximum=100),
+    count("flavour_score", required=True, minimum=0, maximum=100),
+    flow="recorded>void",
+    summary="One scorer's marks for one wheel at one panel. A "
+    "scorer marks a wheel once per panel; the panel grade is "
+    "the band of the mean across scorers and aspects.",
 )
