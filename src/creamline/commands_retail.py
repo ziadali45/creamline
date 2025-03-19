@@ -4,6 +4,11 @@ from creamline.commands import Context, code_arg, read_command
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_retail import retail_summary
+from creamline.domain_retail_ops import (
+    click_collect_report,
+    returns_wastage_report,
+    shop_floor_report,
+)
 from creamline.domain_retail_reports import (
     gift_card_ageing,
     loyalty_report,
@@ -40,3 +45,9 @@ retail.on("loyalty", "members by tier and points liability", loyalty_report)
 retail.period("promotions", "promotions overlapping a period", promotion_report)
 retail.period("till-variance", "till counts against expected takings", till_report)
 retail.on("gift-card-ageing", "gift-card liability by time to expiry", gift_card_ageing)
+
+retail.period(
+    "returns-wastage", "refunds and wastage by reason and product", returns_wastage_report
+)
+retail.period("click-collect", "fulfilment, no-shows, lead time", click_collect_report)
+retail.on("shop-floor", "labels expiring soon and stuck transfers", shop_floor_report)

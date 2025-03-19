@@ -1,0 +1,203 @@
+"""Retail operations rules and reports: labels, returns, wastage.
+
+One active price label per product. A quality return is never
+resalable. Transfers move between different locations and stuck
+in-transit stock is named. Click-and-collect promises collection
+no earlier than ordering, and no-show value is stated in cents.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date
+
+from creamline.declarations import Record
+from creamline.errors import ValidationError, conflict
+from creamline.guards import first_rival, require_unique
+from creamline.hooks import register
+from creamline.store_api import Store
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    period_report,
+    period_rows,
+    sum_by,
+)
+from creamline.units import date_of, ratio_bp
+
+STUCK_TRANSFER_DAYS = 7
+
+
+def _int(row: Record, field: str) -> int:
+    return int(str(row.get(field) or 0))
+
+
+def _label_validate(store: Store, values: Record, existing: Record | None) -> None:
+    if str(values.get("effective_to")) < str(values.get("effective_from")):
+        raise ValidationError(
+            "price_label_window",
+            f"label effective to {values.get('effective_to')} before "
+            f"from {values.get('effective_from')}",
+        )
+    if values.get("status") not in (None, "active"):
+        return
+    require_unique(
+        store,
+        "price_label",
+        {"product_name": values.get("product_name"), "status": "active"},
+        existing,
+        "price_label_already_active",
+        f"an active price label for {values.get('product_name')!r}",
+    )
+
+
+def _transfer_validate(store: Store, values: Record, existing: Record | None) -> None:
+    source = str(values.get("from_location") or "").strip().lower()
+    destination = str(values.get("to_location") or "").strip().lower()
+    if source == destination:
+        raise ValidationError(
+            "stock_transfer_same_location",
+            f"transfer from {values.get('from_location')!r} to itself moves nothing",
+        )
+
+
+def _return_validate(store: Store, values: Record, existing: Record | None) -> None:
+    if values.get("reason") == "quality" and values.get("condition") == "resalable":
+        raise ValidationError(
+            "customer_return_quality_resalable",
+            "a quality return is quarantined or disposed, never resalable",
+        )
+
+
+def _collect_validate(store: Store, values: Record, existing: Record | None) -> None:
+    if str(values.get("collect_on")) < str(values.get("ordered_on")):
+        raise ValidationError(
+            "click_collect_before_order",
+            f"collection promised {values.get('collect_on')} before "
+            f"ordering {values.get('ordered_on')}",
+        )
+
+
+def _label_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
+    if target != "active":
+        return
+    rival = first_rival(
+        store,
+        "price_label",
+        {"product_name": record["product_name"], "status": "active"},
+        record,
+    )
+    if rival is not None:
+        raise conflict(
+            "price_label_already_active",
+            f"{record['product_name']!r} already stands under active label {rival['code']!r}",
+        )
+
+
+def returns_wastage_report(store: Store, period: str) -> dict[str, object]:
+    """Refunds and wastage value by reason and product."""
+    returns = period_rows(
+        store, "customer_return", "returned_on", period, only_statuses=("recorded",)
+    )
+    wastage = period_rows(store, "shop_wastage", "wasted_on", period, only_statuses=("recorded",))
+    wastage_value = sum(_int(row, "units") * _int(row, "unit_cost_cents") for row in wastage)
+    by_product: dict[str, dict[str, int]] = defaultdict(
+        lambda: {"refund_cents": 0, "wastage_cents": 0, "units": 0}
+    )
+    for row in returns:
+        entry = by_product[str(row["product_name"])]
+        entry["refund_cents"] += _int(row, "refund_cents")
+        entry["units"] += _int(row, "units")
+    for row in wastage:
+        entry = by_product[str(row["product_name"])]
+        entry["wastage_cents"] += _int(row, "units") * _int(row, "unit_cost_cents")
+        entry["units"] += _int(row, "units")
+    products = [
+        {"product_name": name, **figures}
+        for name, figures in sorted(
+            by_product.items(),
+            key=lambda item: -(item[1]["refund_cents"] + item[1]["wastage_cents"]),
+        )
+    ]
+    return period_report(
+        period,
+        returns=len(returns),
+        refund_cents=sum(_int(row, "refund_cents") for row in returns),
+        returns_by_reason=count_by(returns, "reason"),
+        refund_by_reason=sum_by(returns, "reason", "refund_cents"),
+        quarantined=sum(1 for row in returns if row["condition"] == "quarantine"),
+        wastage_lines=len(wastage),
+        wastage_cents=wastage_value,
+        wastage_by_reason=count_by(wastage, "reason"),
+        products=products,
+    )
+
+
+def click_collect_report(store: Store, period: str) -> dict[str, object]:
+    """Click-and-collect fulfilment, no-shows, and lead time."""
+    orders = period_rows(store, "click_collect_order", "ordered_on", period)
+    collected = [row for row in orders if row["status"] == "collected"]
+    no_show = [row for row in orders if row["status"] == "no_show"]
+    decided = len(collected) + len(no_show)
+    lead_days = []
+    for row in orders:
+        ordered = date_of(row["ordered_on"])
+        collect = date_of(row["collect_on"])
+        if ordered and collect:
+            lead_days.append((collect - ordered).days)
+    return period_report(
+        period,
+        orders=len(orders),
+        orders_by_status=count_by(orders, "status"),
+        collected_cents=sum(_int(row, "total_cents") for row in collected),
+        no_show_cents=sum(_int(row, "total_cents") for row in no_show),
+        no_show_bp=ratio_bp(len(no_show), decided) if decided else 0,
+        average_lead_days=sum(lead_days) // len(lead_days) if lead_days else 0,
+        open_value_cents=sum(
+            _int(row, "total_cents") for row in orders if row["status"] in ("placed", "ready")
+        ),
+    )
+
+
+def shop_floor_report(store: Store, today: date) -> dict[str, object]:
+    """Active labels expiring soon and stuck stock transfers."""
+    labels = [row for row in store.all_records("price_label") if row["status"] == "active"]
+    expiring = [
+        {
+            "label": row["code"],
+            "product_name": row["product_name"],
+            "price_cents": _int(row, "price_cents"),
+            "effective_to": row["effective_to"],
+            "days_left": ((date_of(row["effective_to"]) or today) - today).days,
+        }
+        for row in labels
+        if ((date_of(row["effective_to"]) or today) - today).days <= 7
+    ]
+    transfers = [
+        row for row in store.all_records("stock_transfer") if row["status"] == "dispatched"
+    ]
+    stuck = [
+        {
+            "transfer": row["code"],
+            "product_name": row["product_name"],
+            "from_location": row["from_location"],
+            "to_location": row["to_location"],
+            "units": _int(row, "units"),
+            "days_in_transit": (today - (date_of(row["transferred_on"]) or today)).days,
+        }
+        for row in transfers
+        if (today - (date_of(row["transferred_on"]) or today)).days > STUCK_TRANSFER_DAYS
+    ]
+    return as_of_report(
+        today,
+        active_labels=len(labels),
+        labels_expiring_soon=sorted(expiring, key=lambda row: int(str(row["days_left"]))),
+        in_transit=len(transfers),
+        stuck_transfers=stuck,
+    )
+
+
+register("price_label", validate=_label_validate, before_transition=_label_before_transition)
+register("stock_transfer", validate=_transfer_validate)
+register("customer_return", validate=_return_validate)
+register("click_collect_order", validate=_collect_validate)
