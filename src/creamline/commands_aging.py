@@ -14,6 +14,11 @@ from creamline.commands import (
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_affinage import cave_excursions, defect_register, wheel_weight_curve
+from creamline.domain_affinage_panels import (
+    cave_health_report,
+    panel_report,
+    reservation_register,
+)
 from creamline.domain_aging import (
     aging_inventory,
     aging_summary,
@@ -75,3 +80,7 @@ aging.code(
     "wheel",
     wheel_weight_curve,
 )
+
+aging.dated("reservations", "held wheel reservations and deposits", reservation_register)
+aging.period("cave-health", "cave excursions by room and cause", cave_health_report)
+aging.code("panel", "panel means, spread, and grade per wheel", "panel", panel_report)
