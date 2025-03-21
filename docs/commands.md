@@ -152,7 +152,7 @@ One scorer's marks for one wheel at one panel. A scorer marks a wheel once per p
 - `creamline aging excursions --room` — cave readings outside room temperature and humidity bands [read]
 - `creamline aging defect-register ` — unresolved rind defects by severity and type [read]
 - `creamline aging weight-curve wheel` — moulding weight and weighings with loss rate for one wheel [read]
-- `creamline aging reservations ` — held wheel reservations and deposits [read]
+- `creamline aging reservations --on` — held wheel reservations and deposits [read]
 - `creamline aging cave-health period` — cave excursions by room and cause [read]
 - `creamline aging panel panel` — panel means, spread, and grade per wheel [read]
 

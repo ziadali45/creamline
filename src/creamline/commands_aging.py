@@ -81,6 +81,6 @@ aging.code(
     wheel_weight_curve,
 )
 
-aging.dated("reservations", "held wheel reservations and deposits", reservation_register)
+aging.on("reservations", "held wheel reservations and deposits", reservation_register)
 aging.period("cave-health", "cave excursions by room and cause", cave_health_report)
 aging.code("panel", "panel means, spread, and grade per wheel", "panel", panel_report)
