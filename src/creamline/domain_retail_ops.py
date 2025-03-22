@@ -82,10 +82,7 @@ def _label_before_transition(store: Store, record: Record, target: str, actor: s
     if target != "active":
         return
     rival = first_rival(
-        store,
-        "price_label",
-        {"product_name": record["product_name"], "status": "active"},
-        record,
+        store, "price_label", {"product_name": record["product_name"], "status": "active"}, record
     )
     if rival is not None:
         raise conflict(

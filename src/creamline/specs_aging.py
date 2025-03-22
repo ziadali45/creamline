@@ -165,14 +165,7 @@ CAVE_EXCURSION = area.declare(
     date_field("started_on", required=True, help="date the excursion began"),
     date_field("ended_on", required=True, help="date conditions recovered"),
     mdeg("peak_temp_mdeg", required=True, minimum=-10000, maximum=40000),
-    choice(
-        "cause",
-        "door_left_open",
-        "cooler_failure",
-        "power_cut",
-        "defrost",
-        required=True,
-    ),
+    choice("cause", "door_left_open", "cooler_failure", "power_cut", "defrost", required=True),
     count("wheels_affected", minimum=0, default=0, help="wheels in the room"),
     flow="recorded>void",
     summary="One cave temperature excursion with its cause. "

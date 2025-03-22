@@ -212,8 +212,7 @@ def panel_report(store: Store, panel_code: str) -> dict[str, object]:
         marks = len(rows) * 3
         total = sum(aspect_totals.values())
         grade = next(
-            (name for threshold, name in GRADE_BANDS if total >= threshold * marks),
-            "reject",
+            (name for threshold, name in GRADE_BANDS if total >= threshold * marks), "reject"
         )
         scorer_means = [
             (

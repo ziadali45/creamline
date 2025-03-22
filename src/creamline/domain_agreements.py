@@ -27,10 +27,7 @@ def _agreement_validate(store: Store, values: Record, existing: Record | None) -
     if values.get("status") != "active":
         return
     rival = first_rival(
-        store,
-        "supply_agreement",
-        {"vendor": values.get("vendor"), "status": "active"},
-        existing,
+        store, "supply_agreement", {"vendor": values.get("vendor"), "status": "active"}, existing
     )
     if rival is not None:
         raise conflict(
@@ -44,10 +41,7 @@ def _agreement_before_transition(store: Store, record: Record, target: str, acto
     if target != "active":
         return
     rival = first_rival(
-        store,
-        "supply_agreement",
-        {"vendor": record["vendor"], "status": "active"},
-        record,
+        store, "supply_agreement", {"vendor": record["vendor"], "status": "active"}, record
     )
     if rival is not None:
         raise conflict(
@@ -133,10 +127,7 @@ def _bid_before_transition(store: Store, record: Record, target: str, actor: str
     if target != "awarded":
         return
     rival = first_rival(
-        store,
-        "tender_bid",
-        {"tender": record["tender"], "status": "awarded"},
-        record,
+        store, "tender_bid", {"tender": record["tender"], "status": "awarded"}, record
     )
     if rival is not None:
         raise conflict(
@@ -146,9 +137,7 @@ def _bid_before_transition(store: Store, record: Record, target: str, actor: str
 
 
 register(
-    "supply_agreement",
-    validate=_agreement_validate,
-    before_transition=_agreement_before_transition,
+    "supply_agreement", validate=_agreement_validate, before_transition=_agreement_before_transition
 )
 register("agreement_milestone", validate_create=_milestone_validate)
 register("tender", validate=_tender_validate, before_transition=_tender_before_transition)

@@ -49,9 +49,7 @@ seed_excursion = seeder(
     code="excursion-1",
 )
 seed_panel = seeder(
-    "grading_panel",
-    {"panel_on": "2026-06-20", "chair": "quinn", "member_count": 2},
-    code="panel-1",
+    "grading_panel", {"panel_on": "2026-06-20", "chair": "quinn", "member_count": 2}, code="panel-1"
 )
 seed_score = seeder(
     "panel_score",
@@ -130,12 +128,7 @@ def test_panel_held_only_with_full_scorers(seeded: SeedStore) -> None:
     with refuses("grading_panel_short_scorers"):
         seeded.move("grading_panel", "panel-1", "held")
     seed_score(
-        seeded,
-        "score-2",
-        scorer="mia",
-        appearance_score=84,
-        texture_score=80,
-        flavour_score=86,
+        seeded, "score-2", scorer="mia", appearance_score=84, texture_score=80, flavour_score=86
     )
     seeded.move("grading_panel", "panel-1", "held")
     report = panel_report(seeded, "panel-1")
