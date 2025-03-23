@@ -16,6 +16,11 @@ from creamline.domain_export_pack_reports import (
     pack_manifest,
     pack_register,
 )
+from creamline.domain_visitor_ops import (
+    guide_roster_report,
+    incident_register,
+    season_pass_report,
+)
 from creamline.domain_visitors import (
     consignment_manifest,
     missing_export_documents,
@@ -88,3 +93,7 @@ visitors.code(
 )
 visitors.dated("export-readiness", "ship blockers per prepared consignment", export_readiness)
 visitors.period("pack-register", "packs closed, inspections, indicators", pack_register)
+
+visitors.period("guide-roster", "guide tours, visitors, and cost", guide_roster_report)
+visitors.period("incidents", "visitor incidents, open ones named", incident_register)
+visitors.on("season-passes", "active passes, allowance left, expiry", season_pass_report)
