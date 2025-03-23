@@ -171,6 +171,7 @@ SPEC_MODULES: tuple[str, ...] = (
     "specs_compliance",
     "specs_environment",
     "specs_visitors",
+    "specs_visitor_ops",
     "specs_workforce",
     "specs_finance",
     "specs_quality",
