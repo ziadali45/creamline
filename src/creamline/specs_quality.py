@@ -7,6 +7,7 @@ from creamline.declarations import (
     count,
     date_field,
     grams,
+    integer,
     mdeg,
     ref,
     text,
@@ -108,4 +109,87 @@ COMPOSITION_RESULT = area.declare(
     summary="One composition result against its specification "
     "limit. The within-spec flag must agree with result versus "
     "limit, so a failing result cannot be filed as a pass.",
+)
+
+
+LAB_PROFICIENCY = area.declare(
+    "lab_proficiency",
+    text("scheme", required=True, help="proficiency scheme name"),
+    date_field("round_on", required=True, help="date of the scheme round"),
+    choice("analyte", "moisture", "fat", "salt", "ph", "protein", required=True),
+    count("assigned_milli", required=True, minimum=0, help="scheme assigned value"),
+    count("measured_milli", required=True, minimum=0, help="laboratory measured value"),
+    count("sd_milli", required=True, minimum=1, help="scheme standard deviation"),
+    integer("z_score_milli", required=True, help="signed z-score in milli-units"),
+    flow="recorded>void",
+    summary="One proficiency-testing result. The z-score must "
+    "agree with measured minus assigned over the scheme "
+    "deviation; beyond two is questionable, beyond three is "
+    "action, and both are named in reporting.",
+)
+
+INSTRUMENT_CHECK = area.declare(
+    "instrument_check",
+    text("instrument", required=True, help="instrument checked"),
+    date_field("checked_on", required=True, help="date of the check"),
+    integer("reference_milli", required=True, help="reference standard value"),
+    integer("reading_milli", required=True, help="instrument reading"),
+    count("tolerance_milli", required=True, minimum=0, help="allowed deviation"),
+    text("checked_by", help="who ran the check"),
+    flow="recorded>void",
+    summary="One instrument verification against a reference. "
+    "Deviation is reading minus reference, judged against "
+    "tolerance; one check per instrument per day, and drift "
+    "is reported before it becomes bias.",
+)
+
+ALLERGEN_SWAB = area.declare(
+    "allergen_swab",
+    text("location", required=True, help="surface swabbed"),
+    date_field("swabbed_on", required=True, help="date swabbed"),
+    choice("allergen", "milk", "egg", "soy", "nut", "gluten", required=True),
+    choice("result", "pass", "fail", required=True),
+    text("corrective_action", help="action taken on a fail"),
+    flow="recorded>void",
+    summary="One allergen verification swab after cleaning. A "
+    "fail states its corrective action on the record; fail "
+    "rate by location and allergen is reported monthly.",
+)
+
+LABEL_PROOF = area.declare(
+    "label_proof",
+    text("product_name", required=True, help="product the label covers"),
+    count("label_version", required=True, minimum=1, help="label version"),
+    date_field("proofed_on", required=True, help="date proofed"),
+    text("proofed_by", required=True, help="who proofed the artwork"),
+    boolean("allergens_declared", required=True, help="allergen panel present"),
+    boolean("nutrition_declared", required=True, help="nutrition panel present"),
+    flow="draft>approved|rejected",
+    summary="One label artwork proof. Approval is segregated "
+    "and requires allergen and nutrition panels declared; "
+    "one live proof per product version, current approved "
+    "version reported per product.",
+)
+
+MICRO_RESULT = area.declare(
+    "micro_result",
+    text("sample_reference", required=True, help="sample tested"),
+    choice(
+        "organism",
+        "listeria",
+        "salmonella",
+        "e_coli",
+        "staph",
+        "yeast_mould",
+        required=True,
+    ),
+    date_field("sampled_on", required=True, help="date sampled"),
+    count("count_cfu", required=True, minimum=0, help="colony forming units"),
+    count("limit_cfu", required=True, minimum=0, help="specification limit"),
+    text("lab_name", help="laboratory that ran the test"),
+    flow="recorded>void",
+    summary="One microbiology result against its limit. "
+    "Exceedances are named by organism; listeria and "
+    "salmonella limits are zero, so any count is an "
+    "exceedance the report cannot average away.",
 )
