@@ -10,6 +10,7 @@ from creamline.domain_quality_depth import (
     retained_samples,
     shelf_life_report,
 )
+from creamline.domain_quality_lab import lab_quality_report, label_proof_report
 
 quality = area_commands("quality")
 
@@ -37,3 +38,7 @@ quality.period("complaints", "complaints by category and severity, ageing", comp
 quality.on("retained-samples", "stored retained samples, disposal overdue", retained_samples)
 quality.on("shelf-life", "running shelf-life trials and proven lives", shelf_life_report)
 quality.period("composition", "composition pass rate by test type", composition_report)
+
+
+quality.period("lab", "proficiency, instrument drift, swabs, micro", lab_quality_report)
+quality.on("label-proofs", "approved label version per product", label_proof_report)
