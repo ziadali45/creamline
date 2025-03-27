@@ -132,3 +132,22 @@ def test_supplier_statement_prices_accepted_loads(seeded: Store) -> None:
     assert july["accepted_loads"] == 1
     with refuses("invalid_period"):
         supplier_statement(seeded, "hill-farm", "2026/06")
+
+
+def test_quality_report_batches_supplier_reads(seeded: Store) -> None:
+    from creamline.domain_intake import quality_report
+
+    seed_supplier(seeded)
+    for index in range(6):
+        seed_load(seeded, f"load-{index}", temperature_mdeg=9100)
+    statements: list[str] = []
+    seeded.conn.set_trace_callback(statements.append)
+    try:
+        report = quality_report(seeded)
+    finally:
+        seeded.conn.set_trace_callback(None)
+    assert report["flagged_count"] == 6
+    supplier_reads = [s for s in statements if "supplier" in s.lower()]
+    # One batched scan (count + page), never a per-load lookup.
+    assert len(supplier_reads) == 2, supplier_reads
+    assert not any("WHERE code" in s for s in supplier_reads)

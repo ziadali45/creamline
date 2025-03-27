@@ -42,9 +42,6 @@ def set_credential(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return {"actor": record["code"], "credential_set_on": record["credential_set_on"]}
 
 
-access = area_commands("access")
-
-
 @admin_command(
     "access",
     "issue-token",
@@ -74,9 +71,6 @@ def issue_token(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
         "presented": presented,
         "note": "shown once; only its digest is stored",
     }
-
-
-access = area_commands("access")
 
 
 @admin_command(

@@ -14,7 +14,7 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick, sorted_by
+from creamline.summaries import merged_summary, pick, records_by_code, sorted_by
 from creamline.units import minutes_of_day
 
 TOUR_MINUTES = 90
@@ -189,8 +189,9 @@ def consignment_manifest(store: Store, consignment_code: str) -> dict[str, objec
     packed = store.all_records(
         "consignment_line", filters={"consignment": consignment_code, "status": "packed"}
     )
+    lots = records_by_code(store, "finished_lot")
     for row in packed:
-        lot = store.get("finished_lot", str(row["finished_lot"]))
+        lot = lots[str(row["finished_lot"])]
         units = int(row["units"] or 0)
         lines.append(
             {

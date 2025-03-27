@@ -18,6 +18,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status, require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
+from creamline.summaries import records_by_code
 from creamline.units import date_of
 
 REFRESHER_WINDOW_DAYS = 60
@@ -187,6 +188,7 @@ def build_refresher_plans(store: Store, today: date, actor: str) -> dict[str, ob
         for row in store.all_records("refresher_plan")
         if row["status"] in ("planned", "booked")
     }
+    staff_by_code = records_by_code(store, "staff_member")
     created: list[dict[str, object]] = []
     for competency in store.all_records("competency", filters={"status": "current"}):
         expires = date_of(competency["expires_on"])
@@ -195,7 +197,7 @@ def build_refresher_plans(store: Store, today: date, actor: str) -> dict[str, ob
         key = (str(competency["staff"]), str(competency["skill"]))
         if key in live:
             continue
-        staff = store.find("staff_member", key[0])
+        staff = staff_by_code.get(key[0])
         if staff is None or staff["status"] == "left":
             continue
         base = f"refresh-{key[0]}-{key[1]}"

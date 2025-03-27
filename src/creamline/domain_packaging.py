@@ -16,7 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick, sorted_by, sum_by
+from creamline.summaries import merged_summary, pick, records_by_code, sorted_by, sum_by
 from creamline.units import date_of, ratio_bp
 
 LABEL_SPOILAGE_BP = 500
@@ -218,9 +218,10 @@ def label_reprints(store: Store) -> dict[str, object]:
         cell = by_batch.setdefault(str(row["label_batch"]), {"reprinted_units": 0, "reprints": 0})
         cell["reprinted_units"] = int(str(cell["reprinted_units"])) + units
         cell["reprints"] = int(str(cell["reprints"])) + 1
+    label_batches = records_by_code(store, "label_batch")
     batches: list[dict[str, object]] = []
     for code, cell in by_batch.items():
-        batch = store.get("label_batch", code)
+        batch = label_batches[code]
         original = int(batch["label_count"] or 0)
         reprinted = int(str(cell["reprinted_units"]))
         batches.append(

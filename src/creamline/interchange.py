@@ -81,6 +81,13 @@ def row_schema(entity: Entity) -> dict[str, object]:
     properties: dict[str, object] = {
         "code": {"type": "string", "minLength": 1},
         "status": {"type": "string", "enum": list(entity.states)},
+        # System fields an export row carries; accepted so a bundle
+        # round-trips, ignored on import like the status gate states.
+        "id": {"type": ["integer", "null"]},
+        "version": {"type": ["integer", "null"]},
+        "created_at": {"type": ["string", "null"]},
+        "updated_at": {"type": ["string", "null"]},
+        "created_by": {"type": ["string", "null"]},
     }
     for item in entity.fields:
         if item.secret:
@@ -103,7 +110,7 @@ def row_schema(entity: Entity) -> dict[str, object]:
         "type": "object",
         "properties": properties,
         "required": required,
-        "additionalProperties": True,
+        "additionalProperties": False,
     }
 
 

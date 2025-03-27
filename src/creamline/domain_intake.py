@@ -16,7 +16,7 @@ from creamline.domain_suppliers import active_contract, price_cents_per_litre
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, records_by_code
 from creamline.units import date_of, period_bounds, weighted_average_bp
 
 MAX_TEMPERATURE_MDEG = 6000
@@ -24,9 +24,15 @@ MAX_SOMATIC_CELL = 400_000
 MAX_BACTERIAL = 100_000
 
 
-def acceptance_failures(store: Store, record: Record) -> list[str]:
+def acceptance_failures(
+    store: Store, record: Record, suppliers: dict[str, Record] | None = None
+) -> list[str]:
     failures: list[str] = []
-    supplier = store.find("supplier", str(record["supplier"]))
+    supplier = (
+        suppliers.get(str(record["supplier"]))
+        if suppliers is not None
+        else store.find("supplier", str(record["supplier"]))
+    )
     if supplier is None or supplier["status"] != "active":
         failures.append(f"supplier {record['supplier']!r} is not active")
     temperature = int(record["temperature_mdeg"] or 0)
@@ -114,9 +120,10 @@ def intake_summary(store: Store) -> dict[str, object]:
 
 def quality_report(store: Store) -> dict[str, object]:
     rows = store.all_records("milk_intake")
+    suppliers = records_by_code(store, "supplier")
     flagged = []
     for row in rows:
-        failures = acceptance_failures(store, row)
+        failures = acceptance_failures(store, row, suppliers)
         if failures and row["status"] == "received":
             flagged.append({"code": row["code"], "failures": failures})
     tests = store.all_records("intake_test")

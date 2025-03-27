@@ -81,6 +81,19 @@ class Result:
         return json.loads(self.out)
 
 
+def _flag_argv(args: tuple[str, ...], flags: dict[str, Any]) -> list[str]:
+    """Positional args plus kwargs as ``--kebab`` flag pairs, in order.
+
+    A trailing underscore is stripped so ``from_=`` reaches the
+    ``--from`` flag Python keywords would otherwise block.
+    """
+    argv = list(args)
+    for field, value in flags.items():
+        flag = field[:-1] if field.endswith("_") else field
+        argv += [f"--{flag.replace('_', '-')}", str(value)]
+    return argv
+
+
 class Cli:
     """Drive creamline's main() against one database file."""
 
@@ -144,9 +157,16 @@ class Cli:
             argv += [f"--{name.replace('_', '-')}", str(value)]
         return argv
 
-    def json(self, *args: str, actor: str = ADMIN, env: dict[str, str] | None = None) -> Any:
-        """Run a command and return its parsed JSON payload."""
-        return self.ok(*args, actor=actor, json_output=True, env=env).json()
+    def json(self, *args: str, **kwargs: Any) -> Any:
+        """Run a command and return its parsed JSON payload.
+
+        Extra kwargs become ``--kebab`` flags in order, exactly as
+        on the group-bound runner; ``actor`` and ``env`` pass
+        through to the runner instead of becoming flags.
+        """
+        actor = kwargs.pop("actor", ADMIN)
+        env = kwargs.pop("env", None)
+        return self.ok(*_flag_argv(args, kwargs), actor=actor, json_output=True, env=env).json()
 
     def group(self, name: str) -> GroupCli:
         """Bound runner for one command group: ``retail.add(...)``."""
@@ -196,11 +216,7 @@ class GroupCli:
         """JSON command; extra kwargs become ``--kebab`` flags in order."""
         actor = kwargs.pop("actor", ADMIN)
         env = kwargs.pop("env", None)
-        argv = list(args)
-        for field, value in kwargs.items():
-            flag = field[:-1] if field.endswith("_") else field
-            argv += [f"--{flag.replace('_', '-')}", str(value)]
-        return self._cli.json(self._group, *argv, actor=actor, env=env)
+        return self._cli.json(self._group, *_flag_argv(args, kwargs), actor=actor, env=env)
 
     def run(self, *args: str, **kwargs: Any) -> Result:
         return self._cli.run(self._group, *args, **kwargs)

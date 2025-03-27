@@ -146,3 +146,31 @@ def test_metrics_and_audit_commands(cli_admin: Cli) -> None:
     commands = system_cli.json("commands")
     assert commands["entities"] >= 2
     assert commands["leaf_commands"] > commands["entities"] * 7
+
+
+def test_import_unknown_row_keys_refused_not_dropped(cli_admin: Cli, tmp_path: Path) -> None:
+    bundle_path = tmp_path / "unknown-key.json"
+    bundle_path.write_text(
+        json.dumps(
+            {
+                "manifest": {"format": "creamline-bundle/1"},
+                "entities": {
+                    "actor": [
+                        {
+                            "code": "typo",
+                            "display_name": "Typo",
+                            "role": "viewer",
+                            "nickname": "not a declared field",
+                        },
+                        {"code": "fine", "display_name": "Fine", "role": "viewer"},
+                    ]
+                },
+            }
+        )
+    )
+    result = cli_admin.run("system", "import", "--path", str(bundle_path), json_output=True)
+    assert result.code == 1
+    report = result.json()
+    assert report["imported"]["actor"] == 1
+    assert [refusal["code"] for refusal in report["refused"]] == ["schema_invalid"]
+    assert "nickname" in report["refused"][0]["message"]
