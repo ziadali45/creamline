@@ -5,6 +5,34 @@ follows Keep a Changelog and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.3.0] - 2024-12-25
+
+### Added
+
+- Milk payment runs priced by composition with deductions and
+  bonuses reconciling per supplier; make-sheet yield variance;
+  HACCP monitoring points and readings; CIP validation runs,
+  alarms, chemical stock and rinse-water reuse; cold-chain
+  logger calibration, excursions and handovers; subscription
+  fulfilment cycles, pauses and credits.
+- Export packs, lines, pallets, inspections and temperature
+  indicators with a shipping readiness gate; finance ageing
+  with dunning, payment promises, write-offs, credit holds and
+  struck snapshots; workforce training courses, sessions,
+  enrolments writing training records, assessments and
+  refresher plans.
+- Discharge consents and results, monthly water balance,
+  utility bills verified against contract arithmetic and demand
+  peaks; supply agreements with milestones and rebate accrual,
+  vendor audits and competitive tenders; retail price labels,
+  stock transfers, customer returns, wastage and
+  click-and-collect.
+- Wheel reservations, affinage plans, cave excursions and
+  grading panels; tour guides and assignments, visitor
+  incidents and season passes; laboratory proficiency
+  z-scores, instrument checks, allergen swabs, label proofs
+  and microbiology results.
+
 ### Fixed
 
 - `Store.adjust` can no longer jump a lifecycle or enter an
@@ -12,8 +40,13 @@ follows Keep a Changelog and versions follow semantic versioning.
   its reversal, and approval moves go through `transition()`
   with segregation of duties.
 - Period and cross-entity reports batch their reads: journal
-  lines, water readings, recipe trials, and fulfilment lots are
-  grouped from one scan each instead of querying per row.
+  lines, water readings, recipe trials, fulfilment lots, intake
+  suppliers, label batches, consignment lots, and refresher
+  staff are grouped from one scan each instead of querying
+  per row.
+- Import rows are validated against a closed schema: unknown
+  keys are refused per row instead of being silently dropped,
+  while exported system fields still round-trip.
 
 
 ## [0.2.0] - 2024-12-25
