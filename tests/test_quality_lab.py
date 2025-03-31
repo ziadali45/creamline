@@ -117,12 +117,7 @@ def test_instrument_drift_and_tolerance(seeded: SeedStore) -> None:
     seed_check(seeded)
     with refuses("instrument_check_duplicate"):
         seed_check(seeded, "check-dupe")
-    seed_check(
-        seeded,
-        "check-2",
-        checked_on="2026-06-20",
-        reading_milli=35600,
-    )
+    seed_check(seeded, "check-2", checked_on="2026-06-20", reading_milli=35600)
     seed_check(
         seeded,
         "check-ph",
@@ -170,12 +165,7 @@ def test_failed_swab_states_corrective_action(seeded: SeedStore) -> None:
 def test_micro_exceedances_named_including_zero_limits(seeded: SeedStore) -> None:
     seed_micro(seeded)
     seed_micro(
-        seeded,
-        "micro-2",
-        organism="e_coli",
-        sampled_on="2026-06-13",
-        count_cfu=450,
-        limit_cfu=100,
+        seeded, "micro-2", organism="e_coli", sampled_on="2026-06-13", count_cfu=450, limit_cfu=100
     )
     seed_micro(
         seeded,
@@ -186,12 +176,7 @@ def test_micro_exceedances_named_including_zero_limits(seeded: SeedStore) -> Non
         limit_cfu=100,
     )
     seed_micro(
-        seeded,
-        "micro-4",
-        organism="salmonella",
-        sampled_on="2026-06-15",
-        count_cfu=1,
-        limit_cfu=0,
+        seeded, "micro-4", organism="salmonella", sampled_on="2026-06-15", count_cfu=1, limit_cfu=0
     )
     report = lab_quality_report(seeded, "2026-06")
     assert report["micro_results"] == 4
@@ -211,11 +196,7 @@ def test_label_proof_approval_needs_panels_and_segregation(
         seeded.move("label_proof", "proof-cheddar-v3", "approved")
     seeded.move("label_proof", "proof-cheddar-v3", "approved", actor=ADMIN)
     seed_proof(
-        seeded,
-        "proof-brie-v1",
-        product_name="brie 200g",
-        label_version=1,
-        allergens_declared=0,
+        seeded, "proof-brie-v1", product_name="brie 200g", label_version=1, allergens_declared=0
     )
     with refuses("label_proof_panels_missing"):
         seeded.move("label_proof", "proof-brie-v1", "approved", actor=ADMIN)
@@ -261,12 +242,7 @@ def test_quality_lab_cli(cli_admin: Cli) -> None:
 def test_voided_lab_records_leave_the_report(seeded: SeedStore) -> None:
     seed_proficiency(seeded)
     seed_check(seeded)
-    seed_swab(
-        seeded,
-        "swab-fail",
-        result="fail",
-        corrective_action="re-cleaned and re-swabbed",
-    )
+    seed_swab(seeded, "swab-fail", result="fail", corrective_action="re-cleaned and re-swabbed")
     seeded.move("lab_proficiency", "prof-fat", "void")
     seeded.move("instrument_check", "check-1", "void")
     seeded.move("allergen_swab", "swab-fail", "void")

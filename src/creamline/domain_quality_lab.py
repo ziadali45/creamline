@@ -40,9 +40,7 @@ def expected_z_milli(assigned: int, measured: int, sd: int) -> int:
 
 def _proficiency_validate(store: Store, values: Record, existing: Record | None) -> None:
     expected = expected_z_milli(
-        _int(values, "assigned_milli"),
-        _int(values, "measured_milli"),
-        _int(values, "sd_milli"),
+        _int(values, "assigned_milli"), _int(values, "measured_milli"), _int(values, "sd_milli")
     )
     if abs(_int(values, "z_score_milli") - expected) > 1:
         raise ValidationError(

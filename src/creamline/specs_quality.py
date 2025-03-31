@@ -174,15 +174,7 @@ LABEL_PROOF = area.declare(
 MICRO_RESULT = area.declare(
     "micro_result",
     text("sample_reference", required=True, help="sample tested"),
-    choice(
-        "organism",
-        "listeria",
-        "salmonella",
-        "e_coli",
-        "staph",
-        "yeast_mould",
-        required=True,
-    ),
+    choice("organism", "listeria", "salmonella", "e_coli", "staph", "yeast_mould", required=True),
     date_field("sampled_on", required=True, help="date sampled"),
     count("count_cfu", required=True, minimum=0, help="colony forming units"),
     count("limit_cfu", required=True, minimum=0, help="specification limit"),
