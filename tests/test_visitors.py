@@ -37,6 +37,16 @@ seed_session = seeder(
 )
 
 
+seed_consignment_line = seeder(
+    "consignment_line",
+    {
+        "consignment": "exp-1",
+        "finished_lot": "lot-1",
+        "units": 60,
+    },
+)
+
+
 def test_tours_cannot_overlap_the_guide(seeded: SeedStore) -> None:
     seed_tour_booking(seeded, "tour-1")
     with refuses("tour_overlap"):
@@ -126,12 +136,10 @@ def test_consignment_lines_bounded_by_lot(seeded: SeedStore) -> None:
     from test_packaging import seed_lot
 
     seed_lot(seeded, "lot-1", units=100)
-    seeded.make("consignment_line", "line-1", consignment="exp-1", finished_lot="lot-1", units=60)
+    seed_consignment_line(seeded, "line-1")
     with refuses("consignment_exceeds_lot"):
-        seeded.make(
-            "consignment_line", "line-2", consignment="exp-1", finished_lot="lot-1", units=41
-        )
-    seeded.make("consignment_line", "line-2", consignment="exp-1", finished_lot="lot-1", units=40)
+        seed_consignment_line(seeded, "line-2", units=41)
+    seed_consignment_line(seeded, "line-2", units=40)
     from creamline.domain_visitors import consignment_manifest
 
     manifest = consignment_manifest(seeded, "exp-1")
@@ -143,6 +151,4 @@ def test_consignment_lines_bounded_by_lot(seeded: SeedStore) -> None:
     assert manifest["total_units"] == 60
     seeded.move("export_consignment", "exp-1", "cancelled")
     with refuses("consignment_not_prepared"):
-        seeded.make(
-            "consignment_line", "line-3", consignment="exp-1", finished_lot="lot-1", units=1
-        )
+        seed_consignment_line(seeded, "line-3", units=1)

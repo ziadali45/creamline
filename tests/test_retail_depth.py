@@ -54,6 +54,15 @@ seed_till = seeder(
 )
 
 
+seed_gift_card = seeder(
+    "gift_card",
+    {
+        "initial_cents": 5_000,
+        "sold_on": "2026-01-01",
+    },
+)
+
+
 def test_loyalty_earn_rate_balance_and_tier_ladder(seeded: SeedStore) -> None:
     seed_member(seeded)
     with refuses("loyalty_earn_rate"):
@@ -139,17 +148,9 @@ def test_till_variance_tolerance_and_duplicate_day(seeded: SeedStore) -> None:
 
 
 def test_gift_card_ageing_buckets(seeded: SeedStore) -> None:
-    seeded.make(
-        "gift_card", "card-soon", initial_cents=5_000, sold_on="2026-01-01", expires_on="2026-07-01"
-    )
-    seeded.make(
-        "gift_card",
-        "card-later",
-        initial_cents=8_000,
-        sold_on="2026-01-01",
-        expires_on="2027-06-01",
-    )
-    seeded.make("gift_card", "card-open", initial_cents=2_500, sold_on="2026-01-01")
+    seed_gift_card(seeded, "card-soon", expires_on="2026-07-01")
+    seed_gift_card(seeded, "card-later", initial_cents=8_000, expires_on="2027-06-01")
+    seed_gift_card(seeded, "card-open", initial_cents=2_500)
     seeded.make(
         "gift_card_redemption",
         "spend-1",

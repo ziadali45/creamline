@@ -50,6 +50,29 @@ seed_gift = seeder(
 )
 
 
+seed_box_substitution = seeder(
+    "box_substitution",
+    {
+        "box": "box-1",
+        "original_product": "Brie",
+        "substitute_product": "Camembert",
+        "reason": "allergy",
+        "units": 1,
+    },
+)
+
+
+seed_subscription_box = seeder(
+    "subscription_box",
+    {
+        "subscription": "sub-1",
+        "packed_on": "2026-06-05",
+        "units": 4,
+        "price_cents": 4500,
+    },
+)
+
+
 def test_pause_overlap_and_window_refused(seeded: SeedStore) -> None:
     seed_subscription(seeded)
     seed_pause(seeded)
@@ -115,22 +138,8 @@ def test_credit_redemption_deadline_and_ledger(seeded: SeedStore) -> None:
 
 def test_substitution_capacity_and_report(seeded: SeedStore) -> None:
     seed_subscription(seeded)
-    seeded.make(
-        "subscription_box",
-        "box-1",
-        subscription="sub-1",
-        packed_on="2026-06-05",
-        units=4,
-        price_cents=4500,
-    )
-    seeded.make(
-        "subscription_box",
-        "box-2",
-        subscription="sub-1",
-        packed_on="2026-06-20",
-        units=4,
-        price_cents=4500,
-    )
+    seed_subscription_box(seeded, "box-1")
+    seed_subscription_box(seeded, "box-2", packed_on="2026-06-20")
     swap = {
         "box": "box-1",
         "original_product": "Stilton",
@@ -142,24 +151,14 @@ def test_substitution_capacity_and_report(seeded: SeedStore) -> None:
     with refuses("substitution_exceeds_box"):
         seeded.make("box_substitution", "swap-2", **{**swap, "units": 2})
     with refuses("substitution_same_product"):
-        seeded.make(
-            "box_substitution",
+        seed_box_substitution(
+            seeded,
             "swap-3",
             box="box-2",
-            original_product="Brie",
             substitute_product="brie",
             reason="preference",
-            units=1,
         )
-    seeded.make(
-        "box_substitution",
-        "swap-4",
-        box="box-1",
-        original_product="Brie",
-        substitute_product="Camembert",
-        reason="allergy",
-        units=1,
-    )
+    seed_box_substitution(seeded, "swap-4")
     report = substitution_report(seeded, "2026-06")
     assert report["boxes_packed"] == 2
     assert report["boxes_with_substitution"] == 1

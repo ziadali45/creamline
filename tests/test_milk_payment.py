@@ -43,6 +43,28 @@ seed_bonus = seeder(
 )
 
 
+seed_payment_advice = seeder(
+    "payment_advice",
+    {
+        "line": "pay-2026-06-hill-farm",
+        "issued_on": "2026-07-06",
+        "method": "bank_transfer",
+        "reference": "FT-1",
+    },
+)
+
+
+seed_supplier_payment_line = seeder(
+    "supplier_payment_line",
+    {
+        "run": "pay-2026-06",
+        "supplier": "hill-farm",
+        "gross_cents": 100,
+        "net_cents": 99,
+    },
+)
+
+
 def _payable_june(seeded: SeedStore) -> None:
     seed_contract(seeded)
     seeded.transition("contract", "hill-2026", "approved", ADMIN)
@@ -95,25 +117,11 @@ def test_run_approval_segregation_and_advice_rules(seeded: SeedStore) -> None:
     _payable_june(seeded)
     build_payment_run(seeded, "2026-06", MAKER)
     with refuses("payment_run_not_approved"):
-        seeded.make(
-            "payment_advice",
-            "adv-early",
-            line="pay-2026-06-hill-farm",
-            issued_on="2026-07-06",
-            method="bank_transfer",
-            reference="FT-1",
-        )
+        seed_payment_advice(seeded, "adv-early")
     with refuses("segregation_of_duties"):
         seeded.transition("milk_payment_run", "pay-2026-06", "approved", MAKER)
     seeded.transition("milk_payment_run", "pay-2026-06", "approved", ADMIN)
-    advice = seeded.make(
-        "payment_advice",
-        "adv-1",
-        line="pay-2026-06-hill-farm",
-        issued_on="2026-07-06",
-        method="bank_transfer",
-        reference="FT-1",
-    )
+    advice = seed_payment_advice(seeded, "adv-1")
     assert advice["status"] == "issued"
     with refuses("advice_acknowledged_before_issue"):
         seeded.update("payment_advice", "adv-1", acknowledged_on="2026-07-01")
@@ -135,33 +143,11 @@ def test_line_reconciliation_and_duplicate_refusals(seeded: SeedStore) -> None:
     _payable_june(seeded)
     build_payment_run(seeded, "2026-06", MAKER)
     with refuses("payment_line_unreconciled"):
-        seeded.make(
-            "supplier_payment_line",
-            "line-bad",
-            run="pay-2026-06",
-            supplier="hill-farm",
-            gross_cents=100,
-            net_cents=99,
-        )
+        seed_supplier_payment_line(seeded, "line-bad")
     with refuses("out_of_range"):
-        seeded.make(
-            "supplier_payment_line",
-            "line-negative",
-            run="pay-2026-06",
-            supplier="hill-farm",
-            gross_cents=100,
-            deductions_cents=150,
-            net_cents=-50,
-        )
+        seed_supplier_payment_line(seeded, "line-negative", deductions_cents=150, net_cents=-50)
     with refuses("payment_line_duplicate"):
-        seeded.make(
-            "supplier_payment_line",
-            "line-again",
-            run="pay-2026-06",
-            supplier="hill-farm",
-            gross_cents=100,
-            net_cents=100,
-        )
+        seed_supplier_payment_line(seeded, "line-again", net_cents=100)
 
 
 def test_deduction_and_bonus_validation(seeded: SeedStore) -> None:

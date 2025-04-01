@@ -30,6 +30,14 @@ seed_credit = seeder(
 )
 
 
+seed_vat_return = seeder(
+    "vat_return",
+    {
+        "period": "2026-Q2",
+    },
+)
+
+
 def test_credit_note_reduces_and_void_restores(seeded: SeedStore) -> None:
     seed_invoice(seeded)
     seed_payment(seeded)
@@ -59,15 +67,17 @@ def test_credit_can_settle_invoice(seeded: SeedStore) -> None:
 
 
 def test_vat_period_unique_and_net(seeded: SeedStore) -> None:
-    seeded.make(
-        "vat_return", "vat-q2", period="2026-Q2", output_tax_cents=120000, input_tax_cents=45000
-    )
+    seed_vat_return(seeded, "vat-q2", output_tax_cents=120000, input_tax_cents=45000)
     with refuses("vat_period_taken"):
-        seeded.make("vat_return", "vat-q2b", period="2026-Q2")
+        seed_vat_return(seeded, "vat-q2b")
     seeded.move("vat_return", "vat-q2", "filed")
     assert vat_net_cents(seeded.get("vat_return", "vat-q2")) == 75000
-    seeded.make(
-        "vat_return", "vat-q3", period="2026-Q3", output_tax_cents=10000, input_tax_cents=30000
+    seed_vat_return(
+        seeded,
+        "vat-q3",
+        period="2026-Q3",
+        output_tax_cents=10000,
+        input_tax_cents=30000,
     )
     seeded.move("vat_return", "vat-q3", "filed")
     summary = finance_summary(seeded, date(2026, 10, 1))
