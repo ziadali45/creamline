@@ -88,9 +88,7 @@ def wheel_info(wheel: Record, today: date) -> dict[str, object]:
     current = int(wheel["current_weight_grams"] or 0) or weight
     return {
         "wheel": wheel["code"],
-        "status": wheel["status"],
-        "room": wheel["room"],
-        "made_on": wheel["made_on"],
+        **pick(wheel, "status", "room", "made_on"),
         "age_days": days_between(made, today),
         "ready_on": ready_on(wheel).isoformat(),
         "weight_grams": weight,

@@ -23,6 +23,7 @@ from creamline.summaries import (
     count_by,
     period_report,
     period_rows,
+    pick,
     records_by_code,
 )
 from creamline.units import date_of
@@ -137,9 +138,7 @@ def reservation_register(store: Store, today: date) -> dict[str, object]:
     rows = [
         {
             "reservation": row["code"],
-            "wheel": row["wheel"],
-            "customer_name": row["customer_name"],
-            "collect_by": row["collect_by"],
+            **pick(row, "wheel", "customer_name", "collect_by"),
             "days_left": ((date_of(row["collect_by"]) or today) - today).days,
             "deposit_cents": _int(row, "deposit_cents"),
         }
@@ -170,8 +169,7 @@ def cave_health_report(store: Store, period: str) -> dict[str, object]:
         rows.append(
             {
                 "excursion": row["code"],
-                "room": row["room"],
-                "started_on": row["started_on"],
+                **pick(row, "room", "started_on"),
                 "duration_days": ((ended - started).days + 1) if started and ended else 0,
                 "peak_temp_mdeg": _int(row, "peak_temp_mdeg"),
                 "degrees_above_target_mdeg": (
@@ -237,8 +235,7 @@ def panel_report(store: Store, panel_code: str) -> dict[str, object]:
         )
     return {
         "panel": panel_code,
-        "panel_on": panel["panel_on"],
-        "status": panel["status"],
+        **pick(panel, "panel_on", "status"),
         "wheels_graded": len(wheels),
         "grades": count_by(wheels, "grade"),
         "wheels": wheels,

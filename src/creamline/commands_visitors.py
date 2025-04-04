@@ -33,6 +33,7 @@ from creamline.domain_visitors_depth import (
     feedback_report,
     freight_report,
 )
+from creamline.summaries import pick
 
 visitors = area_commands("visitors")
 
@@ -65,8 +66,7 @@ def consignment_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]
     missing = missing_export_documents(ctx.store, str(record["code"]))
     return {
         "consignment": record["code"],
-        "status": record["status"],
-        "customs_reference": record["customs_reference"],
+        **pick(record, "status", "customs_reference"),
         "missing_documents": missing,
         "ready_to_ship": not missing and bool(str(record["customs_reference"] or "").strip()),
     }

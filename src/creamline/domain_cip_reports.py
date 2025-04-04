@@ -177,8 +177,7 @@ def recipe_register(store: Store, today: date) -> dict[str, object]:
     """Active CIP recipes with their latest validation verdict."""
     latest = {
         key: {
-            "run_on": row["run_on"],
-            "code": row["code"],
+            **pick(row, "run_on", "code"),
             "passed": bool(row["passed"]),
             "equipment": row["equipment"],
         }

@@ -21,7 +21,14 @@ from creamline.domain_finance_ageing import (
     outstanding_cents,
 )
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, period_report, period_rows, records_by_code
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    period_report,
+    period_rows,
+    pick,
+    records_by_code,
+)
 from creamline.units import date_of, ratio_bp
 
 
@@ -109,9 +116,7 @@ def credit_holds_report(store: Store, today: date) -> dict[str, object]:
         rows.append(
             {
                 "hold": hold["code"],
-                "customer": hold["customer"],
-                "reason": hold["reason"],
-                "placed_on": hold["placed_on"],
+                **pick(hold, "customer", "reason", "placed_on"),
                 "days_on_hold": (today - placed).days,
                 "overdue_invoices": len(overdue),
                 "overdue_cents": sum(outstanding_cents(row) for row in overdue),

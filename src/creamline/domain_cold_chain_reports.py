@@ -33,9 +33,7 @@ def logger_health(store: Store, today: date) -> dict[str, object]:
     latest = {
         key: {
             "stamp": f"{row['recorded_on']} {row['recorded_at']}",
-            "code": row["code"],
-            "corrected_mdeg": row["corrected_mdeg"],
-            "recorded_on": row["recorded_on"],
+            **pick(row, "code", "corrected_mdeg", "recorded_on"),
         }
         for key, row in latest_by(readings, "logger", "recorded_on", "recorded_at").items()
     }

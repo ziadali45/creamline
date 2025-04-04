@@ -32,6 +32,7 @@ from creamline.domain_operations_plant import (
     chemical_stock_report,
     downtime_report,
 )
+from creamline.summaries import pick
 from creamline.units import parse_date
 
 operations = area_commands("operations")
@@ -64,8 +65,7 @@ def cip_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     failures = cip_failures(record)
     return {
         "cycle": record["code"],
-        "equipment": record["equipment"],
-        "status": record["status"],
+        **pick(record, "equipment", "status"),
         "compliant": not failures,
         "failures": failures,
     }

@@ -36,8 +36,7 @@ def _price_before_transition(store: Store, record: Record, target: str, actor: s
     for row in store.all_records(
         "price_entry",
         filters={
-            "product_name": record["product_name"],
-            "channel": record["channel"],
+            **pick(record, "product_name", "channel"),
             "status": "active",
         },
     ):

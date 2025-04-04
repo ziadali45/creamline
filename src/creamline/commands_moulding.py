@@ -18,6 +18,7 @@ from creamline.domain_moulding import (
     immersion_due_on,
     moulding_summary,
 )
+from creamline.summaries import pick
 
 moulding = area_commands("moulding")
 
@@ -61,8 +62,7 @@ def immersions_due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     rows = ctx.store.all_records("brine_immersion", filters={"status": "immersed"})
     due = [
         {
-            "code": row["code"],
-            "run": row["run"],
+            **pick(row, "code", "run"),
             "due_on": immersion_due_on(row),
             "wheel_count": row["wheel_count"],
         }

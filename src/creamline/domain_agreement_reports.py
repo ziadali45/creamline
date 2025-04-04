@@ -16,7 +16,7 @@ from datetime import date, timedelta
 from creamline.declarations import Record
 from creamline.domain_agreements import WEAK_SCORE_BP
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, latest_by, period_report, records_by_code
+from creamline.summaries import as_of_report, latest_by, period_report, pick, records_by_code
 from creamline.units import apply_bp, date_of, ratio_bp
 
 
@@ -68,9 +68,7 @@ def agreement_register(store: Store, today: date) -> dict[str, object]:
         rows.append(
             {
                 "agreement": agreement["code"],
-                "vendor": agreement["vendor"],
-                "title": agreement["title"],
-                "ends_on": agreement["ends_on"],
+                **pick(agreement, "vendor", "title", "ends_on"),
                 "days_to_expiry": (ends - today).days,
                 "expiry_inside_notice": (ends - today).days <= _int(agreement, "notice_days"),
                 "spend_cents": agreement_spend,
@@ -111,8 +109,7 @@ def tender_report(store: Store, period: str) -> dict[str, object]:
         rows.append(
             {
                 "tender": tender["code"],
-                "item": tender["item"],
-                "status": tender["status"],
+                **pick(tender, "item", "status"),
                 "bids": len(bids),
                 "lowest_cents": prices[0] if prices else 0,
                 "highest_cents": prices[-1] if prices else 0,

@@ -31,6 +31,7 @@ from creamline.domain_market_reports import (
     pause_calendar,
     substitution_report,
 )
+from creamline.summaries import pick
 
 market = area_commands("market")
 
@@ -69,10 +70,8 @@ def send(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return {
         "box": box["code"],
         "subscription": subscription["code"],
-        "units": box["units"],
-        "price_cents": box["price_cents"],
-        "boxes_sent": subscription["boxes_sent"],
-        "next_box_on": subscription["next_box_on"],
+        **pick(box, "units", "price_cents"),
+        **pick(subscription, "boxes_sent", "next_box_on"),
     }
 
 

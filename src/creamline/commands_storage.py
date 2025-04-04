@@ -22,6 +22,7 @@ from creamline.domain_storage import (
     expiring_inputs,
     storage_summary,
 )
+from creamline.summaries import pick
 
 storage = area_commands("storage")
 
@@ -66,8 +67,7 @@ def fill(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
         "transfer": record["code"],
         "status": record["status"],
         "silo": silo["code"],
-        "current_ml": silo["current_ml"],
-        "capacity_ml": silo["capacity_ml"],
+        **pick(silo, "current_ml", "capacity_ml"),
     }
 
 

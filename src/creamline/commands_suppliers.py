@@ -29,6 +29,7 @@ from creamline.domain_suppliers import (
     suppliers_summary,
 )
 from creamline.errors import ValidationError
+from creamline.summaries import pick
 from creamline.units import format_cents
 
 suppliers = area_commands("suppliers")
@@ -92,9 +93,7 @@ def slots(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return {
         "slots": [
             {
-                "code": row["code"],
-                "supplier": row["supplier"],
-                "weekday": row["weekday"],
+                **pick(row, "code", "supplier", "weekday"),
                 "window": f"{row['window_start']}-{row['window_end']}",
                 "capacity_ml": row["capacity_ml"],
             }

@@ -15,6 +15,7 @@ from creamline.domain_retail_reports import (
     promotion_report,
     till_report,
 )
+from creamline.summaries import pick
 
 retail = area_commands("retail")
 
@@ -33,9 +34,7 @@ def balance(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     spent = int(record["initial_cents"] or 0) - int(record["balance_cents"] or 0)
     return {
         "card": record["code"],
-        "status": record["status"],
-        "initial_cents": record["initial_cents"],
-        "balance_cents": record["balance_cents"],
+        **pick(record, "status", "initial_cents", "balance_cents"),
         "spent_cents": spent,
         "expires_on": record["expires_on"],
     }
