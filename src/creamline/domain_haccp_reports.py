@@ -196,8 +196,7 @@ def limit_register(store: Store, today: date) -> dict[str, object]:
     latest = {
         key: {
             "stamp": f"{row['recorded_on']} {row['recorded_at']}",
-            "code": row["code"],
-            "measured_value": row["measured_value"],
+            **pick(row, "code", "measured_value"),
             "within_limit": bool(row["within_limit"]),
             "recorded_on": row["recorded_on"],
         }

@@ -70,10 +70,7 @@ def plan_position(store: Store, plan_code: str) -> dict[str, object]:
     rows.sort(key=lambda row: (str(row["planned_on"]), str(row["code"])))
     return {
         "plan": plan["code"],
-        "style": plan["style"],
-        "status": plan["status"],
-        "week_start": plan["week_start"],
-        "target_wheels": plan["target_wheels"],
+        **pick(plan, "style", "status", "week_start", "target_wheels"),
         "milk_budget_ml": budget,
         "allocated_ml": allocated,
         "remaining_ml": budget - allocated,

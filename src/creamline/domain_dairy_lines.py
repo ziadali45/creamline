@@ -85,8 +85,7 @@ def separator_efficiency(store: Store, run_code: str) -> dict[str, object]:
     )
     return {
         **pick(run, "code", "silo", "run_on", "status"),
-        "input_ml": run["input_ml"],
-        "cream_ml": run["cream_ml"],
+        **pick(run, "input_ml", "cream_ml"),
         "cream_share_bp": ratio_bp(int(run["cream_ml"] or 0), int(run["input_ml"] or 1)),
         "fat_recovery_bp": fat_recovery_bp(run),
         "skim_ml": run["skim_ml"],

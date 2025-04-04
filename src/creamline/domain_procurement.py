@@ -78,15 +78,10 @@ def order_total_cents(store: Store, code: str) -> dict[str, object]:
     lines = store.all_records("purchase_line", filters={"purchase_order": code})
     return {
         "order": code,
-        "vendor": order["vendor"],
-        "status": order["status"],
+        **pick(order, "vendor", "status"),
         "lines": [
             {
-                "code": row["code"],
-                "description": row["description"],
-                "units": row["units"],
-                "received_units": row["received_units"],
-                "unit_price_cents": row["unit_price_cents"],
+                **pick(row, "code", "description", "units", "received_units", "unit_price_cents"),
                 "line_total_cents": int(row["units"] or 0) * int(row["unit_price_cents"] or 0),
                 "status": row["status"],
             }

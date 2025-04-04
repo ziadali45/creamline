@@ -80,8 +80,7 @@ def pack_manifest(store: Store, consignment_code: str) -> dict[str, object]:
     ]
     return {
         "consignment": consignment["code"],
-        "destination_country": consignment["destination_country"],
-        "status": consignment["status"],
+        **pick(consignment, "destination_country", "status"),
         "packs": pack_rows,
         "pallets": pallet_rows,
         "pack_count": len(pack_rows),

@@ -167,9 +167,7 @@ def plan_position(store: Store, plan_code: str, today: date) -> dict[str, object
     instalments.sort(key=lambda row: int(str(row["sequence"])))
     return {
         "plan": plan["code"],
-        "invoice": plan["invoice"],
-        "status": plan["status"],
-        "total_cents": plan["total_cents"],
+        **pick(plan, "invoice", "status", "total_cents"),
         "paid_cents": sum(int(str(row["paid_cents"])) for row in instalments),
         "overdue_instalments": [str(row["code"]) for row in instalments if row["overdue"]],
         "instalments": instalments,

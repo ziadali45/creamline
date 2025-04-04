@@ -13,7 +13,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, period_report
+from creamline.summaries import merged_summary, period_report, pick
 from creamline.units import date_of, period_bounds, ratio_bp
 
 YOGHURT_PH_MIN_MILLI = 4200
@@ -85,8 +85,7 @@ def churn_yield(store: Store, code: str) -> dict[str, object]:
     return {
         "churn": code,
         "cream_batch": cream["code"],
-        "cream_ml": cream["cream_ml"],
-        "fat_bp": cream["fat_bp"],
+        **pick(cream, "cream_ml", "fat_bp"),
         "butter_grams": butter,
         "ceiling_grams": ceiling,
         "recovery_bp": ratio_bp(butter, ceiling) if ceiling else 0,

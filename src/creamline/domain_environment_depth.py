@@ -200,8 +200,7 @@ def discharge_compliance(store: Store, period: str) -> dict[str, object]:
     )
     breach_days = [
         {
-            "code": row["code"],
-            "discharged_on": row["discharged_on"],
+            **pick(row, "code", "discharged_on"),
             "breaches": discharge_breaches(row),
         }
         for row in days

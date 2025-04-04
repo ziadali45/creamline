@@ -16,6 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
+from creamline.summaries import pick
 from creamline.units import date_of, period_bounds
 
 
@@ -90,8 +91,7 @@ def _price_change_after(store: Store, record: Record, actor: str) -> None:
         "price_entry",
         entry_code,
         {
-            "product_name": record["product_name"],
-            "channel": record["channel"],
+            **pick(record, "product_name", "channel"),
             "price_cents": record["proposed_price_cents"],
             "effective_from": record["effective_from"],
         },

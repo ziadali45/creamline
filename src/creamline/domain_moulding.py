@@ -19,7 +19,7 @@ from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.ordering import check_earlier_settled, check_sequence_unique
 from creamline.store_api import Store
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 from creamline.units import date_of
 
 BRINE_MIN_BP = 1600
@@ -173,14 +173,12 @@ def brine_health(store: Store) -> dict[str, object]:
         tanks.append(
             {
                 "brine": tank["code"],
-                "name": tank["name"],
-                "volume_ml": tank["volume_ml"],
+                **pick(tank, "name", "volume_ml"),
                 "concentration_bp": concentration,
                 "tested_on": test["tested_on"] if test is not None else None,
                 "in_band": 1600 <= concentration <= 2600,
                 "salt_needed_grams": salt_needed_grams(int(tank["volume_ml"] or 0), concentration),
-                "reuse_count": tank["reuse_count"],
-                "max_reuses": tank["max_reuses"],
+                **pick(tank, "reuse_count", "max_reuses"),
                 "reuses_remaining": int(tank["max_reuses"] or 0) - int(tank["reuse_count"] or 0),
             }
         )

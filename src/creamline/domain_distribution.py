@@ -79,10 +79,7 @@ def run_sheet(store: Store, code: str) -> dict[str, object]:
     shipments = store.all_records("shipment", filters={"delivery_run": code})
     return {
         "run": code,
-        "vehicle": run["vehicle"],
-        "driver": run["driver"],
-        "status": run["status"],
-        "return_temperature_mdeg": run["return_temperature_mdeg"],
+        **pick(run, "vehicle", "driver", "status", "return_temperature_mdeg"),
         "return_excursion": is_excursion(run["return_temperature_mdeg"]),
         "shipments": [
             pick(row, "code", "customer", "finished_lot", "units", "status") for row in shipments
@@ -167,8 +164,7 @@ def route_sheet(store: Store, run_code: str) -> dict[str, object]:
     stops.sort(key=lambda row: int(str(row["sequence"])))
     return {
         "run": run["code"],
-        "run_on": run["run_on"],
-        "status": run["status"],
+        **pick(run, "run_on", "status"),
         "stops": stops,
         "planned_units": sum(int(str(row["planned_units"])) for row in stops),
         "delivered_units": sum(

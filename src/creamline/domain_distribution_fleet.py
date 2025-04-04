@@ -104,8 +104,7 @@ def excursion_report(store: Store, period: str) -> dict[str, object]:
                 "duration_minutes": minutes,
                 "peak_excess_mdeg": excess,
                 "degree_minutes_mdeg": excess * minutes if minutes is not None else None,
-                "units_affected": row["units_affected"],
-                "disposition": row["disposition"],
+                **pick(row, "units_affected", "disposition"),
             }
         )
         units_affected += int(row["units_affected"] or 0)
@@ -193,8 +192,7 @@ def exception_report(store: Store, period: str) -> dict[str, object]:
                     "reported_on",
                     "status",
                 ),
-                "units_affected": row["units_affected"],
-                "credit_cents": row["credit_cents"],
+                **pick(row, "units_affected", "credit_cents"),
             }
         )
         customer = str(row["customer"])

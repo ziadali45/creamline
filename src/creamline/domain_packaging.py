@@ -227,8 +227,7 @@ def label_reprints(store: Store) -> dict[str, object]:
         batches.append(
             {
                 "label_batch": code,
-                "run": batch["run"],
-                "status": batch["status"],
+                **pick(batch, "run", "status"),
                 "original_labels": original,
                 "reprinted_units": reprinted,
                 "reprints": cell["reprints"],
