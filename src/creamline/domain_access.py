@@ -9,6 +9,8 @@ purpose, and an owner must be active when a token is issued.
 
 from __future__ import annotations
 
+from collections import Counter
+
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
@@ -45,10 +47,7 @@ def _token_validate(store: Store, values: Record) -> None:
 
 def access_summary(store: Store) -> dict[str, object]:
     def grouped(entity: str, key: str) -> list[dict[str, object]]:
-        counts: dict[tuple[object, object], int] = {}
-        for row in store.all_records(entity):
-            cell = (row[key], row["status"])
-            counts[cell] = counts.get(cell, 0) + 1
+        counts = Counter((row[key], row["status"]) for row in store.all_records(entity))
         return [
             {key: value, "status": status, "count": count}
             for (value, status), count in sorted(counts.items(), key=lambda item: str(item[0]))

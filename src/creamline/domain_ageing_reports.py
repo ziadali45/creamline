@@ -10,10 +10,8 @@ they still owe overdue.
 
 from __future__ import annotations
 
-from collections import defaultdict
 from datetime import date
 
-from creamline.declarations import Record
 from creamline.domain_finance_ageing import (
     BUCKET_FIELDS,
     ageing_buckets,
@@ -24,6 +22,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    grouped_by,
     period_report,
     period_rows,
     pick,
@@ -36,12 +35,17 @@ def ageing_report(store: Store, today: date) -> dict[str, object]:
     """Receivables buckets overall and per customer at a date."""
     buckets, open_count, open_rows = ageing_buckets(store, today)
     customers = records_by_code(store, "customer")
-    per_customer: dict[str, dict[str, int]] = {}
-    for invoice in open_rows:
-        code = str(invoice["customer"])
-        row = per_customer.setdefault(code, dict.fromkeys(BUCKET_FIELDS, 0))
-        due = date_of(invoice["due_on"]) or today
-        row[bucket_for((today - due).days)] += outstanding_cents(invoice)
+    per_customer = {
+        code: {
+            field: sum(
+                outstanding_cents(invoice)
+                for invoice in group
+                if bucket_for((today - (date_of(invoice["due_on"]) or today)).days) == field
+            )
+            for field in BUCKET_FIELDS
+        }
+        for code, group in grouped_by(open_rows, "customer").items()
+    }
     customer_rows = [
         {
             "customer": code,
@@ -105,10 +109,11 @@ def collections_report(store: Store, period: str) -> dict[str, object]:
 def credit_holds_report(store: Store, today: date) -> dict[str, object]:
     """Active holds with the overdue balance blocking release."""
     holds = [row for row in store.all_records("credit_hold") if row["status"] == "active"]
-    overdue_by_customer: dict[str, list[Record]] = defaultdict(list)
-    for invoice in store.all_records("invoice"):
-        if invoice["status"] == "overdue" and outstanding_cents(invoice) > 0:
-            overdue_by_customer[str(invoice["customer"])].append(invoice)
+    overdue_by_customer = grouped_by(
+        store.all_records("invoice"),
+        "customer",
+        where=lambda invoice: invoice["status"] == "overdue" and outstanding_cents(invoice) > 0,
+    )
     rows: list[dict[str, object]] = []
     for hold in sorted(holds, key=lambda row: str(row["placed_on"])):
         overdue = overdue_by_customer.get(str(hold["customer"]), [])

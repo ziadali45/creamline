@@ -9,7 +9,6 @@ report duration and wheels affected by room and cause.
 
 from __future__ import annotations
 
-from collections import defaultdict
 from datetime import date
 
 from creamline.declarations import Record
@@ -21,6 +20,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    grouped_by,
     period_report,
     period_rows,
     pick,
@@ -198,9 +198,7 @@ def panel_report(store: Store, panel_code: str) -> dict[str, object]:
         for row in store.all_records("panel_score", filters={"panel": panel_code})
         if row["status"] == "recorded"
     ]
-    by_wheel: dict[str, list[Record]] = defaultdict(list)
-    for row in scores:
-        by_wheel[str(row["wheel"])].append(row)
+    by_wheel = grouped_by(scores, "wheel")
     wheels: list[dict[str, object]] = []
     for wheel_code, rows in sorted(by_wheel.items()):
         aspect_totals = {

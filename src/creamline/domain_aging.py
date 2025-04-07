@@ -17,7 +17,7 @@ from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.scheduling import schedule_next, stamp_completion
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, merged_summary, pick
+from creamline.summaries import as_of_report, grouped_by, merged_summary, pick
 from creamline.units import date_of, days_between, ratio_bp
 
 
@@ -215,25 +215,34 @@ AGE_BANDS = (
 
 def aging_inventory(store: Store, today: date) -> dict[str, object]:
     """Aging and ready wheels by style and age band, count and weight."""
-    bands: dict[str, dict[str, dict[str, int]]] = {}
-    total_wheels = 0
-    total_grams = 0
     held = [w for w in store.all_records("cheese_wheel") if w["status"] in ("aging", "ready")]
-    for wheel in held:
-        made = date_of(wheel["made_on"]) or today
-        age = max(0, days_between(made, today))
-        band = next(
+
+    def band_of(wheel: Record) -> str:
+        age = max(0, days_between(date_of(wheel["made_on"]) or today, today))
+        return next(
             name for low, high, name in AGE_BANDS if age >= low and (high is None or age <= high)
         )
-        style = str(wheel["style"] or "unspecified")
-        cell = bands.setdefault(style, {}).setdefault(band, {"wheels": 0, "weight_grams": 0})
-        weight = int(wheel["current_weight_grams"] or wheel["weight_grams"] or 0)
-        cell["wheels"] += 1
-        cell["weight_grams"] += weight
-        total_wheels += 1
-        total_grams += weight
+
+    def weight_of(wheel: Record) -> int:
+        return int(wheel["current_weight_grams"] or wheel["weight_grams"] or 0)
+
+    bands = {
+        style: {
+            band: {
+                "wheels": len(group),
+                "weight_grams": sum(weight_of(wheel) for wheel in group),
+            }
+            for band, group in grouped_by(wheels, band_of).items()
+        }
+        for style, wheels in grouped_by(
+            held, lambda wheel: str(wheel["style"] or "unspecified")
+        ).items()
+    }
     return as_of_report(
-        today, by_style=bands, total_wheels=total_wheels, total_weight_grams=total_grams
+        today,
+        by_style=bands,
+        total_wheels=len(held),
+        total_weight_grams=sum(weight_of(wheel) for wheel in held),
     )
 
 

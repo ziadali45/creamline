@@ -9,11 +9,13 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from creamline.declarations import Record
 from creamline.domain_cold_chain import HANDOVER_LIMIT_MDEG
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    grouped_by,
     latest_by,
     period_report,
     period_rows,
@@ -77,25 +79,29 @@ def reading_compliance(store: Store, period: str) -> dict[str, object]:
     readings = period_rows(
         store, "logger_reading", "recorded_on", period, exclude_statuses=("void",)
     )
-    stores: dict[str, dict[str, int]] = {}
-    warm: list[dict[str, object]] = []
-    for row in readings:
+
+    def store_of(row: Record) -> str:
         logger = loggers.get(str(row["logger"]))
-        store_code = str(logger["cold_store"]) if logger else "unknown"
-        cell = stores.setdefault(
-            store_code, {"readings": 0, "warm": 0, "peak_corrected_mdeg": -30000}
-        )
-        corrected = int(row["corrected_mdeg"] or 0)
-        cell["readings"] += 1
-        cell["peak_corrected_mdeg"] = max(cell["peak_corrected_mdeg"], corrected)
-        if corrected > HANDOVER_LIMIT_MDEG:
-            cell["warm"] += 1
-            warm.append(
-                {
-                    **pick(row, "code", "logger", "recorded_on", "recorded_at", "corrected_mdeg"),
-                    "cold_store": store_code,
-                }
-            )
+        return str(logger["cold_store"]) if logger else "unknown"
+
+    stores = {
+        store_code: {
+            "readings": len(group),
+            "warm": sum(
+                1 for row in group if int(row["corrected_mdeg"] or 0) > HANDOVER_LIMIT_MDEG
+            ),
+            "peak_corrected_mdeg": max(-30000, *(int(row["corrected_mdeg"] or 0) for row in group)),
+        }
+        for store_code, group in grouped_by(readings, store_of).items()
+    }
+    warm: list[dict[str, object]] = [
+        {
+            **pick(row, "code", "logger", "recorded_on", "recorded_at", "corrected_mdeg"),
+            "cold_store": store_of(row),
+        }
+        for row in readings
+        if int(row["corrected_mdeg"] or 0) > HANDOVER_LIMIT_MDEG
+    ]
     total_warm = sum(cell["warm"] for cell in stores.values())
     return period_report(
         period,
@@ -166,15 +172,18 @@ def vehicle_check_report(store: Store, period: str) -> dict[str, object]:
     checks = period_rows(
         store, "vehicle_temperature_check", "checked_on", period, exclude_statuses=("void",)
     )
-    by_vehicle: dict[str, dict[str, int]] = {}
-    for row in checks:
-        cell = by_vehicle.setdefault(str(row["vehicle"]), {"checks": 0, "within_band": 0})
-        cell["checks"] += 1
-        cell["within_band"] += 1 if row["within_band"] else 0
+    by_vehicle = {
+        vehicle: {
+            "checks": len(group),
+            "within_band": sum(1 for row in group if row["within_band"]),
+        }
+        for vehicle, group in grouped_by(checks, "vehicle").items()
+    }
     within = sum(cell["within_band"] for cell in by_vehicle.values())
-    latest_by_vehicle: dict[str, str] = {}
-    for row in sorted(checks, key=lambda r: f"{r['checked_on']} {r['checked_at']}"):
-        latest_by_vehicle[str(row["vehicle"])] = "within" if row["within_band"] else "outside"
+    latest_by_vehicle = {
+        str(row["vehicle"]): "within" if row["within_band"] else "outside"
+        for row in sorted(checks, key=lambda r: f"{r['checked_on']} {r['checked_at']}")
+    }
     return period_report(
         period,
         checks=len(checks),
@@ -199,13 +208,21 @@ def handover_report(store: Store, period: str) -> dict[str, object]:
     """Cold-chain handovers in a period: warmth, disputes, parties."""
     handovers = period_rows(store, "cold_chain_handover", "handed_over_on", period)
     warm = [row for row in handovers if int(row["temperature_mdeg"] or 0) > HANDOVER_LIMIT_MDEG]
-    by_party: dict[str, dict[str, int]] = {}
-    for row in handovers:
-        for party_field in ("from_party", "to_party"):
-            cell = by_party.setdefault(str(row[party_field]), {"handovers": 0, "warm": 0})
-            cell["handovers"] += 1
-            if int(row["temperature_mdeg"] or 0) > HANDOVER_LIMIT_MDEG:
-                cell["warm"] += 1
+    party_groups = [
+        grouped_by(handovers, party_field) for party_field in ("from_party", "to_party")
+    ]
+    by_party = {
+        party: {
+            "handovers": sum(len(groups.get(party, [])) for groups in party_groups),
+            "warm": sum(
+                1
+                for groups in party_groups
+                for row in groups.get(party, [])
+                if int(row["temperature_mdeg"] or 0) > HANDOVER_LIMIT_MDEG
+            ),
+        }
+        for party in {party for groups in party_groups for party in groups}
+    }
     return period_report(
         period,
         handovers=len(handovers),

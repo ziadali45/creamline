@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, period_rows, pick
+from creamline.summaries import as_of_report, grouped_by, period_report, period_rows, pick
 from creamline.units import date_of, ratio_bp
 
 
@@ -89,12 +89,15 @@ def price_change_register(store: Store, today: date) -> dict[str, object]:
 def sales_target_attainment(store: Store, period: str) -> dict[str, object]:
     """Confirmed channel targets versus invoices issued in period."""
     channels = {str(c["code"]): str(c["channel"]) for c in store.all_records("customer")}
-    invoiced: dict[str, int] = {}
-    invoice_count: dict[str, int] = {}
-    for invoice in period_rows(store, "invoice", "issued_on", period, exclude_statuses=("void",)):
-        channel = channels.get(str(invoice["customer"]), "unknown")
-        invoiced[channel] = invoiced.get(channel, 0) + int(invoice["amount_cents"] or 0)
-        invoice_count[channel] = invoice_count.get(channel, 0) + 1
+    by_channel = grouped_by(
+        period_rows(store, "invoice", "issued_on", period, exclude_statuses=("void",)),
+        lambda invoice: channels.get(str(invoice["customer"]), "unknown"),
+    )
+    invoiced = {
+        channel: sum(int(invoice["amount_cents"] or 0) for invoice in group)
+        for channel, group in by_channel.items()
+    }
+    invoice_count = {channel: len(group) for channel, group in by_channel.items()}
     rows = []
     for target in store.all_records(
         "sales_target", filters={"period": period, "status": "confirmed"}

@@ -16,7 +16,14 @@ from datetime import date, timedelta
 from creamline.declarations import Record
 from creamline.domain_agreements import WEAK_SCORE_BP
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, latest_by, period_report, pick, records_by_code
+from creamline.summaries import (
+    as_of_report,
+    grouped_by,
+    latest_by,
+    period_report,
+    pick,
+    records_by_code,
+)
 from creamline.units import apply_bp, date_of, ratio_bp
 
 
@@ -52,9 +59,7 @@ def _spend_by_vendor_window(store: Store, agreements: list[Record]) -> dict[str,
 def agreement_register(store: Store, today: date) -> dict[str, object]:
     """Active agreements: spend, rebate, milestones, expiry risk."""
     agreements = [row for row in store.all_records("supply_agreement") if row["status"] == "active"]
-    milestones: dict[str, list[Record]] = defaultdict(list)
-    for row in store.all_records("agreement_milestone"):
-        milestones[str(row["agreement"])].append(row)
+    milestones = grouped_by(store.all_records("agreement_milestone"), "agreement")
     spend = _spend_by_vendor_window(store, agreements)
     rows: list[dict[str, object]] = []
     for agreement in sorted(agreements, key=lambda row: str(row["ends_on"])):
@@ -94,9 +99,7 @@ def tender_report(store: Store, period: str) -> dict[str, object]:
     tenders = [
         row for row in store.all_records("tender") if str(row["issued_on"]).startswith(period)
     ]
-    bids_by_tender: dict[str, list[Record]] = defaultdict(list)
-    for bid in store.all_records("tender_bid"):
-        bids_by_tender[str(bid["tender"])].append(bid)
+    bids_by_tender = grouped_by(store.all_records("tender_bid"), "tender")
     rows: list[dict[str, object]] = []
     for tender in sorted(tenders, key=lambda row: str(row["issued_on"])):
         bids = [

@@ -9,11 +9,13 @@ from __future__ import annotations
 
 from datetime import date
 
+from creamline.declarations import Record
 from creamline.domain_cip_validation import validation_failures
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    grouped_by,
     latest_by,
     period_report,
     period_rows,
@@ -29,22 +31,27 @@ def validation_report(store: Store, period: str) -> dict[str, object]:
     """Validation runs in a period by circuit, with named failures."""
     recipes = records_by_code(store, "cip_recipe")
     runs = period_rows(store, "cip_validation_run", "run_on", period, exclude_statuses=("void",))
-    circuits: dict[str, dict[str, int]] = {}
-    failed: list[dict[str, object]] = []
-    for row in runs:
+
+    def circuit_of(row: Record) -> str:
         recipe = recipes.get(str(row["recipe"]))
-        circuit = str(recipe["circuit"]) if recipe else "unknown"
-        cell = circuits.setdefault(circuit, {"runs": 0, "passed": 0})
-        cell["runs"] += 1
-        cell["passed"] += 1 if row["passed"] else 0
-        if not row["passed"] and recipe is not None:
-            failed.append(
-                {
-                    **pick(row, "code", "recipe", "equipment", "run_on", "operator"),
-                    "circuit": circuit,
-                    "failures": validation_failures(recipe, row),
-                }
-            )
+        return str(recipe["circuit"]) if recipe else "unknown"
+
+    circuits = {
+        circuit: {
+            "runs": len(group),
+            "passed": sum(1 for row in group if row["passed"]),
+        }
+        for circuit, group in grouped_by(runs, circuit_of).items()
+    }
+    failed: list[dict[str, object]] = [
+        {
+            **pick(row, "code", "recipe", "equipment", "run_on", "operator"),
+            "circuit": circuit_of(row),
+            "failures": validation_failures(recipes[str(row["recipe"])], row),
+        }
+        for row in runs
+        if not row["passed"] and str(row["recipe"]) in recipes
+    ]
     passed = sum(cell["passed"] for cell in circuits.values())
     return period_report(
         period,
@@ -137,16 +144,15 @@ def water_reuse_report(store: Store, period: str) -> dict[str, object]:
     rows = period_rows(
         store, "rinse_water_reuse", "recorded_on", period, exclude_statuses=("void",)
     )
-    by_equipment: dict[str, dict[str, int]] = {}
-    for row in rows:
-        cell = by_equipment.setdefault(
-            str(row["equipment"]),
-            {"records": 0, "recovered_ml": 0, "reused_ml": 0, "discharged_ml": 0},
-        )
-        cell["records"] += 1
-        cell["recovered_ml"] += int(row["recovered_ml"] or 0)
-        cell["reused_ml"] += int(row["reused_ml"] or 0)
-        cell["discharged_ml"] += int(row["discharged_ml"] or 0)
+    by_equipment = {
+        equipment: {
+            "records": len(group),
+            "recovered_ml": sum(int(row["recovered_ml"] or 0) for row in group),
+            "reused_ml": sum(int(row["reused_ml"] or 0) for row in group),
+            "discharged_ml": sum(int(row["discharged_ml"] or 0) for row in group),
+        }
+        for equipment, group in grouped_by(rows, "equipment").items()
+    }
     recovered = sum(cell["recovered_ml"] for cell in by_equipment.values())
     reused = sum(cell["reused_ml"] for cell in by_equipment.values())
     ranked: list[dict[str, object]] = [

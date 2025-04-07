@@ -13,7 +13,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, period_report, pick
+from creamline.summaries import merged_summary, period_report, pick, sum_by
 from creamline.units import date_of, period_bounds, ratio_bp
 
 YOGHURT_PH_MIN_MILLI = 4200
@@ -94,11 +94,8 @@ def churn_yield(store: Store, code: str) -> dict[str, object]:
 
 def dairy_summary(store: Store) -> dict[str, object]:
     churns = store.all_records("butter_churn")
-    whey: dict[str, int] = {}
     live_whey = [row for row in store.all_records("whey_batch") if row["status"] != "disposed"]
-    for row in live_whey:
-        key = str(row["disposition"])
-        whey[key] = whey.get(key, 0) + int(row["volume_ml"] or 0)
+    whey = sum_by(live_whey, "disposition", "volume_ml")
     return merged_summary(
         store,
         {

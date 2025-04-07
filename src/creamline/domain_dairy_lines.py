@@ -18,7 +18,7 @@ from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import period_rows, pick
+from creamline.summaries import period_rows, pick, sum_by
 from creamline.units import date_of, ratio_bp
 
 
@@ -182,12 +182,16 @@ def separation_report(store: Store, period: str) -> dict[str, object]:
     }
     input_fat = sum(int(row["input_ml"] or 0) * int(row["fat_in_bp"] or 0) for row in runs)
     cream_fat = sum(int(row["cream_ml"] or 0) * int(row["fat_cream_bp"] or 0) for row in runs)
-    by_disposition: dict[str, int] = {}
     run_codes = {str(row["code"]) for row in runs}
-    for row in store.all_records("skim_disposition", filters={"status": "recorded"}):
-        if str(row["separator_run"]) in run_codes:
-            key = str(row["disposition"])
-            by_disposition[key] = by_disposition.get(key, 0) + int(row["volume_ml"] or 0)
+    by_disposition = sum_by(
+        [
+            row
+            for row in store.all_records("skim_disposition", filters={"status": "recorded"})
+            if str(row["separator_run"]) in run_codes
+        ],
+        "disposition",
+        "volume_ml",
+    )
     return {
         "period": period,
         "runs": len(runs),
