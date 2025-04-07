@@ -124,6 +124,29 @@ def latest_by(rows: Iterable[Record], key_field: str, *stamp_fields: str) -> dic
     return latest
 
 
+def grouped_by(
+    rows: Iterable[Record],
+    field: str | Callable[[Record], str],
+    *,
+    where: Callable[[Record], bool] | None = None,
+) -> dict[str, list[Record]]:
+    """Records grouped by one field's text value, order preserved.
+
+    Registers join a scan to its parent rows by grouping in memory;
+    the defaultdict loop is copied shape, the field (and any status
+    filter) is the information. A callable key carries derived
+    groupings (an invoice's channel through its customer) so the
+    loop still lives in one home. Missing keys read as absent, so
+    callers use ``.get(key, [])`` exactly as with the loop.
+    """
+    groups: dict[str, list[Record]] = {}
+    for row in rows:
+        if where is None or where(row):
+            key = field(row) if callable(field) else str(row[field])
+            groups.setdefault(key, []).append(row)
+    return groups
+
+
 def period_rows(
     store: Store,
     entity: str,

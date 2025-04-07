@@ -127,3 +127,22 @@ def test_period_bounds_are_real_calendar_months() -> None:
     for bad in ("2026-13", "2026-00", "2026-6", "June 2026", "202606"):
         with refuses("invalid_period"):
             period_bounds(bad)
+
+
+def test_grouped_by_field_filter_and_derived_key() -> None:
+    from creamline.summaries import grouped_by
+
+    rows = [
+        {"code": "a", "pack": "p-1", "status": "packed"},
+        {"code": "b", "pack": "p-1", "status": "void"},
+        {"code": "c", "pack": "p-2", "status": "packed"},
+    ]
+    by_pack = grouped_by(rows, "pack", where=lambda row: row["status"] == "packed")
+    assert {key: [row["code"] for row in group] for key, group in by_pack.items()} == {
+        "p-1": ["a"],
+        "p-2": ["c"],
+    }
+    assert by_pack.get("missing", []) == []
+    derived = grouped_by(rows, lambda row: str(row["status"]).upper())
+    assert sorted(derived) == ["PACKED", "VOID"]
+    assert grouped_by([], "pack") == {}

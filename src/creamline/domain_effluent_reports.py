@@ -15,7 +15,7 @@ from collections import defaultdict
 from creamline.declarations import Record
 from creamline.domain_effluent import BALANCE_USES, expected_bill_cents
 from creamline.store_api import Store
-from creamline.summaries import count_by, period_report, period_rows, records_by_code
+from creamline.summaries import count_by, grouped_by, period_report, period_rows, records_by_code
 from creamline.units import ratio_bp
 
 UNACCOUNTED_FLAG_BP = 1000
@@ -157,9 +157,7 @@ def utility_bill_report(store: Store, period: str) -> dict[str, object]:
 def peak_demand_report(store: Store, period: str) -> dict[str, object]:
     """Peak demand by utility: highest peak and peak minutes."""
     peaks = period_rows(store, "demand_peak", "occurred_on", period, only_statuses=("recorded",))
-    by_utility: dict[str, list[Record]] = defaultdict(list)
-    for row in peaks:
-        by_utility[str(row["utility"])].append(row)
+    by_utility = grouped_by(peaks, "utility")
     utilities = []
     for utility, rows in sorted(by_utility.items()):
         highest = max(rows, key=lambda row: _int(row, "peak_units"))

@@ -10,7 +10,6 @@ settled invoice are refused.
 
 from __future__ import annotations
 
-from collections import defaultdict
 from datetime import date, timedelta
 
 from creamline.declarations import Record
@@ -18,6 +17,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
+from creamline.summaries import sum_by
 from creamline.units import date_of
 
 OPEN_INVOICE_STATES = ("issued", "part_paid", "overdue")
@@ -89,9 +89,7 @@ def fulfil_order(store: Store, order_code: str, actor: str) -> dict[str, object]
         lines = [row for row in order_lines(store, order_code) if row["status"] == "pending"]
         if not lines:
             raise conflict("order_no_lines", f"order {order_code!r} has no pending lines")
-        needed: dict[str, int] = defaultdict(int)
-        for line in lines:
-            needed[str(line["product_name"])] += int(line["units"] or 0)
+        needed = sum_by(lines, "product_name", "units")
         lots_by_product: dict[str, list[Record]] = {product: [] for product in needed}
         for row in store.all_records("finished_lot", filters={"status": "available"}):
             if str(row["product_name"]) in lots_by_product and int(row["units"] or 0) > 0:

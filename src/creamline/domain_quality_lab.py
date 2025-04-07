@@ -10,7 +10,6 @@ exceedances are named, never averaged.
 
 from __future__ import annotations
 
-from collections import defaultdict
 from datetime import date
 
 from creamline.declarations import Record
@@ -18,7 +17,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, period_report, period_rows, pick
+from creamline.summaries import as_of_report, count_by, grouped_by, period_report, period_rows, pick
 from creamline.units import ratio_bp
 
 Z_QUESTIONABLE_MILLI = 2000
@@ -205,10 +204,7 @@ def label_proof_report(store: Store, today: date) -> dict[str, object]:
         current = approved.get(str(row["product_name"]))
         if current is None or _int(row, "label_version") > _int(current, "label_version"):
             approved[str(row["product_name"])] = row
-    drafts: dict[str, list[Record]] = defaultdict(list)
-    for row in proofs:
-        if row["status"] == "draft":
-            drafts[str(row["product_name"])].append(row)
+    drafts = grouped_by(proofs, "product_name", where=lambda row: row["status"] == "draft")
     products = [
         {
             "product_name": product,

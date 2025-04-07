@@ -10,7 +10,6 @@ averages scores and pass share by skill.
 
 from __future__ import annotations
 
-from collections import defaultdict
 from datetime import date, timedelta
 
 from creamline.declarations import Record
@@ -18,6 +17,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    grouped_by,
     period_report,
     period_rows,
     pick,
@@ -111,9 +111,7 @@ def session_register(store: Store, period: str) -> dict[str, object]:
     """Sessions in a period with enrolment outcomes and fill."""
     sessions = period_rows(store, "course_session", "session_on", period)
     courses = records_by_code(store, "training_course")
-    enrolments_by_session: dict[str, list[Record]] = defaultdict(list)
-    for row in store.all_records("session_enrolment"):
-        enrolments_by_session[str(row["session"])].append(row)
+    enrolments_by_session = grouped_by(store.all_records("session_enrolment"), "session")
     rows: list[dict[str, object]] = []
     for session in sorted(sessions, key=lambda row: str(row["session_on"])):
         enrolments = enrolments_by_session.get(str(session["code"]), [])
@@ -154,9 +152,7 @@ def assessment_report(store: Store, period: str) -> dict[str, object]:
     attempts = period_rows(
         store, "assessment_attempt", "attempted_on", period, only_statuses=("recorded",)
     )
-    by_skill: dict[str, list[Record]] = defaultdict(list)
-    for row in attempts:
-        by_skill[str(row["skill"])].append(row)
+    by_skill = grouped_by(attempts, "skill")
     skill_rows = []
     for skill, rows in sorted(by_skill.items()):
         passes = sum(1 for row in rows if row["result"] == "pass")

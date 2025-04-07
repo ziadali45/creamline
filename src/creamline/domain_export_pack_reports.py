@@ -16,7 +16,15 @@ from datetime import date
 from creamline.declarations import Record
 from creamline.domain_export_packs import LIVE_PACK_STATUSES
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, latest_by, period_report, period_rows, pick
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    grouped_by,
+    latest_by,
+    period_report,
+    period_rows,
+    pick,
+)
 from creamline.units import ratio_bp
 
 
@@ -25,10 +33,9 @@ def _grams(row: Record, field: str) -> int:
 
 
 def _live_lines_by_pack(store: Store) -> dict[str, list[Record]]:
-    grouped: dict[str, list[Record]] = defaultdict(list)
-    for line in store.all_records("pack_line"):
-        if line["status"] == "packed":
-            grouped[str(line["pack"])].append(line)
+    grouped = grouped_by(
+        store.all_records("pack_line"), "pack", where=lambda line: line["status"] == "packed"
+    )
     return grouped
 
 
@@ -94,10 +101,11 @@ def pack_manifest(store: Store, consignment_code: str) -> dict[str, object]:
 def export_readiness(store: Store, today: date) -> dict[str, object]:
     """Blockers per prepared consignment, from batched scans."""
     consignments = store.all_records("export_consignment", filters={"status": "prepared"})
-    packs_by_consignment: dict[str, list[Record]] = defaultdict(list)
-    for pack in store.all_records("export_pack"):
-        if pack["status"] in LIVE_PACK_STATUSES:
-            packs_by_consignment[str(pack["consignment"])].append(pack)
+    packs_by_consignment = grouped_by(
+        store.all_records("export_pack"),
+        "consignment",
+        where=lambda pack: pack["status"] in LIVE_PACK_STATUSES,
+    )
     inspections = latest_by(
         [row for row in store.all_records("pack_inspection") if row["status"] == "recorded"],
         "pack",

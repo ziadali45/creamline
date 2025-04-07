@@ -17,7 +17,7 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import count_by, period_report, period_rows, pick
+from creamline.summaries import count_by, period_report, period_rows, pick, sum_by
 from creamline.units import date_of, minutes_of_day
 
 EXCURSION_THRESHOLD_MDEG = 8000
@@ -175,30 +175,25 @@ def _exception_validate(store: Store, values: Record) -> None:
 
 def exception_report(store: Store, period: str) -> dict[str, object]:
     """Delivery exceptions in a month by type, customer, and credit."""
-    rows: list[dict[str, object]] = []
-    credit_by_customer: dict[str, int] = {}
     exceptions = period_rows(
         store, "delivery_exception", "reported_on", period, exclude_statuses=("void",)
     )
-    for row in exceptions:
-        rows.append(
-            {
-                **pick(
-                    row,
-                    "code",
-                    "delivery_run",
-                    "customer",
-                    "exception_type",
-                    "reported_on",
-                    "status",
-                ),
-                **pick(row, "units_affected", "credit_cents"),
-            }
-        )
-        customer = str(row["customer"])
-        credit_by_customer[customer] = credit_by_customer.get(customer, 0) + int(
-            row["credit_cents"] or 0
-        )
+    rows: list[dict[str, object]] = [
+        {
+            **pick(
+                row,
+                "code",
+                "delivery_run",
+                "customer",
+                "exception_type",
+                "reported_on",
+                "status",
+            ),
+            **pick(row, "units_affected", "credit_cents"),
+        }
+        for row in exceptions
+    ]
+    credit_by_customer = sum_by(exceptions, "customer", "credit_cents")
     rows.sort(key=lambda row: (str(row["reported_on"]), str(row["code"])))
     return period_report(
         period,

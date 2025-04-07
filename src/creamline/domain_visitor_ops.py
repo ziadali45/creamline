@@ -9,7 +9,6 @@ store's capped increment, so concurrent tills cannot oversell it.
 
 from __future__ import annotations
 
-from collections import defaultdict
 from datetime import date
 
 from creamline.declarations import Record
@@ -20,6 +19,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    grouped_by,
     period_report,
     period_rows,
     pick,
@@ -177,10 +177,7 @@ def guide_roster_report(store: Store, period: str) -> dict[str, object]:
     """Guide assignments in a period: tours, visitors, cost."""
     assignments = period_rows(store, "guide_assignment", "tour_on", period)
     guides = records_by_code(store, "tour_guide")
-    by_guide: dict[str, list[Record]] = defaultdict(list)
-    for row in assignments:
-        if row["status"] != "cancelled":
-            by_guide[str(row["guide"])].append(row)
+    by_guide = grouped_by(assignments, "guide", where=lambda row: row["status"] != "cancelled")
     rows: list[dict[str, object]] = []
     for guide_code, guide_rows in sorted(by_guide.items()):
         guide = guides.get(guide_code)
