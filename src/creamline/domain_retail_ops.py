@@ -16,13 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import first_rival, require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import (
-    as_of_report,
-    count_by,
-    period_report,
-    period_rows,
-    sum_by,
-)
+from creamline.summaries import as_of_report, count_by, period_report, period_rows, pick, sum_by
 from creamline.units import date_of, ratio_bp
 
 STUCK_TRANSFER_DAYS = 7
@@ -176,9 +170,7 @@ def shop_floor_report(store: Store, today: date) -> dict[str, object]:
     stuck = [
         {
             "transfer": row["code"],
-            "product_name": row["product_name"],
-            "from_location": row["from_location"],
-            "to_location": row["to_location"],
+            **pick(row, "product_name", "from_location", "to_location"),
             "units": _int(row, "units"),
             "days_in_transit": (today - (date_of(row["transferred_on"]) or today)).days,
         }

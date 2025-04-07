@@ -14,7 +14,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, ranked_by
+from creamline.summaries import merged_summary, pick, ranked_by
 from creamline.units import date_of
 
 
@@ -98,10 +98,7 @@ def reorder_report(store: Store) -> list[dict[str, object]]:
     """Active parts at or below reorder level, shortest cover first."""
     rows: list[dict[str, object]] = [
         {
-            "code": row["code"],
-            "name": row["name"],
-            "stock_count": row["stock_count"],
-            "reorder_level": row["reorder_level"],
+            **pick(row, "code", "name", "stock_count", "reorder_level"),
             "shortfall": int(row["reorder_level"] or 0) - int(row["stock_count"] or 0),
             "unit_cost_cents": row["unit_cost_cents"],
         }

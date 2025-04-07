@@ -210,8 +210,7 @@ def _propagation_after_create(store: Store, record: Record, actor: str) -> None:
             "received_on": record["propagated_on"],
             "expires_on": record["child_expires_on"],
             "doses": record["doses_produced"],
-            "storage_temperature_mdeg": parent["storage_temperature_mdeg"],
-            "strain": parent["strain"],
+            **pick(parent, "storage_temperature_mdeg", "strain"),
         },
         actor,
     )
@@ -253,9 +252,7 @@ def culture_lineage(store: Store, culture_code: str) -> dict[str, object]:
                 frontier.append(child)
     return {
         "culture": culture["code"],
-        "name": culture["name"],
-        "status": culture["status"],
-        "doses": culture["doses"],
+        **pick(culture, "name", "status", "doses"),
         "ancestry": ancestry,
         "generation": len(ancestry),
         "descendants": sorted(descendants),

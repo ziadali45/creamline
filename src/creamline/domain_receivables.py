@@ -13,7 +13,7 @@ from datetime import date
 
 from creamline.domain_sales import OPEN_INVOICE_STATES
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, merged_summary
+from creamline.summaries import as_of_report, merged_summary, pick
 from creamline.units import date_of
 
 
@@ -40,8 +40,7 @@ def receivables(store: Store, today: date) -> dict[str, object]:
         rows.append(
             {
                 "invoice": invoice["code"],
-                "customer": invoice["customer"],
-                "due_on": invoice["due_on"],
+                **pick(invoice, "customer", "due_on"),
                 "outstanding_cents": outstanding,
                 "overdue_days": max(0, overdue_days),
                 "bucket": bucket,
@@ -92,11 +91,7 @@ def customer_statement(store: Store, customer_code: str, today: date) -> dict[st
         "as_of": today.isoformat(),
         "invoices": [
             {
-                "code": row["code"],
-                "issued_on": row["issued_on"],
-                "due_on": row["due_on"],
-                "amount_cents": row["amount_cents"],
-                "paid_cents": row["paid_cents"],
+                **pick(row, "code", "issued_on", "due_on", "amount_cents", "paid_cents"),
                 "outstanding_cents": int(row["amount_cents"] or 0) - int(row["paid_cents"] or 0),
                 "status": row["status"],
             }

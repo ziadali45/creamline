@@ -18,7 +18,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, period_report, period_rows
+from creamline.summaries import as_of_report, count_by, period_report, period_rows, pick
 from creamline.units import ratio_bp
 
 Z_QUESTIONABLE_MILLI = 2000
@@ -154,9 +154,7 @@ def lab_quality_report(store: Store, period: str) -> dict[str, object]:
     exceedances = [
         {
             "result": row["code"],
-            "sample_reference": row["sample_reference"],
-            "organism": row["organism"],
-            "sampled_on": row["sampled_on"],
+            **pick(row, "sample_reference", "organism", "sampled_on"),
             "count_cfu": _int(row, "count_cfu"),
             "limit_cfu": _int(row, "limit_cfu"),
         }

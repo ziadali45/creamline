@@ -17,7 +17,7 @@ from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary
+from creamline.summaries import merged_summary, pick
 
 ML_PER_100L = 100_000
 
@@ -55,8 +55,7 @@ def scale_recipe(store: Store, recipe_code: str, milk_ml: int) -> dict[str, obje
         numerator = int(row["grams_per_100l"] or 0) * milk_ml
         rows.append(
             {
-                "ingredient": row["ingredient"],
-                "grams_per_100l": row["grams_per_100l"],
+                **pick(row, "ingredient", "grams_per_100l"),
                 "grams": numerator // ML_PER_100L,
                 "remainder_numerator": numerator % ML_PER_100L,
             }
@@ -64,8 +63,7 @@ def scale_recipe(store: Store, recipe_code: str, milk_ml: int) -> dict[str, obje
     rows.sort(key=lambda row: str(row["ingredient"]))
     return {
         "recipe": recipe["code"],
-        "style": recipe["style"],
-        "status": recipe["status"],
+        **pick(recipe, "style", "status"),
         "milk_ml": milk_ml,
         "ingredients": rows,
         "expected_cheese_grams": milk_ml * int(recipe["target_yield_bp"] or 0) // 10_000,

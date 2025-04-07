@@ -15,7 +15,14 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, period_report, period_rows, records_by_code
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    period_report,
+    period_rows,
+    pick,
+    records_by_code,
+)
 from creamline.units import date_of, ratio_bp
 
 EXPIRY_WINDOW_DAYS = 60
@@ -80,10 +87,7 @@ def training_compliance(store: Store, today: date) -> dict[str, object]:
     horizon = (today + timedelta(days=EXPIRY_WINDOW_DAYS)).isoformat()
     expiring = [
         {
-            "staff": row["staff"],
-            "skill": row["skill"],
-            "level": row["level"],
-            "expires_on": row["expires_on"],
+            **pick(row, "staff", "skill", "level", "expires_on"),
         }
         for row in competencies.values()
         if today.isoformat() <= str(row["expires_on"]) <= horizon
@@ -120,9 +124,7 @@ def session_register(store: Store, period: str) -> dict[str, object]:
             {
                 "session": session["code"],
                 "course": courses.get(str(session["course"]), {}).get("title"),
-                "session_on": session["session_on"],
-                "trainer": session["trainer"],
-                "status": session["status"],
+                **pick(session, "session_on", "trainer", "status"),
                 "capacity": capacity,
                 "seated": seated,
                 "fill_bp": ratio_bp(seated, capacity) if capacity else 0,
@@ -190,10 +192,7 @@ def refresher_register(store: Store, today: date) -> dict[str, object]:
         rows.append(
             {
                 "plan": plan["code"],
-                "staff": plan["staff"],
-                "skill": plan["skill"],
-                "due_on": plan["due_on"],
-                "status": plan["status"],
+                **pick(plan, "staff", "skill", "due_on", "status"),
                 "session": plan.get("session"),
                 "days_left": (due - today).days,
                 "overdue": due < today,

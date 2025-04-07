@@ -117,8 +117,7 @@ def parameter_sheet(store: Store, recipe_code: str) -> dict[str, object]:
         )
     return {
         "recipe": recipe_code,
-        "style": recipe["style"],
-        "status": recipe["status"],
+        **pick(recipe, "style", "status"),
         "parameters": rows,
         "stated_count": len(rows),
         "missing_parameters": [name for name in PARAMETERS if name not in stated],

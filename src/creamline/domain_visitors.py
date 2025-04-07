@@ -195,8 +195,7 @@ def consignment_manifest(store: Store, consignment_code: str) -> dict[str, objec
         units = int(row["units"] or 0)
         lines.append(
             {
-                "code": row["code"],
-                "finished_lot": row["finished_lot"],
+                **pick(row, "code", "finished_lot"),
                 "product_name": lot["product_name"],
                 "units": units,
                 "weight_grams": units * int(lot["unit_weight_grams"] or 0),
@@ -207,8 +206,7 @@ def consignment_manifest(store: Store, consignment_code: str) -> dict[str, objec
     lines.sort(key=lambda row: str(row["code"]))
     return {
         "consignment": consignment["code"],
-        "destination_country": consignment["destination_country"],
-        "status": consignment["status"],
+        **pick(consignment, "destination_country", "status"),
         "lines": lines,
         "total_units": sum(int(str(row["units"])) for row in lines),
         "total_weight_grams": sum(int(str(row["weight_grams"])) for row in lines),

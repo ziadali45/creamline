@@ -129,8 +129,7 @@ def training_matrix(
         people.append(
             {
                 "staff": member["code"],
-                "name": member["name"],
-                "role": member["role"],
+                **pick(member, "name", "role"),
                 "held": held,
                 "expired": expired,
                 "missing": missing,

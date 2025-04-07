@@ -22,6 +22,7 @@ from creamline.summaries import (
     count_by,
     period_report,
     period_rows,
+    pick,
     records_by_code,
 )
 from creamline.units import date_of, minutes_of_day, ratio_bp
@@ -213,11 +214,7 @@ def incident_register(store: Store, period: str) -> dict[str, object]:
     open_rows = [
         {
             "incident": row["code"],
-            "occurred_on": row["occurred_on"],
-            "location": row["location"],
-            "kind": row["kind"],
-            "severity": row["severity"],
-            "status": row["status"],
+            **pick(row, "occurred_on", "location", "kind", "severity", "status"),
         }
         for row in sorted(incidents, key=lambda item: str(item["occurred_on"]))
         if row["status"] != "resolved"
@@ -238,8 +235,7 @@ def season_pass_report(store: Store, today: date) -> dict[str, object]:
     rows = [
         {
             "season_pass": row["code"],
-            "holder_name": row["holder_name"],
-            "valid_to": row["valid_to"],
+            **pick(row, "holder_name", "valid_to"),
             "days_left": ((date_of(row["valid_to"]) or today) - today).days,
             "visits_allowed": _int(row, "visits_allowed"),
             "visits_used": _int(row, "visits_used"),

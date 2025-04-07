@@ -17,7 +17,7 @@ from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.ordering import check_earlier_settled, check_sequence_unique
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, period_report
+from creamline.summaries import merged_summary, period_report, pick
 from creamline.units import apply_bp, period_bounds, ratio_bp
 
 
@@ -91,9 +91,7 @@ def batch_yield(batch: Record) -> dict[str, object]:
     actual = int(batch["actual_cheese_grams"] or 0)
     result: dict[str, object] = {
         "batch": batch["code"],
-        "cheese_style": batch["cheese_style"],
-        "milk_volume_ml": batch["milk_volume_ml"],
-        "expected_yield_bp": batch["expected_yield_bp"],
+        **pick(batch, "cheese_style", "milk_volume_ml", "expected_yield_bp"),
         "expected_cheese_grams": expected,
         "actual_cheese_grams": actual,
         "whey_ml": batch["whey_ml"],

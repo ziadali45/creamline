@@ -164,14 +164,11 @@ def drill_report(store: Store) -> dict[str, object]:
     rows = [
         {
             **pick(row, "code", "scenario", "started_on"),
-            "target_minutes": row["target_minutes"],
-            "actual_minutes": row["actual_minutes"],
+            **pick(row, "target_minutes", "actual_minutes"),
             "margin_minutes": int(row["target_minutes"] or 0) - int(row["actual_minutes"] or 0),
-            "lots_traced": row["lots_traced"],
-            "lots_in_scope": row["lots_in_scope"],
+            **pick(row, "lots_traced", "lots_in_scope"),
             "traced_bp": ratio_bp(int(row["lots_traced"] or 0), int(row["lots_in_scope"] or 1)),
-            "customers_contacted": row["customers_contacted"],
-            "customers_total": row["customers_total"],
+            **pick(row, "customers_contacted", "customers_total"),
             "passed": drill_passed(row),
         }
         for row in drills
