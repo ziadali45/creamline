@@ -143,3 +143,96 @@ PAYMENT_ADVICE = area.declare(
     "keeps the line visible until resolved; acknowledgement dates are "
     "checked against issue so back-dated receipts refuse.",
 )
+
+PRICE_SCHEDULE = area.declare(
+    "price_schedule",
+    ref("supplier", "supplier", required=True, help="supplier this schedule prices"),
+    date_field("effective_from", required=True, help="first day this schedule prices"),
+    date_field("effective_to", required=True, help="last day this schedule prices"),
+    integer("base_price_cents_per_litre", required=True, minimum=1),
+    bp("fat_premium_bp", minimum=0, maximum=10000, default=0),
+    bp("protein_premium_bp", minimum=0, maximum=10000, default=0),
+    integer(
+        "seasonal_adjustment_bp",
+        minimum=-5000,
+        maximum=5000,
+        default=0,
+        help="signed seasonal uplift or discount on the base price",
+    ),
+    flow="draft>approved|void; approved>superseded|void",
+    summary="A dated milk price schedule for one supplier. Drafts may "
+    "be prepared alongside the approved schedule, but approval (and any "
+    "edit while approved) refuses a window overlapping another approved "
+    "schedule for the same supplier: supersede the old schedule first, "
+    "so exactly one approved price ever covers a day.",
+)
+
+TRANSPORT_LEVY = area.declare(
+    "transport_levy",
+    ref("supplier", "supplier", required=True, help="supplier charged for haulage"),
+    text("period", required=True, help="YYYY-MM period the levy belongs to"),
+    count("distance_km", minimum=0, default=0, help="one-way collection distance"),
+    count("loads", minimum=0, default=0, help="loads hauled in the period"),
+    integer("rate_cents_per_load_km", minimum=0, default=0),
+    integer("amount_cents", minimum=0, default=0, help="loads x distance x rate, exact"),
+    flow="assessed>applied|waived",
+    summary="A haulage charge for one supplier and period. The amount "
+    "must equal loads times distance times the per-load-kilometre rate "
+    "exactly or the levy is refused; applied levies are deducted on "
+    "the supplier statement, waived ones stay visible with their amount.",
+)
+
+PAYMENT_FORECAST = area.declare(
+    "payment_forecast",
+    ref("supplier", "supplier", required=True, help="supplier whose payment is forecast"),
+    text("period", required=True, help="YYYY-MM period being forecast"),
+    ml("forecast_volume_ml", minimum=0, default=0),
+    bp("forecast_fat_bp", minimum=0, maximum=10000, default=0),
+    bp("forecast_protein_bp", minimum=0, maximum=10000, default=0),
+    integer("price_cents_per_litre", required=True, minimum=1),
+    integer("forecast_cents", minimum=0, default=0, help="volume priced per litre, exact"),
+    choice("basis", "trailing_3m", "contract", "declared", default="trailing_3m"),
+    flow="recorded>void",
+    summary="A forecast of one supplier's payment for a period on a "
+    "stated basis. Forecast cents must price the forecast volume at "
+    "the stated per-litre price exactly (half-up), and one live "
+    "forecast stands per supplier, period, and basis.",
+)
+
+SUPPLIER_STATEMENT = area.declare(
+    "supplier_statement",
+    ref("supplier", "supplier", required=True, help="supplier the statement is issued to"),
+    text("period", required=True, help="YYYY-MM period the statement covers"),
+    integer("opening_cents", default=0, help="balance carried into the period, signed"),
+    integer("gross_cents", minimum=0, default=0),
+    integer("deductions_cents", minimum=0, default=0),
+    integer("bonuses_cents", minimum=0, default=0),
+    integer("levies_cents", minimum=0, default=0),
+    integer("paid_cents", minimum=0, default=0),
+    integer("closing_cents", default=0, help="balance carried out, signed"),
+    flow="draft>issued|void; issued>acknowledged|disputed; disputed>resolved",
+    summary="The monthly statement sent to one supplier. Closing must "
+    "equal opening plus gross minus deductions plus bonuses minus "
+    "levies minus paid exactly, and one live statement stands per "
+    "supplier and period; a dispute keeps it live until resolved.",
+)
+
+CONTRACT_RENEWAL = area.declare(
+    "contract_renewal",
+    ref("contract", "contract", required=True, help="contract being renewed"),
+    ref("supplier", "supplier", required=True, help="supplier on that contract"),
+    date_field("proposed_starts_on", required=True, help="first day of the renewed term"),
+    date_field("proposed_ends_on", required=True, help="last day of the renewed term"),
+    integer(
+        "price_change_bp",
+        minimum=-10000,
+        maximum=10000,
+        default=0,
+        help="signed price movement proposed against the current base",
+    ),
+    flow="proposed>accepted|declined|expired",
+    summary="A proposed renewal of a supply contract. The renewed term "
+    "must start after the current contract ends, name the contract's "
+    "own supplier, and be the only live proposal for that contract, "
+    "so acceptance never races a second offer.",
+)
