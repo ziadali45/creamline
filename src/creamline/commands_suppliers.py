@@ -21,6 +21,7 @@ from creamline.domain_milk_payment_reports import (
     supplier_payment_history,
     unpaid_runs,
 )
+from creamline.domain_supplier_statements import price_schedule_report, supplier_statement_report
 from creamline.domain_suppliers import (
     active_contract,
     expiring_contracts,
@@ -139,3 +140,15 @@ suppliers.period(
 suppliers.period("bonus-ledger", "volume bonuses with threshold attainment", bonus_ledger)
 
 suppliers.dated("unpaid-runs", "draft and approved payment runs awaiting payment", unpaid_runs)
+
+suppliers.on(
+    "price-schedules",
+    "current approved price schedule per supplier, expiry watch, gaps",
+    price_schedule_report,
+)
+
+suppliers.period(
+    "supplier-statements",
+    "statements reconciled to payment lines, levies, and forecasts",
+    supplier_statement_report,
+)
