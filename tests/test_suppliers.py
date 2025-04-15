@@ -4,7 +4,17 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, QA, Cli, SeedStore, add_active_supplier, refuses, seeder
+from conftest import (
+    ADMIN,
+    MAKER,
+    QA,
+    Cli,
+    SeedStore,
+    add_active_supplier,
+    refuses,
+    seed_rejection_notice,
+    seeder,
+)
 
 from creamline.domain_suppliers import active_contract, price_cents_per_litre
 from creamline.store import Store
@@ -154,12 +164,13 @@ def test_supplier_scorecard_quality_by_period(seeded: SeedStore) -> None:
     )
     seeded.transition("milk_intake", "load-2", "accepted", QA)
     seed_load(seeded, "load-3", received_on="2026-06-20", antibiotic="positive")
-    seeded.make(
-        "rejection_notice",
+    seed_rejection_notice(
+        seeded,
         "notice-1",
         intake="load-3",
         notified_on="2026-06-20",
         reason="antibiotic positive",
+        disposition="held",
     )
     seeded.transition("milk_intake", "load-3", "rejected", QA)
     from creamline.domain_suppliers import supplier_scorecard

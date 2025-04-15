@@ -106,7 +106,6 @@ def test_cave_excursion_above_target_and_health(seeded: SeedStore) -> None:
         ended_on="2026-06-25",
         peak_temp_mdeg=14000,
         cause="door_left_open",
-        wheels_affected=2,
     )
     report = cave_health_report(seeded, "2026-06")
     assert report["excursions"] == 2

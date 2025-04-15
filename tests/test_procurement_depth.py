@@ -162,7 +162,7 @@ def test_vendor_performance_and_contract_prices(seeded: SeedStore) -> None:
     seed_order(seeded)  # expected 2026-06-08
     seed_line(seeded)  # 100 units at 250c
     seeded.move("purchase_order", "po-1", "approved", actor=ADMIN)
-    seed_receipt(seeded, "receipt-1", received_on="2026-06-05", units=60)
+    seed_receipt(seeded, "receipt-1")
     seed_receipt(seeded, "receipt-2", received_on="2026-06-10", units=40)
     seed_claim(seeded, claim_amount_cents=2_500, recovered_cents=0)
     performance = vendor_performance(seeded, "2026-06")

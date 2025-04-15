@@ -203,38 +203,10 @@ def test_labour_cost_prices_named_staff_only(seeded: SeedStore) -> None:
         started_on="2025-03-01",
         hourly_rate_cents=1800,
     )
-    seed_shift(
-        seeded,
-        "shift-1",
-        staff_name="Mia Maker",
-        shift_on="2026-06-08",
-        starts_at="06:00",
-        ends_at="14:00",
-    )
-    seed_shift(
-        seeded,
-        "shift-2",
-        staff_name="Mia Maker",
-        shift_on="2026-06-09",
-        starts_at="06:00",
-        ends_at="10:30",
-    )
-    seed_shift(
-        seeded,
-        "shift-3",
-        staff_name="Agency Temp",
-        shift_on="2026-06-09",
-        starts_at="06:00",
-        ends_at="14:00",
-    )
-    seed_shift(
-        seeded,
-        "shift-4",
-        staff_name="Mia Maker",
-        shift_on="2026-07-01",
-        starts_at="06:00",
-        ends_at="14:00",
-    )
+    seed_shift(seeded, "shift-1")
+    seed_shift(seeded, "shift-2", shift_on="2026-06-09", ends_at="10:30")
+    seed_shift(seeded, "shift-3", staff_name="Agency Temp", shift_on="2026-06-09")
+    seed_shift(seeded, "shift-4", shift_on="2026-07-01")
     for code in ("shift-1", "shift-2", "shift-3", "shift-4"):
         seeded.move("shift", code, "worked")
     from creamline.domain_operations import labour_cost

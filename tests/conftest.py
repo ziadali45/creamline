@@ -268,13 +268,17 @@ def seeder(
     then ``seed_transfer(seeded, volume_ml=5)`` states only what
     varies. One factory shape instead of a copied helper per entity.
     ``needs`` are ensure-callables for prerequisite records, so call
-    sites never restate the prerequisite seeding sequence.
+    sites never restate the prerequisite seeding sequence. A call
+    site may name ``actor=`` when the seeding actor is part of the
+    scenario (a QA-issued notice), exactly as ``SeedStore.make``.
     """
 
-    def seed_one(store: Store, record_code: str | None = None, **overrides: Any) -> Any:
+    def seed_one(
+        store: Store, record_code: str | None = None, *, actor: str = MAKER, **overrides: Any
+    ) -> Any:
         for ensure in needs:
             ensure(store)
-        return seed(store, entity, record_code or code or "", defaults, overrides)
+        return seed(store, entity, record_code or code or "", defaults, overrides, actor)
 
     return seed_one
 
@@ -304,6 +308,23 @@ def ensure_equipment(store: Store) -> None:
     """Seed the pasteuriser once; prerequisite for equipment-bound rows."""
     if store.find("equipment", "past-1") is None:
         seed_equipment(store)
+
+
+# Yield records are seeded by both the grading exactness tests and
+# the carbon-intensity report; the measured batch is one fixture.
+seed_yield_record = seeder(
+    "yield_record",
+    {
+        "batch": "batch-1",
+        "recorded_on": "2026-06-03",
+        "milk_volume_ml": 4_000_000,
+        "cheese_grams": 420_000,
+    },
+)
+
+# Rejection notices are seeded by the intake and supplier-scorecard
+# tests; each call states its intake, reason, and date.
+seed_rejection_notice = seeder("rejection_notice", {"disposition": "returned"})
 
 
 def make(store: Store, entity: str, code: str, actor: str = MAKER, **values: Any) -> Any:

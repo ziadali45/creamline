@@ -99,14 +99,7 @@ def test_promotion_overlap_same_product_only(seeded: SeedStore) -> None:
     seed_promotion(seeded, "promo-2", starts_on="2026-06-20", ends_on="2026-06-27")
     with refuses("promotion_overlap"):
         seeded.move("shop_promotion", "promo-2", "active")
-    seed_promotion(
-        seeded,
-        "promo-brie",
-        product_name="Soft Brie 200g",
-        starts_on="2026-06-15",
-        ends_on="2026-06-21",
-        discount_bp=2000,
-    )
+    seed_promotion(seeded, "promo-brie", product_name="Soft Brie 200g", discount_bp=2000)
     seeded.move("shop_promotion", "promo-brie", "active")
     with refuses("promotion_window"):
         seed_promotion(seeded, "promo-bad", starts_on="2026-07-10", ends_on="2026-07-01")

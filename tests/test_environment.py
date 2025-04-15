@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from conftest import Cli, SeedStore, refuses, seeder
+from conftest import Cli, SeedStore, refuses, seed_yield_record, seeder
 
 from creamline.domain_environment import effluent_breaches, environment_summary
 
@@ -129,14 +129,7 @@ def test_carbon_intensity_with_yield(seeded: SeedStore) -> None:
     from test_vats import seed_vat_batch
 
     seed_vat_batch(seeded)
-    seeded.make(
-        "yield_record",
-        "yield-1",
-        batch="batch-1",
-        recorded_on="2026-06-10",
-        milk_volume_ml=4_000_000,
-        cheese_grams=420_000,
-    )
+    seed_yield_record(seeded, "yield-1", recorded_on="2026-06-10")
     from creamline.domain_environment import carbon_intensity
 
     result = carbon_intensity(seeded, "2026-06")

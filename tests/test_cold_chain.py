@@ -187,7 +187,7 @@ def test_vehicle_check_band_arithmetic(seeded: SeedStore) -> None:
         seed_vehicle_check(seeded, "vcheck-shy", actual_mdeg=5200, within_band=0)
     seed_vehicle_check(seeded)
     seed_vehicle_check(seeded, "vcheck-warm", checked_at="07:15", actual_mdeg=7500, within_band=0)
-    seed_vehicle_check(seeded, "vcheck-2", checked_on="2026-06-11", actual_mdeg=4300, within_band=1)
+    seed_vehicle_check(seeded, "vcheck-2", checked_on="2026-06-11", actual_mdeg=4300)
     seeded.transition("vehicle_temperature_check", "vcheck-1", "verified", QA)
     report = vehicle_check_report(seeded, "2026-06")
     assert report["checks"] == 3

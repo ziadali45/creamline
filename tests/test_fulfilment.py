@@ -6,6 +6,7 @@ from datetime import date
 
 from conftest import MAKER, QA, Cli, SeedStore, refuses, seeder
 from test_market import seed_subscription
+from test_market_club import seed_subscription_box
 
 from creamline.domain_fulfilment_reports import (
     assignment_board,
@@ -59,14 +60,7 @@ seed_churn = seeder(
 
 def _box(seeded: SeedStore) -> None:
     seed_subscription(seeded)
-    seeded.make(
-        "subscription_box",
-        "box-1",
-        subscription="sub-1",
-        packed_on="2026-06-08",
-        units=4,
-        price_cents=4500,
-    )
+    seed_subscription_box(seeded, "box-1", packed_on="2026-06-08")
 
 
 def test_box_lines_account_for_units(seeded: SeedStore) -> None:
@@ -76,7 +70,7 @@ def test_box_lines_account_for_units(seeded: SeedStore) -> None:
         seed_line(seeded, "line-again", units=1)
     with refuses("box_line_units_exceed_box"):
         seed_line(seeded, "line-over", product_name="Washed Rind", units=3)
-    seed_line(seeded, "line-2", product_name="Washed Rind", units=2, unit_weight_grams=350)
+    seed_line(seeded, "line-2", product_name="Washed Rind", unit_weight_grams=350)
     seeded.transition("box_content_line", "line-1", "verified", QA)
     report = box_content_report(seeded, "box-1")
     assert report["accounted_units"] == 4

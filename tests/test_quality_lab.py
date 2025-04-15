@@ -103,7 +103,6 @@ def test_proficiency_z_must_agree_and_bands_named(seeded: SeedStore) -> None:
         analyte="moisture",
         assigned_milli=37000,
         measured_milli=35400,
-        sd_milli=400,
         z_score_milli=-4000,
     )
     report = lab_quality_report(seeded, "2026-06")

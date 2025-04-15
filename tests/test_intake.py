@@ -11,6 +11,7 @@ from conftest import (
     add_active_supplier,
     add_load,
     refuses,
+    seed_rejection_notice,
     seeder,
 )
 from test_suppliers import seed_contract, seed_supplier
@@ -64,13 +65,12 @@ def test_rejection_requires_notice(seeded: Store) -> None:
     seed_load(seeded, "load-hot", temperature_mdeg=12000)
     with refuses("rejection_notice_required"):
         seeded.transition("milk_intake", "load-hot", "rejected", QA)
-    seeded.make(
-        "rejection_notice",
+    seed_rejection_notice(
+        seeded,
         "rej-1",
         intake="load-hot",
         reason="temperature 12.0 C on arrival",
         notified_on="2026-06-01",
-        disposition="returned",
         actor=QA,
     )
     rejected = seeded.transition("milk_intake", "load-hot", "rejected", QA)

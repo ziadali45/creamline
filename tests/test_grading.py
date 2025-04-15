@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, QA, Cli, refuses
+from conftest import MAKER, QA, Cli, refuses, seed_yield_record
 from test_aging import seed_wheel
 
 from creamline.domain_grading import expected_grade
@@ -37,26 +37,11 @@ def test_assessment_grade_must_match_band(seeded: Store) -> None:
 
 def test_yield_record_exactness(seeded: Store) -> None:
     seed_wheel(seeded)
-    measured = {
-        "batch": "batch-1",
-        "recorded_on": "2026-06-03",
-        "milk_volume_ml": 4_000_000,
-        "cheese_grams": 420_000,
-        "whey_ml": 3_500_000,
-    }
     with refuses("yield_mismatch"):
-        seeded.make("yield_record", "yr-1", **measured, yield_bp=900)
-    seeded.make("yield_record", "yr-1", **measured, yield_bp=1050)
+        seed_yield_record(seeded, "yr-1", whey_ml=3_500_000, yield_bp=900)
+    seed_yield_record(seeded, "yr-1", whey_ml=3_500_000, yield_bp=1050)
     with refuses("mass_balance"):
-        seeded.make(
-            "yield_record",
-            "yr-2",
-            batch="batch-1",
-            recorded_on="2026-06-03",
-            milk_volume_ml=1000,
-            cheese_grams=600,
-            whey_ml=600,
-        )
+        seed_yield_record(seeded, "yr-2", milk_volume_ml=1000, cheese_grams=600, whey_ml=600)
 
 
 def test_cut_mass(seeded: Store) -> None:
