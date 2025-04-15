@@ -9,6 +9,7 @@ from creamline.commands import (
 )
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
+from creamline.domain_mass_balance import fat_recovery_report, mass_balance_report
 from creamline.domain_vats import batch_yield, vats_summary, yield_variance
 from creamline.domain_yield_reports import (
     curd_loss_by_stage,
@@ -72,3 +73,15 @@ vats.period("whey-recovery", "whey disposition and residual fat", whey_recovery)
 vats.period("deviation-register", "make deviations by step and severity", deviation_register)
 
 vats.period("turnarounds", "vat turnaround downtime by vat", turnaround_report)
+
+vats.period(
+    "mass-balance",
+    "accepted intake against completed vats: closure, yield, daily gaps",
+    mass_balance_report,
+)
+
+vats.period(
+    "fat-recovery",
+    "fat and protein lost to whey against vat-milk solids, by style",
+    fat_recovery_report,
+)
