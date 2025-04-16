@@ -129,6 +129,7 @@ DOMAIN_MODULES: tuple[str, ...] = (
     "domain_yield_depth",
     "domain_yield_reports",
     "domain_mass_balance",
+    "domain_affinage_forecast",
     "domain_haccp_monitoring",
     "domain_haccp_reports",
     "domain_cip_validation",
