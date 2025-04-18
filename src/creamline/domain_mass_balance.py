@@ -53,8 +53,9 @@ def _weighted_bp(rows: list[Record], volume: str, component_bp: str) -> int:
     return weighted_average_bp(pairs) if _total(rows, volume) else 0
 
 
-def _completed(store: Store, period: str) -> list[Record]:
-    return period_rows(store, "vat_batch", "started_on", period, only_statuses=("completed",))
+def _completed(store: Store, period: str) -> tuple[list[Record], set[str]]:
+    batches = period_rows(store, "vat_batch", "started_on", period, only_statuses=("completed",))
+    return batches, {str(row["code"]) for row in batches}
 
 
 def _style_row(style: str, rows: list[Record], curd_by_batch: dict[str, int]) -> dict[str, object]:
@@ -95,8 +96,7 @@ def mass_balance_report(store: Store, period: str) -> dict[str, object]:
     excluded = count_by(
         (row for row in received if row["status"] not in ("accepted", "processed")), "status"
     )
-    batches = _completed(store, period)
-    codes = {str(row["code"]) for row in batches}
+    batches, codes = _completed(store, period)
     curd = [
         row
         for row in store.all_records("curd_loss_record")
@@ -202,8 +202,7 @@ def fat_recovery_report(store: Store, period: str) -> dict[str, object]:
     was never recorded (fat bp zero) are named separately, because
     their milk-side solids read as zero rather than unknown.
     """
-    batches = _completed(store, period)
-    codes = {str(row["code"]) for row in batches}
+    batches, codes = _completed(store, period)
     samples = latest_by(
         (
             row
@@ -219,17 +218,17 @@ def fat_recovery_report(store: Store, period: str) -> dict[str, object]:
     by_style = []
     for style, rows in sorted(grouped_by(batches, "cheese_style").items()):
         style_sampled = [row for row in rows if str(row["code"]) in samples]
+        loss = {
+            name: _component(style_sampled, samples, f"{name}_bp")["loss_to_whey_bp"]
+            for name in ("fat", "protein")
+        }
         by_style.append(
             {
                 "cheese_style": style,
                 "batches": len(rows),
                 "sampled_batches": len(style_sampled),
-                "fat_loss_to_whey_bp": _component(style_sampled, samples, "fat_bp")[
-                    "loss_to_whey_bp"
-                ],
-                "protein_loss_to_whey_bp": _component(style_sampled, samples, "protein_bp")[
-                    "loss_to_whey_bp"
-                ],
+                "fat_loss_to_whey_bp": loss["fat"],
+                "protein_loss_to_whey_bp": loss["protein"],
             }
         )
     whey_ml, sampled_whey = _total(batches, "whey_ml"), _total(sampled, "whey_ml")

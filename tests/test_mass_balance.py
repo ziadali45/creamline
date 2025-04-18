@@ -15,31 +15,11 @@ from conftest import (
 )
 from test_suppliers import seed_supplier
 from test_vats import seed_batch
+from test_yield_depth import seed_loss, seed_whey
 
 from creamline.domain_mass_balance import fat_recovery_report, mass_balance_report
 
 seed_load = seeder("milk_intake", LOAD_DEFAULTS)
-seed_loss = seeder(
-    "curd_loss_record",
-    {
-        "batch": "batch-1",
-        "stage": "draining",
-        "lost_grams": 9000,
-        "recovered_grams": 2500,
-        "recorded_on": "2026-06-03",
-    },
-)
-seed_whey = seeder(
-    "whey_quality_sample",
-    {
-        "batch": "batch-1",
-        "sampled_on": "2026-06-04",
-        "fat_bp": 40,
-        "protein_bp": 80,
-        "ph_milli": 6300,
-        "disposition": "reuse",
-    },
-)
 
 
 def _batch(seeded: SeedStore, code: str, **overrides: object) -> None:
@@ -138,8 +118,8 @@ def test_mass_balance_closure_yield_and_exclusions(seeded: SeedStore) -> None:
 
 def test_mass_balance_style_supplier_and_daily_rows(seeded: SeedStore) -> None:
     _scenario(seeded)
-    report = mass_balance_report(seeded, "2026-06")
-    cheddar, brie = report["by_style"][1], report["by_style"][0]
+    june = mass_balance_report(seeded, "2026-06")
+    cheddar, brie = june["by_style"][1], june["by_style"][0]
     assert (cheddar["batches"], cheddar["milk_ml"], cheddar["cheese_grams"]) == (
         2,
         5_000_000,
@@ -153,18 +133,18 @@ def test_mass_balance_style_supplier_and_daily_rows(seeded: SeedStore) -> None:
         1200,
         -100,
     )
-    hill, valley = report["by_supplier"]
+    hill, valley = june["by_supplier"]
     assert (hill["supplier"], hill["share_bp"], hill["weighted_fat_bp"]) == ("hill-farm", 6667, 400)
     assert (valley["share_bp"], valley["weighted_protein_bp"]) == (3333, 300)
     assert hill["share_bp"] + valley["share_bp"] == 10_000
-    daily = {row["date"]: row for row in report["daily"]}
+    daily = {row["date"]: row for row in june["daily"]}
     assert len(daily) == 30
     assert daily["2026-06-01"]["gap_ml"] == 4_000_000
     assert daily["2026-06-02"]["cumulative_unaccounted_ml"] == 2_000_000
     assert daily["2026-06-03"]["intake_ml"] == 0  # archived + received excluded
     assert daily["2026-06-05"]["gap_ml"] == -4_000_000
     assert daily["2026-06-30"]["cumulative_unaccounted_ml"] == -2_000_000
-    worst = [(row["date"], row["gap_ml"]) for row in report["worst_gap_days"][:3]]
+    worst = [(row["date"], row["gap_ml"]) for row in june["worst_gap_days"][:3]]
     assert worst == [
         ("2026-06-01", 4_000_000),
         ("2026-06-05", -4_000_000),
@@ -182,7 +162,7 @@ def test_fat_recovery_latest_sample_and_unsampled_named(seeded: SeedStore) -> No
         protein_bp=90,
         disposition="animal_feed",
     )  # superseded by whey-1
-    seed_whey(seeded, "whey-1")
+    seed_whey(seeded, "whey-1", sampled_on="2026-06-04", fat_bp=40)
     seed_whey(seeded, "whey-2", batch="batch-2", sampled_on="2026-06-06", fat_bp=60, protein_bp=100)
     seed_whey(
         seeded,

@@ -18,6 +18,10 @@ seed_task = seeder(
 )
 
 
+def _style_rows(seeded: SeedStore) -> dict[str, dict[str, object]]:
+    return {row["style"]: row for row in affinage_forecast_report(seeded, TODAY)["by_style"]}
+
+
 def _rooms(seeded: SeedStore) -> None:
     seeded.make("aging_room", "cave-big", name="Big Cave", capacity_wheels=50)
     seeded.make("aging_room", "cave-2", name="Second Cave", capacity_wheels=50)
@@ -56,12 +60,14 @@ def _scenario(seeded: SeedStore) -> None:
     seeded.move("cheese_wheel", "b-sold", "sold")
     # Loss rates: w-old 800bp/91d=8, w-soon 600/60=10, w-young 200/10=20,
     # b-aging 200/20=10 bp/day; w-mid and b-ready have no weighing.
-    seed_weighing(seeded, "weigh-old", wheel="w-old", weighed_on="2026-08-23", weight_grams=9200)
-    seed_weighing(seeded, "weigh-soon", wheel="w-soon", weighed_on="2026-08-07", weight_grams=9400)
-    seed_weighing(
-        seeded, "weigh-young", wheel="w-young", weighed_on="2026-08-30", weight_grams=4900
-    )
-    seed_weighing(seeded, "weigh-brie", wheel="b-aging", weighed_on="2026-08-22", weight_grams=3920)
+    weighings = [
+        ("weigh-old", "w-old", "2026-08-23", 9200),
+        ("weigh-soon", "w-soon", "2026-08-07", 9400),
+        ("weigh-young", "w-young", "2026-08-30", 4900),
+        ("weigh-brie", "b-aging", "2026-08-22", 3920),
+    ]
+    for code, wheel, weighed_on, grams in weighings:
+        seed_weighing(seeded, code, wheel=wheel, weighed_on=weighed_on, weight_grams=grams)
     holds = [
         ("r-soon", "w-soon", "2026-09-10", 5000),
         ("r-late", "w-young", "2026-09-20", 7000),
@@ -105,7 +111,7 @@ def test_forecast_windows_buckets_and_overdue(seeded: SeedStore) -> None:
 
 def test_forecast_style_rows_median_and_projection(seeded: SeedStore) -> None:
     _scenario(seeded)
-    rows = {row["style"]: row for row in affinage_forecast_report(seeded, TODAY)["by_style"]}
+    rows = _style_rows(seeded)
     cheddar, brie = rows["cheddar"], rows["brie"]
     assert cheddar["plan_target_age_days"] == 90
     assert brie["plan_target_age_days"] is None  # falls back to wheel minimum age
@@ -174,9 +180,9 @@ def test_even_median_and_projection_floor(seeded: SeedStore) -> None:
         room="cave-big",
     )
     seed_weighing(seeded, "weigh-blue", wheel="blue-1", weighed_on="2026-08-23", weight_grams=500)
-    rows = {row["style"]: row for row in affinage_forecast_report(seeded, TODAY)["by_style"]}
-    assert rows["brie"]["median_loss_bp_per_day"] == 15  # floor mean of 10 and 21
-    assert rows["blue"]["projected_weight_grams_at_target"] == 0  # floored, never negative
+    by_style = _style_rows(seeded)
+    assert by_style["brie"]["median_loss_bp_per_day"] == 15  # floor mean of 10 and 21
+    assert by_style["blue"]["projected_weight_grams_at_target"] == 0  # floored, never negative
 
 
 def test_empty_forecast_and_cli(cli_admin: Cli) -> None:

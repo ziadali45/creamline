@@ -79,12 +79,22 @@ def _projected_grams(wheel: _Wheel, today: date) -> int:
     return max(0, wheel.grams - wheel.grams * wheel.bp_per_day // 10_000 * days_left)
 
 
+def _buckets(wheels: list[_Wheel]) -> dict[str, int]:
+    return {label: sum(1 for w in wheels if _bucket(w.age_days) == label) for label in _BUCKETS}
+
+
+def _window_fields(wheels: list[_Wheel], today: date) -> dict[str, int]:
+    fields: dict[str, int] = {}
+    for days in (7, 30):
+        count, grams = _window(wheels, today, days)
+        fields[f"ready_within_{days}_count"] = count
+        fields[f"ready_within_{days}_grams"] = grams
+    return fields
+
+
 def _window(wheels: list[_Wheel], today: date, days: int) -> tuple[int, int]:
-    due = [
-        w
-        for w in wheels
-        if w.status == "aging" and today <= w.ready_on <= today + timedelta(days=days)
-    ]
+    horizon = today + timedelta(days=days)
+    due = [w for w in wheels if w.status == "aging" and today <= w.ready_on <= horizon]
     return len(due), sum(w.grams for w in due)
 
 
@@ -93,20 +103,14 @@ def _style_row(
 ) -> dict[str, object]:
     aging = [w for w in wheels if w.status == "aging"]
     rates = [w.bp_per_day for w in wheels if w.bp_per_day is not None]
-    within_7, within_30 = _window(wheels, today, 7), _window(wheels, today, 30)
     projected = [w for w in aging if w.bp_per_day is not None]
     return {
         "style": style,
         "plan_target_age_days": plan_target,
         "aging_wheels": len(aging),
         "ready_wheels": len(wheels) - len(aging),
-        "age_buckets": {
-            label: sum(1 for w in wheels if _bucket(w.age_days) == label) for label in _BUCKETS
-        },
-        "ready_within_7_count": within_7[0],
-        "ready_within_7_grams": within_7[1],
-        "ready_within_30_count": within_30[0],
-        "ready_within_30_grams": within_30[1],
+        "age_buckets": _buckets(wheels),
+        **_window_fields(wheels, today),
         "overdue_aging": sum(1 for w in aging if w.ready_on < today),
         "median_loss_bp_per_day": _median(rates),
         "known_rate_wheels": len(rates),
@@ -166,7 +170,6 @@ def affinage_forecast_report(store: Store, today: date) -> dict[str, object]:
         key=lambda w: (-(today - w.ready_on).days, w.code),
     )
     unknown = [w.code for w in wheels if w.status == "aging" and w.bp_per_day is None]
-    within_7, within_30 = _window(wheels, today, 7), _window(wheels, today, 30)
     info = {w.code: w for w in wheels}
     wheel_rows = records_by_code(store, "cheese_wheel")
     held = [row for row in store.all_records("wheel_reservation") if row["status"] == "held"]
@@ -224,13 +227,8 @@ def affinage_forecast_report(store: Store, today: date) -> dict[str, object]:
         excluded_wheels_by_status=count_by(
             (row for row in all_wheels if row["status"] not in ("aging", "ready")), "status"
         ),
-        age_buckets={
-            label: sum(1 for w in wheels if _bucket(w.age_days) == label) for label in _BUCKETS
-        },
-        ready_within_7_count=within_7[0],
-        ready_within_7_grams=within_7[1],
-        ready_within_30_count=within_30[0],
-        ready_within_30_grams=within_30[1],
+        age_buckets=_buckets(wheels),
+        **_window_fields(wheels, today),
         overdue_aging_count=len(overdue),
         overdue_aging=[
             {
