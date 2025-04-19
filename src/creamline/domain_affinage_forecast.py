@@ -22,7 +22,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, grouped_by, records_by_code
+from creamline.summaries import as_of_report, count_by, grouped_by, median_of, records_by_code
 from creamline.units import date_of, ratio_bp
 
 _BUCKETS = ("0_29", "30_59", "60_89", "90_plus")
@@ -48,14 +48,6 @@ def _n(row: Record, field: str) -> int:
 
 def _bucket(age_days: int) -> str:
     return _BUCKETS[max(0, min(age_days // 30, 3))]
-
-
-def _median(values: list[int]) -> int | None:
-    if not values:
-        return None
-    ordered = sorted(values)
-    middle = len(ordered) // 2
-    return ordered[middle] if len(ordered) % 2 else (ordered[middle - 1] + ordered[middle]) // 2
 
 
 def _loss(wheel: Record, weighings: list[Record], made_on: date) -> tuple[int | None, int | None]:
@@ -112,7 +104,7 @@ def _style_row(
         "age_buckets": _buckets(wheels),
         **_window_fields(wheels, today),
         "overdue_aging": sum(1 for w in aging if w.ready_on < today),
-        "median_loss_bp_per_day": _median(rates),
+        "median_loss_bp_per_day": median_of(rates),
         "known_rate_wheels": len(rates),
         "unknown_rate_aging_wheels": len(aging) - len(projected),
         "projected_weight_grams_at_target": sum(_projected_grams(w, today) for w in projected),

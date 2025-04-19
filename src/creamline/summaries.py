@@ -182,3 +182,42 @@ def records_by_code(store: Store, entity: str) -> dict[str, Record]:
     instead of as a dict comprehension per report.
     """
     return {str(row["code"]): row for row in store.all_records(entity)}
+
+
+def median_of(values: Iterable[int]) -> int | None:
+    """Median of integer values; an even count floors the middle pair.
+
+    Integer-only arithmetic throughout: the even-count median is
+    ``(lower + upper) // 2``, never a float, so every report that
+    states a median means the same thing by it. Empty is ``None``,
+    stated rather than silently zero.
+    """
+    ordered = sorted(values)
+    if not ordered:
+        return None
+    middle = len(ordered) // 2
+    if len(ordered) % 2:
+        return ordered[middle]
+    return (ordered[middle - 1] + ordered[middle]) // 2
+
+
+def distribution(values: Iterable[int]) -> dict[str, object]:
+    """Count/total/mean/median/min/max of integer values, one shape.
+
+    The mean is floor-divided (``total // count``) and the median
+    follows :func:`median_of`; ``total`` rides along so the exact
+    mean is recoverable. An empty distribution states count and
+    total zero with the rest ``None`` instead of inventing a centre.
+    """
+    ordered = sorted(values)
+    total = sum(ordered)
+    if not ordered:
+        return {"count": 0, "total": 0, "mean": None, "median": None, "min": None, "max": None}
+    return {
+        "count": len(ordered),
+        "total": total,
+        "mean": total // len(ordered),
+        "median": median_of(ordered),
+        "min": ordered[0],
+        "max": ordered[-1],
+    }
