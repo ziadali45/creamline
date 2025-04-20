@@ -27,19 +27,15 @@ from creamline.summaries import (
     grouped_by,
     period_report,
     period_rows,
+    ratio_bp_or_none,
     records_by_code,
     sum_by,
 )
-from creamline.units import date_of, period_bounds, ratio_bp
+from creamline.units import date_of, period_bounds
 
 SLA_DAYS = {"critical": 7, "major": 30, "minor": 90}
 _ACTION_OPEN = ("open", "in_progress", "reopened")
 _AGE_BUCKETS = ((7, "0_7"), (30, "8_30"), (90, "31_90"))
-
-
-def _bp(part: int, whole: int) -> int | None:
-    """Basis points, or None when the denominator does not exist."""
-    return ratio_bp(part, whole) if whole else None
 
 
 def _age_bucket(age_days: int) -> str:
@@ -66,7 +62,7 @@ def _limit_rows(
                 "checkpoint": limit["checkpoint"] if limit else "unknown",
                 "parameter": limit["parameter"] if limit else "",
                 "incidents": len(group),
-                "share_bp": _bp(len(group), len(incidents)),
+                "share_bp": ratio_bp_or_none(len(group), len(incidents)),
                 "closed": sum(1 for row in group if row["status"] == "closed"),
                 "open": sum(1 for row in group if row["status"] != "closed"),
                 "severities": count_by(group, "severity"),
@@ -116,7 +112,7 @@ def _closure(
         **distribution(days.values()),
         "by_severity": by_severity,
         "closed_late": late,
-        "within_sla_bp": _bp(len(days) - len(late), len(days)),
+        "within_sla_bp": ratio_bp_or_none(len(days) - len(late), len(days)),
         "closed_without_date": sorted(undated),
     }
     return report, days
@@ -195,7 +191,7 @@ def _linkage(store: Store, incidents: list[Record], period_end: date) -> dict[st
         "incidents_without_action": sorted(
             str(row["code"]) for row in incidents if str(row["code"]) not in covered
         ),
-        "coverage_bp": _bp(len(covered), len(incidents)),
+        "coverage_bp": ratio_bp_or_none(len(covered), len(incidents)),
         "linked_actions": len(actions),
         "actions_by_status": count_by(actions, "status"),
         "actions_overdue": named(
@@ -224,7 +220,7 @@ def _monitoring(store: Store, period: str, limits: dict[str, Record]) -> dict[st
                 "checkpoint": limit["checkpoint"] if limit else "unknown",
                 "records": len(group),
                 "breaches": breaches,
-                "deviation_bp": _bp(breaches, len(group)),
+                "deviation_bp": ratio_bp_or_none(breaches, len(group)),
             }
         )
     rows.sort(key=lambda row: (-int(str(row["deviation_bp"] or 0)), str(row["limit"])))
@@ -232,7 +228,7 @@ def _monitoring(store: Store, period: str, limits: dict[str, Record]) -> dict[st
     return {
         "records": len(records),
         "breaches": breaches,
-        "deviation_bp": _bp(breaches, len(records)),
+        "deviation_bp": ratio_bp_or_none(breaches, len(records)),
         "by_limit": rows,
         "unmonitored_active_limits": sorted(
             str(row["code"])
@@ -275,7 +271,9 @@ def deviation_closure_report(store: Store, period: str) -> dict[str, object]:
         by_status=count_by(incidents, "status"),
         by_limit=by_limit,
         repeat_limits=repeats,
-        repeat_share_bp=_bp(sum(int(str(row["incidents"])) for row in repeats), len(incidents)),
+        repeat_share_bp=ratio_bp_or_none(
+            sum(int(str(row["incidents"])) for row in repeats), len(incidents)
+        ),
         closure_days=closure,
         open=_open_pressure(incidents, detected, period_end),
         root_causes={

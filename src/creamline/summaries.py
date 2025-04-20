@@ -14,7 +14,7 @@ from typing import TypeVar
 
 from creamline.declarations import Record
 from creamline.store_api import Store
-from creamline.units import period_bounds
+from creamline.units import period_bounds, ratio_bp
 
 
 def by_status(store: Store, **entities: str) -> dict[str, dict[str, int]]:
@@ -221,3 +221,13 @@ def distribution(values: Iterable[int]) -> dict[str, object]:
         "min": ordered[0],
         "max": ordered[-1],
     }
+
+
+def ratio_bp_or_none(part: int, whole: int) -> int | None:
+    """Basis points, or None when the denominator does not exist.
+
+    Reports state an absent denominator as ``None`` rather than a
+    silent zero that reads as total failure; the choice lives here
+    so reports cannot drift on it.
+    """
+    return ratio_bp(part, whole) if whole else None
