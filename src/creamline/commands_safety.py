@@ -13,6 +13,7 @@ from creamline.commands import (
 )
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
+from creamline.domain_deviation_closure import deviation_closure_report
 from creamline.domain_haccp_reports import (
     exercise_report,
     incident_register,
@@ -20,6 +21,7 @@ from creamline.domain_haccp_reports import (
     monitoring_compliance,
     notification_coverage,
 )
+from creamline.domain_recall_readiness import recall_readiness_report
 from creamline.domain_safety import safety_summary, swab_report, trace_scope
 from creamline.domain_safety_actions import corrective_register, drill_report
 from creamline.domain_safety_hygiene import changeover_report, pest_report
@@ -98,3 +100,15 @@ safety.code(
 )
 
 safety.dated("limit-register", "active critical limits and latest verdicts", limit_register)
+
+safety.period(
+    "deviation-closure",
+    "deviation closure time, SLA pressure, repeats, linkage",
+    deviation_closure_report,
+)
+
+safety.on(
+    "recall-readiness",
+    "open recall coverage, readiness score, practice recency",
+    recall_readiness_report,
+)
