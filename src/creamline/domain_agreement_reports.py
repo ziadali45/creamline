@@ -56,34 +56,42 @@ def _spend_by_vendor_window(store: Store, agreements: list[Record]) -> dict[str,
     return spend
 
 
+def _agreement_row(row: Record, pending: list[Record], spend: int, on: date) -> dict[str, object]:
+    ends = date_of(row["ends_on"]) or on
+    overdue = [item for item in pending if str(item["due_on"]) < on.isoformat()]
+    minimum = _int(row, "minimum_spend_cents")
+    return {
+        "agreement": row["code"],
+        **pick(row, "vendor", "title", "ends_on"),
+        "days_to_expiry": (ends - on).days,
+        "expiry_inside_notice": (ends - on).days <= _int(row, "notice_days"),
+        "spend_cents": spend,
+        "minimum_spend_cents": minimum,
+        "minimum_met_bp": ratio_bp(spend, minimum) if minimum else 0,
+        "rebate_accrued_cents": apply_bp(spend, _int(row, "rebate_bp")),
+        "pending_milestones": len(pending),
+        "overdue_milestones": [item["code"] for item in overdue],
+    }
+
+
 def agreement_register(store: Store, today: date) -> dict[str, object]:
     """Active agreements: spend, rebate, milestones, expiry risk."""
     agreements = [row for row in store.all_records("supply_agreement") if row["status"] == "active"]
-    milestones = grouped_by(store.all_records("agreement_milestone"), "agreement")
+    pending = grouped_by(
+        store.all_records("agreement_milestone"),
+        "agreement",
+        where=lambda row: row["status"] == "pending",
+    )
     spend = _spend_by_vendor_window(store, agreements)
-    rows: list[dict[str, object]] = []
-    for agreement in sorted(agreements, key=lambda row: str(row["ends_on"])):
-        ends = date_of(agreement["ends_on"]) or today
-        pending = [
-            row for row in milestones.get(str(agreement["code"]), []) if row["status"] == "pending"
-        ]
-        overdue = [row for row in pending if str(row["due_on"]) < today.isoformat()]
-        agreement_spend = spend.get(str(agreement["code"]), 0)
-        minimum = _int(agreement, "minimum_spend_cents")
-        rows.append(
-            {
-                "agreement": agreement["code"],
-                **pick(agreement, "vendor", "title", "ends_on"),
-                "days_to_expiry": (ends - today).days,
-                "expiry_inside_notice": (ends - today).days <= _int(agreement, "notice_days"),
-                "spend_cents": agreement_spend,
-                "minimum_spend_cents": minimum,
-                "minimum_met_bp": ratio_bp(agreement_spend, minimum) if minimum else 0,
-                "rebate_accrued_cents": apply_bp(agreement_spend, _int(agreement, "rebate_bp")),
-                "pending_milestones": len(pending),
-                "overdue_milestones": [row["code"] for row in overdue],
-            }
+    rows = [
+        _agreement_row(
+            agreement,
+            pending.get(str(agreement["code"]), []),
+            spend.get(str(agreement["code"]), 0),
+            today,
         )
+        for agreement in sorted(agreements, key=lambda row: str(row["ends_on"]))
+    ]
     return as_of_report(
         today,
         active_agreements=len(rows),
@@ -94,40 +102,37 @@ def agreement_register(store: Store, today: date) -> dict[str, object]:
     )
 
 
+def _tender_row(tender: Record, tender_bids: list[Record]) -> dict[str, object]:
+    bids = [row for row in tender_bids if row["status"] in ("submitted", "shortlisted", "awarded")]
+    prices = sorted(_int(row, "unit_price_cents") for row in bids)
+    winner = next((row for row in bids if row["status"] == "awarded"), None)
+    return {
+        "tender": tender["code"],
+        **pick(tender, "item", "status"),
+        "bids": len(bids),
+        "lowest_cents": prices[0] if prices else 0,
+        "highest_cents": prices[-1] if prices else 0,
+        "spread_bp": ratio_bp(prices[-1] - prices[0], prices[0])
+        if len(prices) > 1 and prices[0]
+        else 0,
+        "winner": winner["vendor"] if winner else None,
+        "winning_cents": _int(winner, "unit_price_cents") if winner else 0,
+        "estimated_value_cents": (
+            _int(winner, "unit_price_cents") * _int(tender, "estimated_units") if winner else 0
+        ),
+    }
+
+
 def tender_report(store: Store, period: str) -> dict[str, object]:
     """Tenders issued in a period: bids, spread, winning margin."""
     tenders = [
         row for row in store.all_records("tender") if str(row["issued_on"]).startswith(period)
     ]
     bids_by_tender = grouped_by(store.all_records("tender_bid"), "tender")
-    rows: list[dict[str, object]] = []
-    for tender in sorted(tenders, key=lambda row: str(row["issued_on"])):
-        bids = [
-            row
-            for row in bids_by_tender.get(str(tender["code"]), [])
-            if row["status"] in ("submitted", "shortlisted", "awarded")
-        ]
-        prices = sorted(_int(row, "unit_price_cents") for row in bids)
-        winner = next((row for row in bids if row["status"] == "awarded"), None)
-        rows.append(
-            {
-                "tender": tender["code"],
-                **pick(tender, "item", "status"),
-                "bids": len(bids),
-                "lowest_cents": prices[0] if prices else 0,
-                "highest_cents": prices[-1] if prices else 0,
-                "spread_bp": ratio_bp(prices[-1] - prices[0], prices[0])
-                if len(prices) > 1 and prices[0]
-                else 0,
-                "winner": winner["vendor"] if winner else None,
-                "winning_cents": _int(winner, "unit_price_cents") if winner else 0,
-                "estimated_value_cents": (
-                    _int(winner, "unit_price_cents") * _int(tender, "estimated_units")
-                    if winner
-                    else 0
-                ),
-            }
-        )
+    rows = [
+        _tender_row(tender, bids_by_tender.get(str(tender["code"]), []))
+        for tender in sorted(tenders, key=lambda row: str(row["issued_on"]))
+    ]
     return period_report(
         period,
         tenders=len(rows),
@@ -139,40 +144,36 @@ def tender_report(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _vendor_audit_row(code: str, audit: Record | None, today: date) -> dict[str, object]:
+    if audit is None:
+        return {
+            "vendor": code,
+            "audited": False,
+            "overdue": True,
+            "score_bp": 0,
+            "next_due_on": None,
+        }
+    audited = date_of(audit["audited_on"]) or today
+    interval_days = 182 if _int(audit, "score_bp") < WEAK_SCORE_BP else 365
+    next_due = audited + timedelta(days=interval_days)
+    return {
+        "vendor": code,
+        "audited": True,
+        "audited_on": audit["audited_on"],
+        "score_bp": _int(audit, "score_bp"),
+        "weak": _int(audit, "score_bp") < WEAK_SCORE_BP,
+        "findings_count": _int(audit, "findings_count"),
+        "next_due_on": next_due.isoformat(),
+        "overdue": next_due < today,
+    }
+
+
 def vendor_audit_report(store: Store, today: date) -> dict[str, object]:
     """Latest audit per vendor, weak scores and overdue re-audits."""
     audits = [row for row in store.all_records("vendor_audit") if row["status"] == "recorded"]
     latest = latest_by(audits, "vendor", "audited_on")
     vendors = records_by_code(store, "vendor")
-    rows: list[dict[str, object]] = []
-    for vendor_code in sorted(vendors):
-        audit = latest.get(vendor_code)
-        if audit is None:
-            rows.append(
-                {
-                    "vendor": vendor_code,
-                    "audited": False,
-                    "overdue": True,
-                    "score_bp": 0,
-                    "next_due_on": None,
-                }
-            )
-            continue
-        audited = date_of(audit["audited_on"]) or today
-        interval_days = 182 if _int(audit, "score_bp") < WEAK_SCORE_BP else 365
-        next_due = audited + timedelta(days=interval_days)
-        rows.append(
-            {
-                "vendor": vendor_code,
-                "audited": True,
-                "audited_on": audit["audited_on"],
-                "score_bp": _int(audit, "score_bp"),
-                "weak": _int(audit, "score_bp") < WEAK_SCORE_BP,
-                "findings_count": _int(audit, "findings_count"),
-                "next_due_on": next_due.isoformat(),
-                "overdue": next_due < today,
-            }
-        )
+    rows = [_vendor_audit_row(code, latest.get(code), today) for code in sorted(vendors)]
     return as_of_report(
         today,
         vendors=len(rows),

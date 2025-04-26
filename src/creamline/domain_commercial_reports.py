@@ -10,32 +10,34 @@ from __future__ import annotations
 
 from datetime import date
 
+from creamline.declarations import Record
 from creamline.store_api import Store
 from creamline.summaries import as_of_report, grouped_by, period_report, period_rows, pick
 from creamline.units import date_of, ratio_bp
 
 
+def _discount_row(row: Record, today: date) -> dict[str, object]:
+    starts, ends = date_of(row["starts_on"]), date_of(row["ends_on"])
+    return {
+        **pick(
+            row,
+            "code",
+            "customer",
+            "product_name",
+            "discount_bp",
+            "minimum_units",
+            "starts_on",
+            "ends_on",
+        ),
+        "live_today": bool(starts and ends and starts <= today <= ends),
+        "days_left": (ends - today).days if ends else 0,
+    }
+
+
 def discount_register(store: Store, today: date) -> dict[str, object]:
     """Active discount agreements, with expiry pressure named."""
-    rows = []
-    for row in store.all_records("discount_agreement", filters={"status": "active"}):
-        starts, ends = date_of(row["starts_on"]), date_of(row["ends_on"])
-        rows.append(
-            {
-                **pick(
-                    row,
-                    "code",
-                    "customer",
-                    "product_name",
-                    "discount_bp",
-                    "minimum_units",
-                    "starts_on",
-                    "ends_on",
-                ),
-                "live_today": bool(starts and ends and starts <= today <= ends),
-                "days_left": (ends - today).days if ends else 0,
-            }
-        )
+    active = store.all_records("discount_agreement", filters={"status": "active"})
+    rows = [_discount_row(row, today) for row in active]
     rows.sort(key=lambda row: (str(row["ends_on"]), str(row["code"])))
     return as_of_report(
         today,
@@ -49,28 +51,28 @@ def discount_register(store: Store, today: date) -> dict[str, object]:
     )
 
 
+def _price_change_row(row: Record, today: date) -> dict[str, object]:
+    current = int(row["current_price_cents"] or 0)
+    proposed = int(row["proposed_price_cents"] or 0)
+    return {
+        **pick(row, "code", "product_name", "channel", "status", "effective_from", "reason"),
+        "current_price_cents": current,
+        "proposed_price_cents": proposed,
+        "change_cents": proposed - current,
+        "change_bp": ratio_bp(proposed - current, current) if current else None,
+        "overdue_to_apply": row["status"] == "approved"
+        and str(row["effective_from"]) < today.isoformat(),
+    }
+
+
 def price_change_register(store: Store, today: date) -> dict[str, object]:
     """Price moves awaiting approval or application, sized exactly."""
     requests = store.all_records("price_change_request")
-    pending = []
-    for row in requests:
-        if row["status"] not in ("submitted", "approved"):
-            continue
-        current = int(row["current_price_cents"] or 0)
-        proposed = int(row["proposed_price_cents"] or 0)
-        pending.append(
-            {
-                **pick(
-                    row, "code", "product_name", "channel", "status", "effective_from", "reason"
-                ),
-                "current_price_cents": current,
-                "proposed_price_cents": proposed,
-                "change_cents": proposed - current,
-                "change_bp": ratio_bp(proposed - current, current) if current else None,
-                "overdue_to_apply": row["status"] == "approved"
-                and str(row["effective_from"]) < today.isoformat(),
-            }
-        )
+    pending = [
+        _price_change_row(row, today)
+        for row in requests
+        if row["status"] in ("submitted", "approved")
+    ]
     pending.sort(key=lambda row: (str(row["effective_from"]), str(row["code"])))
     counts = {
         status: sum(1 for row in requests if row["status"] == status)
@@ -86,6 +88,21 @@ def price_change_register(store: Store, today: date) -> dict[str, object]:
     }
 
 
+def _target_row(row: Record, invoiced: dict[str, int], counts: dict[str, int]) -> dict[str, object]:
+    channel = str(row["channel"])
+    goal = int(row["target_cents"] or 0)
+    actual = invoiced.get(channel, 0)
+    return {
+        **pick(row, "code", "channel", "target_units"),
+        "target_cents": goal,
+        "invoiced_cents": actual,
+        "invoices": counts.get(channel, 0),
+        "attainment_bp": ratio_bp(actual, goal) if goal else 0,
+        "remaining_cents": max(goal - actual, 0),
+        "met": actual >= goal,
+    }
+
+
 def sales_target_attainment(store: Store, period: str) -> dict[str, object]:
     """Confirmed channel targets versus invoices issued in period."""
     channels = {str(c["code"]): str(c["channel"]) for c in store.all_records("customer")}
@@ -98,24 +115,8 @@ def sales_target_attainment(store: Store, period: str) -> dict[str, object]:
         for channel, group in by_channel.items()
     }
     invoice_count = {channel: len(group) for channel, group in by_channel.items()}
-    rows = []
-    for target in store.all_records(
-        "sales_target", filters={"period": period, "status": "confirmed"}
-    ):
-        channel = str(target["channel"])
-        goal = int(target["target_cents"] or 0)
-        actual = invoiced.get(channel, 0)
-        rows.append(
-            {
-                **pick(target, "code", "channel", "target_units"),
-                "target_cents": goal,
-                "invoiced_cents": actual,
-                "invoices": invoice_count.get(channel, 0),
-                "attainment_bp": ratio_bp(actual, goal) if goal else 0,
-                "remaining_cents": max(goal - actual, 0),
-                "met": actual >= goal,
-            }
-        )
+    confirmed = store.all_records("sales_target", filters={"period": period, "status": "confirmed"})
+    rows = [_target_row(target, invoiced, invoice_count) for target in confirmed]
     rows.sort(key=lambda row: str(row["channel"]))
     total_goal = sum(int(str(row["target_cents"])) for row in rows)
     total_actual = sum(int(str(row["invoiced_cents"])) for row in rows)
@@ -136,6 +137,28 @@ def sales_target_attainment(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _credit_row(terms: Record, owed: dict[str, int], overdue: dict[str, int]) -> dict[str, object]:
+    customer = str(terms["customer"])
+    limit = int(terms["credit_limit_cents"] or 0)
+    balance = owed.get(customer, 0)
+    return {
+        **pick(
+            terms,
+            "code",
+            "customer",
+            "payment_terms_days",
+            "early_payment_discount_bp",
+            "early_window_days",
+        ),
+        "credit_limit_cents": limit,
+        "owed_cents": balance,
+        "overdue_cents": overdue.get(customer, 0),
+        "headroom_cents": limit - balance if limit else None,
+        "utilisation_bp": ratio_bp(balance, limit) if limit else None,
+        "over_limit": bool(limit) and balance > limit,
+    }
+
+
 def credit_exposure(store: Store, today: date) -> dict[str, object]:
     """Open invoice balances against each customer's credit limit."""
     open_statuses = ("issued", "part_paid", "overdue")
@@ -151,29 +174,8 @@ def credit_exposure(store: Store, today: date) -> dict[str, object]:
         owed[customer] = owed.get(customer, 0) + balance
         if str(invoice["due_on"]) < today.isoformat():
             overdue[customer] = overdue.get(customer, 0) + balance
-    rows = []
-    for terms in store.all_records("customer_terms", filters={"status": "active"}):
-        customer = str(terms["customer"])
-        limit = int(terms["credit_limit_cents"] or 0)
-        balance = owed.get(customer, 0)
-        rows.append(
-            {
-                **pick(
-                    terms,
-                    "code",
-                    "customer",
-                    "payment_terms_days",
-                    "early_payment_discount_bp",
-                    "early_window_days",
-                ),
-                "credit_limit_cents": limit,
-                "owed_cents": balance,
-                "overdue_cents": overdue.get(customer, 0),
-                "headroom_cents": limit - balance if limit else None,
-                "utilisation_bp": ratio_bp(balance, limit) if limit else None,
-                "over_limit": bool(limit) and balance > limit,
-            }
-        )
+    active_terms = store.all_records("customer_terms", filters={"status": "active"})
+    rows = [_credit_row(terms, owed, overdue) for terms in active_terms]
     rows.sort(key=lambda row: (-int(str(row["owed_cents"])), str(row["customer"])))
     governed = {str(row["customer"]) for row in rows}
     return as_of_report(
