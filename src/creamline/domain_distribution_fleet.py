@@ -17,7 +17,7 @@ from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import count_by, period_report, period_rows, pick, sum_by
+from creamline.summaries import count_by, grouped_by, period_report, period_rows, pick, sum_by
 from creamline.units import date_of, minutes_of_day
 
 EXCURSION_THRESHOLD_MDEG = 8000
@@ -82,6 +82,18 @@ def _excursion_before_transition(store: Store, record: Record, target: str, acto
     )
 
 
+def _excursion_row(row: Record) -> dict[str, object]:
+    minutes = _span_minutes(row)
+    excess = int(row["peak_mdeg"] or 0) - EXCURSION_THRESHOLD_MDEG
+    return {
+        **pick(row, "code", "cold_store", "started_on", "peak_mdeg", "status"),
+        "duration_minutes": minutes,
+        "peak_excess_mdeg": excess,
+        "degree_minutes_mdeg": excess * minutes if minutes is not None else None,
+        **pick(row, "units_affected", "disposition"),
+    }
+
+
 def excursion_report(store: Store, period: str) -> dict[str, object]:
     """Excursions starting in a month, severity as degree-minutes.
 
@@ -90,24 +102,10 @@ def excursion_report(store: Store, period: str) -> dict[str, object]:
     peak are different events for the stock, and the report says
     so in one comparable integer (milli-degree minutes).
     """
-    rows: list[dict[str, object]] = []
-    units_affected = 0
     excursions = period_rows(
         store, "temperature_excursion", "started_on", period, exclude_statuses=("void",)
     )
-    for row in excursions:
-        minutes = _span_minutes(row)
-        excess = int(row["peak_mdeg"] or 0) - EXCURSION_THRESHOLD_MDEG
-        rows.append(
-            {
-                **pick(row, "code", "cold_store", "started_on", "peak_mdeg", "status"),
-                "duration_minutes": minutes,
-                "peak_excess_mdeg": excess,
-                "degree_minutes_mdeg": excess * minutes if minutes is not None else None,
-                **pick(row, "units_affected", "disposition"),
-            }
-        )
-        units_affected += int(row["units_affected"] or 0)
+    rows = [_excursion_row(row) for row in excursions]
     rows.sort(key=lambda row: (str(row["started_on"]), str(row["code"])))
     return period_report(
         period,
@@ -115,16 +113,21 @@ def excursion_report(store: Store, period: str) -> dict[str, object]:
         excursion_count=len(rows),
         open_count=sum(1 for row in rows if row["status"] == "open"),
         by_disposition=count_by(excursions, "disposition"),
-        units_affected=units_affected,
+        units_affected=sum(int(row["units_affected"] or 0) for row in excursions),
     )
 
 
-def _precheck_validate(store: Store, values: Record, existing: Record | None) -> None:
-    failed = [
+def _failed_items(row: Record) -> list[str]:
+    """Precheck items recorded as failed; validator and report agree."""
+    return [
         name
         for name in ("tyres_ok", "lights_ok", "refrigeration_ok")
-        if not int(values.get(name) or 0)
+        if not int(row.get(name) or 0)
     ]
+
+
+def _precheck_validate(store: Store, values: Record, existing: Record | None) -> None:
+    failed = _failed_items(values)
     if failed and not str(values.get("defects") or "").strip():
         raise conflict(
             "precheck_defects_missing",
@@ -133,25 +136,26 @@ def _precheck_validate(store: Store, values: Record, existing: Record | None) ->
         )
 
 
+def _precheck_row(row: Record) -> dict[str, object] | None:
+    failed = _failed_items(row)
+    if not failed:
+        return None
+    return {
+        **pick(row, "code", "vehicle", "checked_on", "driver", "defects"),
+        "failed": failed,
+        "load_space_mdeg": row["load_space_mdeg"],
+    }
+
+
 def precheck_report(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
     """Prechecks in a recent window with any failed item."""
     since = (today - timedelta(days=within_days)).isoformat()
-    rows: list[dict[str, object]] = []
     prechecks = store.all_records("vehicle_precheck", filters={"status": "recorded"})
-    for row in [r for r in prechecks if str(r["checked_on"]) >= since]:
-        failed = [
-            name
-            for name in ("tyres_ok", "lights_ok", "refrigeration_ok")
-            if not int(row[name] or 0)
-        ]
-        if failed:
-            rows.append(
-                {
-                    **pick(row, "code", "vehicle", "checked_on", "driver", "defects"),
-                    "failed": failed,
-                    "load_space_mdeg": row["load_space_mdeg"],
-                }
-            )
+    rows = [
+        built
+        for row in prechecks
+        if str(row["checked_on"]) >= since and (built := _precheck_row(row)) is not None
+    ]
     rows.sort(key=lambda row: (str(row["checked_on"]), str(row["code"])))
     return rows
 
@@ -225,6 +229,25 @@ def _fuel_validate(store: Store, values: Record) -> None:
         )
 
 
+def _fuel_row(vehicle: str, vehicle_purchases: list[Record]) -> dict[str, object]:
+    purchases = sorted(
+        vehicle_purchases,
+        key=lambda row: (str(row["purchased_on"]), int(row["odometer_km"] or 0)),
+    )
+    litres_ml = sum(int(row["litres_ml"] or 0) for row in purchases)
+    cost = sum(int(row["cost_cents"] or 0) for row in purchases)
+    distance = int(purchases[-1]["odometer_km"] or 0) - int(purchases[0]["odometer_km"] or 0)
+    return {
+        "vehicle": vehicle,
+        "purchases": len(purchases),
+        "litres_ml": litres_ml,
+        "cost_cents": cost,
+        "distance_km": distance,
+        "ml_per_km": litres_ml // distance if distance > 0 else None,
+        "cost_cents_per_litre": cost * 1000 // litres_ml if litres_ml else None,
+    }
+
+
 def fuel_report(store: Store, period: str) -> dict[str, object]:
     """Fuel bought in a month per vehicle, with distance covered.
 
@@ -232,31 +255,11 @@ def fuel_report(store: Store, period: str) -> dict[str, object]:
     vehicle with one purchase reports no consumption rate rather
     than a rate over zero kilometres.
     """
-    per_vehicle: dict[str, list[Record]] = {}
-    for row in period_rows(
+    purchases = period_rows(
         store, "fuel_purchase", "purchased_on", period, only_statuses=("recorded",)
-    ):
-        per_vehicle.setdefault(str(row["vehicle"]), []).append(row)
-    rows: list[dict[str, object]] = []
-    for vehicle in sorted(per_vehicle):
-        purchases = sorted(
-            per_vehicle[vehicle],
-            key=lambda row: (str(row["purchased_on"]), int(row["odometer_km"] or 0)),
-        )
-        litres_ml = sum(int(row["litres_ml"] or 0) for row in purchases)
-        cost = sum(int(row["cost_cents"] or 0) for row in purchases)
-        distance = int(purchases[-1]["odometer_km"] or 0) - int(purchases[0]["odometer_km"] or 0)
-        rows.append(
-            {
-                "vehicle": vehicle,
-                "purchases": len(purchases),
-                "litres_ml": litres_ml,
-                "cost_cents": cost,
-                "distance_km": distance,
-                "ml_per_km": litres_ml // distance if distance > 0 else None,
-                "cost_cents_per_litre": cost * 1000 // litres_ml if litres_ml else None,
-            }
-        )
+    )
+    per_vehicle = grouped_by(purchases, "vehicle")
+    rows = [_fuel_row(vehicle, per_vehicle[vehicle]) for vehicle in sorted(per_vehicle)]
     return period_report(
         period,
         vehicles=rows,

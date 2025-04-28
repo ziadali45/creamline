@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from creamline.declarations import Record
 from creamline.domain_recipes_depth import PARAMETERS
 from creamline.store_api import Store
 from creamline.summaries import pick
@@ -23,6 +24,16 @@ COST_FIELDS = (
 )
 
 
+def _trial_row(row: Record, target: int) -> dict[str, object]:
+    actual = int(row["actual_yield_bp"] or 0)
+    return {
+        **pick(row, "code", "trial_on", "milk_ml", "sensory_score", "outcome", "status"),
+        "actual_yield_bp": actual,
+        "variance_bp": actual - target,
+        "yield_ratio_bp": ratio_bp(actual, target) if target else 0,
+    }
+
+
 def trial_report(store: Store, recipe_code: str) -> dict[str, object]:
     """Trial yields and scores against the recipe target."""
     recipe = store.get("cheese_recipe", recipe_code)
@@ -32,17 +43,7 @@ def trial_report(store: Store, recipe_code: str) -> dict[str, object]:
         for row in store.all_records("recipe_trial", filters={"recipe": recipe_code})
         if row["status"] != "void"
     ]
-    rows = []
-    for row in trials:
-        actual = int(row["actual_yield_bp"] or 0)
-        rows.append(
-            {
-                **pick(row, "code", "trial_on", "milk_ml", "sensory_score", "outcome", "status"),
-                "actual_yield_bp": actual,
-                "variance_bp": actual - target,
-                "yield_ratio_bp": ratio_bp(actual, target) if target else 0,
-            }
-        )
+    rows = [_trial_row(row, target) for row in trials]
     rows.sort(key=lambda row: str(row["trial_on"]))
     verified = [row for row in rows if row["status"] == "verified"]
     mean_yield = (
@@ -91,6 +92,17 @@ def substitution_register(store: Store) -> dict[str, object]:
     }
 
 
+def _parameter_row(row: Record) -> dict[str, object]:
+    low = int(row["minimum_value"] or 0)
+    high = int(row["maximum_value"] or 0)
+    return {
+        **pick(row, "code", "parameter", "target_value", "unit"),
+        "minimum_value": low,
+        "maximum_value": high,
+        "band_width": high - low,
+    }
+
+
 def parameter_sheet(store: Store, recipe_code: str) -> dict[str, object]:
     """Stated make parameters and the gaps in the sheet."""
     recipe = store.get("cheese_recipe", recipe_code)
@@ -100,21 +112,7 @@ def parameter_sheet(store: Store, recipe_code: str) -> dict[str, object]:
             "make_parameter", filters={"recipe": recipe_code, "status": "recorded"}
         )
     }
-    rows = []
-    for name in PARAMETERS:
-        row = stated.get(name)
-        if row is None:
-            continue
-        low = int(row["minimum_value"] or 0)
-        high = int(row["maximum_value"] or 0)
-        rows.append(
-            {
-                **pick(row, "code", "parameter", "target_value", "unit"),
-                "minimum_value": low,
-                "maximum_value": high,
-                "band_width": high - low,
-            }
-        )
+    rows = [_parameter_row(stated[name]) for name in PARAMETERS if name in stated]
     return {
         "recipe": recipe_code,
         **pick(recipe, "style", "status"),
@@ -125,30 +123,32 @@ def parameter_sheet(store: Store, recipe_code: str) -> dict[str, object]:
     }
 
 
+def _costing_row(costing: Record, recipe: Record) -> dict[str, object]:
+    total = sum(int(costing[field] or 0) for field in COST_FIELDS)
+    yield_bp = int(recipe["target_yield_bp"] or 0)
+    expected_grams = yield_bp * 10  # 100l milk at 1g/ml, yield applied
+    return {
+        **pick(costing, "code", "recipe", "costed_on"),
+        "style": recipe["style"],
+        "target_yield_bp": yield_bp,
+        "total_cents_per_100l": total,
+        "milk_share_bp": ratio_bp(int(costing["milk_cost_cents_per_100l"] or 0), total)
+        if total
+        else 0,
+        "expected_cheese_grams_per_100l": expected_grams,
+        "cost_per_kg_cents": total * 1000 // expected_grams if expected_grams else None,
+    }
+
+
 def costing_report(store: Store) -> dict[str, object]:
     """Published costings as exact cost per kilogram of cheese."""
     recipes = {str(r["code"]): r for r in store.all_records("cheese_recipe")}
-    rows = []
-    for costing in store.all_records("recipe_costing", filters={"status": "published"}):
-        recipe = recipes.get(str(costing["recipe"]))
-        if recipe is None:
-            continue
-        total = sum(int(costing[field] or 0) for field in COST_FIELDS)
-        yield_bp = int(recipe["target_yield_bp"] or 0)
-        expected_grams = yield_bp * 10  # 100l milk at 1g/ml, yield applied
-        rows.append(
-            {
-                **pick(costing, "code", "recipe", "costed_on"),
-                "style": recipe["style"],
-                "target_yield_bp": yield_bp,
-                "total_cents_per_100l": total,
-                "milk_share_bp": ratio_bp(int(costing["milk_cost_cents_per_100l"] or 0), total)
-                if total
-                else 0,
-                "expected_cheese_grams_per_100l": expected_grams,
-                "cost_per_kg_cents": total * 1000 // expected_grams if expected_grams else None,
-            }
-        )
+    published = store.all_records("recipe_costing", filters={"status": "published"})
+    rows = [
+        _costing_row(costing, recipes[str(costing["recipe"])])
+        for costing in published
+        if str(costing["recipe"]) in recipes
+    ]
     rows.sort(key=lambda row: (str(row["style"]), str(row["recipe"])))
     priced = [row for row in rows if row["cost_per_kg_cents"] is not None]
     cheapest = min(priced, key=lambda row: int(str(row["cost_per_kg_cents"])), default=None)
@@ -162,6 +162,15 @@ def costing_report(store: Store) -> dict[str, object]:
     }
 
 
+def _change_row(row: Record, today: date, backed: set[str]) -> dict[str, object]:
+    requested = date.fromisoformat(str(row["requested_on"]))
+    return {
+        **pick(row, "code", "recipe", "requested_on", "change_summary", "risk", "status"),
+        "age_days": (today - requested).days,
+        "needs_trial": row["risk"] == "high" and str(row["recipe"]) not in backed,
+    }
+
+
 def change_register(store: Store, today: date) -> dict[str, object]:
     """Recipe change requests by state, risk, and age."""
     requests = store.all_records("recipe_change_request")
@@ -170,18 +179,11 @@ def change_register(store: Store, today: date) -> dict[str, object]:
         for trial in store.all_records("recipe_trial", filters={"status": "verified"})
         if trial["outcome"] in ("adopted", "promising")
     }
-    pending = []
-    for row in requests:
-        if row["status"] not in ("submitted", "approved"):
-            continue
-        requested = date.fromisoformat(str(row["requested_on"]))
-        pending.append(
-            {
-                **pick(row, "code", "recipe", "requested_on", "change_summary", "risk", "status"),
-                "age_days": (today - requested).days,
-                "needs_trial": row["risk"] == "high" and str(row["recipe"]) not in backed_recipes,
-            }
-        )
+    pending = [
+        _change_row(row, today, backed_recipes)
+        for row in requests
+        if row["status"] in ("submitted", "approved")
+    ]
     pending.sort(key=lambda row: (str(row["requested_on"]), str(row["code"])))
     counts = {
         status: sum(1 for row in requests if row["status"] == status)
