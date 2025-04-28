@@ -189,19 +189,19 @@ def cave_excursions(store: Store, room_code: str = "") -> dict[str, object]:
     }
 
 
+def _defect_row(defect: Record, today: date) -> dict[str, object]:
+    detected = date_of(defect["detected_on"]) or today
+    return {
+        **pick(defect, "code", "wheel", "defect_type", "severity", "status"),
+        "detected_on": defect["detected_on"],
+        "age_days": max(0, days_between(detected, today)),
+    }
+
+
 def defect_register(store: Store, today: date) -> dict[str, object]:
     """Unresolved rind defects by severity and type, oldest first."""
-    rows: list[dict[str, object]] = []
     defects = [d for d in store.all_records("rind_defect") if d["status"] in ("open", "treated")]
-    for defect in defects:
-        detected = date_of(defect["detected_on"]) or today
-        rows.append(
-            {
-                **pick(defect, "code", "wheel", "defect_type", "severity", "status"),
-                "detected_on": defect["detected_on"],
-                "age_days": max(0, days_between(detected, today)),
-            }
-        )
+    rows = [_defect_row(defect, today) for defect in defects]
     rows.sort(key=lambda row: (-int(str(row["age_days"])), str(row["code"])))
     return as_of_report(
         today,

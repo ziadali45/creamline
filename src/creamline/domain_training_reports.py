@@ -107,28 +107,34 @@ def training_compliance(store: Store, today: date) -> dict[str, object]:
     )
 
 
+def _session_row(row: Record, course_title: object, enrolments: list[Record]) -> dict[str, object]:
+    outcomes = count_by(enrolments, "status")
+    capacity = int(str(row["capacity"] or 0))
+    seated = outcomes.get("enrolled", 0) + outcomes.get("attended", 0)
+    return {
+        "session": row["code"],
+        "course": course_title,
+        **pick(row, "session_on", "trainer", "status"),
+        "capacity": capacity,
+        "seated": seated,
+        "fill_bp": ratio_bp(seated, capacity) if capacity else 0,
+        "outcomes": outcomes,
+    }
+
+
 def session_register(store: Store, period: str) -> dict[str, object]:
     """Sessions in a period with enrolment outcomes and fill."""
     sessions = period_rows(store, "course_session", "session_on", period)
     courses = records_by_code(store, "training_course")
     enrolments_by_session = grouped_by(store.all_records("session_enrolment"), "session")
-    rows: list[dict[str, object]] = []
-    for session in sorted(sessions, key=lambda row: str(row["session_on"])):
-        enrolments = enrolments_by_session.get(str(session["code"]), [])
-        outcomes = count_by(enrolments, "status")
-        capacity = int(str(session["capacity"] or 0))
-        seated = outcomes.get("enrolled", 0) + outcomes.get("attended", 0)
-        rows.append(
-            {
-                "session": session["code"],
-                "course": courses.get(str(session["course"]), {}).get("title"),
-                **pick(session, "session_on", "trainer", "status"),
-                "capacity": capacity,
-                "seated": seated,
-                "fill_bp": ratio_bp(seated, capacity) if capacity else 0,
-                "outcomes": outcomes,
-            }
+    rows = [
+        _session_row(
+            session,
+            courses.get(str(session["course"]), {}).get("title"),
+            enrolments_by_session.get(str(session["code"]), []),
         )
+        for session in sorted(sessions, key=lambda row: str(row["session_on"]))
+    ]
     period_enrolments = [
         row for session in sessions for row in enrolments_by_session.get(str(session["code"]), [])
     ]
@@ -147,26 +153,26 @@ def session_register(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _skill_row(skill: str, attempts: list[Record]) -> dict[str, object]:
+    passes = sum(1 for row in attempts if row["result"] == "pass")
+    return {
+        "skill": skill,
+        "attempts": len(attempts),
+        "passes": passes,
+        "pass_bp": ratio_bp(passes, len(attempts)),
+        "average_score_bp": sum(int(str(row["score_bp"] or 0)) for row in attempts)
+        // len(attempts),
+        "people": len({str(row["staff"]) for row in attempts}),
+    }
+
+
 def assessment_report(store: Store, period: str) -> dict[str, object]:
     """Attempts, pass share, and average score by skill."""
     attempts = period_rows(
         store, "assessment_attempt", "attempted_on", period, only_statuses=("recorded",)
     )
     by_skill = grouped_by(attempts, "skill")
-    skill_rows = []
-    for skill, rows in sorted(by_skill.items()):
-        passes = sum(1 for row in rows if row["result"] == "pass")
-        skill_rows.append(
-            {
-                "skill": skill,
-                "attempts": len(rows),
-                "passes": passes,
-                "pass_bp": ratio_bp(passes, len(rows)),
-                "average_score_bp": sum(int(str(row["score_bp"] or 0)) for row in rows)
-                // len(rows),
-                "people": len({str(row["staff"]) for row in rows}),
-            }
-        )
+    skill_rows = [_skill_row(skill, rows) for skill, rows in sorted(by_skill.items())]
     total_passes = sum(1 for row in attempts if row["result"] == "pass")
     return period_report(
         period,
@@ -177,23 +183,25 @@ def assessment_report(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _refresher_row(plan: Record, today: date) -> dict[str, object]:
+    due = date_of(plan["due_on"]) or today
+    return {
+        "plan": plan["code"],
+        **pick(plan, "staff", "skill", "due_on", "status"),
+        "session": plan.get("session"),
+        "days_left": (due - today).days,
+        "overdue": due < today,
+    }
+
+
 def refresher_register(store: Store, today: date) -> dict[str, object]:
     """Live refresher plans by urgency, overdue first."""
     plans = [
         row for row in store.all_records("refresher_plan") if row["status"] in ("planned", "booked")
     ]
-    rows = []
-    for plan in sorted(plans, key=lambda row: str(row["due_on"])):
-        due = date_of(plan["due_on"]) or today
-        rows.append(
-            {
-                "plan": plan["code"],
-                **pick(plan, "staff", "skill", "due_on", "status"),
-                "session": plan.get("session"),
-                "days_left": (due - today).days,
-                "overdue": due < today,
-            }
-        )
+    rows = [
+        _refresher_row(plan, today) for plan in sorted(plans, key=lambda row: str(row["due_on"]))
+    ]
     return as_of_report(
         today,
         live_plans=len(rows),

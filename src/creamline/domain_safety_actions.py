@@ -75,40 +75,40 @@ def _corrective_before_transition(store: Store, record: Record, target: str, act
         )
 
 
+def _corrective_row(action: Record, today: date) -> dict[str, object]:
+    due = date_of(action["due_on"]) or today
+    opened = date_of(action["opened_on"]) or today
+    is_overdue = due < today
+    return {
+        **pick(
+            action,
+            "code",
+            "source_type",
+            "source_code",
+            "owner",
+            "severity",
+            "status",
+            "due_on",
+        ),
+        "age_days": max(0, days_between(opened, today)),
+        "overdue": is_overdue,
+        "days_overdue": max(0, days_between(due, today)) if is_overdue else 0,
+    }
+
+
 def corrective_register(store: Store, today: date) -> dict[str, object]:
     """Open corrective actions, overdue first, by severity and owner."""
-    rows: list[dict[str, object]] = []
-    overdue = 0
-    for action in store.all_records("corrective_action"):
-        if action["status"] not in OPEN_ACTION_STATES:
-            continue
-        due = date_of(action["due_on"]) or today
-        opened = date_of(action["opened_on"]) or today
-        is_overdue = due < today
-        overdue += 1 if is_overdue else 0
-        rows.append(
-            {
-                **pick(
-                    action,
-                    "code",
-                    "source_type",
-                    "source_code",
-                    "owner",
-                    "severity",
-                    "status",
-                    "due_on",
-                ),
-                "age_days": max(0, days_between(opened, today)),
-                "overdue": is_overdue,
-                "days_overdue": max(0, days_between(due, today)) if is_overdue else 0,
-            }
-        )
+    rows = [
+        _corrective_row(action, today)
+        for action in store.all_records("corrective_action")
+        if action["status"] in OPEN_ACTION_STATES
+    ]
     rows.sort(key=lambda row: (not row["overdue"], str(row["due_on"]), str(row["code"])))
     return as_of_report(
         today,
         open=rows,
         open_count=len(rows),
-        overdue_count=overdue,
+        overdue_count=sum(1 for row in rows if row["overdue"]),
         by_severity=count_by(rows, "severity"),
         by_owner=count_by(rows, "owner"),
         critical_open=[row["code"] for row in rows if row["severity"] == "critical"],

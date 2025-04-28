@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from creamline.declarations import Record
 from creamline.domain_finance_ageing import (
     BUCKET_FIELDS,
     ageing_buckets,
@@ -106,6 +107,18 @@ def collections_report(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _hold_row(hold: Record, overdue: list[Record], today: date) -> dict[str, object]:
+    placed = date_of(hold["placed_on"]) or today
+    return {
+        "hold": hold["code"],
+        **pick(hold, "customer", "reason", "placed_on"),
+        "days_on_hold": (today - placed).days,
+        "overdue_invoices": len(overdue),
+        "overdue_cents": sum(outstanding_cents(row) for row in overdue),
+        "releasable": not overdue,
+    }
+
+
 def credit_holds_report(store: Store, today: date) -> dict[str, object]:
     """Active holds with the overdue balance blocking release."""
     holds = [row for row in store.all_records("credit_hold") if row["status"] == "active"]
@@ -114,20 +127,10 @@ def credit_holds_report(store: Store, today: date) -> dict[str, object]:
         "customer",
         where=lambda invoice: invoice["status"] == "overdue" and outstanding_cents(invoice) > 0,
     )
-    rows: list[dict[str, object]] = []
-    for hold in sorted(holds, key=lambda row: str(row["placed_on"])):
-        overdue = overdue_by_customer.get(str(hold["customer"]), [])
-        placed = date_of(hold["placed_on"]) or today
-        rows.append(
-            {
-                "hold": hold["code"],
-                **pick(hold, "customer", "reason", "placed_on"),
-                "days_on_hold": (today - placed).days,
-                "overdue_invoices": len(overdue),
-                "overdue_cents": sum(outstanding_cents(row) for row in overdue),
-                "releasable": not overdue,
-            }
-        )
+    rows = [
+        _hold_row(hold, overdue_by_customer.get(str(hold["customer"]), []), today)
+        for hold in sorted(holds, key=lambda row: str(row["placed_on"]))
+    ]
     return as_of_report(
         today,
         active_holds=len(rows),

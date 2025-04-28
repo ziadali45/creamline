@@ -26,39 +26,40 @@ from creamline.summaries import (
 from creamline.units import date_of, ratio_bp
 
 
+def _logger_row(row: Record, reading: dict[str, object] | None, on: date) -> dict[str, object]:
+    due = date_of(row["calibration_due_on"]) or on
+    return {
+        **pick(
+            row,
+            "code",
+            "serial",
+            "cold_store",
+            "calibrated_on",
+            "calibration_due_on",
+            "offset_mdeg",
+            "status",
+        ),
+        "days_to_calibration_due": (due - on).days,
+        "calibration_overdue": row["status"] != "retired" and due < on,
+        "latest_reading": reading,
+    }
+
+
 def logger_health(store: Store, today: date) -> dict[str, object]:
     """Loggers with calibration state and latest corrected reading."""
     readings = [row for row in store.all_records("logger_reading") if row["status"] != "void"]
     warm_readings = sum(
         1 for row in readings if int(row["corrected_mdeg"] or 0) > HANDOVER_LIMIT_MDEG
     )
-    latest = {
+    latest: dict[str, dict[str, object]] = {
         key: {
             "stamp": f"{row['recorded_on']} {row['recorded_at']}",
             **pick(row, "code", "corrected_mdeg", "recorded_on"),
         }
         for key, row in latest_by(readings, "logger", "recorded_on", "recorded_at").items()
     }
-    rows: list[dict[str, object]] = []
-    for row in store.all_records("temperature_logger"):
-        due = date_of(row["calibration_due_on"]) or today
-        rows.append(
-            {
-                **pick(
-                    row,
-                    "code",
-                    "serial",
-                    "cold_store",
-                    "calibrated_on",
-                    "calibration_due_on",
-                    "offset_mdeg",
-                    "status",
-                ),
-                "days_to_calibration_due": (due - today).days,
-                "calibration_overdue": row["status"] != "retired" and due < today,
-                "latest_reading": latest.get(str(row["code"])),
-            }
-        )
+    loggers = store.all_records("temperature_logger")
+    rows = [_logger_row(row, latest.get(str(row["code"])), today) for row in loggers]
     live = [row for row in rows if row["status"] != "retired"]
     return as_of_report(
         today,

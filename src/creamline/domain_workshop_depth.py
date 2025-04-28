@@ -14,7 +14,7 @@ from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, period_rows, pick
+from creamline.summaries import as_of_report, latest_by, period_report, period_rows, pick
 from creamline.units import date_of
 
 
@@ -118,34 +118,30 @@ register(
 )
 
 
+def _inspection_row(equipment: str, row: Record, today: date) -> dict[str, object]:
+    due = date.fromisoformat(str(row["next_due_on"]))
+    return {
+        **pick(
+            row,
+            "code",
+            "inspected_on",
+            "next_due_on",
+            "result",
+            "defect_count",
+            "checklist",
+        ),
+        "equipment": equipment,
+        "days_until_due": (due - today).days,
+        "overdue": due < today,
+        "unsafe": row["result"] == "unsafe",
+    }
+
+
 def inspection_due(store: Store, today: date) -> dict[str, object]:
     """Latest verified inspection per equipment, due pressure named."""
-    latest: dict[str, Record] = {}
-    for row in store.all_records("equipment_inspection", filters={"status": "verified"}):
-        equipment = str(row["equipment"])
-        current = latest.get(equipment)
-        if current is None or str(row["inspected_on"]) > str(current["inspected_on"]):
-            latest[equipment] = row
-    rows = []
-    for equipment, row in sorted(latest.items()):
-        due = date.fromisoformat(str(row["next_due_on"]))
-        rows.append(
-            {
-                **pick(
-                    row,
-                    "code",
-                    "inspected_on",
-                    "next_due_on",
-                    "result",
-                    "defect_count",
-                    "checklist",
-                ),
-                "equipment": equipment,
-                "days_until_due": (due - today).days,
-                "overdue": due < today,
-                "unsafe": row["result"] == "unsafe",
-            }
-        )
+    verified = store.all_records("equipment_inspection", filters={"status": "verified"})
+    latest = latest_by(verified, "equipment", "inspected_on")
+    rows = [_inspection_row(equipment, row, today) for equipment, row in sorted(latest.items())]
     rows.sort(key=lambda row: (str(row["next_due_on"]), str(row["equipment"])))
     inspected = set(latest)
     return as_of_report(
@@ -166,19 +162,20 @@ def inspection_due(store: Store, today: date) -> dict[str, object]:
     )
 
 
+def _tool_loan_row(row: Record, today: date) -> dict[str, object]:
+    due = date.fromisoformat(str(row["due_on"]))
+    return {
+        **pick(row, "code", "tool_name", "borrower", "loaned_on", "due_on"),
+        "days_out": (today - date.fromisoformat(str(row["loaned_on"]))).days,
+        "days_overdue": max((today - due).days, 0),
+        "overdue": due < today,
+    }
+
+
 def tool_loans(store: Store, today: date) -> dict[str, object]:
     """Tools currently out, overdue borrowers named first."""
-    rows = []
-    for row in store.all_records("tool_loan", filters={"status": "loaned"}):
-        due = date.fromisoformat(str(row["due_on"]))
-        rows.append(
-            {
-                **pick(row, "code", "tool_name", "borrower", "loaned_on", "due_on"),
-                "days_out": (today - date.fromisoformat(str(row["loaned_on"]))).days,
-                "days_overdue": max((today - due).days, 0),
-                "overdue": due < today,
-            }
-        )
+    loaned = store.all_records("tool_loan", filters={"status": "loaned"})
+    rows = [_tool_loan_row(row, today) for row in loaned]
     rows.sort(key=lambda row: (-int(str(row["days_overdue"])), str(row["tool_name"])))
     return as_of_report(
         today,
