@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 
 from creamline.declarations import Record, Value
+from creamline.domain_distribution import EXCURSION_LIMIT_MDEG as HANDOVER_LIMIT_MDEG
 from creamline.errors import ValidationError, conflict
 from creamline.guards import require_unique
 from creamline.hooks import register
@@ -20,7 +21,6 @@ from creamline.units import date_of
 
 _TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 VEHICLE_BAND_MDEG = 2000
-HANDOVER_LIMIT_MDEG = 8000
 RELEASE_RATIONALE_MINUTES = 240
 
 

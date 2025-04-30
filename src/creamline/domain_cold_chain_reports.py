@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from creamline.declarations import Record
-from creamline.domain_cold_chain import HANDOVER_LIMIT_MDEG
+from creamline.domain_cold_chain_analytics import is_warm, warm_count
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
@@ -48,9 +48,7 @@ def _logger_row(row: Record, reading: dict[str, object] | None, on: date) -> dic
 def logger_health(store: Store, today: date) -> dict[str, object]:
     """Loggers with calibration state and latest corrected reading."""
     readings = [row for row in store.all_records("logger_reading") if row["status"] != "void"]
-    warm_readings = sum(
-        1 for row in readings if int(row["corrected_mdeg"] or 0) > HANDOVER_LIMIT_MDEG
-    )
+    warm_readings = warm_count(readings, "corrected_mdeg")
     latest: dict[str, dict[str, object]] = {
         key: {
             "stamp": f"{row['recorded_on']} {row['recorded_at']}",
@@ -88,9 +86,7 @@ def reading_compliance(store: Store, period: str) -> dict[str, object]:
     stores = {
         store_code: {
             "readings": len(group),
-            "warm": sum(
-                1 for row in group if int(row["corrected_mdeg"] or 0) > HANDOVER_LIMIT_MDEG
-            ),
+            "warm": warm_count(group, "corrected_mdeg"),
             "peak_corrected_mdeg": max(-30000, *(int(row["corrected_mdeg"] or 0) for row in group)),
         }
         for store_code, group in grouped_by(readings, store_of).items()
@@ -101,9 +97,9 @@ def reading_compliance(store: Store, period: str) -> dict[str, object]:
             "cold_store": store_of(row),
         }
         for row in readings
-        if int(row["corrected_mdeg"] or 0) > HANDOVER_LIMIT_MDEG
+        if is_warm(row["corrected_mdeg"])
     ]
-    total_warm = sum(cell["warm"] for cell in stores.values())
+    total_warm = warm_count(readings, "corrected_mdeg")
     return period_report(
         period,
         readings=len(readings),
@@ -208,7 +204,7 @@ def vehicle_check_report(store: Store, period: str) -> dict[str, object]:
 def handover_report(store: Store, period: str) -> dict[str, object]:
     """Cold-chain handovers in a period: warmth, disputes, parties."""
     handovers = period_rows(store, "cold_chain_handover", "handed_over_on", period)
-    warm = [row for row in handovers if int(row["temperature_mdeg"] or 0) > HANDOVER_LIMIT_MDEG]
+    warm = [row for row in handovers if is_warm(row["temperature_mdeg"])]
     party_groups = [
         grouped_by(handovers, party_field) for party_field in ("from_party", "to_party")
     ]
@@ -216,10 +212,7 @@ def handover_report(store: Store, period: str) -> dict[str, object]:
         party: {
             "handovers": sum(len(groups.get(party, [])) for groups in party_groups),
             "warm": sum(
-                1
-                for groups in party_groups
-                for row in groups.get(party, [])
-                if int(row["temperature_mdeg"] or 0) > HANDOVER_LIMIT_MDEG
+                warm_count(groups.get(party, []), "temperature_mdeg") for groups in party_groups
             ),
         }
         for party in {party for groups in party_groups for party in groups}

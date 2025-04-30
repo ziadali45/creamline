@@ -14,37 +14,31 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from creamline.declarations import Record
+from creamline.domain_cold_chain_analytics import (
+    THRESHOLD_MDEG,
+    degree_minutes_mdeg,
+    excursion_duration_minutes,
+    peak_excess_mdeg,
+)
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import count_by, grouped_by, period_report, period_rows, pick, sum_by
-from creamline.units import date_of, minutes_of_day
-
-EXCURSION_THRESHOLD_MDEG = 8000
-
-
-def _span_minutes(record: Record) -> int | None:
-    started_on = date_of(record.get("started_on"))
-    ended_on = date_of(record.get("ended_on"))
-    if started_on is None or ended_on is None or not record.get("ended_at"):
-        return None
-    start = minutes_of_day(record.get("started_at"), "started_at")
-    end = minutes_of_day(record.get("ended_at"), "ended_at")
-    return (ended_on - started_on).days * 1440 + (end - start)
+from creamline.units import minutes_of_day
 
 
 def _excursion_validate(store: Store, values: Record, existing: Record | None) -> None:
     minutes_of_day(values.get("started_at"), "started_at")
     if values.get("ended_at"):
         minutes_of_day(values.get("ended_at"), "ended_at")
-    if int(values.get("peak_mdeg") or 0) <= EXCURSION_THRESHOLD_MDEG:
+    if int(values.get("peak_mdeg") or 0) <= THRESHOLD_MDEG:
         raise conflict(
             "excursion_peak_below_threshold",
             f"peak {values.get('peak_mdeg')} mdeg does not exceed the "
-            f"{EXCURSION_THRESHOLD_MDEG} mdeg excursion threshold; "
+            f"{THRESHOLD_MDEG} mdeg excursion threshold; "
             "record it as a temperature log instead",
         )
-    minutes = _span_minutes(values)
+    minutes = excursion_duration_minutes(values)
     if minutes is not None and minutes <= 0:
         raise conflict(
             "excursion_end_not_after_start",
@@ -55,7 +49,7 @@ def _excursion_validate(store: Store, values: Record, existing: Record | None) -
 def _excursion_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
     if target != "assessed":
         return
-    if _span_minutes(record) is None:
+    if excursion_duration_minutes(record) is None:
         raise conflict(
             "excursion_still_open_ended",
             f"excursion {record['code']!r} has no end time; an ongoing "
@@ -83,14 +77,20 @@ def _excursion_before_transition(store: Store, record: Record, target: str, acto
 
 
 def _excursion_row(row: Record) -> dict[str, object]:
-    minutes = _span_minutes(row)
-    excess = int(row["peak_mdeg"] or 0) - EXCURSION_THRESHOLD_MDEG
     return {
-        **pick(row, "code", "cold_store", "started_on", "peak_mdeg", "status"),
-        "duration_minutes": minutes,
-        "peak_excess_mdeg": excess,
-        "degree_minutes_mdeg": excess * minutes if minutes is not None else None,
-        **pick(row, "units_affected", "disposition"),
+        **pick(
+            row,
+            "code",
+            "cold_store",
+            "started_on",
+            "peak_mdeg",
+            "status",
+            "units_affected",
+            "disposition",
+        ),
+        "duration_minutes": excursion_duration_minutes(row),
+        "peak_excess_mdeg": peak_excess_mdeg(row),
+        "degree_minutes_mdeg": degree_minutes_mdeg(row),
     }
 
 
@@ -182,21 +182,8 @@ def exception_report(store: Store, period: str) -> dict[str, object]:
     exceptions = period_rows(
         store, "delivery_exception", "reported_on", period, exclude_statuses=("void",)
     )
-    rows: list[dict[str, object]] = [
-        {
-            **pick(
-                row,
-                "code",
-                "delivery_run",
-                "customer",
-                "exception_type",
-                "reported_on",
-                "status",
-            ),
-            **pick(row, "units_affected", "credit_cents"),
-        }
-        for row in exceptions
-    ]
+    fields = ("code", "delivery_run", "customer", "exception_type", "reported_on", "status")
+    rows = [pick(row, *fields, "units_affected", "credit_cents") for row in exceptions]
     credit_by_customer = sum_by(exceptions, "customer", "credit_cents")
     rows.sort(key=lambda row: (str(row["reported_on"]), str(row["code"])))
     return period_report(
