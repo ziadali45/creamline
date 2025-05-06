@@ -20,6 +20,7 @@ from creamline.domain_cold_chain_analytics import (
     excursion_duration_minutes,
     peak_excess_mdeg,
 )
+from creamline.domain_fleet_analytics import failed_precheck_items, fuel_cell
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
@@ -117,17 +118,8 @@ def excursion_report(store: Store, period: str) -> dict[str, object]:
     )
 
 
-def _failed_items(row: Record) -> list[str]:
-    """Precheck items recorded as failed; validator and report agree."""
-    return [
-        name
-        for name in ("tyres_ok", "lights_ok", "refrigeration_ok")
-        if not int(row.get(name) or 0)
-    ]
-
-
 def _precheck_validate(store: Store, values: Record, existing: Record | None) -> None:
-    failed = _failed_items(values)
+    failed = failed_precheck_items(values)
     if failed and not str(values.get("defects") or "").strip():
         raise conflict(
             "precheck_defects_missing",
@@ -137,7 +129,7 @@ def _precheck_validate(store: Store, values: Record, existing: Record | None) ->
 
 
 def _precheck_row(row: Record) -> dict[str, object] | None:
-    failed = _failed_items(row)
+    failed = failed_precheck_items(row)
     if not failed:
         return None
     return {
@@ -216,25 +208,6 @@ def _fuel_validate(store: Store, values: Record) -> None:
         )
 
 
-def _fuel_row(vehicle: str, vehicle_purchases: list[Record]) -> dict[str, object]:
-    purchases = sorted(
-        vehicle_purchases,
-        key=lambda row: (str(row["purchased_on"]), int(row["odometer_km"] or 0)),
-    )
-    litres_ml = sum(int(row["litres_ml"] or 0) for row in purchases)
-    cost = sum(int(row["cost_cents"] or 0) for row in purchases)
-    distance = int(purchases[-1]["odometer_km"] or 0) - int(purchases[0]["odometer_km"] or 0)
-    return {
-        "vehicle": vehicle,
-        "purchases": len(purchases),
-        "litres_ml": litres_ml,
-        "cost_cents": cost,
-        "distance_km": distance,
-        "ml_per_km": litres_ml // distance if distance > 0 else None,
-        "cost_cents_per_litre": cost * 1000 // litres_ml if litres_ml else None,
-    }
-
-
 def fuel_report(store: Store, period: str) -> dict[str, object]:
     """Fuel bought in a month per vehicle, with distance covered.
 
@@ -246,7 +219,11 @@ def fuel_report(store: Store, period: str) -> dict[str, object]:
         store, "fuel_purchase", "purchased_on", period, only_statuses=("recorded",)
     )
     per_vehicle = grouped_by(purchases, "vehicle")
-    rows = [_fuel_row(vehicle, per_vehicle[vehicle]) for vehicle in sorted(per_vehicle)]
+    rows = []
+    for vehicle in sorted(per_vehicle):
+        row = {"vehicle": vehicle, **fuel_cell(per_vehicle[vehicle])}
+        row.pop("cost_cents_per_km")  # fleet reliability states per-km; this report never did
+        rows.append(row)
     return period_report(
         period,
         vehicles=rows,

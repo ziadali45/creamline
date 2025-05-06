@@ -11,6 +11,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.domain_cold_chain_analytics import is_warm, warm_count
+from creamline.domain_fleet_analytics import handover_party_counts, vehicle_check_cells
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
@@ -169,17 +170,11 @@ def vehicle_check_report(store: Store, period: str) -> dict[str, object]:
     checks = period_rows(
         store, "vehicle_temperature_check", "checked_on", period, exclude_statuses=("void",)
     )
-    by_vehicle = {
-        vehicle: {
-            "checks": len(group),
-            "within_band": sum(1 for row in group if row["within_band"]),
-        }
-        for vehicle, group in grouped_by(checks, "vehicle").items()
-    }
-    within = sum(cell["within_band"] for cell in by_vehicle.values())
+    cells = vehicle_check_cells(checks)
+    within = sum(int(str(cell["within_band"])) for cell in cells.values())
     latest_by_vehicle = {
-        str(row["vehicle"]): "within" if row["within_band"] else "outside"
-        for row in sorted(checks, key=lambda r: f"{r['checked_on']} {r['checked_at']}")
+        vehicle: "within" if row["within_band"] else "outside"
+        for vehicle, row in latest_by(checks, "vehicle", "checked_on", "checked_at").items()
     }
     return period_report(
         period,
@@ -188,12 +183,13 @@ def vehicle_check_report(store: Store, period: str) -> dict[str, object]:
         within_band_bp=ratio_bp(within, len(checks)) if checks else 0,
         by_vehicle={
             code: {
-                **cell,
+                "checks": cell["checks"],
+                "within_band": cell["within_band"],
                 "registration": vehicles[code]["registration"] if code in vehicles else "",
-                "within_band_bp": ratio_bp(cell["within_band"], cell["checks"]),
+                "within_band_bp": ratio_bp(int(str(cell["within_band"])), int(str(cell["checks"]))),
                 "latest": latest_by_vehicle.get(code, ""),
             }
-            for code, cell in sorted(by_vehicle.items())
+            for code, cell in sorted(cells.items())
         },
         vehicles_latest_outside=sorted(
             code for code, verdict in latest_by_vehicle.items() if verdict == "outside"
@@ -205,18 +201,6 @@ def handover_report(store: Store, period: str) -> dict[str, object]:
     """Cold-chain handovers in a period: warmth, disputes, parties."""
     handovers = period_rows(store, "cold_chain_handover", "handed_over_on", period)
     warm = [row for row in handovers if is_warm(row["temperature_mdeg"])]
-    party_groups = [
-        grouped_by(handovers, party_field) for party_field in ("from_party", "to_party")
-    ]
-    by_party = {
-        party: {
-            "handovers": sum(len(groups.get(party, [])) for groups in party_groups),
-            "warm": sum(
-                warm_count(groups.get(party, []), "temperature_mdeg") for groups in party_groups
-            ),
-        }
-        for party in {party for groups in party_groups for party in groups}
-    }
     return period_report(
         period,
         handovers=len(handovers),
@@ -225,7 +209,7 @@ def handover_report(store: Store, period: str) -> dict[str, object]:
         warmest_mdeg=max((int(row["temperature_mdeg"] or 0) for row in handovers), default=0),
         disputed=sum(1 for row in handovers if row["status"] == "disputed"),
         unsealed=sum(1 for row in handovers if not str(row["seal_number"] or "").strip()),
-        by_party={name: by_party[name] for name in sorted(by_party)},
+        by_party=handover_party_counts(handovers),
         warm_shipments=sorted(str(row["shipment"]) for row in warm),
     )
 
