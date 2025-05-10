@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from creamline.commands_rows import area_commands
+from creamline.domain_cold_chain_analytics import excursion_severity_report, store_stability_report
 from creamline.domain_cold_chain_reports import (
     assessment_register,
     calibration_due,
@@ -23,6 +24,7 @@ from creamline.domain_distribution_fleet import (
     fuel_report,
     precheck_report,
 )
+from creamline.domain_fleet_analytics import fleet_reliability_report
 
 distribution = area_commands("distribution")
 
@@ -103,4 +105,18 @@ distribution.window(
     "loggers",
     calibration_due,
     default_days=30,
+)
+
+distribution.period(
+    "excursion-severity",
+    "excursion severity, exposure and assessment lag",
+    excursion_severity_report,
+)
+distribution.period(
+    "store-stability", "cold-store stability, warm runs and logger drift", store_stability_report
+)
+distribution.period(
+    "fleet-reliability",
+    "prechecks, exceptions, fuel, checks and handovers",
+    fleet_reliability_report,
 )
