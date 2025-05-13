@@ -79,16 +79,8 @@ def _excursion_before_transition(store: Store, record: Record, target: str, acto
 
 def _excursion_row(row: Record) -> dict[str, object]:
     return {
-        **pick(
-            row,
-            "code",
-            "cold_store",
-            "started_on",
-            "peak_mdeg",
-            "status",
-            "units_affected",
-            "disposition",
-        ),
+        **pick(row, "code", "cold_store", "started_on", "peak_mdeg", "status"),
+        **pick(row, "units_affected", "disposition"),
         "duration_minutes": excursion_duration_minutes(row),
         "peak_excess_mdeg": peak_excess_mdeg(row),
         "degree_minutes_mdeg": degree_minutes_mdeg(row),

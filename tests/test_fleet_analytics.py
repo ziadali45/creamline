@@ -29,27 +29,42 @@ def _return_run(seeded: SeedStore, code: str) -> None:
     seeded.move("delivery_run", code, "returned")
 
 
+def _precheck(seeded, code, vehicle="van-1", on="2026-06-10", defects="", **items):
+    values = {"vehicle": vehicle, "checked_on": on, "defects": defects}
+    seed_precheck(seeded, code, **values, **items)
+
+
+def _exception(seeded, code, run, kind, on, units, credit):
+    values = {"delivery_run": run, "exception_type": kind, "reported_on": on}
+    seed_exception(seeded, code, units_affected=units, credit_cents=credit, **values)
+
+
+def _fuel(seeded, code, vehicle, on, litres, cost, odometer):
+    values = {"vehicle": vehicle, "purchased_on": on, "litres_ml": litres}
+    seed_fuel(seeded, code, cost_cents=cost, odometer_km=odometer, **values)
+
+
+def _check(seeded, code, vehicle, on, at, actual, within):
+    values = {"vehicle": vehicle, "checked_on": on, "checked_at": at}
+    seed_vehicle_check(seeded, code, actual_mdeg=actual, within_band=within, **values)
+
+
+def _handover(seeded, code, on, from_party, to_party, temp, seal):
+    values = {"handed_over_on": on, "from_party": from_party, "to_party": to_party}
+    seed_handover(seeded, code, temperature_mdeg=temp, seal_number=seal, **values)
+
+
 def _seed_fleet(seeded: SeedStore) -> None:
     seed_vehicle(seeded)
     seed_vehicle(seeded, "van-2", registration="XYZ-9")
     seed_vehicle(seeded, "van-3", registration="VAN-3")
     seed_precheck(seeded)
-    seed_precheck(
-        seeded,
-        "check-2",
-        tyres_ok=0,
-        refrigeration_ok=0,
-        defects="reefer fan noisy, front left tyre at wear marker",
+    _precheck(seeded, "check-2", defects="reefer noisy, tyre worn", tyres_ok=0, refrigeration_ok=0)
+    _precheck(
+        seeded, "check-3", on="2026-06-12", defects="reefer short-cycling", refrigeration_ok=0
     )
-    seed_precheck(
-        seeded,
-        "check-3",
-        checked_on="2026-06-12",
-        refrigeration_ok=0,
-        defects="reefer short-cycling",
-    )
-    seed_precheck(seeded, "check-4", vehicle="van-2", lights_ok=0, defects="tail light out")
-    seed_precheck(seeded, "check-5", vehicle="van-2", checked_on="2026-06-11")
+    _precheck(seeded, "check-4", vehicle="van-2", defects="tail light out", lights_ok=0)
+    _precheck(seeded, "check-5", vehicle="van-2", on="2026-06-11")
     seed_run(seeded)
     seed_run(seeded, "run-2", run_on="2026-06-12")
     seed_run(seeded, "run-3", vehicle="van-2", run_on="2026-06-15")
@@ -58,83 +73,20 @@ def _seed_fleet(seeded: SeedStore) -> None:
         _return_run(seeded, code)
     seed_shipment(seeded)
     seed_exception(seeded)
-    seed_exception(
-        seeded,
-        "dex-2",
-        exception_type="late",
-        units_affected=0,
-        credit_cents=500,
-    )
-    seed_exception(
-        seeded,
-        "dex-3",
-        delivery_run="run-2",
-        exception_type="temperature",
-        reported_on="2026-06-12",
-        units_affected=1,
-        credit_cents=2000,
-    )
+    _exception(seeded, "dex-2", "run-1", "late", "2026-06-10", 0, 500)
+    _exception(seeded, "dex-3", "run-2", "temperature", "2026-06-12", 1, 2000)
     seed_fuel(seeded)
-    seed_fuel(
-        seeded,
-        "fuel-2",
-        purchased_on="2026-06-20",
-        litres_ml=45_000,
-        cost_cents=7200,
-        odometer_km=100_750,
-    )
-    seed_fuel(
-        seeded,
-        "fuel-3",
-        vehicle="van-2",
-        purchased_on="2026-06-05",
-        litres_ml=30_000,
-        cost_cents=4800,
-        odometer_km=50_000,
-    )
-    seed_fuel(
-        seeded,
-        "fuel-4",
-        vehicle="van-3",
-        purchased_on="2026-06-07",
-        litres_ml=10_000,
-        cost_cents=1600,
-        odometer_km=1000,
-    )
+    _fuel(seeded, "fuel-2", "van-1", "2026-06-21", 44_000, 7040, 100_700)
+    _fuel(seeded, "fuel-3", "van-2", "2026-06-05", 30_000, 4800, 50_000)
+    _fuel(seeded, "fuel-4", "van-3", "2026-06-07", 10_000, 1600, 1000)
     seed_vehicle_check(seeded)
-    seed_vehicle_check(
-        seeded,
-        "vcheck-2",
-        checked_at="07:15",
-        actual_mdeg=7500,
-        within_band=0,
-    )
-    seed_vehicle_check(
-        seeded,
-        "vcheck-3",
-        vehicle="van-2",
-        checked_on="2026-06-11",
-        actual_mdeg=4300,
-    )
+    _check(seeded, "vcheck-2", "van-1", "2026-06-10", "07:15", 7500, 0)
+    _check(seeded, "vcheck-3", "van-2", "2026-06-11", "06:30", 4300, 1)
     seed_handover(seeded)
-    seed_handover(
-        seeded,
-        "hand-2",
-        handed_over_on="2026-06-12",
-        from_party="Northgate Logistics",
-        to_party="City Cold Logistics",
-        temperature_mdeg=9400,
-        seal_number="",
+    _handover(
+        seeded, "hand-2", "2026-06-12", "Northgate Logistics", "City Cold Logistics", 9400, ""
     )
-    seed_handover(
-        seeded,
-        "hand-3",
-        handed_over_on="2026-06-15",
-        from_party="City Cold Logistics",
-        to_party="Deli Co",
-        temperature_mdeg=4800,
-        seal_number="SEAL-91",
-    )
+    _handover(seeded, "hand-3", "2026-06-15", "City Cold Logistics", "Deli Co", 4800, "SEAL-91")
 
 
 def test_fleet_reliability_exact_figures(seeded: SeedStore) -> None:
@@ -173,17 +125,17 @@ def test_fleet_reliability_exact_figures(seeded: SeedStore) -> None:
 
     fuel = report["fuel"]  # type: ignore[attr-defined]
     by_vehicle = {row["vehicle"]: row for row in fuel["by_vehicle"]}
-    assert by_vehicle["van-1"]["distance_km"] == 750
-    assert by_vehicle["van-1"]["ml_per_km"] == 140
-    assert by_vehicle["van-1"]["cost_cents_per_km"] == 22  # 16800 // 750
-    assert by_vehicle["van-1"]["cost_cents_per_completed_run"] == 8400
-    assert by_vehicle["van-1"]["litres_ml_per_completed_run"] == 52500
+    assert by_vehicle["van-1"]["distance_km"] == 700
+    assert by_vehicle["van-1"]["ml_per_km"] == 148
+    assert by_vehicle["van-1"]["cost_cents_per_km"] == 23  # 16640 // 700
+    assert by_vehicle["van-1"]["cost_cents_per_completed_run"] == 8320
+    assert by_vehicle["van-1"]["litres_ml_per_completed_run"] == 52000
     assert by_vehicle["van-2"]["distance_km"] == 0
     assert by_vehicle["van-2"]["cost_cents_per_km"] is None
     assert by_vehicle["van-2"]["cost_cents_per_completed_run"] == 4800
     assert by_vehicle["van-3"]["cost_cents_per_completed_run"] is None
-    assert fuel["total_cost_cents"] == 23200
-    assert fuel["total_litres_ml"] == 145000
+    assert fuel["total_cost_cents"] == 23040
+    assert fuel["total_litres_ml"] == 144000
     assert fuel["single_purchase_vehicles"] == ["van-2", "van-3"]
     assert fuel["vehicles_without_completed_runs"] == ["van-3"]
 

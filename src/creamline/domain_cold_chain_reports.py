@@ -30,16 +30,8 @@ from creamline.units import date_of, ratio_bp
 def _logger_row(row: Record, reading: dict[str, object] | None, on: date) -> dict[str, object]:
     due = date_of(row["calibration_due_on"]) or on
     return {
-        **pick(
-            row,
-            "code",
-            "serial",
-            "cold_store",
-            "calibrated_on",
-            "calibration_due_on",
-            "offset_mdeg",
-            "status",
-        ),
+        **pick(row, "code", "serial", "cold_store", "calibrated_on"),
+        **pick(row, "calibration_due_on", "offset_mdeg", "status"),
         "days_to_calibration_due": (due - on).days,
         "calibration_overdue": row["status"] != "retired" and due < on,
         "latest_reading": reading,
@@ -122,17 +114,9 @@ def assessment_register(store: Store, today: date) -> dict[str, object]:
     excursions = records_by_code(store, "temperature_excursion")
     rows: list[dict[str, object]] = [
         {
-            **pick(
-                row,
-                "code",
-                "excursion",
-                "assessed_on",
-                "mean_kinetic_mdeg",
-                "minutes_above_limit",
-                "product_at_risk_grams",
-                "product_disposition",
-                "status",
-            ),
+            **pick(row, "code", "excursion", "assessed_on", "mean_kinetic_mdeg"),
+            **pick(row, "minutes_above_limit", "product_at_risk_grams"),
+            **pick(row, "product_disposition", "status"),
             "cold_store": excursions[str(row["excursion"])]["cold_store"]
             if str(row["excursion"]) in excursions
             else "",

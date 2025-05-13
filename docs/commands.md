@@ -478,9 +478,9 @@ Custody of a shipment passing between parties with the product temperature at th
 - `creamline distribution vehicle-checks period` — vehicle temperature checks by vehicle [read]
 - `creamline distribution handovers period` — cold-chain handovers, warmth and disputes [read]
 - `creamline distribution calibration-due --within-days` — loggers whose calibration falls due in a window [read]
-- `creamline distribution excursion-severity period` — excursion severity, exposure and assessment lag [read]
-- `creamline distribution store-stability period` — cold-store stability, warm runs and logger drift [read]
-- `creamline distribution fleet-reliability period` — prechecks, exceptions, fuel, checks and handovers [read]
+- `creamline distribution excursion-severity period` — severity and assessment lag [read]
+- `creamline distribution store-stability period` — stability and logger drift [read]
+- `creamline distribution fleet-reliability period` — fleet reliability figures [read]
 
 ## environment — waste streams and collections, effluent discharge samples
 

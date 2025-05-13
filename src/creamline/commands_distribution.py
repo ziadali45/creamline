@@ -107,16 +107,6 @@ distribution.window(
     default_days=30,
 )
 
-distribution.period(
-    "excursion-severity",
-    "excursion severity, exposure and assessment lag",
-    excursion_severity_report,
-)
-distribution.period(
-    "store-stability", "cold-store stability, warm runs and logger drift", store_stability_report
-)
-distribution.period(
-    "fleet-reliability",
-    "prechecks, exceptions, fuel, checks and handovers",
-    fleet_reliability_report,
-)
+distribution.period("excursion-severity", "severity and assessment lag", excursion_severity_report)
+distribution.period("store-stability", "stability and logger drift", store_stability_report)
+distribution.period("fleet-reliability", "fleet reliability figures", fleet_reliability_report)

@@ -19,61 +19,45 @@ seed_log = seeder(
 )
 
 
+def _excursion(seeded, code, store, start, end, peak, units):
+    values = {"cold_store": store, "started_on": start[0], "started_at": start[1]}
+    values |= {"peak_mdeg": peak, "units_affected": units}
+    values |= (
+        {"ended_on": end[0], "ended_at": end[1]} if end else {"ended_on": None, "ended_at": None}
+    )
+    seed_excursion(seeded, code, **values)
+
+
+def _assessment(seeded, code, excursion, on, mkt, minutes, disposition):
+    values = {"excursion": excursion, "assessed_on": on, "mean_kinetic_mdeg": mkt}
+    values |= {"minutes_above_limit": minutes, "product_disposition": disposition}
+    seed_assessment(seeded, code, **values)
+
+
+def _log(seeded, code, on, temp, store="cold-1", action=""):
+    values = {"cold_store": store, "logged_on": on, "temperature_mdeg": temp}
+    seed_log(seeded, code, corrective_action=action, **values)
+
+
+def _reading(seeded, code, on, at, raw, corrected, logger="logger-1"):
+    values = {"logger": logger, "recorded_on": on, "recorded_at": at}
+    seed_reading(seeded, code, temperature_mdeg=raw, corrected_mdeg=corrected, **values)
+
+
 def test_excursion_severity_ranking_bands_and_assessment_lag(seeded: SeedStore) -> None:
     seed_store_room(seeded)
     seed_store_room(seeded, "cold-2", name="Cold Store 2")
     seed_excursion(seeded)  # 360 min, peak 11200, 120 units
-    seed_excursion(
-        seeded,
-        "exc-2",
-        cold_store="cold-2",
-        started_on="2026-06-10",
-        started_at="23:00",
-        ended_on="2026-06-11",
-        ended_at="01:30",
-        peak_mdeg=9500,
-        units_affected=10,
+    _excursion(
+        seeded, "exc-2", "cold-2", ("2026-06-10", "23:00"), ("2026-06-11", "01:30"), 9500, 10
     )
-    seed_excursion(
-        seeded,
-        "exc-3",
-        started_on="2026-06-20",
-        started_at="10:00",
-        ended_on=None,
-        ended_at=None,
-        peak_mdeg=9000,
-        units_affected=5,
-    )
-    seed_excursion(
-        seeded,
-        "exc-4",
-        cold_store="cold-2",
-        started_on="2026-06-12",
-        started_at="10:00",
-        ended_on="2026-06-12",
-        ended_at="10:30",
-        peak_mdeg=9000,
-        units_affected=100,
+    _excursion(seeded, "exc-3", "cold-1", ("2026-06-21", "11:00"), None, 9100, 6)
+    _excursion(
+        seeded, "exc-4", "cold-2", ("2026-06-12", "10:00"), ("2026-06-12", "10:30"), 9000, 100
     )
     seed_assessment(seeded)  # exc-1 assessed 2026-06-03, lag 1
-    seed_assessment(
-        seeded,
-        "assess-2",
-        excursion="exc-2",
-        assessed_on="2026-06-14",
-        mean_kinetic_mdeg=8000,
-        minutes_above_limit=120,
-        product_disposition="quarantine",
-    )
-    seed_assessment(
-        seeded,
-        "assess-4",
-        excursion="exc-4",
-        assessed_on="2026-06-21",
-        mean_kinetic_mdeg=7000,
-        minutes_above_limit=30,
-        product_disposition="release",
-    )
+    _assessment(seeded, "assess-2", "exc-2", "2026-06-14", 8000, 120, "quarantine")
+    _assessment(seeded, "assess-4", "exc-4", "2026-06-21", 7000, 30, "release")
     report = excursion_severity_report(seeded, "2026-06")
     assert report["threshold_mdeg"] == 8000
     assert "no time series" in str(report["basis"])
@@ -98,7 +82,7 @@ def test_excursion_severity_ranking_bands_and_assessment_lag(seeded: SeedStore) 
     assert [cell["cold_store"] for cell in by_store] == ["cold-1", "cold-2"]
     assert by_store[0]["total_exposure_units"] == 138240
     assert by_store[0]["open_ended_excursions"] == 1
-    assert by_store[0]["units_affected"] == 125
+    assert by_store[0]["units_affected"] == 126
     assert by_store[1]["total_degree_minutes"] == 255
     assert by_store[1]["total_duration_minutes"] == 180
     coverage = report["assessment_coverage"]  # type: ignore[attr-defined]
@@ -135,60 +119,17 @@ def test_store_stability_warm_run_and_logger_drift(seeded: SeedStore) -> None:
     seed_store_room(seeded, "cold-2", name="Cold Store 2")
     seed_store_room(seeded, "cold-3", name="Cold Store 3")
     seed_logger(seeded)  # logger-1 in cold-1, offset -300
-    seed_logger(
-        seeded,
-        "logger-2",
-        serial="LOG-002",
-        cold_store="cold-3",
-        offset_mdeg=0,
-    )
+    seed_logger(seeded, "logger-2", serial="LOG-002", cold_store="cold-3", offset_mdeg=0)
     seed_log(seeded)
-    seed_log(
-        seeded,
-        "log-2",
-        logged_on="2026-06-03",
-        temperature_mdeg=8500,
-        corrective_action="door seal checked",
-    )
-    seed_log(
-        seeded,
-        "log-3",
-        logged_on="2026-06-04",
-        temperature_mdeg=9000,
-        corrective_action="compressor serviced",
-    )
-    seed_log(seeded, "log-4", logged_on="2026-06-05", temperature_mdeg=4200)
-    seed_log(seeded, "log-5", cold_store="cold-3", temperature_mdeg=4000)
+    _log(seeded, "log-2", "2026-06-03", 8500, action="door seal checked")
+    _log(seeded, "log-3", "2026-06-04", 9000, action="compressor serviced")
+    _log(seeded, "log-4", "2026-06-05", 4200)
+    _log(seeded, "log-5", "2026-06-02", 4000, store="cold-3")
     seed_reading(seeded, temperature_mdeg=5200, corrected_mdeg=4900)
-    seed_reading(
-        seeded,
-        "read-2",
-        recorded_on="2026-06-03",
-        temperature_mdeg=9200,
-        corrected_mdeg=8900,
-    )
-    seed_reading(
-        seeded,
-        "read-3",
-        recorded_on="2026-06-03",
-        recorded_at="09:00",
-        temperature_mdeg=9500,
-        corrected_mdeg=9200,
-    )
-    seed_reading(
-        seeded,
-        "read-4",
-        recorded_on="2026-06-06",
-        temperature_mdeg=4400,
-        corrected_mdeg=4100,
-    )
-    seed_reading(
-        seeded,
-        "read-5",
-        logger="logger-2",
-        temperature_mdeg=4100,
-        corrected_mdeg=4100,
-    )
+    _reading(seeded, "read-2", "2026-06-03", "08:00", 9200, 8900)
+    _reading(seeded, "read-3", "2026-06-03", "09:00", 9500, 9200)
+    _reading(seeded, "read-4", "2026-06-06", "08:00", 4400, 4100)
+    _reading(seeded, "read-5", "2026-06-02", "08:00", 4100, 4100, logger="logger-2")
     report = store_stability_report(seeded, "2026-06")
     stores = {row["code"]: row for row in report["stores"]}  # type: ignore[attr-defined]
     cold1 = stores["cold-1"]
