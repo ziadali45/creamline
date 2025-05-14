@@ -13,12 +13,14 @@ from collections.abc import Mapping
 from datetime import date, timedelta
 
 from creamline.declarations import Record
+from creamline.domain_subscription_analytics import monthly_revenue_cents, start_month
 from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    grouped_by,
     merged_summary,
     pick,
     records_by_code,
@@ -121,17 +123,7 @@ def subscription_retention(store: Store, today: date) -> dict[str, object]:
     subscriptions = store.all_records("subscription")
     plans = records_by_code(store, "subscription_plan")
     by_status = count_by(subscriptions, "status")
-    cohorts: dict[str, int] = {}
-    monthly_cents = 0
-    for row in subscriptions:
-        month = str(row["started_on"])[:7]
-        cohorts[month] = cohorts.get(month, 0) + 1
-        if row["status"] == "active":
-            plan = plans.get(str(row["plan"]))
-            if plan is not None:
-                monthly_cents += (
-                    int(plan["price_cents"] or 0) * 30 // max(1, int(plan["interval_days"] or 1))
-                )
+    cohorts = {month: len(rows) for month, rows in grouped_by(subscriptions, start_month).items()}
     total = len(subscriptions)
     cancelled = by_status.get("cancelled", 0)
     active = by_status.get("active", 0)
@@ -140,7 +132,7 @@ def subscription_retention(store: Store, today: date) -> dict[str, object]:
         by_status=by_status,
         total_subscriptions=total,
         churn_bp=cancelled * 10_000 // total if total else 0,
-        monthly_revenue_cents=monthly_cents,
+        monthly_revenue_cents=monthly_revenue_cents(subscriptions, plans),
         boxes_sent_total=sum(int(row["boxes_sent"] or 0) for row in subscriptions),
         average_boxes_per_active_tenths=(
             sum(int(row["boxes_sent"] or 0) for row in subscriptions if row["status"] == "active")
