@@ -6,26 +6,44 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, period_report, period_rows, pick, sum_by
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    period_report,
+    period_rows,
+    pick,
+    records_by_code,
+    sum_by,
+)
 from creamline.units import date_of, ratio_bp
 
 
-def _deferred_boxes(store: Store, pause: Record, horizon: date) -> int:
-    subscription = store.find("subscription", str(pause["subscription"]))
+def _deferred_boxes(
+    pause: Record,
+    subscriptions: dict[str, Record],
+    plans: dict[str, Record],
+    horizon: date,
+) -> int:
+    subscription = subscriptions.get(str(pause["subscription"]))
     if subscription is None:
         return 0
-    plan = store.find("subscription_plan", str(subscription["plan"]))
+    plan = plans.get(str(subscription["plan"]))
     interval = max(1, int(plan["interval_days"] or 1)) if plan else 1
     starts = date_of(pause["starts_on"]) or horizon
     ends = min(date_of(pause["ends_on"]) or horizon, horizon)
-    held_days = max(0, (ends - starts).days + 1)
-    return held_days // interval
+    return max(0, (ends - starts).days + 1) // interval
 
 
 def pause_calendar(store: Store, on: date) -> dict[str, object]:
     """Pauses holding boxes now, starting soon, and boxes deferred."""
     pauses = store.all_records("subscription_pause", filters={"status": "recorded"})
+    subscriptions = records_by_code(store, "subscription")
+    plans = records_by_code(store, "subscription_plan")
     horizon = on + timedelta(days=90)
+    deferred = {
+        str(pause["code"]): _deferred_boxes(pause, subscriptions, plans, horizon)
+        for pause in pauses
+    }
     holding = [
         pause
         for pause in pauses
@@ -43,7 +61,7 @@ def pause_calendar(store: Store, on: date) -> dict[str, object]:
         "holding_now": [
             {
                 **pick(p, "code", "subscription", "starts_on", "ends_on", "reason"),
-                "deferred_boxes": _deferred_boxes(store, p, horizon),
+                "deferred_boxes": deferred[str(p["code"])],
             }
             for p in holding
         ],
@@ -51,7 +69,7 @@ def pause_calendar(store: Store, on: date) -> dict[str, object]:
         "starting_within_30d": [pick(p, "code", "subscription", "starts_on") for p in upcoming],
         "open_ended_count": sum(1 for p in pauses if p["ends_on"] is None),
         "by_reason": by_reason,
-        "deferred_boxes_90d": sum(_deferred_boxes(store, p, horizon) for p in pauses),
+        "deferred_boxes_90d": sum(deferred.values()),
     }
 
 
@@ -59,10 +77,7 @@ def credit_ledger(store: Store, today: date) -> dict[str, object]:
     """Outstanding subscriber credit by reason, with expiry pressure."""
     credits = store.all_records("subscription_credit")
     outstanding = [c for c in credits if c["status"] == "issued"]
-    by_reason: dict[str, int] = {}
-    for credit in outstanding:
-        reason = str(credit["reason"])
-        by_reason[reason] = by_reason.get(reason, 0) + int(credit["amount_cents"] or 0)
+    by_reason = sum_by(outstanding, "reason", "amount_cents")
     soon = (today + timedelta(days=30)).isoformat()
     expiring = [
         pick(c, "code", "subscription", "amount_cents", "expires_on")
@@ -115,38 +130,43 @@ def substitution_report(store: Store, period: str) -> dict[str, object]:
 
 def gift_liability(store: Store, today: date) -> dict[str, object]:
     """Unclaimed gift boxes valued at plan price, split by urgency."""
-    plans = {str(p["code"]): p for p in store.all_records("subscription_plan")}
+    plans = records_by_code(store, "subscription_plan")
     gifts = [
         gift
         for gift in store.all_records("gift_subscription")
         if gift["status"] in ("purchased", "active")
     ]
-    keyed: list[tuple[int, str, dict[str, object]]] = []
-    for gift in gifts:
-        unclaimed = int(gift["boxes_total"] or 0) - int(gift["boxes_claimed"] or 0)
-        plan = plans.get(str(gift["plan"]))
-        liability = unclaimed * (int(plan["price_cents"] or 0) if plan else 0)
-        days = ((date_of(gift["expires_on"]) or today) - today).days
-        row: dict[str, object] = {
-            **pick(gift, "code", "plan", "recipient_name", "expires_on", "status"),
-            "unclaimed_boxes": unclaimed,
-            "liability_cents": liability,
-            "days_to_expiry": days,
-        }
-        keyed.append((days, str(gift["code"]), row))
-    keyed.sort(key=lambda item: (item[0], item[1]))
+    rows = sorted(
+        (_gift_row(gift, plans, today) for gift in gifts),
+        key=lambda row: (int(str(row["days_to_expiry"])), str(row["code"])),
+    )
     lapsed = store.all_records("gift_subscription", filters={"status": "expired"})
     return as_of_report(
         today,
-        open_gifts=len(keyed),
-        unclaimed_boxes=sum(int(row["unclaimed_boxes"]) for _, _, row in keyed),  # type: ignore[call-overload]
-        liability_cents=sum(int(row["liability_cents"]) for _, _, row in keyed),  # type: ignore[call-overload]
+        open_gifts=len(rows),
+        unclaimed_boxes=_total(rows, "unclaimed_boxes"),
+        liability_cents=_total(rows, "liability_cents"),
         expiring_within_30d_cents=sum(
-            int(row["liability_cents"])  # type: ignore[call-overload]
-            for days, _, row in keyed
-            if 0 <= days <= 30
+            int(str(row["liability_cents"]))
+            for row in rows
+            if 0 <= int(str(row["days_to_expiry"])) <= 30
         ),
-        already_past_expiry=sum(1 for days, _, _ in keyed if days < 0),
+        already_past_expiry=sum(1 for row in rows if int(str(row["days_to_expiry"])) < 0),
         lapsed_gifts=len(lapsed),
-        gifts=[row for _, _, row in keyed],
+        gifts=rows,
     )
+
+
+def _total(rows: list[dict[str, object]], field: str) -> int:
+    return sum(int(str(row[field])) for row in rows)
+
+
+def _gift_row(gift: Record, plans: dict[str, Record], today: date) -> dict[str, object]:
+    unclaimed = int(gift["boxes_total"] or 0) - int(gift["boxes_claimed"] or 0)
+    plan = plans.get(str(gift["plan"]))
+    return {
+        **pick(gift, "code", "plan", "recipient_name", "expires_on", "status"),
+        "unclaimed_boxes": unclaimed,
+        "liability_cents": unclaimed * (int(plan["price_cents"] or 0) if plan else 0),
+        "days_to_expiry": ((date_of(gift["expires_on"]) or today) - today).days,
+    }

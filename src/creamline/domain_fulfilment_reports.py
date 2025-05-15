@@ -10,10 +10,12 @@ from __future__ import annotations
 
 from datetime import date
 
+from creamline.declarations import Record
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    grouped_by,
     period_report,
     period_rows,
     pick,
@@ -23,41 +25,37 @@ from creamline.summaries import (
 from creamline.units import ratio_bp
 
 
+def _wave_row(wave: Record, slots: list[Record]) -> dict[str, object]:
+    planned = int(wave["planned_boxes"] or 0)
+    return {
+        **pick(
+            wave,
+            "code",
+            "wave_on",
+            "capacity_boxes",
+            "planned_boxes",
+            "packed_boxes",
+            "carrier",
+            "status",
+        ),
+        "assignments": len(slots),
+        "assignments_by_status": count_by(slots, "status"),
+        "held": sum(1 for slot in slots if slot["status"] == "held"),
+        "bench_utilisation_bp": ratio_bp(planned, int(wave["capacity_boxes"] or 1)),
+        "packed_bp": ratio_bp(int(wave["packed_boxes"] or 0), planned) if planned else 10000,
+    }
+
+
+def _member_field(subscriptions: dict[str, Record], row: Record, field: str) -> object:
+    member = subscriptions.get(str(row["subscription"]))
+    return member[field] if member is not None else ""
+
+
 def wave_report(store: Store, period: str) -> dict[str, object]:
     """Fulfilment waves in a period with assignment state beside counts."""
     waves = period_rows(store, "fulfilment_wave", "wave_on", period)
-    assignments = store.all_records("wave_assignment")
-    by_wave: dict[str, list[dict[str, object]]] = {}
-    for row in assignments:
-        by_wave.setdefault(str(row["wave"]), []).append(dict(row))
-    rows: list[dict[str, object]] = []
-    for wave in waves:
-        slots = by_wave.get(str(wave["code"]), [])
-        rows.append(
-            {
-                **pick(
-                    wave,
-                    "code",
-                    "wave_on",
-                    "capacity_boxes",
-                    "planned_boxes",
-                    "packed_boxes",
-                    "carrier",
-                    "status",
-                ),
-                "assignments": len(slots),
-                "assignments_by_status": count_by(slots, "status"),
-                "held": sum(1 for slot in slots if slot["status"] == "held"),
-                "bench_utilisation_bp": ratio_bp(
-                    int(wave["planned_boxes"] or 0), int(wave["capacity_boxes"] or 1)
-                ),
-                "packed_bp": ratio_bp(
-                    int(wave["packed_boxes"] or 0), int(wave["planned_boxes"] or 1)
-                )
-                if int(wave["planned_boxes"] or 0)
-                else 10000,
-            }
-        )
+    by_wave = grouped_by(store.all_records("wave_assignment"), "wave")
+    rows = [_wave_row(wave, by_wave.get(str(wave["code"]), [])) for wave in waves]
     planned = sum(int(str(row["planned_boxes"])) for row in rows)
     packed = sum(int(str(row["packed_boxes"])) for row in rows)
     return period_report(
@@ -114,12 +112,8 @@ def preference_register(store: Store, today: date) -> dict[str, object]:
     rows: list[dict[str, object]] = [
         {
             **pick(row, "code", "subscription", "preference_type", "note", "recorded_on"),
-            "customer": subscriptions[str(row["subscription"])]["customer"]
-            if str(row["subscription"]) in subscriptions
-            else "",
-            "subscription_status": subscriptions[str(row["subscription"])]["status"]
-            if str(row["subscription"]) in subscriptions
-            else "",
+            "customer": _member_field(subscriptions, row, "customer"),
+            "subscription_status": _member_field(subscriptions, row, "status"),
         }
         for row in store.all_records("member_preference", filters={"status": "active"})
     ]
@@ -179,9 +173,7 @@ def assignment_board(store: Store, wave_code: str) -> dict[str, object]:
     rows: list[dict[str, object]] = [
         {
             **pick(row, "code", "subscription", "box", "sequence", "hold_reason", "status"),
-            "customer": subscriptions[str(row["subscription"])]["customer"]
-            if str(row["subscription"]) in subscriptions
-            else "",
+            "customer": _member_field(subscriptions, row, "customer"),
         }
         for row in slots
     ]
