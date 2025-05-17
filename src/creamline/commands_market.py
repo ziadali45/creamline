@@ -31,6 +31,7 @@ from creamline.domain_market_reports import (
     pause_calendar,
     substitution_report,
 )
+from creamline.domain_subscription_analytics import box_margin_report, cohort_retention_report
 from creamline.summaries import pick
 
 market = area_commands("market")
@@ -99,3 +100,11 @@ market.period("churn-report", "churn reasons, scores, and return intent", churn_
 market.code(
     "assignment-board", "one wave's assignments in packing sequence", "wave", assignment_board
 )
+
+
+market.on(
+    "cohort-retention",
+    "cohort retention by start month, pause conversion, monthly churn",
+    cohort_retention_report,
+)
+market.period("box-margin", "box margin by plan, substitutions, credit, waves", box_margin_report)
