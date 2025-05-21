@@ -220,17 +220,14 @@ def box_margin_report(store: Store, period: str) -> _Row:
     lines = _by(scan("box_content_line"), "box", where=lambda x: x["status"] != "removed")
     swaps = _by(scan("box_substitution"), "box", where=lambda x: x["status"] == "recorded")
 
-    def plan_of(subscription: object) -> str:
-        member = members.get(str(subscription))
-        return str(member["plan"]) if member is not None else ""
-
+    plan_by_sub = {code: str(member["plan"]) for code, member in members.items()}
     figures: list[_Row] = []
     for box in boxes:
         code = str(box["code"])
         figures.append(
             _box_figure(
                 box,
-                plan_of(box["subscription"]),
+                plan_by_sub.get(str(box["subscription"]), ""),
                 lines.get(code, []),
                 swaps.get(code, []),
                 lots,
@@ -242,10 +239,9 @@ def box_margin_report(store: Store, period: str) -> _Row:
         by_plan.setdefault(str(figure["plan"]), []).append(figure)
     redeemed = scan("subscription_credit", filters={"status": "redeemed"})
     credits = [c for c in redeemed if str(c["redeemed_on"] or "")[:7] == period]
-    plan_credit = {
-        plan: sum(_n(c["amount_cents"]) for c in group)
-        for plan, group in _by(credits, lambda c: plan_of(c["subscription"])).items()
-    }
+    plan_credit: dict[str, int] = {}
+    for plan, group in _by(credits, lambda c: plan_by_sub.get(str(c["subscription"]), "")).items():
+        plan_credit[plan] = sum(_n(c["amount_cents"]) for c in group)
     credited = sum(plan_credit.values())
     valued = [f for f in figures if f["fully_valued"]]
     margins = sorted(_n(f["margin_cents"]) for f in valued)

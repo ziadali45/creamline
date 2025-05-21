@@ -44,20 +44,15 @@ def pause_calendar(store: Store, on: date) -> dict[str, object]:
         str(pause["code"]): _deferred_boxes(pause, subscriptions, plans, horizon)
         for pause in pauses
     }
+    stamp, soon = on.isoformat(), (on + timedelta(days=30)).isoformat()
     holding = [
-        pause
-        for pause in pauses
-        if str(pause["starts_on"]) <= on.isoformat()
-        and (pause["ends_on"] is None or str(pause["ends_on"]) >= on.isoformat())
+        p
+        for p in pauses
+        if str(p["starts_on"]) <= stamp and (p["ends_on"] is None or str(p["ends_on"]) >= stamp)
     ]
-    upcoming = [
-        pause
-        for pause in pauses
-        if on.isoformat() < str(pause["starts_on"]) <= (on + timedelta(days=30)).isoformat()
-    ]
-    by_reason = count_by(pauses, "reason")
+    upcoming = [p for p in pauses if stamp < str(p["starts_on"]) <= soon]
     return {
-        "as_of": on.isoformat(),
+        "as_of": stamp,
         "holding_now": [
             {
                 **pick(p, "code", "subscription", "starts_on", "ends_on", "reason"),
@@ -68,7 +63,7 @@ def pause_calendar(store: Store, on: date) -> dict[str, object]:
         "holding_count": len(holding),
         "starting_within_30d": [pick(p, "code", "subscription", "starts_on") for p in upcoming],
         "open_ended_count": sum(1 for p in pauses if p["ends_on"] is None),
-        "by_reason": by_reason,
+        "by_reason": count_by(pauses, "reason"),
         "deferred_boxes_90d": sum(deferred.values()),
     }
 
@@ -78,13 +73,13 @@ def credit_ledger(store: Store, today: date) -> dict[str, object]:
     credits = store.all_records("subscription_credit")
     outstanding = [c for c in credits if c["status"] == "issued"]
     by_reason = sum_by(outstanding, "reason", "amount_cents")
-    soon = (today + timedelta(days=30)).isoformat()
+    stamp, soon = today.isoformat(), (today + timedelta(days=30)).isoformat()
     expiring = [
         pick(c, "code", "subscription", "amount_cents", "expires_on")
         for c in outstanding
-        if today.isoformat() <= str(c["expires_on"]) <= soon
+        if stamp <= str(c["expires_on"]) <= soon
     ]
-    overdue = [c for c in outstanding if str(c["expires_on"]) < today.isoformat()]
+    overdue = [c for c in outstanding if str(c["expires_on"]) < stamp]
     redeemed = sum(int(c["amount_cents"] or 0) for c in credits if c["status"] == "redeemed")
     issued_total = sum(int(c["amount_cents"] or 0) for c in credits if c["status"] != "void")
     return as_of_report(
@@ -103,9 +98,7 @@ def credit_ledger(store: Store, today: date) -> dict[str, object]:
 
 def substitution_report(store: Store, period: str) -> dict[str, object]:
     """What was swapped in boxes packed during a period, and why."""
-    boxes = {
-        str(box["code"]): box for box in period_rows(store, "subscription_box", "packed_on", period)
-    }
+    boxes = {str(b["code"]) for b in period_rows(store, "subscription_box", "packed_on", period)}
     swaps = [
         swap
         for swap in store.all_records("box_substitution", filters={"status": "recorded"})
@@ -114,6 +107,7 @@ def substitution_report(store: Store, period: str) -> dict[str, object]:
     units_by_reason = sum_by(swaps, "reason", "units")
     substitute_units = sum_by(swaps, "substitute_product", "units")
     affected = {str(swap["box"]) for swap in swaps}
+    ranked = sorted(substitute_units.items(), key=lambda kv: (-kv[1], kv[0]))[:5]
     return period_report(
         period,
         boxes_packed=len(boxes),
@@ -121,26 +115,19 @@ def substitution_report(store: Store, period: str) -> dict[str, object]:
         affected_share_bp=ratio_bp(len(affected), len(boxes)) if boxes else 0,
         substituted_units=sum(units_by_reason.values()),
         units_by_reason=units_by_reason,
-        top_substitutes=[
-            {"product": name, "units": units}
-            for name, units in sorted(substitute_units.items(), key=lambda kv: (-kv[1], kv[0]))[:5]
-        ],
+        top_substitutes=[{"product": name, "units": units} for name, units in ranked],
     )
 
 
 def gift_liability(store: Store, today: date) -> dict[str, object]:
     """Unclaimed gift boxes valued at plan price, split by urgency."""
-    plans = records_by_code(store, "subscription_plan")
-    gifts = [
-        gift
-        for gift in store.all_records("gift_subscription")
-        if gift["status"] in ("purchased", "active")
-    ]
+    plans, scan = records_by_code(store, "subscription_plan"), store.all_records
+    gifts = [g for g in scan("gift_subscription") if g["status"] in ("purchased", "active")]
     rows = sorted(
         (_gift_row(gift, plans, today) for gift in gifts),
         key=lambda row: (int(str(row["days_to_expiry"])), str(row["code"])),
     )
-    lapsed = store.all_records("gift_subscription", filters={"status": "expired"})
+    lapsed = scan("gift_subscription", filters={"status": "expired"})
     return as_of_report(
         today,
         open_gifts=len(rows),
