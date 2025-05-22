@@ -12,6 +12,7 @@ from creamline.commands import (
 )
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
+from creamline.domain_cip_analytics import chemical_efficiency_report, validation_trend_report
 from creamline.domain_cip_reports import (
     alarm_register,
     recipe_register,
@@ -152,3 +153,13 @@ operations.period(
 )
 
 operations.dated("cip-recipes", "active CIP recipes and latest validation", recipe_register)
+
+operations.period(
+    "validation-trend", "CIP validation pass trend, failure modes, streaks", validation_trend_report
+)
+
+operations.period(
+    "chemical-efficiency",
+    "CIP dose intensity, active chemical, shrinkage, recovery, alarms",
+    chemical_efficiency_report,
+)
