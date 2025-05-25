@@ -76,10 +76,10 @@ def _recipe_row(recipe: Record, last_pass: dict[str, Record], end: date) -> dict
     code = str(recipe["code"])
     passed_on = date_of(last_pass[code]["run_on"]) if code in last_pass else None
     row: dict[str, object] = {"recipe": code, "circuit": recipe["circuit"]}
-    row.update(chemical=recipe["chemical"], never_passed=passed_on is None)
+    row.update(chemical=recipe["chemical"], never_succeeded=passed_on is None)
     row.update(
-        last_pass_on=passed_on.isoformat() if passed_on else None,
-        days_since_last_pass=(end - passed_on).days if passed_on else None,
+        last_success_on=passed_on.isoformat() if passed_on else None,
+        days_since_last_success=(end - passed_on).days if passed_on else None,
     )
     return row
 
@@ -140,7 +140,7 @@ def validation_trend_report(store: Store, period: str) -> dict[str, object]:
     )
     figures.update(equipment_streaks=streaks, active_recipes=recipe_rows)
     figures.update(
-        never_passed_recipes=[r["recipe"] for r in recipe_rows if r["never_passed"]],
+        never_succeeded_recipes=[r["recipe"] for r in recipe_rows if r["never_succeeded"]],
         deviation=_deviations(runs, recipes),
     )
     figures["basis"] = (
@@ -272,7 +272,7 @@ def chemical_efficiency_report(store: Store, period: str) -> dict[str, object]:
     ]
     recovered = sum(int(str(r["recovered_ml"])) for r in recovery)
     reused = sum(int(str(r["reused_ml"])) for r in recovery)
-    figures: dict[str, object] = {"cycles": len(cycles), **_dose_cell(pairs)}
+    figures: dict[str, object] = {"cycles_in_period": len(cycles), **_dose_cell(pairs)}
     figures.update(
         by_chemical=_grouped_doses(pairs, lambda p: str(p[1]["chemical"])),
         by_equipment=_grouped_doses(pairs, lambda p: str(p[2]["equipment"])),
