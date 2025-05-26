@@ -62,14 +62,12 @@ def _deviations(runs: list[Record], recipes: dict[str, Record]) -> dict[str, obj
         _n(run, "measured_temperature_mdeg") - _n(recipe, "min_temperature_mdeg")
         for recipe, run in joined
     ]
-    figures: dict[str, object] = {"measured_runs": len(joined)}
-    figures.update(
-        mean_concentration_deviation_bp=_mean(conc),
-        mean_abs_concentration_deviation_bp=_mean([abs(d) for d in conc]),
-    )
-    figures["mean_temperature_above_min_mdeg"] = _mean(temp)
-    figures["mean_abs_temperature_deviation_mdeg"] = _mean([abs(d) for d in temp])
-    return figures
+    out: dict[str, object] = {"measured_runs": len(joined)}
+    out["mean_concentration_deviation_bp"] = _mean(conc)
+    out["mean_abs_concentration_deviation_bp"] = _mean([abs(d) for d in conc])
+    out["mean_temperature_above_min_mdeg"] = _mean(temp)
+    out["mean_abs_temperature_deviation_mdeg"] = _mean([abs(d) for d in temp])
+    return out
 
 
 def _recipe_row(recipe: Record, last_pass: dict[str, Record], end: date) -> dict[str, object]:
@@ -125,29 +123,24 @@ def validation_trend_report(store: Store, period: str) -> dict[str, object]:
     )
     recipe_rows = [_recipe_row(recipe, last_pass, end) for recipe in active]
     cell, prior = pass_cell(runs), pass_cell(previous)
-    figures: dict[str, object] = {**cell, "failed_runs": len(failed)}
-    figures.update(previous_period=_previous(period), previous_runs=prior["runs"])
-    figures.update(
-        previous_pass_rate_bp=prior["pass_rate_bp"] if previous else None,
-        pass_rate_delta_bp=cell["pass_rate_bp"] - prior["pass_rate_bp"]
-        if previous and runs
-        else None,
-    )
-    figures.update(by_recipe=grouped_pass_rates(runs, "recipe"), by_equipment=by_equipment)
-    figures.update(failure_mode_counts=modes, repeat_failure_equipment=repeats)
-    figures.update(
-        failed_without_recipe=[str(r["code"]) for r in failed if str(r["recipe"]) not in recipes]
-    )
-    figures.update(equipment_streaks=streaks, active_recipes=recipe_rows)
-    figures.update(
-        never_succeeded_recipes=[r["recipe"] for r in recipe_rows if r["never_succeeded"]],
-        deviation=_deviations(runs, recipes),
-    )
-    figures["basis"] = (
+    out: dict[str, object] = {**cell, "failed_runs": len(failed)}
+    out.update(previous_period=_previous(period), previous_runs=prior["runs"])
+    out["previous_pass_rate_bp"] = prior["pass_rate_bp"] if previous else None
+    delta = cell["pass_rate_bp"] - prior["pass_rate_bp"] if previous and runs else None
+    out["pass_rate_delta_bp"] = delta
+    out.update(by_recipe=grouped_pass_rates(runs, "recipe"), by_equipment=by_equipment)
+    out.update(failure_mode_counts=modes, repeat_failure_equipment=repeats)
+    out["failed_without_recipe"] = [
+        str(r["code"]) for r in failed if str(r["recipe"]) not in recipes
+    ]
+    out.update(equipment_streaks=streaks, active_recipes=recipe_rows)
+    out["never_succeeded_recipes"] = [r["recipe"] for r in recipe_rows if r["never_succeeded"]]
+    out["deviation"] = _deviations(runs, recipes)
+    out["basis"] = (
         "passed flag as recorded (validator-checked); modes recomputed by "
         "validation_failures; temperature deviation is above the recipe minimum"
     )
-    return _s.period_report(period, **figures)
+    return _s.period_report(period, **out)
 
 
 Pair = tuple[Record, Record, Record]
@@ -182,24 +175,28 @@ def _grouped_doses(pairs: list[Pair], key: Callable[[Pair], str]) -> dict[str, d
     return {name: _dose_cell(groups[name]) for name in sorted(groups)}
 
 
+def _shrinkage_row(lot_code: str, check: Record, lot: Record, dosed_ml: int) -> dict[str, object]:
+    book, variance = _n(check, "book_ml"), _n(check, "variance_ml")
+    row: dict[str, object] = {"lot": lot_code, "chemical": lot.get("chemical", "")}
+    row.update(concentration_bp=lot.get("concentration_bp"), checked_on=check["checked_on"])
+    row.update(dosed_ml_in_period=dosed_ml, book_ml=book, counted_ml=check["counted_ml"])
+    row.update(
+        variance_ml=variance,
+        shrinkage_ml=max(0, -variance),
+        shrinkage_bp=ratio_bp(-variance, book) if book and variance < 0 else 0,
+    )
+    return row
+
+
 def _shrinkage(
     checks: list[Record], lots: dict[str, Record], dosed_by_lot: dict[str, int]
 ) -> tuple[list[dict[str, object]], list[str]]:
     latest = _s.latest_by(checks, "lot", "checked_on", "code")
-    rows: list[dict[str, object]] = []
-    for lot_code, check in latest.items():
-        if lot_code not in dosed_by_lot:
-            continue
-        book, variance, lot = _n(check, "book_ml"), _n(check, "variance_ml"), lots.get(lot_code, {})
-        row: dict[str, object] = {"lot": lot_code, "chemical": lot.get("chemical", "")}
-        row.update(concentration_bp=lot.get("concentration_bp"), checked_on=check["checked_on"])
-        row["dosed_ml_in_period"] = dosed_by_lot[lot_code]
-        row.update(book_ml=book, counted_ml=check["counted_ml"], variance_ml=variance)
-        row.update(
-            shrinkage_ml=max(0, -variance),
-            shrinkage_bp=ratio_bp(-variance, book) if book and variance < 0 else 0,
-        )
-        rows.append(row)
+    rows = [
+        _shrinkage_row(code, check, lots.get(code, {}), dosed_by_lot[code])
+        for code, check in latest.items()
+        if code in dosed_by_lot
+    ]
     ranked = sorted(rows, key=lambda r: (-int(str(r["shrinkage_bp"])), str(r["lot"])))
     return ranked, sorted(code for code in latest if code not in dosed_by_lot)
 
@@ -213,17 +210,13 @@ def _alarms(alarms: list[Record], cycles: int) -> dict[str, object]:
         and (raised := date_of(row["raised_on"])) is not None
     ]
     by_type = _s.count_by(alarms, "alarm_type")
-    figures: dict[str, object] = {"alarms_raised": len(alarms), "alarms_cleared": len(closed)}
-    figures.update(
-        alarms_open=sum(1 for r in alarms if r["status"] != "cleared"),
-        mean_days_to_close=_mean(closed),
-        median_days_to_close=_s.median_of(closed),
-    )
-    figures.update(
-        alarms_per_100_cycles_bp=_s.ratio_bp_or_none(len(alarms), cycles),
-        by_alarm_type=dict(sorted(by_type.items())),
-    )
-    figures["repeat_alarm_types"] = _s.ranked_by(
+    out: dict[str, object] = {"alarms_raised": len(alarms), "alarms_cleared": len(closed)}
+    out["alarms_open"] = sum(1 for r in alarms if r["status"] != "cleared")
+    out["mean_days_to_close"] = _mean(closed)
+    out["median_days_to_close"] = _s.median_of(closed)
+    out["alarms_per_100_cycles_bp"] = _s.ratio_bp_or_none(len(alarms), cycles)
+    out["by_alarm_type"] = dict(sorted(by_type.items()))
+    out["repeat_alarm_types"] = _s.ranked_by(
         [
             {"alarm_type": name, "alarms": n, "share_bp": ratio_bp(n, len(alarms))}
             for name, n in by_type.items()
@@ -231,7 +224,7 @@ def _alarms(alarms: list[Record], cycles: int) -> dict[str, object]:
         ],
         "alarms",
     )
-    return figures
+    return out
 
 
 def _recovery_row(equipment: str, group: list[Record]) -> dict[str, object]:
@@ -242,7 +235,7 @@ def _recovery_row(equipment: str, group: list[Record]) -> dict[str, object]:
 
 def chemical_efficiency_report(store: Store, period: str) -> dict[str, object]:
     """Dose intensity, active chemical, shrinkage, recovery, alarm load."""
-    period_bounds(period)
+    _start, _end = period_bounds(period)
     lots = _s.records_by_code(store, "cip_chemical_lot")
     cycles = {
         str(r["code"]): r
@@ -272,24 +265,17 @@ def chemical_efficiency_report(store: Store, period: str) -> dict[str, object]:
     ]
     recovered = sum(int(str(r["recovered_ml"])) for r in recovery)
     reused = sum(int(str(r["reused_ml"])) for r in recovery)
-    figures: dict[str, object] = {"cycles_in_period": len(cycles), **_dose_cell(pairs)}
-    figures.update(
-        by_chemical=_grouped_doses(pairs, lambda p: str(p[1]["chemical"])),
-        by_equipment=_grouped_doses(pairs, lambda p: str(p[2]["equipment"])),
-    )
-    figures["doses_excluded_void_or_outside_period"] = excluded
-    figures.update(shrinkage_by_lot=shrinkage, checked_lots_not_dosed_in_period=not_dosed)
-    figures.update(
-        rinse_recovery_by_equipment=_s.ranked_by(recovery, "reused_ml"),
-        rinse_recovered_ml=recovered,
-        rinse_reused_ml=reused,
-    )
-    figures.update(
-        rinse_recovery_bp=_s.ratio_bp_or_none(reused, recovered),
-        alarms=_alarms(_s.period_rows(store, "cip_alarm", "raised_on", period), len(cycles)),
-    )
-    figures["basis"] = (
+    out: dict[str, object] = {"cycles_in_period": len(cycles), **_dose_cell(pairs)}
+    out["by_chemical"] = _grouped_doses(pairs, lambda p: str(p[1]["chemical"]))
+    out["by_equipment"] = _grouped_doses(pairs, lambda p: str(p[2]["equipment"]))
+    out["doses_excluded_void_or_outside_period"] = excluded
+    out.update(shrinkage_by_lot=shrinkage, checked_lots_not_dosed_in_period=not_dosed)
+    out["rinse_recovery_by_equipment"] = _s.ranked_by(recovery, "reused_ml")
+    out.update(rinse_recovered_ml=recovered, rinse_reused_ml=reused)
+    out["rinse_recovery_bp"] = _s.ratio_bp_or_none(reused, recovered)
+    out["alarms"] = _alarms(_s.period_rows(store, "cip_alarm", "raised_on", period), len(cycles))
+    out["basis"] = (
         "no lot price field (cost None, ml stated); no re-measured "
         "concentration on stock checks (shrinkage is the proxy)"
     )
-    return _s.period_report(period, **figures)
+    return _s.period_report(period, **out)

@@ -92,36 +92,41 @@ def _dose_before_transition(store: Store, record: Record, target: str, actor: st
         store.transition("cip_chemical_lot", str(lot["code"]), "active", actor)
 
 
+def _lot_row(lot: Record, drawn_ml: int, today: date) -> dict[str, object]:
+    expires = date_of(lot["expires_on"]) or today
+    row: dict[str, object] = {**pick(lot, "code", "chemical", "status", "expires_on")}
+    row.update(quantity_ml=lot["quantity_ml"], remaining_ml=int(lot["quantity_ml"] or 0) - drawn_ml)
+    row.update(
+        expired=expires < today,
+        expiring_soon=today <= expires <= today + timedelta(days=EXPIRY_WARNING_DAYS),
+    )
+    return row
+
+
 def chemical_stock_report(store: Store, today: date) -> dict[str, object]:
-    """Remaining chemical per active lot, expiry warnings first."""
-    rows: list[dict[str, object]] = []
-    by_chemical: dict[str, int] = {}
+    """Remaining chemical per active lot, expiry warnings first.
+
+    Doses are scanned once and totalled by lot in memory; the
+    report never queries per lot.
+    """
+    drawn = sum_by(
+        (dose for dose in store.all_records("chemical_dose") if dose["status"] == "recorded"),
+        "chemical_lot",
+        "dosed_ml",
+    )
     lots = [
         lot
         for lot in store.all_records("cip_chemical_lot")
         if lot["status"] in ("active", "quarantined")
     ]
-    for lot in lots:
-        remaining = int(lot["quantity_ml"] or 0) - _lot_drawn(store, str(lot["code"]))
-        expires = date_of(lot["expires_on"]) or today
-        rows.append(
-            {
-                **pick(lot, "code", "chemical", "status", "expires_on"),
-                "quantity_ml": lot["quantity_ml"],
-                "remaining_ml": remaining,
-                "expired": expires < today,
-                "expiring_soon": today <= expires <= today + timedelta(days=EXPIRY_WARNING_DAYS),
-            }
-        )
-        if lot["status"] == "active":
-            key = str(lot["chemical"])
-            by_chemical[key] = by_chemical.get(key, 0) + remaining
+    rows = [_lot_row(lot, drawn.get(str(lot["code"]), 0), today) for lot in lots]
     rows.sort(key=lambda row: (str(row["expires_on"]), str(row["code"])))
+    active = [row for row in rows if row["status"] == "active"]
     return as_of_report(
         today,
         lots=rows,
         lot_count=len(rows),
-        remaining_by_chemical_ml=by_chemical,
+        remaining_by_chemical_ml=sum_by(active, "chemical", "remaining_ml"),
         expiring_soon=[row["code"] for row in rows if row["expiring_soon"]],
         expired=[row["code"] for row in rows if row["expired"]],
     )
@@ -222,31 +227,29 @@ def _boiler_validate(store: Store, values: Record) -> None:
         )
 
 
+def _boiler_flags(row: Record) -> list[str]:
+    pressure, level = int(row["pressure_kpa"] or 0), int(row["water_level_bp"] or 0)
+    checks = (
+        (pressure < BOILER_PRESSURE_MIN_KPA, "pressure_low"),
+        (pressure > BOILER_PRESSURE_MAX_KPA, "pressure_high"),
+        (level < BOILER_LEVEL_MIN_BP, "water_level_low"),
+        (level > BOILER_LEVEL_MAX_BP, "water_level_high"),
+    )
+    return [flag for breached, flag in checks if breached]
+
+
 def boiler_report(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
     """Boiler logs in a recent window outside operating bands."""
     since = (today - timedelta(days=within_days)).isoformat()
-    rows: list[dict[str, object]] = []
     logs = store.all_records("boiler_log", filters={"status": "recorded"})
-    for row in [r for r in logs if str(r["logged_on"]) >= since]:
-        pressure = int(row["pressure_kpa"] or 0)
-        level = int(row["water_level_bp"] or 0)
-        flags: list[str] = []
-        if pressure < BOILER_PRESSURE_MIN_KPA:
-            flags.append("pressure_low")
-        if pressure > BOILER_PRESSURE_MAX_KPA:
-            flags.append("pressure_high")
-        if level < BOILER_LEVEL_MIN_BP:
-            flags.append("water_level_low")
-        if level > BOILER_LEVEL_MAX_BP:
-            flags.append("water_level_high")
-        if flags:
-            rows.append(
-                {
-                    **pick(row, "code", "equipment", "logged_on", "pressure_kpa"),
-                    "water_level_bp": level,
-                    "flags": flags,
-                }
-            )
+    rows: list[dict[str, object]] = [
+        {
+            **pick(row, "code", "equipment", "logged_on", "pressure_kpa", "water_level_bp"),
+            "flags": flags,
+        }
+        for row in logs
+        if str(row["logged_on"]) >= since and (flags := _boiler_flags(row))
+    ]
     rows.sort(key=lambda row: (str(row["logged_on"]), str(row["code"])))
     return rows
 

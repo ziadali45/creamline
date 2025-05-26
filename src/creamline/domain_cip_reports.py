@@ -24,6 +24,7 @@ from creamline.summaries import (
     ranked_by,
     records_by_code,
     sorted_by,
+    sum_by,
 )
 from creamline.units import date_of, ratio_bp
 
@@ -89,12 +90,12 @@ def validation_report(store: Store, period: str) -> dict[str, object]:
         for row in runs
         if not row["passed"] and str(row["recipe"]) in recipes
     ]
-    passed = sum(cell["passed"] for cell in circuits.values())
+    total = pass_cell(runs)
     return period_report(
         period,
-        runs=len(runs),
-        passed=passed,
-        pass_rate_bp=ratio_bp(passed, len(runs)) if runs else 0,
+        runs=total["runs"],
+        passed=total["passed"],
+        pass_rate_bp=total["pass_rate_bp"],
         by_circuit=circuits,
         failed_runs=sorted_by(failed, "run_on"),
         verified=sum(1 for row in runs if row["status"] == "verified"),
@@ -135,14 +136,15 @@ def alarm_register(store: Store, today: date) -> dict[str, object]:
         )
     )
     open_rows = [row for row in rows if row["status"] != "cleared"]
-    by_type = count_by(rows, "alarm_type")
+    open_by_severity = count_by(open_rows, "severity")
+    open_by_status = count_by(open_rows, "status")
     return as_of_report(
         today,
         alarms=rows,
         open_count=len(open_rows),
-        critical_open=sum(1 for row in open_rows if row["severity"] == "critical"),
-        escalated=sum(1 for row in open_rows if row["status"] == "escalated"),
-        by_type=by_type,
+        critical_open=open_by_severity.get("critical", 0),
+        escalated=open_by_status.get("escalated", 0),
+        by_type=count_by(rows, "alarm_type"),
         oldest_open_age_days=max((int(str(row["age_days"])) for row in open_rows), default=0),
     )
 
@@ -162,14 +164,15 @@ def stock_check_report(store: Store, period: str) -> dict[str, object]:
         }
         for row in period_rows(store, "chemical_stock_check", "checked_on", period)
     ]
-    shortages = [row for row in rows if int(str(row["variance_ml"])) < 0]
+    by_status = count_by(rows, "status")
+    shortage = sum_by(rows, "status", lambda r: max(0, -int(str(r["variance_ml"]))))
     return period_report(
         period,
         checks=sorted_by(rows, "checked_on"),
-        total_variance_ml=sum(int(str(row["variance_ml"])) for row in rows),
-        shortage_ml=sum(-int(str(row["variance_ml"])) for row in shortages),
-        investigating=sum(1 for row in rows if row["status"] == "investigated"),
-        unreconciled=sum(1 for row in rows if row["status"] != "reconciled"),
+        total_variance_ml=sum(sum_by(rows, "status", "variance_ml").values()),
+        shortage_ml=sum(shortage.values()),
+        investigating=by_status.get("investigated", 0),
+        unreconciled=len(rows) - by_status.get("reconciled", 0),
     )
 
 
@@ -179,8 +182,8 @@ def water_reuse_report(store: Store, period: str) -> dict[str, object]:
         store, "rinse_water_reuse", "recorded_on", period, exclude_statuses=("void",)
     )
     cells = {name: reuse_cell(group) for name, group in grouped_by(rows, "equipment").items()}
-    recovered = sum(cell["recovered_ml"] for cell in cells.values())
-    reused = sum(cell["reused_ml"] for cell in cells.values())
+    total = reuse_cell(rows)
+    recovered, reused = total["recovered_ml"], total["reused_ml"]
     ranked: list[dict[str, object]] = [
         {
             "equipment": equipment,
@@ -193,12 +196,12 @@ def water_reuse_report(store: Store, period: str) -> dict[str, object]:
     ]
     return period_report(
         period,
-        records=len(rows),
+        records=total["records"],
         by_equipment=ranked_by(ranked, "reused_ml"),
         recovered_ml=recovered,
         reused_ml=reused,
         reuse_bp=ratio_bp(reused, recovered) if recovered else 0,
-        unaccounted_ml=sum(cell["unaccounted_ml"] for cell in cells.values()),
+        unaccounted_ml=total["unaccounted_ml"],
     )
 
 
