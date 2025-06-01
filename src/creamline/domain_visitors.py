@@ -182,28 +182,32 @@ def _consignment_line_validate(store: Store, values: Record, existing: Record | 
         )
 
 
+def _manifest_line(row: Record, lots: dict[str, Record]) -> dict[str, object]:
+    lot = lots[str(row["finished_lot"])]
+    units = int(row["units"] or 0)
+    return {
+        **pick(row, "code", "finished_lot"),
+        "product_name": lot["product_name"],
+        "units": units,
+        "weight_grams": units * int(lot["unit_weight_grams"] or 0),
+        "value_cents": units * int(lot["unit_price_cents"] or 0),
+        "expires_on": lot["expires_on"],
+    }
+
+
 def consignment_manifest(store: Store, consignment_code: str) -> dict[str, object]:
     """Packed lines for one consignment with weight and value totals."""
     consignment = store.get("export_consignment", consignment_code)
-    lines: list[dict[str, object]] = []
-    packed = store.all_records(
-        "consignment_line", filters={"consignment": consignment_code, "status": "packed"}
-    )
     lots = records_by_code(store, "finished_lot")
-    for row in packed:
-        lot = lots[str(row["finished_lot"])]
-        units = int(row["units"] or 0)
-        lines.append(
-            {
-                **pick(row, "code", "finished_lot"),
-                "product_name": lot["product_name"],
-                "units": units,
-                "weight_grams": units * int(lot["unit_weight_grams"] or 0),
-                "value_cents": units * int(lot["unit_price_cents"] or 0),
-                "expires_on": lot["expires_on"],
-            }
-        )
-    lines.sort(key=lambda row: str(row["code"]))
+    lines = sorted(
+        (
+            _manifest_line(row, lots)
+            for row in store.all_records(
+                "consignment_line", filters={"consignment": consignment_code, "status": "packed"}
+            )
+        ),
+        key=lambda row: str(row["code"]),
+    )
     return {
         "consignment": consignment["code"],
         **pick(consignment, "destination_country", "status"),

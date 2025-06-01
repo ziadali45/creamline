@@ -24,6 +24,7 @@ from creamline.summaries import (
     period_report,
     period_rows,
     pick,
+    sum_by,
 )
 from creamline.units import ratio_bp
 
@@ -39,6 +40,20 @@ def _live_lines_by_pack(store: Store) -> dict[str, list[Record]]:
     return grouped
 
 
+def _pack_row(pack: Record, lines: list[Record]) -> dict[str, object]:
+    line_weight = sum(_grams(line, "units") * _grams(line, "unit_weight_grams") for line in lines)
+    net = _grams(pack, "net_grams")
+    return {
+        **pick(pack, "code", "pack_number", "status", "seal_number", "pallet"),
+        "gross_grams": _grams(pack, "gross_grams"),
+        "net_grams": net,
+        "line_units": sum(_grams(line, "units") for line in lines),
+        "line_weight_grams": line_weight,
+        "unaccounted_grams": net - line_weight,
+        "fill_bp": ratio_bp(line_weight, net) if net else 0,
+    }
+
+
 def pack_manifest(store: Store, consignment_code: str) -> dict[str, object]:
     """Packs, line weight vs net, and pallet loads for a consignment."""
     consignment = store.get("export_consignment", consignment_code)
@@ -52,27 +67,11 @@ def pack_manifest(store: Store, consignment_code: str) -> dict[str, object]:
         str(row["code"]): row
         for row in store.all_records("export_pallet", filters={"consignment": consignment_code})
     }
-    pack_rows: list[dict[str, object]] = []
-    load_by_pallet: dict[str, int] = defaultdict(int)
-    for pack in sorted(packs, key=lambda row: str(row["pack_number"])):
-        lines = lines_by_pack.get(str(pack["code"]), [])
-        line_weight = sum(
-            _grams(line, "units") * _grams(line, "unit_weight_grams") for line in lines
-        )
-        net = _grams(pack, "net_grams")
-        if pack.get("pallet"):
-            load_by_pallet[str(pack["pallet"])] += _grams(pack, "gross_grams")
-        pack_rows.append(
-            {
-                **pick(pack, "code", "pack_number", "status", "seal_number", "pallet"),
-                "gross_grams": _grams(pack, "gross_grams"),
-                "net_grams": net,
-                "line_units": sum(_grams(line, "units") for line in lines),
-                "line_weight_grams": line_weight,
-                "unaccounted_grams": net - line_weight,
-                "fill_bp": ratio_bp(line_weight, net) if net else 0,
-            }
-        )
+    pack_rows = [
+        _pack_row(pack, lines_by_pack.get(str(pack["code"]), []))
+        for pack in sorted(packs, key=lambda row: str(row["pack_number"]))
+    ]
+    load_by_pallet = sum_by([pack for pack in packs if pack.get("pallet")], "pallet", "gross_grams")
     pallet_rows = [
         {
             **pick(pallet, "code", "position", "status"),

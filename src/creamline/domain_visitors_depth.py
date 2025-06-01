@@ -11,11 +11,18 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record, Value
-from creamline.domain_visitors import consignment_manifest
+from creamline.domain_export_analytics import manifest_weights_by_consignment
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, period_rows, pick, sorted_by
+from creamline.summaries import (
+    as_of_report,
+    grouped_by,
+    period_report,
+    period_rows,
+    pick,
+    sorted_by,
+)
 from creamline.units import date_of, minutes_of_day, ratio_bp
 
 VENUE_CAPACITY = {"tasting_room": 24, "cave": 12, "courtyard": 60}
@@ -95,158 +102,149 @@ register("freight_booking", validate=_freight_validate)
 register("customs_declaration", validate=_customs_validate)
 
 
+def _field(rows: list[Record], field: str) -> int:
+    return sum(int(row[field] or 0) for row in rows)
+
+
+def _venue_row(venue: str, rows: list[Record]) -> dict[str, object]:
+    return {
+        "venue": venue,
+        "capacity": VENUE_CAPACITY.get(venue, 0),
+        "events": len(rows),
+        "guests": _field(rows, "guests"),
+        "fee_cents": _field(rows, "hire_fee_cents"),
+        "minutes": sum(
+            minutes_of_day(row["ends_at"], "ends_at")
+            - minutes_of_day(row["starts_at"], "starts_at")
+            for row in rows
+        ),
+    }
+
+
 def events_report(store: Store, period: str) -> dict[str, object]:
     """Private-event revenue, deposits held, and venue use."""
     events = period_rows(store, "private_event", "event_on", period)
     live = [e for e in events if e["status"] in ("confirmed", "completed")]
-    by_venue: dict[str, dict[str, int]] = {}
-    for event in live:
-        bucket = by_venue.setdefault(
-            str(event["venue"]), {"events": 0, "guests": 0, "fee_cents": 0, "minutes": 0}
-        )
-        bucket["events"] += 1
-        bucket["guests"] += int(event["guests"] or 0)
-        bucket["fee_cents"] += int(event["hire_fee_cents"] or 0)
-        bucket["minutes"] += minutes_of_day(event["ends_at"], "ends_at") - minutes_of_day(
-            event["starts_at"], "starts_at"
-        )
+    confirmed = [e for e in live if e["status"] == "confirmed"]
     return period_report(
         period,
         events=len(events),
         confirmed_or_completed=len(live),
         enquiries=sum(1 for e in events if e["status"] == "enquiry"),
         cancelled=sum(1 for e in events if e["status"] == "cancelled"),
-        hire_revenue_cents=sum(int(e["hire_fee_cents"] or 0) for e in live),
-        deposits_held_cents=sum(
-            int(e["deposit_cents"] or 0) for e in live if e["status"] == "confirmed"
-        ),
-        balance_due_cents=sum(
-            int(e["hire_fee_cents"] or 0) - int(e["deposit_cents"] or 0)
-            for e in live
-            if e["status"] == "confirmed"
-        ),
+        hire_revenue_cents=_field(live, "hire_fee_cents"),
+        deposits_held_cents=_field(confirmed, "deposit_cents"),
+        balance_due_cents=_field(confirmed, "hire_fee_cents") - _field(confirmed, "deposit_cents"),
         by_venue=[
-            {"venue": venue, "capacity": VENUE_CAPACITY.get(venue, 0), **totals}
-            for venue, totals in sorted(by_venue.items())
+            _venue_row(venue, rows) for venue, rows in sorted(grouped_by(live, "venue").items())
         ],
     )
+
+
+def _source_row(source: str, rows: list[Record]) -> dict[str, object]:
+    return {
+        "source": source,
+        "responses": len(rows),
+        "average_rating_tenths": _field(rows, "rating") * 10 // len(rows),
+        "would_return": sum(1 for row in rows if row["would_return"]),
+    }
 
 
 def feedback_report(store: Store, period: str) -> dict[str, object]:
     """Ratings by source, would-return share, low ratings named."""
     rows = period_rows(store, "visitor_feedback", "visit_on", period, only_statuses=("recorded",))
-    by_source: dict[str, dict[str, int]] = {}
-    for row in rows:
-        bucket = by_source.setdefault(
-            str(row["source"]), {"responses": 0, "rating_total": 0, "would_return": 0}
-        )
-        bucket["responses"] += 1
-        bucket["rating_total"] += int(row["rating"] or 0)
-        bucket["would_return"] += 1 if row["would_return"] else 0
-    low = [
-        pick(row, "code", "visit_on", "source", "rating", "comment")
-        for row in sorted(rows, key=lambda r: (int(r["rating"] or 0), str(r["visit_on"])))
-        if int(row["rating"] or 0) <= 2
-    ]
-    total_rating = sum(int(row["rating"] or 0) for row in rows)
     return period_report(
         period,
         responses=len(rows),
-        average_rating_tenths=total_rating * 10 // len(rows) if rows else 0,
-        would_return_bp=ratio_bp(sum(1 for row in rows if row["would_return"]), len(rows))
+        average_rating_tenths=_field(rows, "rating") * 10 // len(rows) if rows else 0,
+        would_return_bp=ratio_bp(sum(1 for r in rows if r["would_return"]), len(rows))
         if rows
         else 0,
-        five_star_share_bp=ratio_bp(
-            sum(1 for row in rows if int(row["rating"] or 0) == 5), len(rows)
-        )
+        five_star_share_bp=ratio_bp(sum(1 for r in rows if int(r["rating"] or 0) == 5), len(rows))
         if rows
         else 0,
         by_source=[
-            {
-                "source": source,
-                "responses": totals["responses"],
-                "average_rating_tenths": totals["rating_total"] * 10 // totals["responses"],
-                "would_return": totals["would_return"],
-            }
-            for source, totals in sorted(by_source.items())
+            _source_row(source, own) for source, own in sorted(grouped_by(rows, "source").items())
         ],
-        low_ratings=low,
+        low_ratings=[
+            pick(row, "code", "visit_on", "source", "rating", "comment")
+            for row in sorted(rows, key=lambda r: (int(r["rating"] or 0), str(r["visit_on"])))
+            if int(row["rating"] or 0) <= 2
+        ],
     )
+
+
+def _mode_row(mode: str, rows: list[Record]) -> dict[str, object]:
+    return {
+        "mode": mode,
+        "bookings": len(rows),
+        "freight_cents": _field(rows, "freight_cost_cents"),
+        "insurance_cents": _field(rows, "insurance_cents"),
+    }
 
 
 def freight_report(store: Store, period: str) -> dict[str, object]:
-    """Freight spend by mode and carrier, cost per manifest kilogram."""
+    """Freight spend by mode and carrier, cost per manifest kilogram.
+
+    Manifest weight comes from one batched scan grouped by
+    consignment, not a manifest query per booking; a booking
+    whose consignment packed nothing weighs zero, as before.
+    """
     bookings = period_rows(
         store, "freight_booking", "departs_on", period, exclude_statuses=("cancelled",)
     )
-    by_mode: dict[str, dict[str, int]] = {}
-    total_weight = 0
-    transit_days: list[int] = []
-    for booking in bookings:
-        bucket = by_mode.setdefault(
-            str(booking["mode"]), {"bookings": 0, "freight_cents": 0, "insurance_cents": 0}
-        )
-        bucket["bookings"] += 1
-        bucket["freight_cents"] += int(booking["freight_cost_cents"] or 0)
-        bucket["insurance_cents"] += int(booking["insurance_cents"] or 0)
-        manifest = consignment_manifest(store, str(booking["consignment"]))
-        total_weight += int(str(manifest["total_weight_grams"]))
-        departs, arrives = date_of(booking["departs_on"]), date_of(booking["arrives_on"])
-        if departs and arrives:
-            transit_days.append((arrives - departs).days)
-    freight_total = sum(int(b["freight_cost_cents"] or 0) for b in bookings)
+    weights = manifest_weights_by_consignment(store)
+    total_weight = sum(weights.get(str(b["consignment"]), 0) for b in bookings)
+    transit = [
+        (arrives - departs).days
+        for b in bookings
+        if (departs := date_of(b["departs_on"])) and (arrives := date_of(b["arrives_on"]))
+    ]
+    freight_total = _field(bookings, "freight_cost_cents")
     return period_report(
         period,
         bookings=len(bookings),
         freight_cents=freight_total,
-        insurance_cents=sum(int(b["insurance_cents"] or 0) for b in bookings),
+        insurance_cents=_field(bookings, "insurance_cents"),
         manifest_weight_grams=total_weight,
         freight_cents_per_kg=freight_total * 1000 // total_weight if total_weight else 0,
-        average_transit_days_tenths=(
-            sum(transit_days) * 10 // len(transit_days) if transit_days else 0
-        ),
-        by_mode=[{"mode": mode, **totals} for mode, totals in sorted(by_mode.items())],
+        average_transit_days_tenths=sum(transit) * 10 // len(transit) if transit else 0,
+        by_mode=[
+            _mode_row(mode, rows) for mode, rows in sorted(grouped_by(bookings, "mode").items())
+        ],
         in_transit=sum(1 for b in bookings if b["status"] == "in_transit"),
         delivered=sum(1 for b in bookings if b["status"] == "delivered"),
     )
 
 
+def _customs_row(declaration: Record, today: date) -> dict[str, object]:
+    expected = int(declaration["customs_value_cents"] or 0) * int(declaration["duty_bp"] or 0)
+    paid = int(declaration["duty_paid_cents"] or 0)
+    return {
+        **pick(declaration, "code", "consignment", "declaration_number", "declared_on", "status"),
+        "customs_value_cents": int(declaration["customs_value_cents"] or 0),
+        "expected_duty_cents": expected // 10000,
+        "duty_paid_cents": paid,
+        "variance_cents": paid - expected // 10000,
+        "days_since_declared": (today - (date_of(declaration["declared_on"]) or today)).days,
+    }
+
+
 def customs_register(store: Store, today: date) -> dict[str, object]:
     """Declarations by state with expected-versus-paid duty variance."""
-    declarations = store.all_records("customs_declaration")
-    rows: list[dict[str, object]] = []
-    for declaration in declarations:
-        expected = (
-            int(declaration["customs_value_cents"] or 0) * int(declaration["duty_bp"] or 0) // 10000
-        )
-        paid = int(declaration["duty_paid_cents"] or 0)
-        rows.append(
-            {
-                **pick(
-                    declaration,
-                    "code",
-                    "consignment",
-                    "declaration_number",
-                    "declared_on",
-                    "status",
-                ),
-                "customs_value_cents": int(declaration["customs_value_cents"] or 0),
-                "expected_duty_cents": expected,
-                "duty_paid_cents": paid,
-                "variance_cents": paid - expected,
-                "days_since_declared": (
-                    today - (date_of(declaration["declared_on"]) or today)
-                ).days,
-            }
-        )
+    rows = [_customs_row(d, today) for d in store.all_records("customs_declaration")]
     held = [row for row in rows if row["status"] == "held"]
+
+    def total(field: str, subset: list[dict[str, object]] = rows) -> int:
+        return sum(int(str(row[field])) for row in subset)
+
     return as_of_report(
         today,
         declarations=sorted_by(rows, "declared_on"),
         held_count=len(held),
-        held_value_cents=sum(int(str(row["customs_value_cents"])) for row in held),
+        held_value_cents=total("customs_value_cents", held),
         cleared_count=sum(1 for row in rows if row["status"] == "cleared"),
-        total_expected_duty_cents=sum(int(str(row["expected_duty_cents"])) for row in rows),
-        total_duty_paid_cents=sum(int(str(row["duty_paid_cents"])) for row in rows),
-        total_variance_cents=sum(int(str(row["variance_cents"])) for row in rows),
+        total_expected_duty_cents=total("expected_duty_cents"),
+        total_duty_paid_cents=total("duty_paid_cents"),
+        total_variance_cents=total("variance_cents"),
     )
