@@ -27,16 +27,23 @@ def _shipped_france(seeded: SeedStore) -> None:
     seeded.move("export_consignment", "exp-1", "shipped")
 
 
-def _france_lane(seeded: SeedStore) -> dict:
+def _germany(seeded: SeedStore) -> None:
+    seeded.make("export_consignment", "exp-2", customer="deli", destination_country="DE")
+
+
+def _lanes(seeded: SeedStore) -> dict:
     report = export_lane_report(seeded, "2026-06")
-    lanes = {lane["destination_country"]: lane for lane in report["lanes"]}
     assert report["consignments"] == 2
-    return lanes["FR"]
+    return {lane["destination_country"]: lane for lane in report["lanes"]}
+
+
+def _france_lane(seeded: SeedStore) -> dict:
+    return _lanes(seeded)["FR"]
 
 
 def test_lane_freight_lead_and_documents(seeded: SeedStore) -> None:
     _shipped_france(seeded)
-    seeded.make("export_consignment", "exp-2", customer="deli", destination_country="DE")
+    _germany(seeded)
     seed_freight(seeded)
     seed_freight(
         seeded,
@@ -55,6 +62,10 @@ def test_lane_freight_lead_and_documents(seeded: SeedStore) -> None:
     assert lane["freight_cents"] == 30_000
     assert lane["freight_cents_per_kg"] == 1_000
     assert lane["freight_by_mode"] == {"road": 1, "sea": 1}
+    assert lane["freight_by_status"] == {"booked": 2}
+    assert lane["insurance_cents_per_kg"] == 50
+    assert lane["documents_by_status"] == {"verified": 4}
+    assert lane["documents_verified"] == 4
     assert lane["booked_to_depart_days"]["median"] == 7
     assert lane["booked_to_depart_days"]["max"] == 9
     assert lane["depart_to_arrive_days"]["median"] == 3
@@ -73,7 +84,7 @@ def test_lane_freight_lead_and_documents(seeded: SeedStore) -> None:
 
 def test_lane_customs_packs_pallets_indicators(seeded: SeedStore) -> None:
     _shipped_france(seeded)
-    seeded.make("export_consignment", "exp-2", customer="deli", destination_country="DE")
+    _germany(seeded)
     seed_customs(seeded)
     seeded.move("customs_declaration", "cus-1", "held")
     seed_customs(
@@ -91,12 +102,7 @@ def test_lane_customs_packs_pallets_indicators(seeded: SeedStore) -> None:
     seed_pack(seeded, pallet="pallet-1")
     seed_line(seeded)
     seed_pack(
-        seeded,
-        "pack-2",
-        pack_number="P-002",
-        gross_grams=9_500,
-        net_grams=9_000,
-        pallet="pallet-1",
+        seeded, "pack-2", pack_number="P-002", gross_grams=9_500, net_grams=9_000, pallet="pallet-1"
     )
     seed_inspection(seeded, result="fail", defect_count=2)
     seed_inspection(seeded, "insp-2", inspected_on="2026-06-12")
@@ -112,6 +118,8 @@ def test_lane_customs_packs_pallets_indicators(seeded: SeedStore) -> None:
     assert lane["customs_rejected_bp"] is None
     assert lane["customs_held_age_days"]["median"] == 16
     assert lane["customs_held_value_cents"] == 85_000
+    assert lane["customs_expected_duty_cents"] == 14_200
+    assert lane["customs_duty_paid_cents"] == 13_700
     assert lane["pack_line_weight_grams"] == 10_000
     assert lane["first_pass_bp"] == 5_000
     assert lane["reinspections"] == 1
@@ -121,14 +129,16 @@ def test_lane_customs_packs_pallets_indicators(seeded: SeedStore) -> None:
     assert lane["empty_pallets"] == ["pallet-2"]
     assert lane["indicators_triggered_bp"] == 5_000
     assert lane["triggered_packs"] == ["pack-1"]
+    assert lane["sealed_packs"] == 0
+    assert lane["packs_without_pallet"] == []
+    assert lane["packs_by_status"] == {"packed": 2}
 
 
 def test_prepared_lane_incomplete_and_basis_gaps(seeded: SeedStore) -> None:
     _shipped_france(seeded)
-    seeded.make("export_consignment", "exp-2", customer="deli", destination_country="DE")
+    _germany(seeded)
     report = export_lane_report(seeded, "2026-06")
-    lanes = {lane["destination_country"]: lane for lane in report["lanes"]}
-    germany = lanes["DE"]
+    germany = _lanes(seeded)["DE"]
     assert germany["without_freight"] == ["exp-2"]
     assert germany["freight_cents_per_kg"] is None
     assert germany["documents_incomplete"][0]["missing_kinds"] == [

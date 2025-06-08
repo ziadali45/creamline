@@ -97,6 +97,41 @@ def pack_manifest(store: Store, consignment_code: str) -> dict[str, object]:
     }
 
 
+def _pack_blockers(
+    pack: Record, inspections: dict[str, Record], triggered_by_pack: dict[str, int]
+) -> list[str]:
+    label = f"pack {pack['pack_number']}"
+    blockers = []
+    if pack["status"] != "sealed":
+        blockers.append(f"{label} is {pack['status']}, not sealed")
+    latest = inspections.get(str(pack["code"]))
+    if latest is None:
+        blockers.append(f"{label} has no inspection")
+    elif latest["result"] != "pass":
+        blockers.append(f"{label} latest inspection failed")
+    if triggered_by_pack.get(str(pack["code"])):
+        blockers.append(f"{label} has a triggered temperature indicator")
+    return blockers
+
+
+def _readiness_row(
+    consignment: Record,
+    packs_by_consignment: dict[str, list[Record]],
+    inspections: dict[str, Record],
+    triggered_by_pack: dict[str, int],
+) -> dict[str, object]:
+    packs = packs_by_consignment.get(str(consignment["code"]), [])
+    blockers = ["no live packs"] if not packs else []
+    for pack in packs:
+        blockers.extend(_pack_blockers(pack, inspections, triggered_by_pack))
+    return {
+        **pick(consignment, "code", "destination_country"),
+        "live_packs": len(packs),
+        "blockers": blockers,
+        "ready": not blockers,
+    }
+
+
 def export_readiness(store: Store, today: date) -> dict[str, object]:
     """Blockers per prepared consignment, from batched scans."""
     consignments = store.all_records("export_consignment", filters={"status": "prepared"})
@@ -115,31 +150,10 @@ def export_readiness(store: Store, today: date) -> dict[str, object]:
     for indicator in store.all_records("temperature_indicator"):
         if indicator["status"] == "read" and int(str(indicator["triggered"] or 0)):
             triggered_by_pack[str(indicator["pack"])] += 1
-    rows: list[dict[str, object]] = []
-    for consignment in sorted(consignments, key=lambda row: str(row["code"])):
-        packs = packs_by_consignment.get(str(consignment["code"]), [])
-        blockers: list[str] = []
-        if not packs:
-            blockers.append("no live packs")
-        for pack in packs:
-            label = f"pack {pack['pack_number']}"
-            if pack["status"] != "sealed":
-                blockers.append(f"{label} is {pack['status']}, not sealed")
-            latest = inspections.get(str(pack["code"]))
-            if latest is None:
-                blockers.append(f"{label} has no inspection")
-            elif latest["result"] != "pass":
-                blockers.append(f"{label} latest inspection failed")
-            if triggered_by_pack.get(str(pack["code"])):
-                blockers.append(f"{label} has a triggered temperature indicator")
-        rows.append(
-            {
-                **pick(consignment, "code", "destination_country"),
-                "live_packs": len(packs),
-                "blockers": blockers,
-                "ready": not blockers,
-            }
-        )
+    rows = [
+        _readiness_row(consignment, packs_by_consignment, inspections, triggered_by_pack)
+        for consignment in sorted(consignments, key=lambda row: str(row["code"]))
+    ]
     return as_of_report(
         today,
         prepared_consignments=len(rows),

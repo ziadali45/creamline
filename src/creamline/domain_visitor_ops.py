@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
+from creamline.domain_visitors import TOUR_MINUTES
 from creamline.errors import ValidationError, conflict
 from creamline.guards import require_unique
 from creamline.hooks import register
@@ -26,8 +27,6 @@ from creamline.summaries import (
     records_by_code,
 )
 from creamline.units import date_of, minutes_of_day, ratio_bp
-
-TOUR_MINUTES = 90
 
 
 def _int(row: Record, field: str) -> int:
@@ -173,29 +172,26 @@ def _visit_after_transition(store: Store, record: Record, actor: str) -> None:
     )
 
 
+def _roster_row(code: str, own: list[Record], guide: Record | None) -> dict[str, object]:
+    minutes = len(own) * TOUR_MINUTES
+    return {
+        "guide": code,
+        "name": guide["name"] if guide else code,
+        "tours": len(own),
+        "completed": sum(1 for row in own if row["status"] == "completed"),
+        "visitors": sum(_int(row, "party_size") for row in own),
+        "tour_minutes": minutes,
+        "guide_cost_cents": minutes * _int(guide, "hourly_rate_cents") // 60 if guide else 0,
+        "languages": sorted({str(row["language"]) for row in own}),
+    }
+
+
 def guide_roster_report(store: Store, period: str) -> dict[str, object]:
     """Guide assignments in a period: tours, visitors, cost."""
     assignments = period_rows(store, "guide_assignment", "tour_on", period)
     guides = records_by_code(store, "tour_guide")
     by_guide = grouped_by(assignments, "guide", where=lambda row: row["status"] != "cancelled")
-    rows: list[dict[str, object]] = []
-    for guide_code, guide_rows in sorted(by_guide.items()):
-        guide = guides.get(guide_code)
-        minutes = len(guide_rows) * TOUR_MINUTES
-        rows.append(
-            {
-                "guide": guide_code,
-                "name": guide["name"] if guide else guide_code,
-                "tours": len(guide_rows),
-                "completed": sum(1 for row in guide_rows if row["status"] == "completed"),
-                "visitors": sum(_int(row, "party_size") for row in guide_rows),
-                "tour_minutes": minutes,
-                "guide_cost_cents": (
-                    minutes * _int(guide, "hourly_rate_cents") // 60 if guide else 0
-                ),
-                "languages": sorted({str(row["language"]) for row in guide_rows}),
-            }
-        )
+    rows = [_roster_row(code, own, guides.get(code)) for code, own in sorted(by_guide.items())]
     return period_report(
         period,
         assignments=len(assignments),

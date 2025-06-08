@@ -68,6 +68,16 @@ def _event_validate(store: Store, values: dict[str, Value], existing: Record | N
             )
 
 
+def _live_consignment(store: Store, values: dict[str, Value], area: str, refusal: str) -> None:
+    """Freight and customs both refuse a cancelled consignment."""
+    consignment = store.get("export_consignment", str(values.get("consignment")))
+    if consignment["status"] == "cancelled":
+        raise conflict(
+            f"{area}_cancelled_consignment",
+            f"consignment {consignment['code']!r} is cancelled; {refusal}",
+        )
+
+
 def _freight_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
     booked = date_of(values.get("booked_on"))
     departs = date_of(values.get("departs_on"))
@@ -80,21 +90,11 @@ def _freight_validate(store: Store, values: dict[str, Value], existing: Record |
         raise ValidationError(
             "freight_dates", f"freight arrives {arrives} before departing {departs}"
         )
-    consignment = store.get("export_consignment", str(values.get("consignment")))
-    if consignment["status"] == "cancelled":
-        raise conflict(
-            "freight_cancelled_consignment",
-            f"consignment {consignment['code']!r} is cancelled; freight cannot be booked",
-        )
+    _live_consignment(store, values, "freight", "freight cannot be booked")
 
 
 def _customs_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
-    consignment = store.get("export_consignment", str(values.get("consignment")))
-    if consignment["status"] == "cancelled":
-        raise conflict(
-            "customs_cancelled_consignment",
-            f"consignment {consignment['code']!r} is cancelled; nothing to declare",
-        )
+    _live_consignment(store, values, "customs", "nothing to declare")
 
 
 register("private_event", validate=_event_validate)
@@ -141,6 +141,11 @@ def events_report(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _share(part: int, rows: list[Record]) -> int:
+    """Basis-point share; an empty period reports zero, as before."""
+    return ratio_bp(part, len(rows)) if rows else 0
+
+
 def _source_row(source: str, rows: list[Record]) -> dict[str, object]:
     return {
         "source": source,
@@ -157,12 +162,8 @@ def feedback_report(store: Store, period: str) -> dict[str, object]:
         period,
         responses=len(rows),
         average_rating_tenths=_field(rows, "rating") * 10 // len(rows) if rows else 0,
-        would_return_bp=ratio_bp(sum(1 for r in rows if r["would_return"]), len(rows))
-        if rows
-        else 0,
-        five_star_share_bp=ratio_bp(sum(1 for r in rows if int(r["rating"] or 0) == 5), len(rows))
-        if rows
-        else 0,
+        would_return_bp=_share(sum(1 for r in rows if r["would_return"]), rows),
+        five_star_share_bp=_share(sum(1 for r in rows if int(r["rating"] or 0) == 5), rows),
         by_source=[
             _source_row(source, own) for source, own in sorted(grouped_by(rows, "source").items())
         ],

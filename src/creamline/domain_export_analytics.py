@@ -1,18 +1,12 @@
 """Export lane analytics: freight, documents, customs, pack quality.
 
-A lane is a destination country. The cohort is consignments
-shipped inside the period plus consignments still prepared (the
-undated pipeline whose documents can still block a shipment);
-cancelled consignments never enter. Every join is one batched
-scan grouped in memory by consignment, pack, or lane.
+A lane is a destination country. Cohort: consignments shipped
+in the period plus still-prepared ones (the undated pipeline
+whose documents can block shipment); cancelled never enter.
+Every join is one batched scan grouped by consignment or lane.
 
-Field gaps, named rather than papered over: ``export_document``
-has ``issued_on`` but no expiry date, so expiry-before-ship
-cannot be determined — documents issued after the ship date are
-named instead. ``customs_declaration`` has no rejected state and
-no held/cleared dates, so held share is exact but hold duration
-is aged from ``declared_on`` to the period end. ``export_pack``
-has no pack-type field, so first-pass inspection is by lane.
+Field gaps are named in the basis: no document expiry date, no
+customs rejected state or held/cleared dates, no pack type.
 """
 
 from __future__ import annotations
@@ -42,6 +36,11 @@ def _num(row: Record, field: str) -> int:
 def _gap_days(start: object, end: object) -> int | None:
     first, last = date_of(start), date_of(end)
     return (last - first).days if first and last else None
+
+
+def _per_kg(cents: int, manifest_grams: int) -> int | None:
+    """Cents per manifest kilogram; no manifest weight states None."""
+    return cents * 1000 // manifest_grams if manifest_grams else None
 
 
 def _lead(rows: list[Record], start: str, end: str) -> dict[str, object]:
@@ -87,18 +86,19 @@ def _document_state(
     not count, and the missing kinds are named in required order.
     """
     verified = grouped_by(documents, "consignment", where=lambda d: d["status"] == "verified")
+    verified_kinds = {code: {str(d["kind"]) for d in docs} for code, docs in verified.items()}
     incomplete: list[dict[str, object]] = [
         {
-            "consignment": row["code"],
+            "consignment": r["code"],
             "missing_kinds": [
                 kind
                 for kind in REQUIRED_EXPORT_DOCUMENTS
-                if kind not in {str(d["kind"]) for d in verified.get(str(row["code"]), [])}
+                if kind not in verified_kinds.get(str(r["code"]), set())
             ],
         }
-        for row in consignments
+        for r in consignments
     ]
-    shipped_on = {str(row["code"]): row.get("shipped_on") for row in consignments}
+    shipped_on = {str(r["code"]): r.get("shipped_on") for r in consignments}
     late: list[dict[str, object]] = [
         {
             "consignment": doc["consignment"],
@@ -121,6 +121,7 @@ def _lane_row(
     period_end: date,
 ) -> dict[str, object]:
     freight, documents = joins["freight"], joins["documents"]
+    pack_lines = joins["pack_lines"]
     customs, packs, pallets = joins["customs"], joins["packs"], joins["pallets"]
     inspections, indicators = joins["inspections"], joins["indicators"]
     manifest = sum(weights.get(str(row["code"]), 0) for row in consignments)
@@ -131,6 +132,10 @@ def _lane_row(
     load = sum(_num(pack, "gross_grams") for pack in packs if pack.get("pallet"))
     capacity = sum(_num(row, "max_load_grams") for row in pallets)
     read = [row for row in indicators if row["status"] == "read"]
+    freighted = {str(f["consignment"]) for f in freight}
+    pallet_codes = {str(pack["pallet"]) for pack in packs if pack.get("pallet")}
+    first_pass = sum(1 for row in first if row["result"] == "pass")
+    insurance = sum(_num(row, "insurance_cents") for row in freight)
     triggered = [row for row in read if _num(row, "triggered")]
     shipped = {str(row["code"]): row.get("shipped_on") for row in consignments}
     return {
@@ -141,19 +146,19 @@ def _lane_row(
         "pack_net_grams": sum(_num(pack, "net_grams") for pack in packs),
         "pack_gross_grams": sum(_num(pack, "gross_grams") for pack in packs),
         "pack_line_weight_grams": sum(
-            _num(line, "units") * _num(line, "unit_weight_grams") for line in joins["pack_lines"]
+            _num(line, "units") * _num(line, "unit_weight_grams") for line in pack_lines
         ),
         "consignment_units": sum(_num(line, "units") for line in joins["lines"]),
         "freight_bookings": len(freight),
         "freight_cents": freight_cents,
-        "insurance_cents": sum(_num(row, "insurance_cents") for row in freight),
-        "freight_cents_per_kg": freight_cents * 1000 // manifest if manifest else None,
+        "insurance_cents": insurance,
+        "freight_cents_per_kg": _per_kg(freight_cents, manifest),
         "freight_by_mode": count_by(freight, "mode"),
+        "freight_by_status": count_by(freight, "status"),
+        "insurance_cents_per_kg": _per_kg(insurance, manifest),
         "carriers": sorted({str(row["carrier"]) for row in freight}),
         "without_freight": sorted(
-            str(row["code"])
-            for row in consignments
-            if str(row["code"]) not in {str(f["consignment"]) for f in freight}
+            str(r["code"]) for r in consignments if str(r["code"]) not in freighted
         ),
         "booked_to_depart_days": _lead(freight, "booked_on", "departs_on"),
         "depart_to_arrive_days": _lead(freight, "departs_on", "arrives_on"),
@@ -165,7 +170,10 @@ def _lane_row(
             is not None
         ),
         "documents_complete": len(consignments) - len(incomplete),
+        "documents_verified": sum(1 for doc in documents if doc["status"] == "verified"),
         "documents_incomplete": incomplete,
+        "documents_by_status": count_by(documents, "status"),
+        "documents_by_kind": count_by(documents, "kind"),
         "documents_rejected": sum(1 for doc in documents if doc["status"] == "rejected"),
         "documents_issued_after_ship": issued_late,
         "customs_declarations": len(customs),
@@ -178,12 +186,17 @@ def _lane_row(
             for row in held
             if (declared := date_of(row.get("declared_on"))) is not None
         ),
-        "packs": len(packs),
-        "packs_first_inspected": len(first),
-        "first_pass": sum(1 for row in first if row["result"] == "pass"),
-        "first_pass_bp": ratio_bp_or_none(
-            sum(1 for row in first if row["result"] == "pass"), len(first)
+        "customs_expected_duty_cents": sum(
+            _num(r, "customs_value_cents") * _num(r, "duty_bp") // 10000 for r in customs
         ),
+        "customs_duty_paid_cents": sum(_num(r, "duty_paid_cents") for r in customs),
+        "packs": len(packs),
+        "packs_by_status": count_by(packs, "status"),
+        "sealed_packs": sum(1 for pack in packs if pack["status"] in ("sealed", "shipped")),
+        "packs_without_pallet": sorted(str(p["code"]) for p in packs if not p.get("pallet")),
+        "packs_first_inspected": len(first),
+        "first_pass": first_pass,
+        "first_pass_bp": ratio_bp_or_none(first_pass, len(first)),
         "reinspections": len(inspections) - len(first),
         "defects_found": sum(_num(row, "defect_count") for row in inspections),
         "pallets": len(pallets),
@@ -191,9 +204,7 @@ def _lane_row(
         "pallet_capacity_grams": capacity,
         "pallet_utilisation_bp": ratio_bp_or_none(load, capacity),
         "empty_pallets": sorted(
-            str(row["code"])
-            for row in pallets
-            if str(row["code"]) not in {str(p["pallet"]) for p in packs if p.get("pallet")}
+            str(r["code"]) for r in pallets if str(r["code"]) not in pallet_codes
         ),
         "indicators_read": len(read),
         "indicators_triggered": len(triggered),
@@ -267,12 +278,10 @@ def export_lane_report(store: Store, period: str) -> dict[str, object]:
         freight_cents=sum(int(str(lane["freight_cents"])) for lane in lanes),
         manifest_weight_grams=sum(int(str(lane["manifest_weight_grams"])) for lane in lanes),
         basis={
-            "cohort": "shipped_on in period, plus still-prepared consignments; "
-            "cancelled excluded; joined freight/documents/customs/packs are "
-            "the cohort's records regardless of their own dates",
+            "cohort": "shipped_on in period plus still-prepared; cancelled excluded; "
+            "joined records are the cohort's regardless of their own dates",
             "lane": "destination_country; no origin or route field exists",
-            "weight": "manifest grams = packed consignment_line units x finished "
-            "lot unit_weight_grams; pack_line and pack net/gross stated apart",
+            "weight": "manifest = packed line units x lot unit weight; pack weights apart",
             "freight_per_kg": "non-cancelled freight_cost_cents x 1000 // manifest "
             "grams, insurance excluded, None without manifest weight",
             "lead_days": "freight booked_on/departs_on/arrives_on gaps and booked "
