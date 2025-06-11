@@ -1,199 +1,296 @@
 """Collection analytics: ageing migration and dunning effectiveness.
 
-No per-invoice history is stored and ``ageing_snapshot`` keeps
-only aggregate bucket cents, so both reports derive allocation
-from dated rows. Outstanding as of a date is the gross amount
-(current ``amount_cents`` plus currently issued credit notes,
-since issuing reduced the invoice) less issued notes dated on
-or before the date and recorded payments paid on or before it;
-the ``paid_cents`` cache is current-only and unused here. Void
-invoices, payments, and notes are excluded entirely: no void
-date exists, so a voided row's live window is unknowable.
-Settlement is the first date cumulative recorded payments plus
-issued credits reach the gross amount. Promise lateness proxies
-fulfilment by invoice settlement (``payment_promise`` stores no
-kept date); kept promises on unsettled invoices count apart.
-Instalment fulfilment allocates recorded invoice payments in
-date order, skipping the pre-plan balance (current amount less
-plan total) and filling instalments in sequence, because
-``plan_instalment`` stores no paid date; waived instalments
-need no allocation. Write-off recovery counts recorded payments
-after ``proposed_on`` (no approval date is stored), capped at
-the write-off amount; credit holds store no released date, so
-releases are stated for holds placed in the period.
+Balances derive from dated allocation (``invoice_allocations``): snapshots hold only
+aggregate bucket cents, so no stored row can feed a migration matrix. Promise lateness
+proxies fulfilment by invoice settlement (no kept date is stored); kept promises on
+unsettled invoices count apart. Write-off recovery counts payments after
+``proposed_on`` (no approval date exists), capped at the write-off amount. Credit
+holds store no released date, so releases state holds placed in the period.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
 from datetime import date, timedelta
 
 from creamline.declarations import Record
-from creamline.domain_finance_ageing import BUCKET_FIELDS, bucket_for
+from creamline.domain_finance_ageing import (
+    BUCKET_FIELDS,
+    invoice_allocations,
+    outstanding_as_of,
+    settlement_dates,
+)
+from creamline.domain_payment_plans import instalment_fulfilment_dates
 from creamline.store_api import Store
-from creamline.summaries import grouped_by, period_report, ratio_bp_or_none
+from creamline.summaries import (
+    distribution,
+    grouped_by,
+    period_report,
+    period_rows,
+    ratio_bp_or_none,
+    records_by_code,
+    sum_by,
+)
 from creamline.units import date_of, period_bounds
 
 BUCKETS = tuple(field.removesuffix("_cents") for field in BUCKET_FIELDS)
-_Ledger = tuple[list[Record], dict[str, list[Record]], dict[str, list[Record]]]
+_Matrix = dict[str, dict[str, dict[str, int]]]
 
 
 def _cents(row: Record, field: str) -> int:
     return int(str(row.get(field) or 0))
 
 
-def _day(row: Record, field: str) -> date | None:
-    return date_of(row.get(field))
-
-
-def tally_buckets(pairs: Iterable[tuple[str, int]]) -> dict[str, int]:
-    """Zero-filled ageing bucket totals from (bucket field, cents) pairs."""
-    totals = dict.fromkeys(BUCKET_FIELDS, 0)
-    for field, cents in pairs:
-        totals[field] += cents
-    return totals
-
-
-def _ledger(store: Store) -> _Ledger:
-    """Invoices plus recorded payments and issued credits by invoice."""
-    payments = grouped_by(
-        store.all_records("payment"), "invoice", where=lambda row: row["status"] == "recorded"
-    )
-    credits = grouped_by(
-        store.all_records("credit_note"), "invoice", where=lambda row: row["status"] == "issued"
-    )
-    for rows in payments.values():
-        rows.sort(key=lambda row: str(row["paid_on"]))
-    for rows in credits.values():
-        rows.sort(key=lambda row: str(row["issued_on"]))
-    return store.all_records("invoice"), payments, credits
-
-
-def _gross(invoice: Record, credits: list[Record]) -> int:
-    return _cents(invoice, "amount_cents") + sum(_cents(row, "amount_cents") for row in credits)
-
-
-def _settled_on(invoice: Record, payments: list[Record], credits: list[Record]) -> date | None:
-    events = sorted(
-        [(_day(row, "paid_on"), _cents(row, "amount_cents")) for row in payments]
-        + [(_day(row, "issued_on"), _cents(row, "amount_cents")) for row in credits],
-        key=lambda event: event[0] or date.min,
-    )
-    covered = 0
-    for when, cents in events:
-        covered += cents
-        if when is not None and covered >= _gross(invoice, credits):
-            return when
-    return None
-
-
-def _state_as_of(
-    invoice: Record, payments: list[Record], credits: list[Record], as_of: date
-) -> tuple[str, int] | None:
-    """(bucket label or settled, outstanding cents) at a date, if live."""
-    issued = _day(invoice, "issued_on")
-    if invoice["status"] == "void" or issued is None or issued > as_of:
-        return None
-    owed = _gross(invoice, credits)
-    owed -= sum(
-        _cents(row, "amount_cents")
-        for row in credits
-        if (_day(row, "issued_on") or date.max) <= as_of
-    )
-    owed -= sum(
-        _cents(row, "amount_cents")
-        for row in payments
-        if (_day(row, "paid_on") or date.max) <= as_of
-    )
-    if owed <= 0:
-        return "settled", 0
-    due = _day(invoice, "due_on") or issued
-    return bucket_for((as_of - due).days).removesuffix("_cents"), owed
-
-
-def _window_cents(rows: list[Record], field: str, start: date, end: date) -> tuple[int, int]:
-    inside = [row for row in rows if start <= (_day(row, field) or date.min) <= end]
+def _window(rows: list[Record], field: str, period: str) -> tuple[int, int]:
+    inside = [row for row in rows if str(row[field]).startswith(period)]
     return len(inside), sum(_cents(row, "amount_cents") for row in inside)
 
 
 def ageing_migration_report(store: Store, period: str) -> dict[str, object]:
     """Bucket migration from the day before the period to its end.
 
-    Matrix cells carry invoice counts with from-date and to-date
-    cents; roll and cure rates are from-cents weighted per
-    opening bucket (worse bucket versus better bucket or
-    settled), stated in basis points.
+    Cells carry counts with from/to cents; roll and cure rates are from-cents
+    weighted per opening bucket: worse versus better bucket or settled.
     """
     start, end = period_bounds(period)
     opening = start - timedelta(days=1)
-    invoices, payments, credits = _ledger(store)
-    labels = (*BUCKETS, "new", "settled")
-    matrix: dict[str, dict[str, dict[str, int]]] = {label: {} for label in labels}
-    opening_totals = dict.fromkeys(BUCKETS, 0)
-    closing_totals = dict.fromkeys(BUCKETS, 0)
-    new_overdue = [0, 0]
+    invoices, payments, credits = invoice_allocations(store)
+    matrix: _Matrix = {label: {} for label in (*BUCKETS, "new", "settled")}
     for invoice in invoices:
         code = str(invoice["code"])
-        before = _state_as_of(invoice, payments.get(code, []), credits.get(code, []), opening)
-        after = _state_as_of(invoice, payments.get(code, []), credits.get(code, []), end)
+        own_payments, own_credits = payments.get(code, []), credits.get(code, [])
+        before = outstanding_as_of(invoice, own_payments, own_credits, opening)
+        after = outstanding_as_of(invoice, own_payments, own_credits, end)
         if after is None:
             continue
         from_label, from_cents = before if before is not None else ("new", 0)
-        to_label, to_cents = after
-        cell = matrix[from_label].setdefault(
-            to_label, {"invoices": 0, "from_cents": 0, "to_cents": 0}
-        )
+        cell = matrix[from_label].setdefault(after[0], dict(invoices=0, from_cents=0, to_cents=0))
         cell["invoices"] += 1
         cell["from_cents"] += from_cents
-        cell["to_cents"] += to_cents
-        if from_label in opening_totals:
-            opening_totals[from_label] += from_cents
-        if to_label in closing_totals:
-            closing_totals[to_label] += to_cents
-        if to_label in BUCKETS[1:] and from_label in ("new", "current", "settled"):
-            new_overdue[0] += 1
-            new_overdue[1] += to_cents
+        cell["to_cents"] += after[1]
+
+    def cells_cents(from_label: str, to_labels: tuple[str, ...], field: str) -> int:
+        cells = matrix[from_label]
+        return sum(cells[to][field] for to in to_labels if to in cells)
+
+    opening_totals = {
+        label: cells_cents(label, (*BUCKETS, "settled"), "from_cents") for label in BUCKETS
+    }
+    closing_totals = {
+        label: sum(cells_cents(source, (label,), "to_cents") for source in matrix)
+        for label in BUCKETS
+    }
     roll_rates = []
     for index, label in enumerate(BUCKETS):
-        cells = matrix[label]
-        worse = sum(cell["from_cents"] for to, cell in cells.items() if to in BUCKETS[index + 1 :])
-        cured = sum(
-            cell["from_cents"]
-            for to, cell in cells.items()
-            if to == "settled" or to in BUCKETS[:index]
-        )
-        stayed = cells.get(label, {}).get("from_cents", 0)
         whole = opening_totals[label]
-        roll_rates.append(
-            {
-                "bucket": label,
-                "opening_cents": whole,
-                "roll_bp": ratio_bp_or_none(worse, whole),
-                "cure_bp": ratio_bp_or_none(cured, whole),
-                "stayed_bp": ratio_bp_or_none(stayed, whole),
-            }
+        worse = cells_cents(label, BUCKETS[index + 1 :], "from_cents")
+        cured = cells_cents(label, (*BUCKETS[:index], "settled"), "from_cents")
+        stayed = cells_cents(label, (label,), "from_cents")
+        row: dict[str, object] = {"bucket": label, "opening_cents": whole}
+        row.update(roll_bp=ratio_bp_or_none(worse, whole), cure_bp=ratio_bp_or_none(cured, whole))
+        row["stayed_bp"] = ratio_bp_or_none(stayed, whole)
+        roll_rates.append(row)
+    paid_count, collected = _window(
+        [r for rows in payments.values() for r in rows], "paid_on", period
+    )
+    credit_count, credited = _window(
+        [r for rows in credits.values() for r in rows], "issued_on", period
+    )
+    new_overdue = [
+        matrix[source][to]
+        for source in ("new", "current", "settled")
+        for to in BUCKETS[1:]
+        if to in matrix[source]
+    ]
+    figures: dict[str, object] = {"from_date": opening.isoformat(), "to_date": end.isoformat()}
+    figures["basis"] = "derived allocation; snapshot entities hold aggregates only"
+    figures.update(opening_buckets_cents=opening_totals, closing_buckets_cents=closing_totals)
+    figures.update(opening_total_cents=sum(opening_totals.values()), matrix=matrix)
+    figures.update(closing_total_cents=sum(closing_totals.values()), roll_rates=roll_rates)
+    figures.update(new_overdue_invoices=sum(c["invoices"] for c in new_overdue))
+    figures.update(new_overdue_cents=sum(c["to_cents"] for c in new_overdue))
+    figures.update(collected_payments=paid_count, collected_cents=collected)
+    figures.update(credits_issued=credit_count, credits_issued_cents=credited)
+    return period_report(period, **figures)
+
+
+def _notice_row(
+    level: int, rows: list[Record], settled: dict[str, date | None]
+) -> dict[str, object]:
+    lags = []
+    for row in rows:
+        done, sent = settled.get(str(row["invoice"])), date_of(row["sent_on"])
+        if done is not None and sent is not None and done >= sent:
+            lags.append((done - sent).days)
+    result: dict[str, object] = {"level": level, "notices": len(rows)}
+    result.update(invoices=len({str(row["invoice"]) for row in rows}))
+    result.update(fees_cents=sum(_cents(row, "fee_cents") for row in rows))
+    result.update(
+        settled_after_notice=len(lags), mean_days_to_settlement=distribution(lags)["mean"]
+    )
+    for window in (7, 14, 30):
+        hits = sum(1 for lag in lags if lag <= window)
+        result[f"paid_in_full_within_{window}_days"] = hits
+        result[f"paid_in_full_within_{window}_days_bp"] = ratio_bp_or_none(hits, len(rows))
+    return result
+
+
+def _promise_section(rows: list[Record], settled: dict[str, date | None]) -> dict[str, object]:
+    statuses = grouped_by(rows, "status")
+    kept, broken = len(statuses.get("kept", [])), len(statuses.get("broken", []))
+    late, unknown = [], 0
+    for row in rows:
+        if row["status"] != "kept":
+            continue
+        done, promised = settled.get(str(row["invoice"])), date_of(row["promised_on"])
+        if done is not None and promised is not None:
+            late.append(max(0, (done - promised).days))
+        else:
+            unknown += 1
+    section: dict[str, object] = {"promises": len(rows), "kept": kept, "broken": broken}
+    section.update(
+        cancelled=len(statuses.get("cancelled", [])), live=len(statuses.get("promised", []))
+    )
+    section.update(kept_bp=ratio_bp_or_none(kept, kept + broken))
+    section.update(broken_bp=ratio_bp_or_none(broken, kept + broken))
+    section.update(mean_days_late_kept=distribution(late)["mean"], kept_without_settlement=unknown)
+    section["promised_cents"] = sum(_cents(row, "amount_cents") for row in rows)
+    return section
+
+
+def _plan_section(store: Store, period: str) -> dict[str, object]:
+    due = period_rows(store, "plan_instalment", "due_on", period)
+    fulfilled = instalment_fulfilment_dates(store)
+    classes: dict[str, list[int]] = {"on_time": [], "late": [], "missed": [], "waived": []}
+    unknown_paid = 0
+    for row in due:
+        when, due_on = fulfilled.get(str(row["code"])), date_of(row["due_on"])
+        if row["status"] == "waived":
+            classes["waived"].append(0)
+        elif when is not None and due_on is not None and when <= due_on:
+            classes["on_time"].append(0)
+        elif when is not None and due_on is not None:
+            classes["late"].append((when - due_on).days)
+        elif row["status"] == "paid":
+            unknown_paid += 1
+        else:
+            classes["missed"].append(0)
+    decided = sum(len(classes[name]) for name in ("on_time", "late", "missed"))
+    section: dict[str, object] = {"instalments_due": len(due)}
+    section.update(
+        paid_without_payment_record=unknown_paid,
+        mean_days_late=distribution(classes["late"])["mean"],
+    )
+    for name, days in classes.items():
+        section[name] = len(days)
+        if name != "waived":
+            section[f"{name}_bp"] = ratio_bp_or_none(len(days), decided)
+    return section
+
+
+def _write_off_section(rows: list[Record], payments: dict[str, list[Record]]) -> dict[str, object]:
+    approved = [row for row in rows if row["status"] in ("approved", "recovered")]
+    approved_cents = sum(_cents(row, "amount_cents") for row in approved)
+    recovery = 0
+    for row in approved:
+        proposed = date_of(row["proposed_on"]) or date.max
+        paid_after = sum(
+            _cents(payment, "amount_cents")
+            for payment in payments.get(str(row["invoice"]), [])
+            if (date_of(payment["paid_on"]) or date.min) > proposed
         )
-    paid_count, collected = _window_cents(
-        [row for rows in payments.values() for row in rows], "paid_on", start, end
+        recovery += min(_cents(row, "amount_cents"), paid_after)
+    section: dict[str, object] = {"proposed": len(rows), "approved": len(approved)}
+    section.update(proposed_cents=sum(_cents(row, "amount_cents") for row in rows))
+    section.update(approved_cents=approved_cents, recovery_cents=recovery)
+    section.update(recovered=sum(1 for row in rows if row["status"] == "recovered"))
+    section.update(rejected=sum(1 for row in rows if row["status"] == "rejected"))
+    section["recovery_bp"] = ratio_bp_or_none(recovery, approved_cents)
+    return section
+
+
+def _dso_row(code: str, name: object, invoiced: int, owed: int, days: int) -> dict[str, object]:
+    row: dict[str, object] = {"customer": code, "name": name, "invoiced_cents": invoiced}
+    row.update(outstanding_cents=owed, dso_days=owed * days // invoiced)
+    return row
+
+
+def dunning_effectiveness_report(store: Store, period: str) -> dict[str, object]:
+    """Notice conversion, promises, plans, write-offs, holds, and DSO.
+
+    DSO is derived outstanding at period end over net invoiced
+    in the period (current amount, after issued credits) times
+    days in the period, floor-divided; slowest five customers
+    with period invoicing are named.
+    """
+    start, end = period_bounds(period)
+    days = (end - start).days + 1
+    invoices, payments, credits = invoice_allocations(store)
+    settled = settlement_dates(invoices, payments, credits)
+    notices = period_rows(
+        store, "dunning_notice", "sent_on", period, only_statuses=("sent", "acknowledged")
     )
-    credit_count, credited = _window_cents(
-        [row for rows in credits.values() for row in rows], "issued_on", start, end
+    by_level = grouped_by(notices, "level")
+    outstanding_by: dict[str, int] = {}
+    overdue_by: dict[str, int] = {}
+    for invoice in invoices:
+        code = str(invoice["code"])
+        state = outstanding_as_of(invoice, payments.get(code, []), credits.get(code, []), end)
+        if state is None or state[0] not in BUCKETS:
+            continue
+        customer = str(invoice["customer"])
+        outstanding_by[customer] = outstanding_by.get(customer, 0) + state[1]
+        if state[0] != "current":
+            overdue_by[customer] = overdue_by.get(customer, 0) + state[1]
+    invoiced_rows = [
+        r for r in invoices if str(r["issued_on"]).startswith(period) and r["status"] != "void"
+    ]
+    invoiced_by = sum_by(invoiced_rows, "customer", "amount_cents")
+    customers = records_by_code(store, "customer")
+    dso_rows = sorted(
+        (
+            _dso_row(
+                code,
+                customers[code]["name"] if code in customers else None,
+                amount,
+                outstanding_by.get(code, 0),
+                days,
+            )
+            for code, amount in invoiced_by.items()
+            if amount > 0
+        ),
+        key=lambda row: (
+            -int(str(row["dso_days"])),
+            -int(str(row["outstanding_cents"])),
+            str(row["customer"]),
+        ),
     )
-    return period_report(
-        period,
-        from_date=opening.isoformat(),
-        to_date=end.isoformat(),
-        basis="derived allocation; snapshot entities hold aggregates only",
-        opening_buckets_cents=opening_totals,
-        closing_buckets_cents=closing_totals,
-        opening_total_cents=sum(opening_totals.values()),
-        closing_total_cents=sum(closing_totals.values()),
-        matrix=matrix,
-        roll_rates=roll_rates,
-        new_overdue_invoices=new_overdue[0],
-        new_overdue_cents=new_overdue[1],
-        collected_payments=paid_count,
-        collected_cents=collected,
-        credits_issued=credit_count,
-        credits_issued_cents=credited,
+    holds = store.all_records("credit_hold")
+    placed = [row for row in holds if str(row["placed_on"]).startswith(period)]
+    held = {str(row["customer"]) for row in holds if row["status"] == "active"}
+    unfinanced = {code: cents for code, cents in outstanding_by.items() if code not in invoiced_by}
+    invoiced_cents, outstanding_cents = sum(invoiced_by.values()), sum(outstanding_by.values())
+    credit_holds: dict[str, object] = {"placed_in_period": len(placed), "held_customers": len(held)}
+    credit_holds.update(active=sum(1 for row in holds if row["status"] == "active"))
+    credit_holds.update(
+        placed_in_period_released=sum(1 for row in placed if row["status"] == "released")
     )
+    credit_holds.update(held_outstanding_cents=sum(outstanding_by.get(code, 0) for code in held))
+    credit_holds.update(held_overdue_cents=sum(overdue_by.get(code, 0) for code in held))
+    dso: dict[str, object] = {"days_in_period": days, "invoiced_cents": invoiced_cents}
+    dso.update(outstanding_cents=outstanding_cents, slowest_customers=dso_rows[:5])
+    dso["dso_days"] = outstanding_cents * days // invoiced_cents if invoiced_cents else None
+    dso.update(outstanding_without_period_invoicing_customers=len(unfinanced))
+    dso.update(outstanding_without_period_invoicing_cents=sum(unfinanced.values()))
+    figures: dict[str, object] = {"basis": "derivations stated in module docstring"}
+    figures["notices_by_level"] = [
+        _notice_row(level, by_level.get(str(level), []), settled) for level in (1, 2, 3, 4)
+    ]
+    figures["promises"] = _promise_section(
+        period_rows(store, "payment_promise", "promised_on", period), settled
+    )
+    figures["plan_adherence"] = _plan_section(store, period)
+    write_offs = period_rows(store, "bad_debt_write_off", "proposed_on", period)
+    figures.update(
+        write_offs=_write_off_section(write_offs, payments), credit_holds=credit_holds, dso=dso
+    )
+    return period_report(period, **figures)

@@ -15,7 +15,8 @@ from creamline.domain_sales import OPEN_INVOICE_STATES
 from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import grouped_by, pick, records_by_code
+from creamline.units import date_of
 
 
 def split_instalments(total_cents: int, count: int) -> list[int]:
@@ -172,3 +173,42 @@ def plan_position(store: Store, plan_code: str, today: date) -> dict[str, object
         "overdue_instalments": [str(row["code"]) for row in instalments if row["overdue"]],
         "instalments": instalments,
     }
+
+
+def instalment_fulfilment_dates(store: Store) -> dict[str, date | None]:
+    """Completion date per instalment by sequential payment allocation.
+
+    ``plan_instalment`` stores no paid date: recorded invoice
+    payments allocate in date order, skipping the pre-plan
+    balance (current amount less plan total) and filling
+    instalments in sequence. Waived instalments need no
+    allocation and are absent from the result.
+    """
+    plans = records_by_code(store, "payment_plan")
+    invoices = records_by_code(store, "invoice")
+    payments = grouped_by(
+        store.all_records("payment"), "invoice", where=lambda row: row["status"] == "recorded"
+    )
+    done: dict[str, date | None] = {}
+    for plan_code, rows in grouped_by(store.all_records("plan_instalment"), "plan").items():
+        plan = plans.get(plan_code)
+        if plan is None:
+            continue
+        invoice = invoices.get(str(plan["invoice"]))
+        amount = int(str(invoice["amount_cents"] or 0)) if invoice else 0
+        threshold = max(0, amount - int(str(plan["total_cents"] or 0)))
+        running, total = [], 0
+        own = sorted(payments.get(str(plan["invoice"]), []), key=lambda row: str(row["paid_on"]))
+        for payment in own:
+            total += int(str(payment["amount_cents"] or 0))
+            running.append((date_of(payment["paid_on"]), total))
+        targets = sorted(
+            (row for row in rows if row["status"] != "waived"),
+            key=lambda row: int(str(row["sequence"])),
+        )
+        for row in targets:
+            threshold += int(str(row["amount_cents"] or 0))
+            done[str(row["code"])] = next(
+                (when for when, covered in running if covered >= threshold), None
+            )
+    return done
