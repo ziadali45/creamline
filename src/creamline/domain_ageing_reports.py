@@ -18,6 +18,7 @@ from creamline.domain_finance_ageing import (
     ageing_buckets,
     bucket_for,
     outstanding_cents,
+    tally_buckets,
 )
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -27,9 +28,11 @@ from creamline.summaries import (
     period_report,
     period_rows,
     pick,
+    ranked_by,
+    ratio_bp_or_none,
     records_by_code,
 )
-from creamline.units import date_of, ratio_bp
+from creamline.units import date_of
 
 
 def ageing_report(store: Store, today: date) -> dict[str, object]:
@@ -37,17 +40,16 @@ def ageing_report(store: Store, today: date) -> dict[str, object]:
     buckets, open_count, open_rows = ageing_buckets(store, today)
     customers = records_by_code(store, "customer")
     per_customer = {
-        code: {
-            field: sum(
-                outstanding_cents(invoice)
-                for invoice in group
-                if bucket_for((today - (date_of(invoice["due_on"]) or today)).days) == field
+        code: tally_buckets(
+            (
+                bucket_for((today - (date_of(invoice["due_on"]) or today)).days),
+                outstanding_cents(invoice),
             )
-            for field in BUCKET_FIELDS
-        }
+            for invoice in group
+        )
         for code, group in grouped_by(open_rows, "customer").items()
     }
-    customer_rows = [
+    customer_rows: list[dict[str, object]] = [
         {
             "customer": code,
             "name": customers.get(code, {}).get("name"),
@@ -57,7 +59,7 @@ def ageing_report(store: Store, today: date) -> dict[str, object]:
         }
         for code, totals in per_customer.items()
     ]
-    customer_rows.sort(key=lambda row: -int(str(row["overdue_cents"])))
+    customer_rows = ranked_by(customer_rows, "overdue_cents")
     total = sum(buckets.values())
     overdue = total - buckets["current_cents"]
     return as_of_report(
@@ -65,7 +67,7 @@ def ageing_report(store: Store, today: date) -> dict[str, object]:
         **buckets,
         total_cents=total,
         overdue_cents=overdue,
-        overdue_bp=ratio_bp(overdue, total) if total else 0,
+        overdue_bp=ratio_bp_or_none(overdue, total) or 0,
         open_invoices=open_count,
         customers_with_balance=len(customer_rows),
         by_customer=customer_rows,
@@ -92,7 +94,7 @@ def collections_report(store: Store, period: str) -> dict[str, object]:
         promises_made=len(promises),
         promises_kept=len(kept),
         promises_broken=len(broken),
-        promise_kept_bp=ratio_bp(len(kept), decided) if decided else 0,
+        promise_kept_bp=ratio_bp_or_none(len(kept), decided) or 0,
         live_promises=len(live_promises),
         live_promised_cents=sum(int(str(row["amount_cents"] or 0)) for row in live_promises),
         write_offs_proposed=len(write_offs),
@@ -139,25 +141,20 @@ def credit_holds_report(store: Store, today: date) -> dict[str, object]:
     )
 
 
+def _snapshot_row(row: Record) -> dict[str, object]:
+    total = int(str(row["total_cents"] or 0))
+    current = int(str(row["current_cents"] or 0))
+    result: dict[str, object] = {"snapshot": row["code"], "as_of": row["as_of"]}
+    result.update({field: int(str(row[field] or 0)) for field in BUCKET_FIELDS})
+    result.update(total_cents=total, open_invoices=int(str(row["open_invoices"] or 0)))
+    result["overdue_bp"] = ratio_bp_or_none(total - current, total) or 0
+    return result
+
+
 def snapshot_history(store: Store, period: str) -> dict[str, object]:
     """Ageing snapshots struck in a period, oldest first."""
     rows = period_rows(store, "ageing_snapshot", "as_of", period, only_statuses=("recorded",))
-    snapshots = [
-        {
-            "snapshot": row["code"],
-            "as_of": row["as_of"],
-            **{field: int(str(row[field] or 0)) for field in BUCKET_FIELDS},
-            "total_cents": int(str(row["total_cents"] or 0)),
-            "open_invoices": int(str(row["open_invoices"] or 0)),
-            "overdue_bp": ratio_bp(
-                int(str(row["total_cents"] or 0)) - int(str(row["current_cents"] or 0)),
-                int(str(row["total_cents"] or 0)),
-            )
-            if int(str(row["total_cents"] or 0))
-            else 0,
-        }
-        for row in sorted(rows, key=lambda row: str(row["as_of"]))
-    ]
+    snapshots = [_snapshot_row(row) for row in sorted(rows, key=lambda row: str(row["as_of"]))]
     movement = (
         int(str(snapshots[-1]["total_cents"])) - int(str(snapshots[0]["total_cents"]))
         if len(snapshots) >= 2
