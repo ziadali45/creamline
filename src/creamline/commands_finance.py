@@ -19,6 +19,10 @@ from creamline.domain_ageing_reports import (
     credit_holds_report,
     snapshot_history,
 )
+from creamline.domain_collection_analytics import (
+    ageing_migration_report,
+    dunning_effectiveness_report,
+)
 from creamline.domain_finance import finance_summary, unmatched_bank, vat_net_cents
 from creamline.domain_finance_ageing import build_ageing_snapshot
 from creamline.domain_finance_close import close_checklist, journal_register, trial_balance
@@ -137,3 +141,13 @@ finance.period("ageing-history", "ageing snapshots struck in the period", snapsh
 )
 def build_snapshot(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     return build_ageing_snapshot(ctx.store, date_value(args), ctx.actor.name)
+
+
+finance.period(
+    "ageing-migration", "bucket migration matrix with roll and cure rates", ageing_migration_report
+)
+finance.period(
+    "dunning-effectiveness",
+    "notice conversion, promises, plans, holds, DSO",
+    dunning_effectiveness_report,
+)
