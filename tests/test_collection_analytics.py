@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import SeedStore, refuses
+from conftest import Cli, SeedStore, refuses
 from test_finance import seed_credit, seed_payment
 from test_sales import seed_invoice
 
@@ -120,3 +120,29 @@ def test_ageing_migration_empty_and_invalid_period(seeded: SeedStore) -> None:
         ageing_migration_report(seeded, "2026-13")
     with refuses("invalid_period"):
         dunning_effectiveness_report(seeded, "June 2026")
+
+
+def test_collection_analytics_cli(cli_admin: Cli) -> None:
+    cli_admin.group("sales").add("customer", "deli", name="Deli Co")
+    cli_admin.group("sales").add(
+        "invoice",
+        "inv-1",
+        customer="deli",
+        issued_on="2026-05-01",
+        due_on="2026-05-15",
+        amount_cents=10_000,
+    )
+    finance = cli_admin.group("finance")
+    finance.add(
+        "dunning-notice", "dun-1", invoice="inv-1", sent_on="2026-06-01", level=1, channel="email"
+    )
+    migration = finance.json("ageing-migration", "2026-06")
+    assert migration["opening_buckets_cents"]["days_1_30"] == 10_000
+    assert migration["closing_buckets_cents"]["days_31_60"] == 10_000
+    assert migration["collected_cents"] == 0
+    effectiveness = finance.json("dunning-effectiveness", "2026-06")
+    assert effectiveness["notices_by_level"][0]["notices"] == 1
+    assert effectiveness["notices_by_level"][0]["paid_in_full_within_30_days"] == 0
+    assert effectiveness["dso"]["invoiced_cents"] == 0
+    assert effectiveness["dso"]["dso_days"] is None
+    assert effectiveness["dso"]["outstanding_cents"] == 10_000
