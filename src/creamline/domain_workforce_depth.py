@@ -12,11 +12,21 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from creamline.declarations import Record, Value
+from creamline.domain_workforce_analytics import competent_holders, current_competencies
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.specs_workforce import SKILLS
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, period_rows, pick, records_by_code
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    grouped_by,
+    period_report,
+    period_rows,
+    pick,
+    records_by_code,
+    sum_by,
+)
 from creamline.units import date_of, minutes_of_day, ratio_bp
 
 REQUIRED_SKILLS = SKILLS
@@ -160,19 +170,20 @@ def overtime_report(store: Store, period: str) -> dict[str, object]:
     """Approved overtime minutes and pay per person for a period."""
     staff = records_by_code(store, "staff_member")
     claims = period_rows(store, "overtime_claim", "worked_on", period, only_statuses=("approved",))
-    per_person: dict[str, dict[str, int]] = {}
-    for claim in claims:
-        person = per_person.setdefault(
-            str(claim["staff"]), {"claims": 0, "minutes": 0, "pay_cents": 0}
-        )
-        rate = (
-            int(staff[str(claim["staff"])]["hourly_rate_cents"] or 0)
-            if str(claim["staff"]) in staff
-            else 0
-        )
-        person["claims"] += 1
-        person["minutes"] += int(claim["minutes"] or 0)
-        person["pay_cents"] += overtime_pay_cents(claim, rate)
+
+    def rate_of(claim: Record) -> int:
+        person = staff.get(str(claim["staff"]))
+        return int(person["hourly_rate_cents"] or 0) if person else 0
+
+    counts, minutes = count_by(claims, "staff"), sum_by(claims, "staff", "minutes")
+    pay = {
+        code: sum(overtime_pay_cents(c, rate_of(c)) for c in rows)
+        for code, rows in grouped_by(claims, "staff").items()
+    }
+    per_person = {
+        code: {"claims": counts[code], "minutes": minutes[code], "pay_cents": pay[code]}
+        for code in counts
+    }
     pending = period_rows(
         store, "overtime_claim", "worked_on", period, only_statuses=("submitted",)
     )
@@ -187,42 +198,38 @@ def overtime_report(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _skill_cover(skill: str, holders: list[Record], horizon: str) -> dict[str, object]:
+    competent = competent_holders(holders)
+    return {
+        "skill": skill,
+        "competent_count": len(competent),
+        "trainer_count": sum(1 for r in holders if r["level"] == "trainer"),
+        "trainee_count": sum(1 for r in holders if r["level"] == "trainee"),
+        "minimum_cover": MINIMUM_COVER,
+        "covered": len(competent) >= MINIMUM_COVER,
+        "holders": sorted(str(r["staff"]) for r in competent),
+        "expiring_within_60d": sorted(
+            str(r["code"]) for r in holders if str(r["expires_on"]) <= horizon
+        ),
+    }
+
+
 def competency_coverage(store: Store, today: date) -> dict[str, object]:
     """Competent cover per required skill, with expiry pressure."""
-    current = [
-        row
-        for row in store.all_records("competency", filters={"status": "current"})
-        if str(row["expires_on"]) >= today.isoformat()
-    ]
+    by_skill = grouped_by(current_competencies(store, today), "skill")
     horizon = (today + timedelta(days=60)).isoformat()
-    skills: list[dict[str, object]] = []
-    for skill in REQUIRED_SKILLS:
-        holders = [row for row in current if str(row["skill"]) == skill]
-        competent = [r for r in holders if r["level"] in ("competent", "trainer")]
-        skills.append(
-            {
-                "skill": skill,
-                "competent_count": len(competent),
-                "trainer_count": sum(1 for r in holders if r["level"] == "trainer"),
-                "trainee_count": sum(1 for r in holders if r["level"] == "trainee"),
-                "minimum_cover": MINIMUM_COVER,
-                "covered": len(competent) >= MINIMUM_COVER,
-                "holders": sorted(str(r["staff"]) for r in competent),
-                "expiring_within_60d": sorted(
-                    str(r["code"]) for r in holders if str(r["expires_on"]) <= horizon
-                ),
-            }
-        )
+    skills = [_skill_cover(skill, by_skill.get(skill, []), horizon) for skill in REQUIRED_SKILLS]
     expired = [
         row
         for row in store.all_records("competency", filters={"status": "current"})
         if str(row["expires_on"]) < today.isoformat()
     ]
+    covered = sum(1 for row in skills if row["covered"])
     return as_of_report(
         today,
         skills=skills,
-        skills_covered=sum(1 for row in skills if row["covered"]),
+        skills_covered=covered,
         skills_required=len(REQUIRED_SKILLS),
-        coverage_bp=ratio_bp(sum(1 for row in skills if row["covered"]), len(REQUIRED_SKILLS)),
+        coverage_bp=ratio_bp(covered, len(REQUIRED_SKILLS)),
         expired_still_current=[pick(r, "code", "staff", "skill", "expires_on") for r in expired],
     )
