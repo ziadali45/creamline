@@ -12,15 +12,23 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
+from creamline.domain_labour_analytics import shift_span_minutes, staff_rates_by_name
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.scheduling import schedule_next, stamp_completion
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, merged_summary, period_report, pick
+from creamline.summaries import (
+    as_of_report,
+    grouped_by,
+    latest_by,
+    merged_summary,
+    period_report,
+    period_rows,
+    pick,
+)
 from creamline.units import (
     date_of,
     minutes_of_day,
-    period_bounds,
     ratio_bp,
 )
 
@@ -178,42 +186,24 @@ def labour_cost(store: Store, period: str) -> dict[str, object]:
     rate. Cost per person is minutes x hourly rate / 60, floored
     once per person so rounding does not compound per shift.
     """
-    period_bounds(period)
-    rates = {
-        str(row["name"]): int(row["hourly_rate_cents"] or 0)
-        for row in store.all_records("staff_member")
-        if row["status"] != "left"
-    }
-    minutes: dict[str, int] = {}
-    shifts: dict[str, int] = {}
-    unpriced: list[str] = []
-    for row in store.all_records("shift", filters={"status": "worked"}):
-        if not str(row["shift_on"]).startswith(period):
-            continue
-        name = str(row["staff_name"])
-        span = minutes_of_day(row["ends_at"], "ends_at") - minutes_of_day(
-            row["starts_at"], "starts_at"
-        )
-        minutes[name] = minutes.get(name, 0) + span
-        shifts[name] = shifts.get(name, 0) + 1
-        if name not in rates and name not in unpriced:
-            unpriced.append(name)
-    people: list[dict[str, object]] = []
-    for name in sorted(minutes):
-        rate = rates.get(name)
-        people.append(
-            {
-                "staff_name": name,
-                "shifts": shifts[name],
-                "minutes": minutes[name],
-                "hourly_rate_cents": rate,
-                "cost_cents": minutes[name] * rate // 60 if rate is not None else None,
-            }
-        )
+    rates = staff_rates_by_name(store)
+    worked = period_rows(store, "shift", "shift_on", period, only_statuses=("worked",))
+    grouped = grouped_by(worked, "staff_name")
+    minutes = {name: sum(shift_span_minutes(r) for r in rows) for name, rows in grouped.items()}
+    people = [
+        {
+            "staff_name": name,
+            "shifts": len(grouped[name]),
+            "minutes": minutes[name],
+            "hourly_rate_cents": rates.get(name),
+            "cost_cents": minutes[name] * rates[name] // 60 if name in rates else None,
+        }
+        for name in sorted(minutes)
+    ]
     return period_report(
         period,
         people=people,
-        unpriced_names=unpriced,
+        unpriced_names=[name for name in sorted(minutes) if name not in rates],
         total_minutes=sum(minutes.values()),
         total_cost_cents=sum(
             int(str(person["cost_cents"])) for person in people if person["cost_cents"] is not None
@@ -238,33 +228,27 @@ def calibration_status(store: Store, today: date) -> dict[str, object]:
     no calibration at all is listed separately rather than
     silently treated as calibrated.
     """
-    latest: dict[str, Record] = {}
-    for row in store.all_records("calibration_record", filters={"status": "recorded"}):
-        equipment = str(row["equipment"])
-        current = latest.get(equipment)
-        if current is None or str(row["calibrated_on"]) > str(current["calibrated_on"]):
-            latest[equipment] = row
-    overdue: list[dict[str, object]] = []
-    failed: list[dict[str, object]] = []
-    for equipment, row in sorted(latest.items()):
-        entry: dict[str, object] = {
-            "equipment": equipment,
-            **pick(row, "calibrated_on", "due_on", "result"),
-        }
-        if row["result"] == "fail":
-            failed.append(entry)
-        elif str(row["due_on"]) < today.isoformat():
-            overdue.append(entry)
-    uncalibrated = [
+    latest = latest_by(
+        store.all_records("calibration_record", filters={"status": "recorded"}),
+        "equipment",
+        "calibrated_on",
+    )
+    entries = [
+        {"equipment": equipment, **pick(row, "calibrated_on", "due_on", "result")}
+        for equipment, row in sorted(latest.items())
+    ]
+    failed = [e for e in entries if e["result"] == "fail"]
+    overdue = [e for e in entries if e["result"] != "fail" and str(e["due_on"]) < today.isoformat()]
+    uncalibrated = sorted(
         str(row["code"])
         for row in store.all_records("equipment")
         if row["status"] != "retired" and str(row["code"]) not in latest
-    ]
+    )
     return as_of_report(
         today,
         overdue=overdue,
         failed=failed,
-        uncalibrated_equipment=sorted(uncalibrated),
+        uncalibrated_equipment=uncalibrated,
         calibrated_count=len(latest) - len(overdue) - len(failed),
     )
 
