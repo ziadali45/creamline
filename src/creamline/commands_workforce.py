@@ -3,6 +3,7 @@
 from creamline.commands import ON_ARG, Context, date_value, write_command
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
+from creamline.domain_labour_analytics import labour_cost_report
 from creamline.domain_training import build_refresher_plans
 from creamline.domain_training_reports import (
     assessment_report,
@@ -11,6 +12,7 @@ from creamline.domain_training_reports import (
     training_compliance,
 )
 from creamline.domain_workforce import training_expiring, training_matrix, workforce_summary
+from creamline.domain_workforce_analytics import competency_coverage_report
 from creamline.domain_workforce_depth import competency_coverage, overtime_report
 from creamline.domain_workforce_reports import swap_register, timesheet_report
 
@@ -42,6 +44,16 @@ workforce.dated("training-compliance", "mandatory-skill gaps for active staff", 
 workforce.period("session-register", "course sessions and enrolment outcomes", session_register)
 workforce.period("assessments", "assessment attempts and pass share by skill", assessment_report)
 workforce.dated("refresher-register", "live refresher plans by urgency", refresher_register)
+workforce.on(
+    "competency-analytics",
+    "role cover, single points of failure, expiry and training pace",
+    competency_coverage_report,
+)
+workforce.period(
+    "labour-analytics",
+    "shift and overtime cost by role, absence, and cost per batch",
+    labour_cost_report,
+)
 
 
 @write_command(
