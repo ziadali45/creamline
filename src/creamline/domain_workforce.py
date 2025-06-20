@@ -109,33 +109,34 @@ def training_matrix(
         current = latest.get(key)
         if current is None or str(row["completed_on"]) > str(current["completed_on"]):
             latest[key] = row
-    people: list[dict[str, object]] = []
-    compliant = 0
+
     current_staff = [m for m in store.all_records("staff_member") if m["status"] != "left"]
-    for member in current_staff:
-        held: list[str] = []
-        expired: list[str] = []
-        missing: list[str] = []
-        for course in required:
-            record = latest.get((str(member["code"]), course))
-            if record is None:
-                missing.append(course)
-            elif record["expires_on"] and str(record["expires_on"]) < today.isoformat():
-                expired.append(course)
-            else:
-                held.append(course)
-        if not expired and not missing:
-            compliant += 1
-        people.append(
-            {
-                "staff": member["code"],
-                **pick(member, "name", "role"),
-                "held": held,
-                "expired": expired,
-                "missing": missing,
-                "compliant": not expired and not missing,
-            }
-        )
+
+    def matrix_row(member: Record) -> dict[str, object]:
+        states = {
+            course: (
+                "missing"
+                if (record := latest.get((str(member["code"]), course))) is None
+                else "expired"
+                if record["expires_on"] and str(record["expires_on"]) < today.isoformat()
+                else "held"
+            )
+            for course in required
+        }
+        held = [c for c in required if states[c] == "held"]
+        expired = [c for c in required if states[c] == "expired"]
+        missing = [c for c in required if states[c] == "missing"]
+        return {
+            "staff": member["code"],
+            **pick(member, "name", "role"),
+            "held": held,
+            "expired": expired,
+            "missing": missing,
+            "compliant": not expired and not missing,
+        }
+
+    people = [matrix_row(member) for member in current_staff]
+    compliant = sum(1 for row in people if row["compliant"])
     people.sort(key=lambda row: str(row["staff"]))
     return as_of_report(
         today,

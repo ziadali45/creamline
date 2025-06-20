@@ -62,28 +62,29 @@ def training_compliance(store: Store, today: date) -> dict[str, object]:
         key = (str(row["staff"]), str(row["course"]))
         if key not in records or str(row["completed_on"]) > str(records[key]["completed_on"]):
             records[key] = row
-    gaps: list[dict[str, object]] = []
-    covered = 0
-    for person in sorted(staff_rows, key=lambda row: str(row["code"])):
-        for course in mandatory:
-            if _covers(
-                competencies,
-                records,
-                str(person["code"]),
-                str(course["skill"]),
-                str(course["title"]),
-                today,
-            ):
-                covered += 1
-            else:
-                gaps.append(
-                    {
-                        "staff": person["code"],
-                        "name": person["name"],
-                        "skill": course["skill"],
-                        "course": course["title"],
-                    }
-                )
+    pairs = [
+        (person, course)
+        for person in sorted(staff_rows, key=lambda row: str(row["code"]))
+        for course in mandatory
+    ]
+    gaps = [
+        {
+            "staff": person["code"],
+            "name": person["name"],
+            "skill": course["skill"],
+            "course": course["title"],
+        }
+        for person, course in pairs
+        if not _covers(
+            competencies,
+            records,
+            str(person["code"]),
+            str(course["skill"]),
+            str(course["title"]),
+            today,
+        )
+    ]
+    covered = len(pairs) - len(gaps)
     horizon = (today + timedelta(days=EXPIRY_WINDOW_DAYS)).isoformat()
     expiring = [
         {

@@ -4,9 +4,17 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from creamline.declarations import Record
 from creamline.domain_workforce_depth import paid_minutes
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, period_report, period_rows, pick
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    grouped_by,
+    period_report,
+    period_rows,
+    pick,
+)
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -16,27 +24,31 @@ def timesheet_report(store: Store, period: str) -> dict[str, object]:
         store, "timesheet_entry", "work_on", period, only_statuses=("recorded", "approved")
     )
     start = period_bounds(period)[0]
-    per_person: dict[str, dict[str, int]] = {}
-    weekly: dict[tuple[str, str], int] = {}
-    for entry in entries:
-        person = per_person.setdefault(
-            str(entry["staff"]), {"entries": 0, "paid_minutes": 0, "break_minutes": 0}
-        )
-        person["entries"] += 1
-        person["paid_minutes"] += paid_minutes(entry)
-        person["break_minutes"] += int(entry["break_minutes"] or 0)
+
+    def monday_of(entry: Record) -> str:
         day = date_of(entry["work_on"]) or start
-        monday = (day - timedelta(days=day.weekday())).isoformat()
-        key = (str(entry["staff"]), monday)
-        weekly[key] = weekly.get(key, 0) + paid_minutes(entry)
+        return f"{entry['staff']}|{(day - timedelta(days=day.weekday())).isoformat()}"
+
+    per_person = {
+        code: {
+            "entries": len(rows),
+            "paid_minutes": sum(paid_minutes(r) for r in rows),
+            "break_minutes": sum(int(r["break_minutes"] or 0) for r in rows),
+        }
+        for code, rows in grouped_by(entries, "staff").items()
+    }
+    weekly = {
+        key: sum(paid_minutes(r) for r in rows)
+        for key, rows in grouped_by(entries, monday_of).items()
+    }
     long_weeks = [
         {
-            "staff": staff,
-            "week_starting": monday,
+            "staff": key.split("|")[0],
+            "week_starting": key.split("|")[1],
             "paid_minutes": minutes,
             "over_minutes": minutes - 40 * 60,
         }
-        for (staff, monday), minutes in sorted(weekly.items())
+        for key, minutes in sorted(weekly.items())
         if minutes > 40 * 60
     ]
     return period_report(
