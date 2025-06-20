@@ -44,22 +44,27 @@ RINSE_PH_MAX_CENTI = 750
 
 def cip_failures(record: Record) -> list[str]:
     """Every compliance band a CIP cycle misses, named for the operator."""
-    failures = []
-    caustic = record.get("caustic_bp")
-    if caustic is None or not CAUSTIC_MIN_BP <= int(caustic) <= CAUSTIC_MAX_BP:
-        failures.append(f"caustic {caustic} bp outside {CAUSTIC_MIN_BP}-{CAUSTIC_MAX_BP} bp")
-    temperature = record.get("temperature_mdeg")
-    if temperature is None or int(temperature) < CIP_MIN_TEMPERATURE_MDEG:
-        failures.append(f"temperature {temperature} mdeg below {CIP_MIN_TEMPERATURE_MDEG} mdeg")
-    duration = record.get("duration_minutes")
-    if duration is None or int(duration) < CIP_MIN_DURATION_MINUTES:
-        failures.append(f"duration {duration} minutes below {CIP_MIN_DURATION_MINUTES} minutes")
-    rinse = record.get("rinse_ph_centi")
-    if rinse is None or not RINSE_PH_MIN_CENTI <= int(rinse) <= RINSE_PH_MAX_CENTI:
-        failures.append(
-            f"rinse pH {rinse} centi outside {RINSE_PH_MIN_CENTI}-{RINSE_PH_MAX_CENTI} centi"
-        )
-    return failures
+    caustic, temperature = record.get("caustic_bp"), record.get("temperature_mdeg")
+    duration, rinse = record.get("duration_minutes"), record.get("rinse_ph_centi")
+    checks = [
+        (
+            caustic is None or not CAUSTIC_MIN_BP <= int(caustic) <= CAUSTIC_MAX_BP,
+            f"caustic {caustic} bp outside {CAUSTIC_MIN_BP}-{CAUSTIC_MAX_BP} bp",
+        ),
+        (
+            temperature is None or int(temperature) < CIP_MIN_TEMPERATURE_MDEG,
+            f"temperature {temperature} mdeg below {CIP_MIN_TEMPERATURE_MDEG} mdeg",
+        ),
+        (
+            duration is None or int(duration) < CIP_MIN_DURATION_MINUTES,
+            f"duration {duration} minutes below {CIP_MIN_DURATION_MINUTES} minutes",
+        ),
+        (
+            rinse is None or not RINSE_PH_MIN_CENTI <= int(rinse) <= RINSE_PH_MAX_CENTI,
+            f"rinse pH {rinse} centi outside {RINSE_PH_MIN_CENTI}-{RINSE_PH_MAX_CENTI} centi",
+        ),
+    ]
+    return [message for failed, message in checks if failed]
 
 
 def _cip_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
@@ -147,11 +152,15 @@ def maintenance_due(store: Store, on: date) -> list[dict[str, object]]:
 def operations_summary(store: Store, today: date) -> dict[str, object]:
     cycles = [row for row in store.all_records("cip_cycle") if row["status"] != "void"]
     compliant = sum(1 for row in cycles if not cip_failures(row))
-    utilities: dict[str, dict[str, int]] = {}
-    for row in store.all_records("utility_reading", filters={"status": "recorded"}):
-        bucket = utilities.setdefault(str(row["utility"]), {"quantity": 0, "cost_cents": 0})
-        bucket["quantity"] += int(row["quantity"] or 0)
-        bucket["cost_cents"] += int(row["cost_cents"] or 0)
+    utilities = {
+        utility: {
+            "quantity": sum(int(r["quantity"] or 0) for r in rows),
+            "cost_cents": sum(int(r["cost_cents"] or 0) for r in rows),
+        }
+        for utility, rows in grouped_by(
+            store.all_records("utility_reading", filters={"status": "recorded"}), "utility"
+        ).items()
+    }
     due = maintenance_due(store, today)
     return merged_summary(
         store,

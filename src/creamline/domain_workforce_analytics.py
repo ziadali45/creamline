@@ -217,11 +217,13 @@ def competency_coverage_report(store: Store, today: date) -> dict[str, object]:
     staff = employed_staff(store)
     current = [r for r in current_competencies(store, today) if str(r["staff"]) in staff]
     holders = competent_holders(current)
-    required: dict[str, set[str]] = {}
-    for row in store.all_records("competency"):
-        person = staff.get(str(row["staff"]))
-        if person is not None:
-            required.setdefault(str(person["role"]), set()).add(str(row["skill"]))
+    required = {
+        role: {str(r["skill"]) for r in rows}
+        for role, rows in grouped_by(
+            [r for r in store.all_records("competency") if str(r["staff"]) in staff],
+            lambda r: str(staff[str(r["staff"])]["role"]),
+        ).items()
+    }
     skills = _skill_rows(holders, current, len(staff))
     expiring = sorted(
         (_expiry_row(r, staff, today) for r in current),
