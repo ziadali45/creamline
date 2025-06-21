@@ -30,7 +30,7 @@ EXPIRY_WINDOW_DAYS = 60
 
 def _covers(
     competencies: dict[tuple[str, str], Record],
-    records: dict[tuple[str, str], Record],
+    records: dict[str, Record],
     staff: str,
     skill: str,
     title: str,
@@ -39,7 +39,7 @@ def _covers(
     competency = competencies.get((staff, skill))
     if competency is not None and str(competency["expires_on"]) >= today.isoformat():
         return True
-    record = records.get((staff, title))
+    record = records.get(f"{staff}|{title}")
     return record is not None and str(record.get("expires_on") or "9999-12-31") >= today.isoformat()
 
 
@@ -55,13 +55,13 @@ def training_compliance(store: Store, today: date) -> dict[str, object]:
         (str(row["staff"]), str(row["skill"])): row
         for row in store.all_records("competency", filters={"status": "current"})
     }
-    records: dict[tuple[str, str], Record] = {}
-    for row in store.all_records("training_record"):
-        if row["status"] != "recorded":
-            continue
-        key = (str(row["staff"]), str(row["course"]))
-        if key not in records or str(row["completed_on"]) > str(records[key]["completed_on"]):
-            records[key] = row
+    records = {
+        key: max(rows, key=lambda r: str(r["completed_on"]))
+        for key, rows in grouped_by(
+            [r for r in store.all_records("training_record") if r["status"] == "recorded"],
+            lambda r: f"{r['staff']}|{r['course']}",
+        ).items()
+    }
     pairs = [
         (person, course)
         for person in sorted(staff_rows, key=lambda row: str(row["code"]))

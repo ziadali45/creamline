@@ -67,34 +67,41 @@ def _priced_minutes(rows: list[Record], rates: dict[str, int]) -> dict[str, int]
     }
 
 
+def _role_row(
+    role: str,
+    rows: list[Record],
+    rates: dict[str, int],
+    total_worked: int,
+    overtime_pay: int,
+) -> dict[str, object]:
+    worked = [r for r in rows if r["status"] == "worked"]
+    minutes = sum(shift_span_minutes(r) for r in worked)
+    cost = sum(_priced_minutes(worked, rates).values())
+    counts = count_by(rows, "status")
+    return {
+        "role": role,
+        "worked_shifts": len(worked),
+        "worked_minutes": minutes,
+        "share_bp": ratio_bp_or_none(minutes, total_worked),
+        "priced_cost_cents": cost,
+        "unpriced_minutes": sum(
+            shift_span_minutes(r) for r in worked if str(r["staff_name"]) not in rates
+        ),
+        "overtime_pay_cents": overtime_pay,
+        "total_cost_cents": cost + overtime_pay,
+        "absent_shifts": counts.get("absent", 0),
+        "scheduled_shifts": counts.get("scheduled", 0),
+    }
+
+
 def _role_rows(
     shifts: list[Record], rates: dict[str, int], overtime_by_role: dict[str, int]
 ) -> list[dict[str, object]]:
-    worked = [r for r in shifts if r["status"] == "worked"]
-    total_worked = sum(shift_span_minutes(r) for r in worked)
-    by_role = grouped_by(shifts, "role")
-    rows = []
-    for role in sorted(by_role):
-        role_worked = [r for r in by_role[role] if r["status"] == "worked"]
-        minutes = sum(shift_span_minutes(r) for r in role_worked)
-        cost = sum(_priced_minutes(role_worked, rates).values())
-        rows.append(
-            {
-                "role": role,
-                "worked_shifts": len(role_worked),
-                "worked_minutes": minutes,
-                "share_bp": ratio_bp_or_none(minutes, total_worked),
-                "priced_cost_cents": cost,
-                "unpriced_minutes": sum(
-                    shift_span_minutes(r) for r in role_worked if str(r["staff_name"]) not in rates
-                ),
-                "overtime_pay_cents": overtime_by_role.get(role, 0),
-                "total_cost_cents": cost + overtime_by_role.get(role, 0),
-                "absent_shifts": sum(1 for r in by_role[role] if r["status"] == "absent"),
-                "scheduled_shifts": sum(1 for r in by_role[role] if r["status"] == "scheduled"),
-            }
-        )
-    return rows
+    total_worked = sum(shift_span_minutes(r) for r in shifts if r["status"] == "worked")
+    return [
+        _role_row(role, rows, rates, total_worked, overtime_by_role.get(role, 0))
+        for role, rows in sorted(grouped_by(shifts, "role").items())
+    ]
 
 
 def _overtime(store: Store, period: str, staff: dict[str, Record]) -> dict[str, object]:
@@ -135,9 +142,10 @@ def _absence(store: Store, start: date, end: date, shift_days: int) -> dict[str,
         hi = min(date_of(row["ends_on"]) or start, end)
         if lo <= hi:
             clipped.append((row, (hi - lo).days + 1))
-    by_kind: dict[str, int] = {}
-    for row, days in clipped:
-        by_kind[str(row["kind"])] = by_kind.get(str(row["kind"]), 0) + days
+    by_kind = {
+        kind: sum(days for row, days in clipped if str(row["kind"]) == kind)
+        for kind in {str(row["kind"]) for row, _ in clipped}
+    }
     total = sum(days for _, days in clipped)
     return {
         "approved_absences": len(clipped),
@@ -150,35 +158,29 @@ def _absence(store: Store, start: date, end: date, shift_days: int) -> dict[str,
     }
 
 
+def _date_row(day: str, day_shifts: list[Record]) -> dict[str, object]:
+    counts = count_by(day_shifts, "status")
+    worked_roles = {str(r["role"]) for r in day_shifts if r["status"] == "worked"}
+    return {
+        "shift_on": day,
+        "rostered": len(day_shifts),
+        "worked": counts.get("worked", 0),
+        "absent": counts.get("absent", 0),
+        "still_scheduled": counts.get("scheduled", 0),
+        "fill_bp": ratio_bp_or_none(counts.get("worked", 0), len(day_shifts)),
+        "roles_absent_without_cover": sorted(
+            {str(r["role"]) for r in day_shifts if r["status"] == "absent"} - worked_roles
+        ),
+    }
+
+
 def _understaffed(shifts: list[Record]) -> list[dict[str, object]]:
     live = [r for r in shifts if r["status"] in ("scheduled", "worked", "absent")]
-    rows = []
-    for day, day_shifts in sorted(grouped_by(live, "shift_on").items()):
-        counts = count_by(day_shifts, "status")
-        worked, absent = counts.get("worked", 0), counts.get("absent", 0)
-        if absent or counts.get("scheduled", 0):
-            rows.append(
-                {
-                    "shift_on": day,
-                    "rostered": len(day_shifts),
-                    "worked": worked,
-                    "absent": absent,
-                    "still_scheduled": counts.get("scheduled", 0),
-                    "fill_bp": ratio_bp_or_none(worked, len(day_shifts)),
-                    "roles_absent_without_cover": sorted(
-                        {
-                            str(r["role"])
-                            for r in day_shifts
-                            if r["status"] == "absent"
-                            and not any(
-                                w["status"] == "worked" and w["role"] == r["role"]
-                                for w in day_shifts
-                            )
-                        }
-                    ),
-                }
-            )
-    return rows
+    return [
+        _date_row(day, day_shifts)
+        for day, day_shifts in sorted(grouped_by(live, "shift_on").items())
+        if any(r["status"] in ("absent", "scheduled") for r in day_shifts)
+    ]
 
 
 def labour_cost_report(store: Store, period: str) -> dict[str, object]:

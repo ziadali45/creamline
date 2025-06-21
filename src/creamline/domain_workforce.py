@@ -14,7 +14,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, merged_summary, pick, sorted_by
+from creamline.summaries import as_of_report, grouped_by, merged_summary, pick, sorted_by
 from creamline.units import date_of, days_between
 
 
@@ -103,20 +103,20 @@ def training_matrix(
     separately because the fix differs (refresher vs initial).
     Staff who have left are omitted.
     """
-    latest: dict[tuple[str, str], Record] = {}
-    for row in store.all_records("training_record", filters={"status": "recorded"}):
-        key = (str(row["staff"]), str(row["course"]))
-        current = latest.get(key)
-        if current is None or str(row["completed_on"]) > str(current["completed_on"]):
-            latest[key] = row
-
+    latest = {
+        key: max(rows, key=lambda r: str(r["completed_on"]))
+        for key, rows in grouped_by(
+            store.all_records("training_record", filters={"status": "recorded"}),
+            lambda r: f"{r['staff']}|{r['course']}",
+        ).items()
+    }
     current_staff = [m for m in store.all_records("staff_member") if m["status"] != "left"]
 
     def matrix_row(member: Record) -> dict[str, object]:
         states = {
             course: (
                 "missing"
-                if (record := latest.get((str(member["code"]), course))) is None
+                if (record := latest.get(f"{member['code']}|{course}")) is None
                 else "expired"
                 if record["expires_on"] and str(record["expires_on"]) < today.isoformat()
                 else "held"
