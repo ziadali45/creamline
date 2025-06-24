@@ -136,12 +136,12 @@ def _overtime(store: Store, period: str, staff: dict[str, Record]) -> dict[str, 
 
 
 def _absence(store: Store, start: date, end: date, shift_days: int) -> dict[str, object]:
-    clipped: list[tuple[Record, int]] = []
-    for row in store.all_records("absence", filters={"status": "approved"}):
-        lo = max(date_of(row["starts_on"]) or end, start)
-        hi = min(date_of(row["ends_on"]) or start, end)
-        if lo <= hi:
-            clipped.append((row, (hi - lo).days + 1))
+    clipped = [
+        (row, (hi - lo).days + 1)
+        for row in store.all_records("absence", filters={"status": "approved"})
+        if (lo := max(date_of(row["starts_on"]) or end, start))
+        <= (hi := min(date_of(row["ends_on"]) or start, end))
+    ]
     by_kind = {
         kind: sum(days for row, days in clipped if str(row["kind"]) == kind)
         for kind in {str(row["kind"]) for row, _ in clipped}

@@ -150,11 +150,10 @@ def _assessment_rows(store: Store, today: date) -> dict[str, object]:
         if start <= str(r["attempted_on"]) <= today.isoformat()
     ]
     by_skill = grouped_by(attempts, "skill")
-    latest: dict[tuple[str, str], Record] = {}
-    for row in attempts:
-        key = (str(row["staff"]), str(row["skill"]))
-        if key not in latest or str(row["attempted_on"]) > str(latest[key]["attempted_on"]):
-            latest[key] = row
+    latest = {
+        key: max(rows, key=lambda r: str(r["attempted_on"]))
+        for key, rows in grouped_by(attempts, lambda r: f"{r['staff']}|{r['skill']}").items()
+    }
     latest_by_skill = grouped_by(list(latest.values()), "skill")
     rows = [
         {
@@ -183,10 +182,12 @@ def _assessment_rows(store: Store, today: date) -> dict[str, object]:
 def _interval_compliance(
     store: Store, current: list[Record], expiring_soon: list[Record], today: date
 ) -> dict[str, object]:
-    validity: dict[str, int] = {}
-    for course in store.all_records("training_course", filters={"status": "active"}):
-        skill = str(course["skill"])
-        validity[skill] = max(validity.get(skill, 0), int(str(course["validity_months"] or 0)))
+    validity = {
+        skill: max(int(str(c["validity_months"] or 0)) for c in courses)
+        for skill, courses in grouped_by(
+            store.all_records("training_course", filters={"status": "active"}), "skill"
+        ).items()
+    }
     judged = [r for r in current if str(r["skill"]) in validity]
     within = [
         r

@@ -34,10 +34,16 @@ MINIMUM_COVER = 2
 
 
 def _absent_on(store: Store, staff: str, day: str) -> Record | None:
-    for absence in store.all_records("absence", filters={"staff": staff, "status": "approved"}):
-        if str(absence["starts_on"]) <= day <= str(absence["ends_on"]):
-            return absence
-    return None
+    return next(
+        (
+            absence
+            for absence in store.all_records(
+                "absence", filters={"staff": staff, "status": "approved"}
+            )
+            if str(absence["starts_on"]) <= day <= str(absence["ends_on"])
+        ),
+        None,
+    )
 
 
 def _swap_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:

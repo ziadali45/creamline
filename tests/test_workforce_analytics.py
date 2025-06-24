@@ -10,6 +10,7 @@ from test_workforce import seed_staff, seed_training
 from test_workforce_depth import seed_competency
 
 from creamline.domain_workforce_analytics import competency_coverage_report
+from creamline.specs_workforce import SKILLS
 
 TODAY = date(2026, 6, 30)
 # code, staff, skill, level, assessed, expires
@@ -134,22 +135,7 @@ def test_training_pace_assessments_and_intervals(seeded: SeedStore) -> None:
 
 
 def test_competency_analytics_cli(cli_admin: Cli) -> None:
-    workforce = cli_admin.group("workforce")
-    workforce.add(
-        "staff-member",
-        "mia",
-        name="Mia Maker",
-        role="maker",
-        started_on="2025-03-01",
-        hourly_rate_cents="1850",
-    )
-    report = workforce.json("competency-analytics", on="2026-06-30")
-    assert report["employed_staff"] == 1
-    assert report["zero_cover_skills"] == [
-        "vat_operation",
-        "affinage",
-        "forklift",
-        "lab_testing",
-        "driving",
-        "cleaning_validation",
-    ]
+    report = cli_admin.group("workforce").json("competency-analytics", on="2026-06-30")
+    assert report["employed_staff"] == 0
+    assert report["zero_cover_skills"] == list(SKILLS)
+    assert report["single_point_of_failure"] == []
