@@ -12,6 +12,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
+from creamline.guards import first_rival
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import as_of_report, grouped_by, merged_summary, pick, sorted_by
@@ -31,21 +32,23 @@ def _absence_validate(store: Store, values: Record, existing: Record | None) -> 
     starts, ends = date_of(values.get("starts_on")), date_of(values.get("ends_on"))
     if starts and ends and ends < starts:
         raise ValidationError("absence_window", f"absence ends {ends} before it starts {starts}")
-    rows = store.all_records("absence", filters={"staff": values.get("staff")})
-    for row in rows:
-        if row["status"] not in ("requested", "approved"):
-            continue
-        code, other_start, other_end = row["code"], row["starts_on"], row["ends_on"]
-        if existing is not None and code == existing["code"]:
-            continue
-        if str(values.get("starts_on")) <= str(other_end) and str(other_start) <= str(
-            values.get("ends_on")
-        ):
-            raise conflict(
-                "absence_overlap",
-                f"{values.get('staff')!r} already holds absence {code!r} "
-                f"{other_start} to {other_end}",
-            )
+    rival = first_rival(
+        store,
+        "absence",
+        {"staff": values.get("staff")},
+        existing,
+        where=lambda row: (
+            row["status"] in ("requested", "approved")
+            and str(values.get("starts_on")) <= str(row["ends_on"])
+            and str(row["starts_on"]) <= str(values.get("ends_on"))
+        ),
+    )
+    if rival is not None:
+        raise conflict(
+            "absence_overlap",
+            f"{values.get('staff')!r} already holds absence {rival['code']!r} "
+            f"{rival['starts_on']} to {rival['ends_on']}",
+        )
 
 
 def training_expiring(store: Store, today: date, within_days: int) -> list[dict[str, object]]:

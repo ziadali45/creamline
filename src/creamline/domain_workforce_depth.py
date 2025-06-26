@@ -14,6 +14,7 @@ from datetime import date, timedelta
 from creamline.declarations import Record, Value
 from creamline.domain_workforce_analytics import competent_holders, current_competencies
 from creamline.errors import ValidationError, conflict
+from creamline.guards import first_rival
 from creamline.hooks import register
 from creamline.specs_workforce import SKILLS
 from creamline.store_api import Store
@@ -57,36 +58,37 @@ def _swap_validate(store: Store, values: dict[str, Value], existing: Record | No
             "swap_counterpart_absent",
             f"{counterpart!r} is on approved absence {absence['code']!r} on {day}",
         )
-    own = str(existing["code"]) if existing else ""
-    open_swaps = [
-        swap
-        for swap in store.all_records(
-            "shift_swap", filters={"requester": requester, "status": "requested"}
-        )
-        if str(swap["shift_on"]) == day
-        and str(swap["shift_label"]) == str(values.get("shift_label"))
-        and str(swap["code"]) != own
-    ]
-    if open_swaps and values.get("status") in (None, "requested"):
+    rival = first_rival(
+        store,
+        "shift_swap",
+        {"requester": requester, "status": "requested"},
+        existing,
+        where=lambda swap: (
+            str(swap["shift_on"]) == day
+            and str(swap["shift_label"]) == str(values.get("shift_label"))
+        ),
+    )
+    if rival is not None and values.get("status") in (None, "requested"):
         raise conflict(
-            "swap_duplicate",
-            f"{requester!r} already has open swap {open_swaps[0]['code']!r} for {day}",
+            "swap_duplicate", f"{requester!r} already has open swap {rival['code']!r} for {day}"
         )
 
 
 def _overtime_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
-    own = str(existing["code"]) if existing else ""
-    same_day = [
-        claim
-        for claim in store.all_records("overtime_claim", filters={"staff": values.get("staff")})
-        if str(claim["worked_on"]) == str(values.get("worked_on"))
-        and claim["status"] in ("submitted", "approved")
-        and str(claim["code"]) != own
-    ]
-    if same_day:
+    rival = first_rival(
+        store,
+        "overtime_claim",
+        {"staff": values.get("staff")},
+        existing,
+        where=lambda claim: (
+            str(claim["worked_on"]) == str(values.get("worked_on"))
+            and claim["status"] in ("submitted", "approved")
+        ),
+    )
+    if rival is not None:
         raise conflict(
             "overtime_duplicate",
-            f"claim {same_day[0]['code']!r} already covers {values.get('worked_on')}",
+            f"claim {rival['code']!r} already covers {values.get('worked_on')}",
         )
     staff = store.get("staff_member", str(values.get("staff")))
     if staff["status"] == "left":
@@ -113,18 +115,17 @@ def _competency_validate(store: Store, values: dict[str, Value], existing: Recor
         )
     if existing is not None:
         return
-    current = [
-        row
-        for row in store.all_records(
-            "competency", filters={"staff": values.get("staff"), "status": "current"}
-        )
-        if str(row["skill"]) == str(values.get("skill"))
-    ]
-    if current:
+    rival = first_rival(
+        store,
+        "competency",
+        {"staff": values.get("staff"), "status": "current"},
+        where=lambda row: str(row["skill"]) == str(values.get("skill")),
+    )
+    if rival is not None:
         raise conflict(
             "competency_duplicate",
             f"{values.get('staff')!r} already holds current {values.get('skill')} "
-            f"record {current[0]['code']!r}; supersede it first",
+            f"record {rival['code']!r}; supersede it first",
         )
 
 
@@ -149,21 +150,23 @@ def _timesheet_validate(store: Store, values: dict[str, Value], existing: Record
         )
     if int(values.get("break_minutes") or 0) >= ends - starts:
         raise ValidationError("timesheet_break", "the unpaid break must fit inside the worked span")
-    own = str(existing["code"]) if existing else ""
-    siblings = store.all_records(
-        "timesheet_entry", filters={"staff": values.get("staff"), "work_on": values.get("work_on")}
+    rival = first_rival(
+        store,
+        "timesheet_entry",
+        {"staff": values.get("staff"), "work_on": values.get("work_on")},
+        existing,
+        where=lambda other: (
+            other["status"] != "void"
+            and starts < minutes_of_day(other["ends_at"], "ends_at")
+            and minutes_of_day(other["starts_at"], "starts_at") < ends
+        ),
     )
-    for other in siblings:
-        if str(other["code"]) == own or other["status"] == "void":
-            continue
-        other_start = minutes_of_day(other["starts_at"], "starts_at")
-        other_end = minutes_of_day(other["ends_at"], "ends_at")
-        if starts < other_end and other_start < ends:
-            raise conflict(
-                "timesheet_overlap",
-                f"entry {other['code']!r} already covers "
-                f"{other['starts_at']}-{other['ends_at']} that day",
-            )
+    if rival is not None:
+        raise conflict(
+            "timesheet_overlap",
+            f"entry {rival['code']!r} already covers "
+            f"{rival['starts_at']}-{rival['ends_at']} that day",
+        )
 
 
 register("shift_swap", validate=_swap_validate)
