@@ -18,9 +18,22 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.units import period_bounds
+from creamline.units import period_bounds, ratio_bp
 
 BALANCE_USES = ("process_ml", "cip_ml", "domestic_ml", "effluent_ml")
+
+
+def consent_breach(consent: Record, measured: int) -> bool:
+    """Whether a result breaks its consent ceiling or pH floor."""
+    if measured > _int(consent, "limit_max"):
+        return True
+    limit_min = consent.get("limit_min")
+    return limit_min is not None and measured < int(str(limit_min))
+
+
+def consent_headroom_bp(limit_max: int, measured: int) -> int:
+    """Headroom under a consent ceiling, bp of the limit; negative is breach."""
+    return ratio_bp(limit_max - measured, limit_max) if limit_max else 0
 
 
 def _int(values: Record, field: str) -> int:

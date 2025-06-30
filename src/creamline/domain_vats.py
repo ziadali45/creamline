@@ -17,7 +17,7 @@ from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.ordering import check_earlier_settled, check_sequence_unique
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, period_report, pick
+from creamline.summaries import merged_summary, period_report, period_rows, pick
 from creamline.units import apply_bp, period_bounds, ratio_bp
 
 
@@ -188,3 +188,20 @@ def yield_variance(store: Store, period: str) -> dict[str, object]:
 
 
 register("culture_dose", validate_create=_dose_validate, after_create=_dose_after_create)
+
+
+def completed_batch_totals(store: Store, period: str) -> dict[str, object]:
+    """Completed batches started in a period: milk in, cheese out.
+
+    ``vat_batch`` has no completed_on field, so period membership
+    uses started_on; intensity reports share this denominator
+    rather than each restating which batches count.
+    """
+    batches = period_rows(store, "vat_batch", "started_on", period, only_statuses=("completed",))
+    return {
+        "completed_batches": len(batches),
+        "batch_codes": sorted(str(row["code"]) for row in batches),
+        "milk_ml": sum(int(row["milk_volume_ml"] or 0) for row in batches),
+        "cheese_grams": sum(int(row["actual_cheese_grams"] or 0) for row in batches),
+        "basis": "completed vat_batch rows by started_on in period (no completed_on field)",
+    }

@@ -24,6 +24,7 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
+from creamline.domain_vats import completed_batch_totals
 from creamline.domain_workforce_depth import overtime_pay_cents, paid_minutes
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -209,9 +210,9 @@ def labour_cost_report(store: Store, period: str) -> dict[str, object]:
         for code, mins in sheet_minutes.items()
         if code in staff
     )
-    batches = period_rows(store, "vat_batch", "started_on", period, only_statuses=("completed",))
-    milk_ml = sum(int(r["milk_volume_ml"] or 0) for r in batches)
-    cheese_g = sum(int(r["actual_cheese_grams"] or 0) for r in batches)
+    production = completed_batch_totals(store, period)
+    batches = int(str(production["completed_batches"]))
+    milk_ml, cheese_g = int(str(production["milk_ml"])), int(str(production["cheese_grams"]))
     weekend = sum(
         shift_span_minutes(r) for r in worked if (date_of(r["shift_on"]) or start).weekday() >= 5
     )
@@ -245,12 +246,12 @@ def labour_cost_report(store: Store, period: str) -> dict[str, object]:
         night_share_bp=ratio_bp_or_none(night, worked_minutes),
         understaffed_dates=_understaffed(shifts),
         production={
-            "completed_batches": len(batches),
-            "batch_codes": sorted(str(r["code"]) for r in batches),
+            "completed_batches": batches,
+            "batch_codes": production["batch_codes"],
             "milk_ml": milk_ml,
             "cheese_grams": cheese_g,
             "labour_cost_cents": total_cost,
-            "cents_per_batch": total_cost // len(batches) if batches else None,
+            "cents_per_batch": total_cost // batches if batches else None,
             "cents_per_1000l_milk": total_cost * 1_000_000 // milk_ml if milk_ml else None,
             "cents_per_kg_cheese": total_cost * 1000 // cheese_g if cheese_g else None,
             "basis": "priced shift cost + approved overtime; batches by "

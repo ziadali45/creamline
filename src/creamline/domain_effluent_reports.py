@@ -13,7 +13,12 @@ from __future__ import annotations
 from collections import defaultdict
 
 from creamline.declarations import Record
-from creamline.domain_effluent import BALANCE_USES, expected_bill_cents
+from creamline.domain_effluent import (
+    BALANCE_USES,
+    consent_breach,
+    consent_headroom_bp,
+    expected_bill_cents,
+)
 from creamline.store_api import Store
 from creamline.summaries import count_by, grouped_by, period_report, period_rows, records_by_code
 from creamline.units import ratio_bp
@@ -23,13 +28,6 @@ UNACCOUNTED_FLAG_BP = 1000
 
 def _int(row: Record, field: str) -> int:
     return int(str(row.get(field) or 0))
-
-
-def _breach(consent: Record, measured: int) -> bool:
-    if measured > _int(consent, "limit_max"):
-        return True
-    limit_min = consent.get("limit_min")
-    return limit_min is not None and measured < int(str(limit_min))
 
 
 def consent_compliance(store: Store, period: str) -> dict[str, object]:
@@ -52,8 +50,8 @@ def consent_compliance(store: Store, period: str) -> dict[str, object]:
             "measured_value": measured,
             "limit_max": limit,
             "unit": consent["unit"],
-            "headroom_bp": ratio_bp(limit - measured, limit) if limit else 0,
-            "breach": _breach(consent, measured),
+            "headroom_bp": consent_headroom_bp(limit, measured),
+            "breach": consent_breach(consent, measured),
         }
         by_parameter[str(consent["parameter"])].append(row)
         if row["breach"]:
