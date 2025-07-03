@@ -227,7 +227,7 @@ def _boiler_validate(store: Store, values: Record) -> None:
         )
 
 
-def _boiler_flags(row: Record) -> list[str]:
+def boiler_flags(row: Record) -> list[str]:
     pressure, level = int(row["pressure_kpa"] or 0), int(row["water_level_bp"] or 0)
     checks = (
         (pressure < BOILER_PRESSURE_MIN_KPA, "pressure_low"),
@@ -248,7 +248,7 @@ def boiler_report(store: Store, today: date, within_days: int) -> list[dict[str,
             "flags": flags,
         }
         for row in logs
-        if str(row["logged_on"]) >= since and (flags := _boiler_flags(row))
+        if str(row["logged_on"]) >= since and (flags := boiler_flags(row))
     ]
     rows.sort(key=lambda row: (str(row["logged_on"]), str(row["code"])))
     return rows

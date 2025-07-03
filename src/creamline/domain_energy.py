@@ -60,83 +60,73 @@ def _energy_contract_before_transition(
         _contract_overlap(store, record)
 
 
-def energy_cost(store: Store, period: str) -> dict[str, object]:
-    """Contract-priced utility cost for a YYYY-MM period.
+class PriceBucket:
+    """Contract-pricing tally for one utility; one home for the shape."""
 
-    Each recorded reading is priced by the one live or expired
-    contract covering its utility on its date; readings carry no
-    meter, so two covering contracts make a reading ambiguous
-    and it is listed unpriced rather than guessed. Draft and
-    terminated contracts price nothing. Usage is quantity times
-    milli-cents, summed per utility and rounded half up to
-    cents once; standing charges accrue per contract day
-    overlapping the period. Recorded reading costs are reported
-    alongside so the variance against invoices is visible.
+    def __init__(self) -> None:
+        self.quantity = 0
+        self.priced_quantity = 0
+        self.unpriced_quantity = 0
+        self.ambiguous_quantity = 0
+        self.recorded_cost_cents = 0
+        self.usage_milli_cents = 0
+        self.priced_recorded_cents = 0
+        self.unpriced_readings: list[str] = []
+        self.renewable_pairs: list[tuple[int, int]] = []
+
+    @property
+    def usage_cost_cents(self) -> int:
+        """Milli-cents summed, rounded half up to cents once."""
+        return (self.usage_milli_cents + 500) // 1000
+
+
+def live_contracts(store: Store) -> list[Record]:
+    """Contracts that can price a reading: active or expired, never draft."""
+    return [r for r in store.all_records("energy_contract") if r["status"] in ("active", "expired")]
+
+
+def price_readings(readings: list[Record], contracts: list[Record]) -> dict[str, PriceBucket]:
+    """Price consumption readings against the one covering contract.
+
+    Readings carry no meter, so two covering contracts make a
+    reading ambiguous and it is listed unpriced rather than guessed.
     """
-    period_start, period_end = period_bounds(period)
-    contracts = [
-        row
-        for row in store.all_records("energy_contract")
-        if row["status"] in ("active", "expired")
-    ]
-    buckets: dict[str, dict[str, int]] = {}
-    unpriced_readings: list[str] = []
-    renewable_pairs: list[tuple[int, int]] = []
-    priced_recorded = 0
-    for row in store.all_records("utility_reading", filters={"status": "recorded"}):
-        reading_on = date_of(row["reading_on"])
-        if reading_on is None or not period_start <= reading_on <= period_end:
-            continue
-        bucket = buckets.setdefault(
-            str(row["utility"]),
-            {
-                "quantity": 0,
-                "priced_quantity": 0,
-                "unpriced_quantity": 0,
-                "ambiguous_quantity": 0,
-                "recorded_cost_cents": 0,
-                "usage_milli_cents": 0,
-            },
-        )
+    buckets: dict[str, PriceBucket] = {}
+    for row in readings:
+        bucket = buckets.setdefault(str(row["utility"]), PriceBucket())
         quantity = int(row["quantity"] or 0)
-        bucket["quantity"] += quantity
-        bucket["recorded_cost_cents"] += int(row["cost_cents"] or 0)
+        bucket.quantity += quantity
+        bucket.recorded_cost_cents += int(row["cost_cents"] or 0)
+        day = str(row["reading_on"])
         covering = [
             contract
             for contract in contracts
             if contract["utility"] == row["utility"]
-            and str(contract["starts_on"]) <= reading_on.isoformat()
-            and reading_on.isoformat() <= str(contract["ends_on"])
+            and str(contract["starts_on"]) <= day <= str(contract["ends_on"])
         ]
         if len(covering) == 1:
             contract = covering[0]
-            bucket["priced_quantity"] += quantity
-            bucket["usage_milli_cents"] += quantity * int(contract["unit_price_milli_cents"] or 0)
-            priced_recorded += int(row["cost_cents"] or 0)
+            bucket.priced_quantity += quantity
+            bucket.usage_milli_cents += quantity * int(contract["unit_price_milli_cents"] or 0)
+            bucket.priced_recorded_cents += int(row["cost_cents"] or 0)
             if quantity:
-                renewable_pairs.append((quantity, int(contract["renewable_bp"] or 0)))
+                bucket.renewable_pairs.append((quantity, int(contract["renewable_bp"] or 0)))
         elif len(covering) > 1:
-            bucket["ambiguous_quantity"] += quantity
-            unpriced_readings.append(str(row["code"]))
+            bucket.ambiguous_quantity += quantity
+            bucket.unpriced_readings.append(str(row["code"]))
         else:
-            bucket["unpriced_quantity"] += quantity
-            unpriced_readings.append(str(row["code"]))
-    utilities: dict[str, dict[str, int]] = {}
-    for utility in sorted(buckets):
-        bucket = buckets[utility]
-        utilities[utility] = {
-            **pick(
-                bucket,
-                "quantity",
-                "priced_quantity",
-                "unpriced_quantity",
-                "ambiguous_quantity",
-                "recorded_cost_cents",
-            ),
-            "usage_cost_cents": (bucket["usage_milli_cents"] + 500) // 1000,
-        }
-    contract_rows: list[dict[str, object]] = []
-    standing_total = 0
+            bucket.unpriced_quantity += quantity
+            bucket.unpriced_readings.append(str(row["code"]))
+    return buckets
+
+
+def standing_charge_rows(
+    contracts: list[Record], period: str
+) -> tuple[list[dict[str, object]], int]:
+    """Standing charge per contract for its days overlapping the period."""
+    period_start, period_end = period_bounds(period)
+    rows: list[dict[str, object]] = []
+    total = 0
     for contract in sorted(contracts, key=lambda row: str(row["code"])):
         starts = max(date_of(contract["starts_on"]) or period_start, period_start)
         ends = min(date_of(contract["ends_on"]) or period_end, period_end)
@@ -144,21 +134,50 @@ def energy_cost(store: Store, period: str) -> dict[str, object]:
             continue
         days = (ends - starts).days + 1
         standing = days * int(contract["standing_charge_cents_per_day"] or 0)
-        standing_total += standing
-        contract_rows.append(
+        total += standing
+        rows.append(
             {
-                "code": contract["code"],
-                "supplier_name": contract["supplier_name"],
-                "meter_reference": contract["meter_reference"],
-                "utility": contract["utility"],
-                "status": contract["status"],
-                "ends_on": contract["ends_on"],
+                **pick(contract, "code", "supplier_name", "meter_reference", "utility"),
+                **pick(contract, "status", "ends_on", "renewable_bp"),
                 "days_in_period": days,
                 "standing_charge_cents": standing,
-                "renewable_bp": contract["renewable_bp"],
             }
         )
+    return rows, total
+
+
+def energy_cost(store: Store, period: str) -> dict[str, object]:
+    """Contract-priced utility cost for a YYYY-MM period.
+
+    Each recorded reading is priced by the one live or expired
+    contract covering its utility on its date (``price_readings``);
+    standing charges accrue per contract day overlapping the period.
+    Recorded reading costs ride alongside so the variance against
+    invoices is visible.
+    """
+    period_start, period_end = period_bounds(period)
+    contracts = live_contracts(store)
+    readings = [
+        row
+        for row in store.all_records("utility_reading", filters={"status": "recorded"})
+        if period_start.isoformat() <= str(row["reading_on"]) <= period_end.isoformat()
+    ]
+    buckets = price_readings(readings, contracts)
+    utilities = {
+        utility: {
+            "quantity": bucket.quantity,
+            "priced_quantity": bucket.priced_quantity,
+            "unpriced_quantity": bucket.unpriced_quantity,
+            "ambiguous_quantity": bucket.ambiguous_quantity,
+            "recorded_cost_cents": bucket.recorded_cost_cents,
+            "usage_cost_cents": bucket.usage_cost_cents,
+        }
+        for utility, bucket in sorted(buckets.items())
+    }
+    contract_rows, standing_total = standing_charge_rows(contracts, period)
     usage_total = sum(row["usage_cost_cents"] for row in utilities.values())
+    priced_recorded = sum(bucket.priced_recorded_cents for bucket in buckets.values())
+    renewable_pairs = [pair for bucket in buckets.values() for pair in bucket.renewable_pairs]
     horizon = date.fromordinal(period_end.toordinal() + 90).isoformat()
     return {
         "period": period,
@@ -166,7 +185,9 @@ def energy_cost(store: Store, period: str) -> dict[str, object]:
         "to": period_end.isoformat(),
         "utilities": utilities,
         "contracts": contract_rows,
-        "unpriced_readings": sorted(unpriced_readings),
+        "unpriced_readings": sorted(
+            code for bucket in buckets.values() for code in bucket.unpriced_readings
+        ),
         "expiring_within_90_days": [
             str(row["code"])
             for row in contracts
