@@ -9,12 +9,14 @@ from creamline.commands import (
 )
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
+from creamline.domain_effluent_analytics import consent_headroom_report
 from creamline.domain_effluent_reports import (
     consent_compliance,
     peak_demand_report,
     utility_bill_report,
     water_balance_report,
 )
+from creamline.domain_energy_analytics import energy_intensity_report
 from creamline.domain_environment import carbon_intensity, effluent_breaches, environment_summary
 from creamline.domain_environment_depth import (
     discharge_compliance,
@@ -70,3 +72,14 @@ environment.period(
 )
 environment.period("utility-bills", "billed against contract-expected cost", utility_bill_report)
 environment.period("peak-demand", "peak demand by utility", peak_demand_report)
+
+environment.period(
+    "consent-headroom",
+    "consent headroom trend coverage discharge volume and load",
+    consent_headroom_report,
+)
+environment.period(
+    "energy-intensity",
+    "utility intensity per milk and cheese boiler and water variance",
+    energy_intensity_report,
+)
