@@ -45,6 +45,15 @@ def seed_vat_batch(store: Store, **overrides: object) -> None:
     )
 
 
+def seed_completed_batch(store: Store, code: str = "batch-1", **overrides: object) -> None:
+    """One completed batch: vat ensured, seeded, walked through the flow."""
+    if store.find("cheese_vat", "vat-1") is None:
+        store.create("cheese_vat", "vat-1", {"name": "Vat 1", "capacity_ml": 5_000_000}, MAKER)
+    seed_batch(store, code, **overrides)
+    for target in ("filling", "ripening", "cutting", "cooking", "draining", "completed"):
+        store.transition("vat_batch", code, target, MAKER)
+
+
 seed_dose = seeder(
     "culture_dose", {"batch": "batch-1", "culture": "cult-1", "doses": 2, "dosed_on": "2026-06-02"}
 )

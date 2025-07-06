@@ -15,7 +15,14 @@ from creamline.domain_environment import BOD_LIMIT, COD_LIMIT, PH_MAX_CENTI, PH_
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, period_rows, pick, sum_by
+from creamline.summaries import (
+    as_of_report,
+    grouped_by,
+    period_report,
+    period_rows,
+    pick,
+    sum_by,
+)
 from creamline.units import period_bounds, ratio_bp
 
 # Global-warming potential per gram of gas, CO2 = 1 by definition.
@@ -80,46 +87,59 @@ register("water_meter_reading", validate=_water_validate)
 register("chemical_spill", before_transition=_spill_transition)
 
 
+def _gas_row(gas: str, events: list[Record]) -> dict[str, object]:
+    added = sum(int(event["added_grams"] or 0) for event in events)
+    recovered = sum(int(event["recovered_grams"] or 0) for event in events)
+    net = added - recovered
+    return {
+        "refrigerant": gas,
+        "visits": len(events),
+        "added_grams": added,
+        "recovered_grams": recovered,
+        "leaks_found": sum(1 for event in events if event["leak_found"]),
+        "net_grams": net,
+        "gwp": GWP.get(gas, 0),
+        "co2e_kg": net * GWP.get(gas, 0) // 1000,
+    }
+
+
 def refrigerant_report(store: Store, period: str) -> dict[str, object]:
     """Net gas added per refrigerant, converted to CO2e kilograms."""
     events = period_rows(
         store, "refrigerant_event", "serviced_on", period, only_statuses=("recorded",)
     )
-    by_gas: dict[str, dict[str, int]] = {}
-    for event in events:
-        bucket = by_gas.setdefault(
-            str(event["refrigerant"]),
-            {"visits": 0, "added_grams": 0, "recovered_grams": 0, "leaks_found": 0},
-        )
-        bucket["visits"] += 1
-        bucket["added_grams"] += int(event["added_grams"] or 0)
-        bucket["recovered_grams"] += int(event["recovered_grams"] or 0)
-        bucket["leaks_found"] += 1 if event["leak_found"] else 0
-    rows: list[dict[str, object]] = []
-    for gas, totals in sorted(by_gas.items()):
-        net = totals["added_grams"] - totals["recovered_grams"]
-        rows.append(
-            {
-                "refrigerant": gas,
-                **totals,
-                "net_grams": net,
-                "gwp": GWP.get(gas, 0),
-                "co2e_kg": net * GWP.get(gas, 0) // 1000,
-            }
-        )
+    rows = [
+        _gas_row(gas, group) for gas, group in sorted(grouped_by(events, "refrigerant").items())
+    ]
     return period_report(
         period,
         visits=len(events),
         by_refrigerant=rows,
-        total_net_grams=sum(
-            totals["added_grams"] - totals["recovered_grams"] for totals in by_gas.values()
-        ),
-        total_co2e_kg=sum(
-            (totals["added_grams"] - totals["recovered_grams"]) * GWP.get(gas, 0) // 1000
-            for gas, totals in by_gas.items()
-        ),
+        total_net_grams=sum(int(str(row["net_grams"])) for row in rows),
+        total_co2e_kg=sum(int(str(row["co2e_kg"])) for row in rows),
         systems_serviced=len({str(event["system_name"]) for event in events}),
     )
+
+
+def _meter_row(
+    meter: str, readings: list[Record], start: date, end: date
+) -> dict[str, object] | None:
+    ordered = sorted(readings, key=lambda row: str(row["read_on"]))
+    in_period = [r for r in ordered if start.isoformat() <= str(r["read_on"]) <= end.isoformat()]
+    if not in_period:
+        return None
+    before = [r for r in ordered if str(r["read_on"]) < start.isoformat()]
+    opening, closing = (before[-1] if before else in_period[0]), in_period[-1]
+    return {
+        "meter": meter,
+        "opening_ml": int(opening["reading_ml"] or 0),
+        "opening_on": opening["read_on"],
+        "closing_ml": int(closing["reading_ml"] or 0),
+        "closing_on": closing["read_on"],
+        "usage_ml": int(closing["reading_ml"] or 0) - int(opening["reading_ml"] or 0),
+        "opening_is_first_reading": not before,
+        "estimated_readings": sum(1 for r in in_period if r["estimated"]),
+    }
 
 
 def water_usage(store: Store, period: str) -> dict[str, object]:
@@ -130,33 +150,12 @@ def water_usage(store: Store, period: str) -> dict[str, object]:
     cumulative figure was consumed inside the month.
     """
     start, end = period_bounds(period)
-    by_meter: dict[str, list[Record]] = {}
-    for reading in store.all_records("water_meter_reading", filters={"status": "recorded"}):
-        by_meter.setdefault(str(reading["meter"]), []).append(reading)
-    rows: list[dict[str, object]] = []
-    for meter in sorted(by_meter):
-        readings = sorted(by_meter[meter], key=lambda row: str(row["read_on"]))
-        in_period = [
-            r for r in readings if start.isoformat() <= str(r["read_on"]) <= end.isoformat()
-        ]
-        if not in_period:
-            continue
-        before = [r for r in readings if str(r["read_on"]) < start.isoformat()]
-        opening = before[-1] if before else in_period[0]
-        closing = in_period[-1]
-        usage = int(closing["reading_ml"] or 0) - int(opening["reading_ml"] or 0)
-        rows.append(
-            {
-                "meter": meter,
-                "opening_ml": int(opening["reading_ml"] or 0),
-                "opening_on": opening["read_on"],
-                "closing_ml": int(closing["reading_ml"] or 0),
-                "closing_on": closing["read_on"],
-                "usage_ml": usage,
-                "opening_is_first_reading": not before,
-                "estimated_readings": sum(1 for r in in_period if r["estimated"]),
-            }
-        )
+    readings = store.all_records("water_meter_reading", filters={"status": "recorded"})
+    rows = [
+        row
+        for meter, group in sorted(grouped_by(readings, "meter").items())
+        if (row := _meter_row(meter, group, start, end)) is not None
+    ]
     intake_ml = sum(
         int(row["volume_ml"] or 0)
         for row in store.all_records("milk_intake")

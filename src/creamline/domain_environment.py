@@ -15,7 +15,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, period_report, sum_by
+from creamline.summaries import grouped_by, merged_summary, period_report, sum_by
 from creamline.units import period_bounds, ratio_bp
 
 BOD_LIMIT = 250
@@ -49,20 +49,20 @@ def _effluent_validate(store: Store, values: Record, existing: Record | None) ->
 
 
 def environment_summary(store: Store, today: date) -> dict[str, object]:
-    streams = {row["code"]: row for row in store.all_records("waste_stream")}
-    by_destination: dict[str, int] = {}
-    total_grams = 0
-    landfill_grams = 0
-    disposal_cost = 0
-    for row in store.all_records("waste_collection", filters={"status": "recorded"}):
+    streams = {str(row["code"]): row for row in store.all_records("waste_stream")}
+    collections = store.all_records("waste_collection", filters={"status": "recorded"})
+
+    def destination(row: Record) -> str:
         stream = streams.get(str(row["stream"]))
-        destination = str(stream["destination"]) if stream else "unknown"
-        weight = int(row["weight_grams"] or 0)
-        by_destination[destination] = by_destination.get(destination, 0) + weight
-        total_grams += weight
-        if destination == "landfill":
-            landfill_grams += weight
-        disposal_cost += int(row["cost_cents"] or 0)
+        return str(stream["destination"]) if stream else "unknown"
+
+    by_destination = {
+        name: sum(int(row["weight_grams"] or 0) for row in group)
+        for name, group in grouped_by(collections, destination).items()
+    }
+    total_grams = sum(by_destination.values())
+    landfill_grams = by_destination.get("landfill", 0)
+    disposal_cost = sum(int(row["cost_cents"] or 0) for row in collections)
     since = (today - timedelta(days=90)).isoformat()
     breaches = [
         {"code": row["code"], "sampled_on": row["sampled_on"], "breaches": effluent_breaches(row)}

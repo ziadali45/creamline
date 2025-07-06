@@ -108,33 +108,39 @@ def _utility_row(
     return row
 
 
+def _boiler_row(code: str, rows: list[Record]) -> dict[str, object]:
+    pressure = distribution(_n(row, "pressure_kpa") for row in rows)
+    level = distribution(_n(row, "water_level_bp") for row in rows)
+    return {
+        "equipment": code,
+        "logs": len(rows),
+        "mean_pressure_kpa": pressure["mean"],
+        "min_pressure_kpa": pressure["min"],
+        "max_pressure_kpa": pressure["max"],
+        "mean_water_level_bp": level["mean"],
+        "blowdown_minutes": sum(_n(row, "blowdown_minutes") for row in rows),
+        "treatment_ml": sum(_n(row, "treatment_ml") for row in rows),
+        "flagged_logs": sorted(str(row["code"]) for row in rows if boiler_flags(row)),
+    }
+
+
 def _boiler_section(
     store: Store, period: str, buckets: dict[str, PriceBucket]
 ) -> dict[str, object]:
     logs = period_rows(store, "boiler_log", "logged_on", period, only_statuses=("recorded",))
-    by_equipment = grouped_by(logs, "equipment")
-    equipment = []
-    for code, rows in sorted(by_equipment.items()):
-        pressure = distribution(_n(row, "pressure_kpa") for row in rows)
-        level = distribution(_n(row, "water_level_bp") for row in rows)
-        entry: dict[str, object] = {"equipment": code, "logs": len(rows)}
-        entry.update(mean_pressure_kpa=pressure["mean"], min_pressure_kpa=pressure["min"])
-        entry.update(max_pressure_kpa=pressure["max"], mean_water_level_bp=level["mean"])
-        entry.update(blowdown_minutes=sum(_n(row, "blowdown_minutes") for row in rows))
-        entry.update(treatment_ml=sum(_n(row, "treatment_ml") for row in rows))
-        entry["flagged_logs"] = sorted(str(row["code"]) for row in rows if boiler_flags(row))
-        equipment.append(entry)
+    equipment = [_boiler_row(c, r) for c, r in sorted(grouped_by(logs, "equipment").items())]
     steam = buckets["steam_kg"].quantity if "steam_kg" in buckets else 0
     gas = buckets["gas_m3"].quantity if "gas_m3" in buckets else 0
-    section: dict[str, object] = {"logs": len(logs), "equipment": equipment}
-    section.update(steam_kg=steam, gas_m3=gas)
-    section["steam_kg_per_gas_m3_x1000"] = steam * 1000 // gas if gas else None
-    section["efficiency_basis"] = (
-        "site steam_kg per gas_m3 from utility readings; boiler_log has no fuel "
-        "or steam-output field and utility_reading names no equipment, so a "
-        "per-boiler efficiency cannot be derived and is not stated"
-    )
-    return section
+    return {
+        "logs": len(logs),
+        "equipment": equipment,
+        "steam_kg": steam,
+        "gas_m3": gas,
+        "steam_kg_per_gas_m3_x1000": steam * 1000 // gas if gas else None,
+        "efficiency_basis": "site steam_kg per gas_m3 from utility readings; boiler_log has "
+        "no fuel or steam-output field and utility_reading names no equipment, so a "
+        "per-boiler efficiency cannot be derived and is not stated",
+    }
 
 
 def _water_section(store: Store, period: str) -> dict[str, object]:
@@ -198,8 +204,7 @@ def energy_intensity_report(store: Store, period: str) -> dict[str, object]:
     standing_rows, standing_total = standing_charge_rows(contracts, period)
     standing_by_utility = sum_by(standing_rows, "utility", "standing_charge_cents")
     production = completed_batch_totals(store, period)
-    milk_ml = int(str(production["milk_ml"]))
-    cheese_grams = int(str(production["cheese_grams"]))
+    milk_ml, cheese_grams = int(str(production["milk_ml"])), int(str(production["cheese_grams"]))
     by_utility = grouped_by(readings, "utility")
     utilities = [
         _utility_row(
@@ -224,16 +229,18 @@ def energy_intensity_report(store: Store, period: str) -> dict[str, object]:
     figures.update(boiler=_boiler_section(store, period, buckets))
     figures.update(water=_water_section(store, period))
     figures["demand_peaks"] = peak_demand_report(store, period)["utilities"]
-    figures["gaps"] = [
-        "utility_reading has no meter or equipment field; consumption cannot "
-        "split by meter or boiler, and ambiguous multi-contract readings stay unpriced",
-        "utility_reading quantity is consumption, not a cumulative register; "
-        "rollovers and negative deltas cannot occur and none are derived",
-        "no kWh conversion constants are declared for gas, steam, water or "
-        "refrigerant; native units are reported separately and never summed",
-        "boiler_log has no fuel, steam-output or feedwater field; efficiency "
-        "is the site steam-per-gas proxy only",
-        "vat_batch has no completed_on; intensity uses completed batches "
-        "started in the period for both milk and cheese denominators",
-    ]
+    figures.update(
+        gaps=[
+            "utility_reading has no meter or equipment field; consumption cannot "
+            "split by meter or boiler, and ambiguous multi-contract readings stay unpriced",
+            "utility_reading quantity is consumption, not a cumulative register; "
+            "rollovers and negative deltas cannot occur and none are derived",
+            "no kWh conversion constants are declared for gas, steam, water or "
+            "refrigerant; native units are reported separately and never summed",
+            "boiler_log has no fuel, steam-output or feedwater field; efficiency "
+            "is the site steam-per-gas proxy only",
+            "vat_batch has no completed_on; intensity uses completed batches "
+            "started in the period for both milk and cheese denominators",
+        ]
+    )
     return period_report(period, **figures)

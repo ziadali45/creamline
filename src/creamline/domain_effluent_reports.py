@@ -10,8 +10,6 @@ expected cost from contract terms for every bill in the period.
 
 from __future__ import annotations
 
-from collections import defaultdict
-
 from creamline.declarations import Record
 from creamline.domain_effluent import (
     BALANCE_USES,
@@ -30,42 +28,46 @@ def _int(row: Record, field: str) -> int:
     return int(str(row.get(field) or 0))
 
 
+def _result_row(result: Record, consent: Record) -> dict[str, object]:
+    measured, limit = _int(result, "measured_value"), _int(consent, "limit_max")
+    return {
+        "parameter": consent["parameter"],
+        "result": result["code"],
+        "sampled_on": result["sampled_on"],
+        "measured_value": measured,
+        "limit_max": limit,
+        "unit": consent["unit"],
+        "headroom_bp": consent_headroom_bp(limit, measured),
+        "breach": consent_breach(consent, measured),
+    }
+
+
 def consent_compliance(store: Store, period: str) -> dict[str, object]:
     """Results in a period against consent limits, breaches named."""
     results = period_rows(
         store, "consent_result", "sampled_on", period, only_statuses=("recorded",)
     )
     consents = records_by_code(store, "discharge_consent")
-    by_parameter: dict[str, list[dict[str, object]]] = defaultdict(list)
-    breaches: list[dict[str, object]] = []
-    for result in sorted(results, key=lambda row: str(row["sampled_on"])):
-        consent = consents.get(str(result["consent"]))
-        if consent is None:
-            continue
-        measured = _int(result, "measured_value")
-        limit = _int(consent, "limit_max")
-        row: dict[str, object] = {
-            "result": result["code"],
-            "sampled_on": result["sampled_on"],
-            "measured_value": measured,
-            "limit_max": limit,
-            "unit": consent["unit"],
-            "headroom_bp": consent_headroom_bp(limit, measured),
-            "breach": consent_breach(consent, measured),
-        }
-        by_parameter[str(consent["parameter"])].append(row)
-        if row["breach"]:
-            breaches.append({"parameter": consent["parameter"], **row})
+    rows = [
+        _result_row(result, consent)
+        for result in sorted(results, key=lambda row: str(row["sampled_on"]))
+        if (consent := consents.get(str(result["consent"]))) is not None
+    ]
+    by_parameter = {
+        parameter: [row for row in rows if row["parameter"] == parameter]
+        for parameter in sorted({str(row["parameter"]) for row in rows})
+    }
     parameters = [
         {
             "parameter": parameter,
-            "results": len(rows),
-            "breaches": sum(1 for row in rows if row["breach"]),
-            "worst_headroom_bp": min(int(str(row["headroom_bp"])) for row in rows),
-            "latest_measured": rows[-1]["measured_value"],
+            "results": len(group),
+            "breaches": sum(1 for row in group if row["breach"]),
+            "worst_headroom_bp": min(int(str(row["headroom_bp"])) for row in group),
+            "latest_measured": group[-1]["measured_value"],
         }
-        for parameter, rows in sorted(by_parameter.items())
+        for parameter, group in by_parameter.items()
     ]
+    breaches = [{k: v for k, v in row.items()} for row in rows if row["breach"]]
     return period_report(
         period,
         results=len(results),
@@ -78,20 +80,24 @@ def consent_compliance(store: Store, period: str) -> dict[str, object]:
 
 def water_balance_report(store: Store, period: str) -> dict[str, object]:
     """One period's balance shares plus the recorded trend."""
-    balances = [
-        row
-        for row in store.all_records("water_balance")
-        if row["status"] == "recorded" and str(row["period"]) <= period
-    ]
-    balances.sort(key=lambda row: str(row["period"]))
+    balances = sorted(
+        (
+            row
+            for row in store.all_records("water_balance")
+            if row["status"] == "recorded" and str(row["period"]) <= period
+        ),
+        key=lambda row: str(row["period"]),
+    )
     current = next((row for row in balances if row["period"] == period), None)
-    shares: dict[str, int] = {}
-    if current is not None:
-        intake = _int(current, "intake_ml")
-        shares = {
+    intake = _int(current, "intake_ml") if current else 0
+    shares = (
+        {
             field: ratio_bp(_int(current, field), intake) if intake else 0
             for field in (*BALANCE_USES, "unaccounted_ml")
         }
+        if current is not None
+        else {}
+    )
     trend = [
         {
             "period": row["period"],
@@ -106,38 +112,39 @@ def water_balance_report(store: Store, period: str) -> dict[str, object]:
     return period_report(
         period,
         recorded=current is not None,
-        intake_ml=_int(current, "intake_ml") if current else 0,
+        intake_ml=intake,
         shares_bp=shares,
         unaccounted_flagged=bool(current and shares.get("unaccounted_ml", 0) > UNACCOUNTED_FLAG_BP),
         trend=trend,
     )
 
 
+def _bill_row(bill: Record, contract: Record, period: str) -> dict[str, object]:
+    expected = expected_bill_cents(contract, period, _int(bill, "units"))
+    variance = _int(bill, "billed_cents") - expected
+    return {
+        "bill": bill["code"],
+        "contract": bill["contract"],
+        "supplier": contract["supplier_name"],
+        "utility": contract["utility"],
+        "units": _int(bill, "units"),
+        "billed_cents": _int(bill, "billed_cents"),
+        "expected_cents": expected,
+        "variance_cents": variance,
+        "variance_bp": ratio_bp(abs(variance), expected) if expected else 0,
+        "status": bill["status"],
+    }
+
+
 def utility_bill_report(store: Store, period: str) -> dict[str, object]:
     """Bills in a period against contract-expected cost."""
     bills = [row for row in store.all_records("utility_bill") if str(row["period"]) == period]
     contracts = records_by_code(store, "energy_contract")
-    rows: list[dict[str, object]] = []
-    for bill in sorted(bills, key=lambda row: str(row["code"])):
-        contract = contracts.get(str(bill["contract"]))
-        if contract is None:
-            continue
-        expected = expected_bill_cents(contract, period, _int(bill, "units"))
-        variance = _int(bill, "billed_cents") - expected
-        rows.append(
-            {
-                "bill": bill["code"],
-                "contract": bill["contract"],
-                "supplier": contract["supplier_name"],
-                "utility": contract["utility"],
-                "units": _int(bill, "units"),
-                "billed_cents": _int(bill, "billed_cents"),
-                "expected_cents": expected,
-                "variance_cents": variance,
-                "variance_bp": ratio_bp(abs(variance), expected) if expected else 0,
-                "status": bill["status"],
-            }
-        )
+    rows = [
+        _bill_row(bill, contract, period)
+        for bill in sorted(bills, key=lambda row: str(row["code"]))
+        if (contract := contracts.get(str(bill["contract"]))) is not None
+    ]
     return period_report(
         period,
         bills=len(rows),
@@ -152,21 +159,20 @@ def utility_bill_report(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _peak_row(utility: str, rows: list[Record]) -> dict[str, object]:
+    highest = max(rows, key=lambda row: _int(row, "peak_units"))
+    return {
+        "utility": utility,
+        "peak_days": len(rows),
+        "highest_peak_units": _int(highest, "peak_units"),
+        "highest_on": highest["occurred_on"],
+        "peak_minutes": sum(_int(row, "duration_minutes") for row in rows),
+        "average_peak_units": sum(_int(row, "peak_units") for row in rows) // len(rows),
+    }
+
+
 def peak_demand_report(store: Store, period: str) -> dict[str, object]:
     """Peak demand by utility: highest peak and peak minutes."""
     peaks = period_rows(store, "demand_peak", "occurred_on", period, only_statuses=("recorded",))
-    by_utility = grouped_by(peaks, "utility")
-    utilities = []
-    for utility, rows in sorted(by_utility.items()):
-        highest = max(rows, key=lambda row: _int(row, "peak_units"))
-        utilities.append(
-            {
-                "utility": utility,
-                "peak_days": len(rows),
-                "highest_peak_units": _int(highest, "peak_units"),
-                "highest_on": highest["occurred_on"],
-                "peak_minutes": sum(_int(row, "duration_minutes") for row in rows),
-                "average_peak_units": sum(_int(row, "peak_units") for row in rows) // len(rows),
-            }
-        )
+    utilities = [_peak_row(u, rows) for u, rows in sorted(grouped_by(peaks, "utility").items())]
     return period_report(period, peaks=len(peaks), utilities=utilities)

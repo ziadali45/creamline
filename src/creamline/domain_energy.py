@@ -111,13 +111,29 @@ def price_readings(readings: list[Record], contracts: list[Record]) -> dict[str,
             bucket.priced_recorded_cents += int(row["cost_cents"] or 0)
             if quantity:
                 bucket.renewable_pairs.append((quantity, int(contract["renewable_bp"] or 0)))
-        elif len(covering) > 1:
-            bucket.ambiguous_quantity += quantity
-            bucket.unpriced_readings.append(str(row["code"]))
         else:
-            bucket.unpriced_quantity += quantity
+            if len(covering) > 1:
+                bucket.ambiguous_quantity += quantity
+            else:
+                bucket.unpriced_quantity += quantity
             bucket.unpriced_readings.append(str(row["code"]))
     return buckets
+
+
+def _standing_row(
+    contract: Record, period_start: date, period_end: date
+) -> dict[str, object] | None:
+    starts = max(date_of(contract["starts_on"]) or period_start, period_start)
+    ends = min(date_of(contract["ends_on"]) or period_end, period_end)
+    if ends < starts:
+        return None
+    days = (ends - starts).days + 1
+    return {
+        **pick(contract, "code", "supplier_name", "meter_reference", "utility"),
+        **pick(contract, "status", "ends_on", "renewable_bp"),
+        "days_in_period": days,
+        "standing_charge_cents": days * int(contract["standing_charge_cents_per_day"] or 0),
+    }
 
 
 def standing_charge_rows(
@@ -125,25 +141,12 @@ def standing_charge_rows(
 ) -> tuple[list[dict[str, object]], int]:
     """Standing charge per contract for its days overlapping the period."""
     period_start, period_end = period_bounds(period)
-    rows: list[dict[str, object]] = []
-    total = 0
-    for contract in sorted(contracts, key=lambda row: str(row["code"])):
-        starts = max(date_of(contract["starts_on"]) or period_start, period_start)
-        ends = min(date_of(contract["ends_on"]) or period_end, period_end)
-        if ends < starts:
-            continue
-        days = (ends - starts).days + 1
-        standing = days * int(contract["standing_charge_cents_per_day"] or 0)
-        total += standing
-        rows.append(
-            {
-                **pick(contract, "code", "supplier_name", "meter_reference", "utility"),
-                **pick(contract, "status", "ends_on", "renewable_bp"),
-                "days_in_period": days,
-                "standing_charge_cents": standing,
-            }
-        )
-    return rows, total
+    rows = [
+        row
+        for contract in sorted(contracts, key=lambda row: str(row["code"]))
+        if (row := _standing_row(contract, period_start, period_end)) is not None
+    ]
+    return rows, sum(int(str(row["standing_charge_cents"])) for row in rows)
 
 
 def energy_cost(store: Store, period: str) -> dict[str, object]:
