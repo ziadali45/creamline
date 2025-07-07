@@ -4,6 +4,7 @@ from creamline.commands import Context, code_arg, read_command
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_retail import retail_summary
+from creamline.domain_retail_analytics import loyalty_liability_report
 from creamline.domain_retail_ops import (
     click_collect_report,
     returns_wastage_report,
@@ -15,6 +16,7 @@ from creamline.domain_retail_reports import (
     promotion_report,
     till_report,
 )
+from creamline.domain_shrink_analytics import shrink_report
 from creamline.summaries import pick
 
 retail = area_commands("retail")
@@ -50,3 +52,9 @@ retail.period(
 )
 retail.period("click-collect", "fulfilment, no-shows, lead time", click_collect_report)
 retail.on("shop-floor", "labels expiring soon and stuck transfers", shop_floor_report)
+retail.on(
+    "loyalty-liability",
+    "points and gift-card liability, breakage, dormancy",
+    loyalty_liability_report,
+)
+retail.period("shrink", "wastage, count and till variance, markdown, refunds", shrink_report)
