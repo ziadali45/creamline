@@ -26,6 +26,11 @@ def _int(row: Record, field: str) -> int:
     return int(str(row.get(field) or 0))
 
 
+def wastage_value_cents(row: Record) -> int:
+    """One wastage line valued at cost: units times unit cost."""
+    return _int(row, "units") * _int(row, "unit_cost_cents")
+
+
 def _label_validate(store: Store, values: Record, existing: Record | None) -> None:
     if str(values.get("effective_to")) < str(values.get("effective_from")):
         raise ValidationError(
@@ -91,7 +96,7 @@ def returns_wastage_report(store: Store, period: str) -> dict[str, object]:
         store, "customer_return", "returned_on", period, only_statuses=("recorded",)
     )
     wastage = period_rows(store, "shop_wastage", "wasted_on", period, only_statuses=("recorded",))
-    wastage_value = sum(_int(row, "units") * _int(row, "unit_cost_cents") for row in wastage)
+    wastage_value = sum(wastage_value_cents(row) for row in wastage)
     by_product: dict[str, dict[str, int]] = defaultdict(
         lambda: {"refund_cents": 0, "wastage_cents": 0, "units": 0}
     )
@@ -101,7 +106,7 @@ def returns_wastage_report(store: Store, period: str) -> dict[str, object]:
         entry["units"] += _int(row, "units")
     for row in wastage:
         entry = by_product[str(row["product_name"])]
-        entry["wastage_cents"] += _int(row, "units") * _int(row, "unit_cost_cents")
+        entry["wastage_cents"] += wastage_value_cents(row)
         entry["units"] += _int(row, "units")
     products = [
         {"product_name": name, **figures}

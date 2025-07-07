@@ -21,6 +21,16 @@ POINT_VALUE_CENTS = 1
 TILL_TOLERANCE_CENTS = 500
 
 
+def counted_cents(row: Record) -> int:
+    """Cash plus card actually counted for one till day."""
+    return int(row["cash_cents"] or 0) + int(row["card_cents"] or 0)
+
+
+def till_variance_cents(row: Record) -> int:
+    """Counted minus expected takings; negative is a shortage."""
+    return counted_cents(row) - int(row["expected_cents"] or 0)
+
+
 def tier_for_balance(balance: int) -> str:
     if balance >= GOLD_POINTS:
         return "gold"
@@ -118,8 +128,7 @@ def _promotion_validate(store: Store, values: dict[str, Value], existing: Record
 
 
 def _till_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
-    counted = int(values.get("cash_cents") or 0) + int(values.get("card_cents") or 0)
-    variance = counted - int(values.get("expected_cents") or 0)
+    variance = till_variance_cents(values)
     if abs(variance) > TILL_TOLERANCE_CENTS and not str(values.get("notes") or "").strip():
         raise ValidationError(
             "till_variance_unexplained",
