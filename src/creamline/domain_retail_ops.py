@@ -8,7 +8,6 @@ no earlier than ordering, and no-show value is stated in cents.
 
 from __future__ import annotations
 
-from collections import defaultdict
 from datetime import date
 
 from creamline.declarations import Record
@@ -16,7 +15,15 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import first_rival, require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, period_report, period_rows, pick, sum_by
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    grouped_by,
+    period_report,
+    period_rows,
+    pick,
+    sum_by,
+)
 from creamline.units import date_of, ratio_bp
 
 STUCK_TRANSFER_DAYS = 7
@@ -90,6 +97,15 @@ def _label_before_transition(store: Store, record: Record, target: str, actor: s
         )
 
 
+def _product_row(name: str, returns: list[Record], wastage: list[Record]) -> dict[str, object]:
+    return {
+        "product_name": name,
+        "refund_cents": sum(_int(row, "refund_cents") for row in returns),
+        "wastage_cents": sum(wastage_value_cents(row) for row in wastage),
+        "units": sum(_int(row, "units") for row in returns + wastage),
+    }
+
+
 def returns_wastage_report(store: Store, period: str) -> dict[str, object]:
     """Refunds and wastage value by reason and product."""
     returns = period_rows(
@@ -97,24 +113,13 @@ def returns_wastage_report(store: Store, period: str) -> dict[str, object]:
     )
     wastage = period_rows(store, "shop_wastage", "wasted_on", period, only_statuses=("recorded",))
     wastage_value = sum(wastage_value_cents(row) for row in wastage)
-    by_product: dict[str, dict[str, int]] = defaultdict(
-        lambda: {"refund_cents": 0, "wastage_cents": 0, "units": 0}
+    returned = grouped_by(returns, "product_name")
+    wasted = grouped_by(wastage, "product_name")
+    names = list(returned) + [name for name in wasted if name not in returned]
+    products = sorted(
+        (_product_row(name, returned.get(name, []), wasted.get(name, [])) for name in names),
+        key=lambda row: -(int(str(row["refund_cents"])) + int(str(row["wastage_cents"]))),
     )
-    for row in returns:
-        entry = by_product[str(row["product_name"])]
-        entry["refund_cents"] += _int(row, "refund_cents")
-        entry["units"] += _int(row, "units")
-    for row in wastage:
-        entry = by_product[str(row["product_name"])]
-        entry["wastage_cents"] += wastage_value_cents(row)
-        entry["units"] += _int(row, "units")
-    products = [
-        {"product_name": name, **figures}
-        for name, figures in sorted(
-            by_product.items(),
-            key=lambda item: -(item[1]["refund_cents"] + item[1]["wastage_cents"]),
-        )
-    ]
     return period_report(
         period,
         returns=len(returns),
@@ -129,18 +134,18 @@ def returns_wastage_report(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _lead_days(row: Record) -> int | None:
+    ordered, collect = date_of(row["ordered_on"]), date_of(row["collect_on"])
+    return (collect - ordered).days if ordered and collect else None
+
+
 def click_collect_report(store: Store, period: str) -> dict[str, object]:
     """Click-and-collect fulfilment, no-shows, and lead time."""
     orders = period_rows(store, "click_collect_order", "ordered_on", period)
     collected = [row for row in orders if row["status"] == "collected"]
     no_show = [row for row in orders if row["status"] == "no_show"]
     decided = len(collected) + len(no_show)
-    lead_days = []
-    for row in orders:
-        ordered = date_of(row["ordered_on"])
-        collect = date_of(row["collect_on"])
-        if ordered and collect:
-            lead_days.append((collect - ordered).days)
+    lead_days = [days for row in orders if (days := _lead_days(row)) is not None]
     return period_report(
         period,
         orders=len(orders),

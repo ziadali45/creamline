@@ -10,9 +10,18 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from creamline.domain_retail_depth import POINT_VALUE_CENTS
+from creamline.declarations import Record
+from creamline.domain_retail_analytics import points_by_tier
+from creamline.domain_retail_depth import POINT_VALUE_CENTS, counted_cents, till_variance_cents
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, period_rows, pick, ranked_by
+from creamline.summaries import (
+    as_of_report,
+    grouped_by,
+    period_report,
+    period_rows,
+    pick,
+    ranked_by,
+)
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -20,11 +29,9 @@ def loyalty_report(store: Store, today: date) -> dict[str, object]:
     """Members by tier, points liability, recent earn/redeem flow."""
     members = store.all_records("loyalty_member")
     active = [m for m in members if m["status"] == "active"]
-    by_tier: dict[str, dict[str, int]] = {}
-    for member in active:
-        bucket = by_tier.setdefault(str(member["tier"]), {"members": 0, "points": 0})
-        bucket["members"] += 1
-        bucket["points"] += int(member["points_balance"] or 0)
+    by_tier = sorted(
+        (row for row in points_by_tier(active) if row["members"]), key=lambda row: str(row["tier"])
+    )
     since = (today - timedelta(days=30)).isoformat()
     recent = [
         txn
@@ -35,7 +42,7 @@ def loyalty_report(store: Store, today: date) -> dict[str, object]:
     return as_of_report(
         today,
         active_members=len(active),
-        by_tier=[{"tier": tier, **totals} for tier, totals in sorted(by_tier.items())],
+        by_tier=by_tier,
         points_outstanding=total_points,
         points_liability_cents=total_points * POINT_VALUE_CENTS,
         earned_last_30d=sum(int(t["points"] or 0) for t in recent if t["kind"] == "earn"),
@@ -77,32 +84,32 @@ def promotion_report(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _till_row(row: Record) -> dict[str, object]:
+    counted = counted_cents(row)
+    return {
+        **pick(row, "code", "till", "business_on", "status"),
+        "expected_cents": int(str(row["expected_cents"] or 0)),
+        "counted_cents": counted,
+        "variance_cents": till_variance_cents(row),
+        "cash_share_bp": ratio_bp(int(str(row["cash_cents"] or 0)), counted) if counted else 0,
+    }
+
+
 def till_report(store: Store, period: str) -> dict[str, object]:
     """Till variance by till and day, unexplained-tolerance breaches."""
     rows = period_rows(
         store, "till_reconciliation", "business_on", period, only_statuses=("recorded", "approved")
     )
-    detailed = []
-    for row in rows:
-        counted = int(row["cash_cents"] or 0) + int(row["card_cents"] or 0)
-        variance = counted - int(row["expected_cents"] or 0)
-        detailed.append(
-            {
-                **pick(row, "code", "till", "business_on", "status"),
-                "expected_cents": int(row["expected_cents"] or 0),
-                "counted_cents": counted,
-                "variance_cents": variance,
-                "cash_share_bp": ratio_bp(int(row["cash_cents"] or 0), counted) if counted else 0,
-            }
-        )
-    by_till: dict[str, dict[str, int]] = {}
-    for row in detailed:
-        bucket = by_till.setdefault(
-            str(row["till"]), {"days": 0, "expected_cents": 0, "variance_cents": 0}
-        )
-        bucket["days"] += 1
-        bucket["expected_cents"] += int(str(row["expected_cents"]))
-        bucket["variance_cents"] += int(str(row["variance_cents"]))
+    detailed = [_till_row(row) for row in rows]
+    by_till = [
+        {
+            "till": till,
+            "days": len(group),
+            "expected_cents": sum(int(r["expected_cents"] or 0) for r in group),
+            "variance_cents": sum(till_variance_cents(r) for r in group),
+        }
+        for till, group in sorted(grouped_by(rows, "till").items())
+    ]
     return period_report(
         period,
         reconciliations=len(detailed),
@@ -110,9 +117,20 @@ def till_report(store: Store, period: str) -> dict[str, object]:
         total_variance_cents=sum(int(str(r["variance_cents"])) for r in detailed),
         largest_shortage_cents=min((int(str(r["variance_cents"])) for r in detailed), default=0),
         awaiting_approval=sum(1 for r in detailed if r["status"] == "recorded"),
-        by_till=[{"till": till, **totals} for till, totals in sorted(by_till.items())],
+        by_till=by_till,
         rows=sorted(detailed, key=lambda row: (str(row["business_on"]), str(row["till"]))),
     )
+
+
+def _expiry_bucket(card: Record, today: date) -> str:
+    expires = date_of(card["expires_on"])
+    if expires is None:
+        return "no_expiry"
+    if expires < today:
+        return "expired"
+    if expires <= today + timedelta(days=30):
+        return "within_30d"
+    return "within_90d" if expires <= today + timedelta(days=90) else "later"
 
 
 def gift_card_ageing(store: Store, today: date) -> dict[str, object]:
@@ -122,22 +140,10 @@ def gift_card_ageing(store: Store, today: date) -> dict[str, object]:
         for card in store.all_records("gift_card", filters={"status": "active"})
         if int(card["balance_cents"] or 0) > 0
     ]
-    buckets = {"expired": 0, "within_30d": 0, "within_90d": 0, "later": 0, "no_expiry": 0}
-    counts = dict.fromkeys(buckets, 0)
-    for card in cards:
-        expires = date_of(card["expires_on"])
-        if expires is None:
-            key = "no_expiry"
-        elif expires < today:
-            key = "expired"
-        elif expires <= today + timedelta(days=30):
-            key = "within_30d"
-        elif expires <= today + timedelta(days=90):
-            key = "within_90d"
-        else:
-            key = "later"
-        buckets[key] += int(card["balance_cents"] or 0)
-        counts[key] += 1
+    grouped = grouped_by(cards, lambda card: _expiry_bucket(card, today))
+    keys = ("expired", "within_30d", "within_90d", "later", "no_expiry")
+    buckets = {key: sum(int(c["balance_cents"] or 0) for c in grouped.get(key, [])) for key in keys}
+    counts = {key: len(grouped.get(key, [])) for key in keys}
     sold = store.all_records("gift_card")
     return as_of_report(
         today,
