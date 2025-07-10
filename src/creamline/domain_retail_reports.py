@@ -54,6 +54,19 @@ def loyalty_report(store: Store, today: date) -> dict[str, object]:
     )
 
 
+def _promotion_row(promo: Record, start: date, end: date) -> dict[str, object]:
+    days = (
+        min(date_of(promo["ends_on"]) or end, end)
+        - max(date_of(promo["starts_on"]) or start, start)
+    ).days + 1
+    return {
+        **pick(promo, "code", "name", "product_name", "starts_on", "ends_on", "status"),
+        "discount_bp": int(promo["discount_bp"] or 0),
+        "minimum_spend_cents": int(promo["minimum_spend_cents"] or 0),
+        "days_in_period": days,
+    }
+
+
 def promotion_report(store: Store, period: str) -> dict[str, object]:
     """Promotions overlapping a period, deepest discount first."""
     start, end = period_bounds(period)
@@ -62,19 +75,7 @@ def promotion_report(store: Store, period: str) -> dict[str, object]:
         for promo in store.all_records("shop_promotion")
         if str(promo["starts_on"]) <= end.isoformat() and str(promo["ends_on"]) >= start.isoformat()
     ]
-    rows: list[dict[str, object]] = [
-        {
-            **pick(p, "code", "name", "product_name", "starts_on", "ends_on", "status"),
-            "discount_bp": int(p["discount_bp"] or 0),
-            "minimum_spend_cents": int(p["minimum_spend_cents"] or 0),
-            "days_in_period": (
-                min(date_of(p["ends_on"]) or end, end)
-                - max(date_of(p["starts_on"]) or start, start)
-            ).days
-            + 1,
-        }
-        for p in promotions
-    ]
+    rows = [_promotion_row(p, start, end) for p in promotions]
     return period_report(
         period,
         promotions=ranked_by(rows, "discount_bp"),
@@ -113,10 +114,10 @@ def till_report(store: Store, period: str) -> dict[str, object]:
     return period_report(
         period,
         reconciliations=len(detailed),
-        total_expected_cents=sum(int(str(r["expected_cents"])) for r in detailed),
-        total_variance_cents=sum(int(str(r["variance_cents"])) for r in detailed),
-        largest_shortage_cents=min((int(str(r["variance_cents"])) for r in detailed), default=0),
-        awaiting_approval=sum(1 for r in detailed if r["status"] == "recorded"),
+        total_expected_cents=sum(int(r["expected_cents"] or 0) for r in rows),
+        total_variance_cents=sum(till_variance_cents(r) for r in rows),
+        largest_shortage_cents=min((till_variance_cents(r) for r in rows), default=0),
+        awaiting_approval=sum(1 for r in rows if r["status"] == "recorded"),
         by_till=by_till,
         rows=sorted(detailed, key=lambda row: (str(row["business_on"]), str(row["till"]))),
     )
@@ -144,14 +145,14 @@ def gift_card_ageing(store: Store, today: date) -> dict[str, object]:
     keys = ("expired", "within_30d", "within_90d", "later", "no_expiry")
     buckets = {key: sum(int(c["balance_cents"] or 0) for c in grouped.get(key, [])) for key in keys}
     counts = {key: len(grouped.get(key, [])) for key in keys}
-    sold = store.all_records("gift_card")
+    sold, liability = store.all_records("gift_card"), sum(buckets.values())
     return as_of_report(
         today,
         active_cards_with_balance=len(cards),
-        liability_cents=sum(buckets.values()),
+        liability_cents=liability,
         liability_by_expiry_cents=buckets,
         cards_by_expiry=counts,
         breakage_cents=buckets["expired"],
         redeemed_cards=sum(1 for c in sold if c["status"] == "redeemed"),
-        average_balance_cents=(sum(buckets.values()) // len(cards) if cards else 0),
+        average_balance_cents=(liability // len(cards) if cards else 0),
     )

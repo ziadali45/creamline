@@ -11,8 +11,8 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
-from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival, require_unique
+from creamline.errors import ValidationError
+from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -45,16 +45,8 @@ def _label_validate(store: Store, values: Record, existing: Record | None) -> No
             f"label effective to {values.get('effective_to')} before "
             f"from {values.get('effective_from')}",
         )
-    if values.get("status") not in (None, "active"):
-        return
-    require_unique(
-        store,
-        "price_label",
-        {"product_name": values.get("product_name"), "status": "active"},
-        existing,
-        "price_label_already_active",
-        f"an active price label for {values.get('product_name')!r}",
-    )
+    if values.get("status") in (None, "active"):
+        _require_label_free(store, values.get("product_name"), existing)
 
 
 def _transfer_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -84,25 +76,28 @@ def _collect_validate(store: Store, values: Record, existing: Record | None) -> 
         )
 
 
-def _label_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
-    if target != "active":
-        return
-    rival = first_rival(
-        store, "price_label", {"product_name": record["product_name"], "status": "active"}, record
+def _require_label_free(store: Store, product: object, existing: Record | None) -> None:
+    require_unique(
+        store,
+        "price_label",
+        {"product_name": product, "status": "active"},  # type: ignore[dict-item]
+        existing,
+        "price_label_already_active",
+        f"an active price label for {product!r}",
     )
-    if rival is not None:
-        raise conflict(
-            "price_label_already_active",
-            f"{record['product_name']!r} already stands under active label {rival['code']!r}",
-        )
+
+
+def _label_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
+    if target == "active":
+        _require_label_free(store, record["product_name"], record)
 
 
 def _product_row(name: str, returns: list[Record], wastage: list[Record]) -> dict[str, object]:
     return {
         "product_name": name,
-        "refund_cents": sum(_int(row, "refund_cents") for row in returns),
-        "wastage_cents": sum(wastage_value_cents(row) for row in wastage),
-        "units": sum(_int(row, "units") for row in returns + wastage),
+        "refund_cents": sum(_int(r, "refund_cents") for r in returns),
+        "wastage_cents": sum(wastage_value_cents(r) for r in wastage),
+        "units": sum(_int(r, "units") for r in returns + wastage),
     }
 
 
@@ -142,6 +137,10 @@ def _lead_days(row: Record) -> int | None:
 def click_collect_report(store: Store, period: str) -> dict[str, object]:
     """Click-and-collect fulfilment, no-shows, and lead time."""
     orders = period_rows(store, "click_collect_order", "ordered_on", period)
+
+    def total_cents(rows: list[Record]) -> int:
+        return sum(_int(row, "total_cents") for row in rows)
+
     collected = [row for row in orders if row["status"] == "collected"]
     no_show = [row for row in orders if row["status"] == "no_show"]
     decided = len(collected) + len(no_show)
@@ -150,42 +149,55 @@ def click_collect_report(store: Store, period: str) -> dict[str, object]:
         period,
         orders=len(orders),
         orders_by_status=count_by(orders, "status"),
-        collected_cents=sum(_int(row, "total_cents") for row in collected),
-        no_show_cents=sum(_int(row, "total_cents") for row in no_show),
+        collected_cents=total_cents(collected),
+        no_show_cents=total_cents(no_show),
         no_show_bp=ratio_bp(len(no_show), decided) if decided else 0,
         average_lead_days=sum(lead_days) // len(lead_days) if lead_days else 0,
-        open_value_cents=sum(
-            _int(row, "total_cents") for row in orders if row["status"] in ("placed", "ready")
+        open_value_cents=total_cents(
+            [row for row in orders if row["status"] in ("placed", "ready")]
         ),
     )
+
+
+def _days_left(row: Record, today: date) -> int:
+    return ((date_of(row["effective_to"]) or today) - today).days
+
+
+def _label_row(row: Record, today: date) -> dict[str, object]:
+    out: dict[str, object] = {
+        "label": row["code"],
+        "price_cents": _int(row, "price_cents"),
+        "days_left": _days_left(row, today),
+    }
+    out.update(pick(row, "product_name", "effective_to"))
+    return out
+
+
+def _days_in_transit(row: Record, today: date) -> int:
+    return (today - (date_of(row["transferred_on"]) or today)).days
+
+
+def _transfer_row(row: Record, today: date) -> dict[str, object]:
+    out: dict[str, object] = {
+        "transfer": row["code"],
+        "units": _int(row, "units"),
+        "days_in_transit": _days_in_transit(row, today),
+    }
+    out.update(pick(row, "product_name", "from_location", "to_location"))
+    return out
 
 
 def shop_floor_report(store: Store, today: date) -> dict[str, object]:
     """Active labels expiring soon and stuck stock transfers."""
     labels = [row for row in store.all_records("price_label") if row["status"] == "active"]
-    expiring = [
-        {
-            "label": row["code"],
-            "product_name": row["product_name"],
-            "price_cents": _int(row, "price_cents"),
-            "effective_to": row["effective_to"],
-            "days_left": ((date_of(row["effective_to"]) or today) - today).days,
-        }
-        for row in labels
-        if ((date_of(row["effective_to"]) or today) - today).days <= 7
-    ]
+    expiring = [_label_row(row, today) for row in labels if _days_left(row, today) <= 7]
     transfers = [
         row for row in store.all_records("stock_transfer") if row["status"] == "dispatched"
     ]
     stuck = [
-        {
-            "transfer": row["code"],
-            **pick(row, "product_name", "from_location", "to_location"),
-            "units": _int(row, "units"),
-            "days_in_transit": (today - (date_of(row["transferred_on"]) or today)).days,
-        }
+        _transfer_row(row, today)
         for row in transfers
-        if (today - (date_of(row["transferred_on"]) or today)).days > STUCK_TRANSFER_DAYS
+        if _days_in_transit(row, today) > STUCK_TRANSFER_DAYS
     ]
     return as_of_report(
         today,

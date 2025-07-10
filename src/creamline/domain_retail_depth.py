@@ -135,21 +135,15 @@ def _till_validate(store: Store, values: dict[str, Value], existing: Record | No
             f"till variance of {variance} cents exceeds the "
             f"{TILL_TOLERANCE_CENTS}-cent tolerance; explain it in notes",
         )
-    own = str(existing["code"]) if existing else ""
-    duplicates = [
-        row
-        for row in store.all_records(
-            "till_reconciliation",
-            filters={"till": values.get("till"), "business_on": values.get("business_on")},
-        )
-        if row["status"] != "void" and str(row["code"]) != own
-    ]
-    if duplicates:
-        raise conflict(
-            "till_already_reconciled",
-            f"till {values.get('till')!r} already reconciled for "
-            f"{values.get('business_on')} as {duplicates[0]['code']!r}",
-        )
+    require_unique(
+        store,
+        "till_reconciliation",
+        {"till": values.get("till"), "business_on": values.get("business_on")},
+        existing,
+        "till_already_reconciled",
+        f"till {values.get('till')!r} already reconciled for {values.get('business_on')}",
+        where=lambda row: row["status"] != "void",
+    )
 
 
 register(

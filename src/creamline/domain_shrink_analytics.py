@@ -23,6 +23,7 @@ stand beside the total.
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import date
 
 from creamline.declarations import Record
 from creamline.domain_retail_depth import (
@@ -54,16 +55,18 @@ def _share_rows(
     """Ranked group totals with each group's share of the whole."""
     total = sum(value(row) for row in rows)
     grouped = grouped_by(rows, key)
-    ranked: list[dict[str, object]] = [
-        {
+
+    def share_row(name: str, group: list[Record]) -> dict[str, object]:
+        cents = sum(value(r) for r in group)
+        return {
             key: name,
             "lines": len(group),
             "units": sum(_num(r, "units") for r in group),
-            "cents": sum(value(r) for r in group),
-            "share_bp": ratio_bp_or_none(sum(value(r) for r in group), total),
+            "cents": cents,
+            "share_bp": ratio_bp_or_none(cents, total),
         }
-        for name, group in grouped.items()
-    ]
+
+    ranked = [share_row(name, group) for name, group in grouped.items()]
     return ranked_by(ranked, "cents")
 
 
@@ -117,6 +120,8 @@ def _stock_section(rows: list[Record]) -> dict[str, object]:
         "abs_variance_cents",
     )
     expected_units = sum(_num(r, "expected_units") for r in rows)
+    counted_units = sum(_num(r, "counted_units") for r in rows)
+    variance_units = counted_units - expected_units
     expected_value = sum(_num(r, "expected_units") * _num(r, "unit_cost_cents") for r in rows)
     shortage = -sum(min(_count_variance_cents(r), 0) for r in rows)
     exact = sum(1 for r in rows if _num(r, "counted_units") == _num(r, "expected_units"))
@@ -124,15 +129,12 @@ def _stock_section(rows: list[Record]) -> dict[str, object]:
     return {
         "counts": len(rows),
         "expected_units": expected_units,
-        "counted_units": sum(_num(r, "counted_units") for r in rows),
-        "variance_units": sum(_num(r, "counted_units") - _num(r, "expected_units") for r in rows),
+        "counted_units": counted_units,
+        "variance_units": variance_units,
         "variance_cents": sum(_count_variance_cents(r) for r in rows),
         "shortage_cents": shortage,
         "surplus_cents": sum(max(_count_variance_cents(r), 0) for r in rows),
-        "variance_bp_of_expected_units": ratio_bp_or_none(
-            abs(sum(_num(r, "counted_units") - _num(r, "expected_units") for r in rows)),
-            expected_units,
-        ),
+        "variance_bp_of_expected_units": ratio_bp_or_none(abs(variance_units), expected_units),
         "shortage_bp_of_expected_value": ratio_bp_or_none(shortage, expected_value),
         "exact_count_share_bp": ratio_bp_or_none(exact, len(rows)),
         "by_location": by_location,
@@ -152,13 +154,14 @@ def _stock_section(rows: list[Record]) -> dict[str, object]:
 def _till_groups(rows: list[Record], key: str) -> list[dict[str, object]]:
     def group_row(name: str, group: list[Record]) -> dict[str, object]:
         variances = [till_variance_cents(r) for r in group]
+        abs_total = sum(abs(v) for v in variances)
         return {
             key: name,
             "days": len(group),
             "expected_cents": sum(_num(r, "expected_cents") for r in group),
             "net_variance_cents": sum(variances),
-            "abs_variance_cents": sum(abs(v) for v in variances),
-            "mean_abs_variance_cents": sum(abs(v) for v in variances) // len(group),
+            "abs_variance_cents": abs_total,
+            "mean_abs_variance_cents": abs_total // len(group),
             "breach_days": sum(1 for v in variances if abs(v) > TILL_TOLERANCE_CENTS),
             "shortage_days": sum(1 for v in variances if v < 0),
         }
@@ -198,14 +201,18 @@ def _till_section(rows: list[Record]) -> dict[str, object]:
     }
 
 
+def _overlap_days(promo: Record, start: date, end: date) -> int:
+    first, last = date_of(promo["starts_on"]), date_of(promo["ends_on"])
+    if not first or not last or first > end or last < start:
+        return 0
+    return (min(last, end) - max(first, start)).days + 1
+
+
 def _markdown_section(promos: list[Record], period: str) -> dict[str, object]:
     start, end = period_bounds(period)
-    overlapping = []
-    for promo in promos:
-        first, last = date_of(promo["starts_on"]), date_of(promo["ends_on"])
-        if first and last and first <= end and last >= start:
-            overlap = (min(last, end) - max(first, start)).days + 1
-            overlapping.append((promo, overlap))
+    overlapping = [
+        (promo, days) for promo in promos if (days := _overlap_days(promo, start, end)) > 0
+    ]
     promo_days = sum(days for _, days in overlapping)
     weighted = sum(_num(p, "discount_bp") * days for p, days in overlapping)
     period_days = (end - start).days + 1

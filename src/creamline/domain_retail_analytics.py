@@ -125,6 +125,7 @@ def _member_section(members: list[Record], txns: list[Record], today: date) -> d
     trailing = _flow(txns, today, 365)
     left = int(str(trailing["expired"])) + int(str(trailing["redeemed"]))
     breakage_bp = ratio_bp_or_none(int(str(trailing["expired"])), left)
+    expected_breakage = outstanding * breakage_bp // 10_000 if breakage_bp is not None else None
     last_seen = {
         code: max(str(t["transacted_on"]) for t in rows) for code, rows in by_member.items()
     }
@@ -164,18 +165,12 @@ def _member_section(members: list[Record], txns: list[Record], today: date) -> d
         "flow_90d": _flow(txns, today, 90),
         "flow_365d": trailing,
         "breakage_bp_trailing_365d": breakage_bp,
-        "expected_breakage_points": outstanding * breakage_bp // 10_000
-        if breakage_bp is not None
-        else None,
-        "expected_breakage_cents": outstanding * breakage_bp // 10_000 * POINT_VALUE_CENTS
-        if breakage_bp is not None
-        else None,
-        "liability_after_breakage_cents": outstanding * POINT_VALUE_CENTS
-        - (
-            outstanding * breakage_bp // 10_000 * POINT_VALUE_CENTS
-            if breakage_bp is not None
-            else 0
+        "expected_breakage_points": expected_breakage,
+        "expected_breakage_cents": (
+            expected_breakage * POINT_VALUE_CENTS if expected_breakage is not None else None
         ),
+        "liability_after_breakage_cents": outstanding * POINT_VALUE_CENTS
+        - (expected_breakage or 0) * POINT_VALUE_CENTS,
         "expiry_exposure": exposure,
         "unaged_points": outstanding - int(str(exposure["fifo_points"])),
     }
@@ -219,6 +214,8 @@ def _card_section(cards: list[Record], redemptions: list[Record], today: date) -
         for c in active
         if date_of(c["expires_on"]) is not None and (date_of(c["expires_on"]) or today) < today
     ]
+    dormant_cents = sum(int(c["balance_cents"] or 0) for c in dormant)
+    past_expiry_cents = sum(int(c["balance_cents"] or 0) for c in past_expiry)
     redeemed_cents = sum(int(r["amount_cents"] or 0) for r in redemptions)
     initial_cents = sum(int(c["initial_cents"] or 0) for c in live)
     return {
@@ -230,10 +227,8 @@ def _card_section(cards: list[Record], redemptions: list[Record], today: date) -
         "redemption_rate_bp": ratio_bp_or_none(redeemed_cents, initial_cents),
         "never_redeemed_cards": never,
         "dormant_cards": len(dormant),
-        "dormant_balance_cents": sum(int(c["balance_cents"] or 0) for c in dormant),
-        "dormant_share_bp": ratio_bp_or_none(
-            sum(int(c["balance_cents"] or 0) for c in dormant), liability
-        ),
+        "dormant_balance_cents": dormant_cents,
+        "dormant_share_bp": ratio_bp_or_none(dormant_cents, liability),
         "dormant_card_codes": sorted(str(c["code"]) for c in dormant),
         "first_redemption_lag_days": distribution(first_lags),
         "first_redemption_lag_buckets": {
@@ -243,11 +238,10 @@ def _card_section(cards: list[Record], redemptions: list[Record], today: date) -
         "mature_cohort_cards": len(mature),
         "mature_breakage_bp": ratio_bp_or_none(mature_balance, mature_initial),
         "mature_unredeemed_cents": mature_balance,
-        "expiry_forfeiture_cents": forfeited
-        + sum(int(c["balance_cents"] or 0) for c in past_expiry),
+        "expiry_forfeiture_cents": forfeited + past_expiry_cents,
         "forfeited_on_expired_cards_cents": forfeited,
         "active_past_expiry_cards": len(past_expiry),
-        "active_past_expiry_cents": sum(int(c["balance_cents"] or 0) for c in past_expiry),
+        "active_past_expiry_cents": past_expiry_cents,
         "fully_redeemed_cards": sum(1 for c in live if c["status"] == "redeemed"),
         "mean_active_balance_cents": liability // len(active) if active else None,
     }

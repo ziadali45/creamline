@@ -62,38 +62,41 @@ def _redemption_validate(store: Store, values: Record) -> None:
         )
 
 
-def _redemption_after_create(store: Store, record: Record, actor: str) -> None:
+def _move_balance(
+    store: Store, record: Record, actor: str, delta: int, reason: str, detail: str
+) -> None:
+    """Apply a redemption (or its void) to the card balance once."""
     card = store.get("gift_card", str(record["card"]))
-    balance = int(card["balance_cents"] or 0) - int(record["amount_cents"] or 0)
+    balance = int(card["balance_cents"] or 0) + delta
     changes: dict[str, str | int | None] = {"balance_cents": balance}
     if balance == 0:
         changes["status"] = "redeemed"
-    store.adjust(
-        "gift_card",
-        str(record["card"]),
-        changes,
+    elif card["status"] == "redeemed" and balance > 0:
+        changes["status"] = "active"
+    store.adjust("gift_card", str(record["card"]), changes, actor, reason, detail)
+
+
+def _redemption_after_create(store: Store, record: Record, actor: str) -> None:
+    _move_balance(
+        store,
+        record,
         actor,
+        -int(record["amount_cents"] or 0),
         "gift_card_redeemed",
         f"{record['amount_cents']} cents via {record['code']}",
     )
 
 
 def _redemption_after_transition(store: Store, record: Record, actor: str) -> None:
-    if record["status"] != "void":
-        return
-    card = store.get("gift_card", str(record["card"]))
-    balance = int(card["balance_cents"] or 0) + int(record["amount_cents"] or 0)
-    changes: dict[str, str | int | None] = {"balance_cents": balance}
-    if card["status"] == "redeemed" and balance > 0:
-        changes["status"] = "active"
-    store.adjust(
-        "gift_card",
-        str(record["card"]),
-        changes,
-        actor,
-        "gift_card_redemption_voided",
-        str(record["code"]),
-    )
+    if record["status"] == "void":
+        _move_balance(
+            store,
+            record,
+            actor,
+            int(record["amount_cents"] or 0),
+            "gift_card_redemption_voided",
+            str(record["code"]),
+        )
 
 
 def retail_summary(store: Store, today: date) -> dict[str, object]:
