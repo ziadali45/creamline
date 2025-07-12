@@ -16,7 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, period_rows, pick
+from creamline.summaries import as_of_report, grouped_by, period_report, period_rows, pick
 from creamline.units import date_of, ratio_bp
 
 
@@ -81,11 +81,13 @@ def requisition_pipeline(store: Store, today: date) -> dict[str, object]:
     """Open requisitions by urgency, with overdue and stale named."""
     requisitions = store.all_records("purchase_requisition")
     open_rows = [r for r in requisitions if r["status"] in ("submitted", "approved")]
-    by_urgency: dict[str, dict[str, int]] = {}
-    for row in open_rows:
-        bucket = by_urgency.setdefault(str(row["urgency"]), {"count": 0, "estimated_cost_cents": 0})
-        bucket["count"] += 1
-        bucket["estimated_cost_cents"] += int(row["estimated_cost_cents"] or 0)
+    by_urgency = {
+        urgency: {
+            "count": len(rows),
+            "estimated_cost_cents": sum(int(r["estimated_cost_cents"] or 0) for r in rows),
+        }
+        for urgency, rows in grouped_by(open_rows, "urgency").items()
+    }
     overdue = [
         {
             **pick(r, "code", "requested_by", "needed_on", "urgency", "status"),
@@ -129,8 +131,8 @@ def claims_report(store: Store, period: str) -> dict[str, object]:
             "recovery_rate_bp": ratio_bp(recovered, claimed) if claimed else 0,
         }
 
-    vendors = sorted({str(c["vendor"]) for c in claims})
-    kinds = sorted({str(c["kind"]) for c in claims})
+    by_vendor = grouped_by(claims, "vendor")
+    by_kind = grouped_by(claims, "kind")
     return {
         "period": period,
         **totals(claims),
@@ -139,13 +141,23 @@ def claims_report(store: Store, period: str) -> dict[str, object]:
             int(c["claim_amount_cents"] or 0) for c in claims if c["status"] == "open"
         ),
         "by_vendor": [
-            {"vendor": vendor, **totals([c for c in claims if str(c["vendor"]) == vendor])}
-            for vendor in vendors
+            {"vendor": vendor, **totals(rows)} for vendor, rows in sorted(by_vendor.items())
         ],
-        "by_kind": [
-            {"kind": kind, **totals([c for c in claims if str(c["kind"]) == kind])}
-            for kind in kinds
-        ],
+        "by_kind": [{"kind": kind, **totals(rows)} for kind, rows in sorted(by_kind.items())],
+    }
+
+
+def _count_row(row: Record) -> dict[str, object]:
+    expected = int(row["expected_units"] or 0)
+    counted = int(row["counted_units"] or 0)
+    variance = counted - expected
+    return {
+        **pick(row, "code", "counted_on", "location", "item", "status"),
+        "expected_units": expected,
+        "counted_units": counted,
+        "variance_units": variance,
+        "variance_value_cents": variance * int(row["unit_cost_cents"] or 0),
+        "accuracy_bp": ratio_bp(counted, expected) if expected else 0,
     }
 
 
@@ -154,23 +166,7 @@ def stock_variance(store: Store, period: str) -> dict[str, object]:
     counts = period_rows(
         store, "stock_count", "counted_on", period, only_statuses=("recorded", "approved")
     )
-    rows = []
-    for row in counts:
-        variance = int(row["counted_units"] or 0) - int(row["expected_units"] or 0)
-        rows.append(
-            {
-                **pick(row, "code", "counted_on", "location", "item", "status"),
-                "expected_units": int(row["expected_units"] or 0),
-                "counted_units": int(row["counted_units"] or 0),
-                "variance_units": variance,
-                "variance_value_cents": variance * int(row["unit_cost_cents"] or 0),
-                "accuracy_bp": ratio_bp(
-                    int(row["counted_units"] or 0), int(row["expected_units"] or 0)
-                )
-                if int(row["expected_units"] or 0)
-                else 0,
-            }
-        )
+    rows = [_count_row(row) for row in counts]
     rows.sort(key=lambda row: int(str(row["variance_value_cents"])))
     expected_value = sum(
         int(r["expected_units"] or 0) * int(r["unit_cost_cents"] or 0) for r in counts

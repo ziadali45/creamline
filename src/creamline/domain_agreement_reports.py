@@ -10,11 +10,11 @@ Audit reporting derives the re-audit due date from the score.
 
 from __future__ import annotations
 
-from collections import defaultdict
 from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.domain_agreements import WEAK_SCORE_BP
+from creamline.domain_procurement_reports import spend_by_order
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
@@ -33,27 +33,21 @@ def _int(row: Record, field: str) -> int:
 
 def _spend_by_vendor_window(store: Store, agreements: list[Record]) -> dict[str, int]:
     """Order-line spend per agreement code, batched by vendor."""
-    orders = {
-        str(row["code"]): row
+    orders = [
+        row
         for row in store.all_records("purchase_order")
         if row["status"] in ("approved", "received")
+    ]
+    lines_by_order = spend_by_order(store.all_records("purchase_line"))
+    orders_by_vendor = grouped_by(orders, "vendor")
+    return {
+        str(agreement["code"]): sum(
+            lines_by_order.get(str(order["code"]), 0)
+            for order in orders_by_vendor.get(str(agreement["vendor"]), [])
+            if str(agreement["starts_on"]) <= str(order["ordered_on"]) <= str(agreement["ends_on"])
+        )
+        for agreement in agreements
     }
-    lines_by_order: dict[str, int] = defaultdict(int)
-    for line in store.all_records("purchase_line"):
-        if line["status"] != "cancelled":
-            lines_by_order[str(line["purchase_order"])] += _int(line, "units") * _int(
-                line, "unit_price_cents"
-            )
-    spend: dict[str, int] = {}
-    for agreement in agreements:
-        total = 0
-        for order in orders.values():
-            if order["vendor"] != agreement["vendor"]:
-                continue
-            if str(agreement["starts_on"]) <= str(order["ordered_on"]) <= str(agreement["ends_on"]):
-                total += lines_by_order.get(str(order["code"]), 0)
-        spend[str(agreement["code"])] = total
-    return spend
 
 
 def _agreement_row(row: Record, pending: list[Record], spend: int, on: date) -> dict[str, object]:
