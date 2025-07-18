@@ -15,7 +15,14 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, period_report, period_rows, pick, sorted_by
+from creamline.summaries import (
+    as_of_report,
+    grouped_by,
+    period_report,
+    period_rows,
+    pick,
+    sorted_by,
+)
 from creamline.units import period_bounds, ratio_bp
 
 
@@ -104,6 +111,35 @@ register("seasonal_plan", validate=_seasonal_validate)
 register("capacity_reservation", validate=_reservation_validate)
 
 
+def packed_units_by_style(store: Store, period: str) -> dict[str, int]:
+    """Finished-lot units packed in a period, keyed by lower-cased product.
+
+    Forecast accuracy and capacity planning both judge a style by
+    lots packed under its name; the join lives here so the two
+    reports cannot drift on what counts as packed (recalled lots
+    never count).
+    """
+    lots = period_rows(store, "finished_lot", "packed_on", period, exclude_statuses=("recalled",))
+    packed: dict[str, int] = {}
+    for lot in lots:
+        style = str(lot["product_name"]).lower()
+        packed[style] = packed.get(style, 0) + int(str(lot["units"] or 0))
+    return packed
+
+
+def _forecast_row(forecast: Record, packed: int) -> dict[str, object]:
+    forecast_units = int(forecast["forecast_units"] or 0)
+    error = forecast_units - packed
+    return {
+        **pick(forecast, "code", "style", "confidence_bp"),
+        "forecast_units": forecast_units,
+        "packed_units": packed,
+        "error_units": error,
+        "error_bp": ratio_bp(abs(error), forecast_units) if forecast_units else 0,
+        "within_ten_percent": bool(forecast_units) and abs(error) * 10 <= forecast_units,
+    }
+
+
 def forecast_accuracy(store: Store, period: str) -> dict[str, object]:
     """Published forecasts versus units actually packed, by style.
 
@@ -114,26 +150,11 @@ def forecast_accuracy(store: Store, period: str) -> dict[str, object]:
     forecasts = store.all_records(
         "demand_forecast", filters={"period": period, "status": "published"}
     )
-    lots = period_rows(store, "finished_lot", "packed_on", period, exclude_statuses=("recalled",))
-    packed_by_style: dict[str, int] = {}
-    for lot in lots:
-        style = str(lot["product_name"]).lower()
-        packed_by_style[style] = packed_by_style.get(style, 0) + int(str(lot["units"] or 0))
-    rows: list[dict[str, object]] = []
-    for forecast in forecasts:
-        packed = packed_by_style.get(str(forecast["style"]).lower(), 0)
-        forecast_units = int(forecast["forecast_units"] or 0)
-        error = forecast_units - packed
-        rows.append(
-            {
-                **pick(forecast, "code", "style", "confidence_bp"),
-                "forecast_units": forecast_units,
-                "packed_units": packed,
-                "error_units": error,
-                "error_bp": ratio_bp(abs(error), forecast_units) if forecast_units else 0,
-                "within_ten_percent": bool(forecast_units) and abs(error) * 10 <= forecast_units,
-            }
-        )
+    packed_by_style = packed_units_by_style(store, period)
+    rows = [
+        _forecast_row(forecast, packed_by_style.get(str(forecast["style"]).lower(), 0))
+        for forecast in forecasts
+    ]
     total_forecast = sum(int(str(row["forecast_units"])) for row in rows)
     total_packed = sum(int(str(row["packed_units"])) for row in rows)
     return period_report(
@@ -148,6 +169,23 @@ def forecast_accuracy(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def shortage_grams(requirement: Record) -> int:
+    """Grams a requirement is short: required minus available, floored at zero."""
+    return max(
+        0, int(requirement["required_grams"] or 0) - int(requirement["available_grams"] or 0)
+    )
+
+
+def _shortage_row(row: Record, today: date) -> dict[str, object]:
+    return {
+        **pick(row, "code", "plan", "ingredient", "needed_on", "status"),
+        "required_grams": int(row["required_grams"] or 0),
+        "available_grams": int(row["available_grams"] or 0),
+        "shortage_grams": shortage_grams(row),
+        "days_until_needed": (date.fromisoformat(str(row["needed_on"])) - today).days,
+    }
+
+
 def ingredient_shortages(store: Store, today: date) -> dict[str, object]:
     """Unfulfilled ingredient lines short of stock, soonest first."""
     requirements = [
@@ -155,20 +193,10 @@ def ingredient_shortages(store: Store, today: date) -> dict[str, object]:
         for row in store.all_records("ingredient_requirement")
         if row["status"] in ("calculated", "ordered")
     ]
-    short = []
-    for row in requirements:
-        shortage = int(row["required_grams"] or 0) - int(row["available_grams"] or 0)
-        if shortage > 0:
-            short.append(
-                {
-                    **pick(row, "code", "plan", "ingredient", "needed_on", "status"),
-                    "required_grams": int(row["required_grams"] or 0),
-                    "available_grams": int(row["available_grams"] or 0),
-                    "shortage_grams": shortage,
-                    "days_until_needed": (date.fromisoformat(str(row["needed_on"])) - today).days,
-                }
-            )
-    short.sort(key=lambda row: (str(row["needed_on"]), str(row["ingredient"])))
+    short = sorted(
+        (_shortage_row(row, today) for row in requirements if shortage_grams(row) > 0),
+        key=lambda row: (str(row["needed_on"]), str(row["ingredient"])),
+    )
     return as_of_report(
         today,
         shortages=short,
@@ -189,16 +217,15 @@ def seasonal_capacity(store: Store, year: int) -> dict[str, object]:
         for row in store.all_records("seasonal_plan", filters={"year": year})
         if row["status"] == "approved"
     ]
-    seasons: dict[str, dict[str, int]] = {}
-    for plan in plans:
-        bucket = seasons.setdefault(
-            str(plan["season"]),
-            {"plans": 0, "target_wheels": 0, "milk_budget_ml": 0, "revenue_cents": 0},
-        )
-        bucket["plans"] += 1
-        bucket["target_wheels"] += int(plan["target_wheels"] or 0)
-        bucket["milk_budget_ml"] += int(plan["milk_budget_ml"] or 0)
-        bucket["revenue_cents"] += int(plan["expected_revenue_cents"] or 0)
+    seasons = {
+        season: {
+            "plans": len(rows),
+            "target_wheels": sum(int(r["target_wheels"] or 0) for r in rows),
+            "milk_budget_ml": sum(int(r["milk_budget_ml"] or 0) for r in rows),
+            "revenue_cents": sum(int(r["expected_revenue_cents"] or 0) for r in rows),
+        }
+        for season, rows in grouped_by(plans, "season").items()
+    }
     order = {"spring": 0, "summer": 1, "autumn": 2, "winter": 3}
     total_milk = sum(int(p["milk_budget_ml"] or 0) for p in plans)
     total_wheels = sum(int(p["target_wheels"] or 0) for p in plans)
@@ -233,27 +260,22 @@ def vat_utilisation(store: Store, today: date) -> dict[str, object]:
         and today.isoformat() <= str(row["reserved_on"]) <= horizon
     ]
     vats = {str(v["code"]): v for v in store.all_records("cheese_vat")}
-    per_vat: dict[str, dict[str, int]] = {}
-    for row in reservations:
-        bucket = per_vat.setdefault(
-            str(row["vat"]), {"reservations": 0, "reserved_ml": 0, "days": 0}
-        )
-        bucket["reservations"] += 1
-        bucket["reserved_ml"] += int(row["milk_ml"] or 0)
-    for code, bucket in per_vat.items():
-        bucket["days"] = len({str(r["reserved_on"]) for r in reservations if str(r["vat"]) == code})
     rows = []
-    for code, totals in sorted(per_vat.items()):
+    for code, vat_reservations in sorted(grouped_by(reservations, "vat").items()):
+        reserved_ml = sum(int(r["milk_ml"] or 0) for r in vat_reservations)
         capacity = int(vats[code]["capacity_ml"] or 0) if code in vats else 0
         available = capacity * 14
         rows.append(
             {
                 "vat": code,
-                **totals,
+                "reservations": len(vat_reservations),
+                "reserved_ml": reserved_ml,
+                "days": len({str(r["reserved_on"]) for r in vat_reservations}),
                 "capacity_ml": capacity,
-                "utilisation_bp": ratio_bp(totals["reserved_ml"], available) if available else 0,
+                "utilisation_bp": ratio_bp(reserved_ml, available) if available else 0,
             }
         )
+    purpose_groups = grouped_by(reservations, "purpose")
     return as_of_report(
         today,
         horizon_days=14,
@@ -261,7 +283,7 @@ def vat_utilisation(store: Store, today: date) -> dict[str, object]:
         reserved_ml=sum(int(r["milk_ml"] or 0) for r in reservations),
         by_vat=rows,
         by_purpose={
-            purpose: sum(int(r["milk_ml"] or 0) for r in reservations if r["purpose"] == purpose)
+            purpose: sum(int(r["milk_ml"] or 0) for r in purpose_groups.get(purpose, []))
             for purpose in ("production", "trial", "cleaning")
         },
     )
