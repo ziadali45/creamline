@@ -2,6 +2,7 @@
 
 from creamline.commands_rows import area_commands
 from creamline.domain_planning import plan_position, planning_summary
+from creamline.domain_planning_analytics import capacity_forecast_report
 from creamline.domain_planning_depth import (
     forecast_accuracy,
     ingredient_shortages,
@@ -42,4 +43,10 @@ planning.code(
     "year",
     _seasonal,
     help="plan year, for example 2026",
+)
+
+planning.period(
+    "capacity-forecast",
+    "planned versus actual make, forecast error, vat load, risk",
+    capacity_forecast_report,
 )

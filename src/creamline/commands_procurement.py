@@ -9,6 +9,7 @@ from creamline.domain_agreement_reports import (
     vendor_audit_report,
 )
 from creamline.domain_procurement import order_total_cents, procurement_summary
+from creamline.domain_procurement_analytics import supplier_scorecard_report
 from creamline.domain_procurement_depth import (
     claims_report,
     requisition_pipeline,
@@ -44,3 +45,8 @@ procurement.on("contract-prices", "active contract prices expiring soon", contra
 procurement.on("agreements", "active agreements, spend, rebate, expiry", agreement_register)
 procurement.period("tenders", "tender bids, spread, winning margin", tender_report)
 procurement.on("vendor-audits", "latest vendor audit, weak and overdue", vendor_audit_report)
+procurement.period(
+    "supplier-scorecard",
+    "OTIF, lead time, price variance, concentration by vendor",
+    supplier_scorecard_report,
+)
