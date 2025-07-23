@@ -1,15 +1,14 @@
 """Capacity and forecast analytics: plan against make, vat load, risk.
 
-Plans are confirmed/completed plans whose week starts in the period
-(draft/abandoned excluded and counted); actuals are batches started
-in the period, completed judging a style, any past planned loading
-its vat. Packed units join lots by exact product name. Forecasts are
-monthly (MAPE/bias over actual packed, zero-actual named/excluded);
-the weekly view is plan budget vs completed-batch milk by ISO week.
-Vat utilisation is batch milk over capacity x calendar days.
-Ingredient risk is required vs available grams; expiring culture/
-rennet lots are name-matched, but doses/ml cannot offset grams.
-Bottleneck is closed downtime over period minutes, open named.
+Plans are confirmed/completed plans whose week starts in the period (draft and
+abandoned excluded); actuals are batches started in the period, completed
+judging a style, any past planned loading its vat. Packed units join lots by
+exact product name; forecasts are monthly (MAPE/bias over actual packed,
+zero-actual named/excluded), weekly view is plan budget vs completed-batch
+milk by ISO week. Vat utilisation is batch milk over capacity x calendar
+days; ingredient risk is required vs available grams, expiring lots
+name-matched but doses/ml cannot offset grams; bottleneck is closed downtime
+over period minutes, open stoppages named, turnaround alongside.
 """
 
 from __future__ import annotations
@@ -26,12 +25,8 @@ from creamline.units import date_of, period_bounds, ratio_bp
 LOAD_STATUSES = ("filling", "ripening", "cutting", "cooking", "draining", "completed")
 
 
-def _int(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
-
-
 def _total(rows: list[Record], field: str) -> int:
-    return sum(_int(row, field) for row in rows)
+    return sum(int(str(row[field] or 0)) for row in rows)
 
 
 def _only(rows: list[Record], *statuses: str) -> list[Record]:
@@ -52,62 +47,85 @@ def _style_rows(
     }
     plans_by_style = grouped_by(plans, lambda plan: str(plan["style"]).lower())
     batches_by_style = grouped_by(batches, lambda batch: str(batch["cheese_style"]).lower())
-    rows = []
-    for style in sorted(set(plans_by_style) | set(batches_by_style)):
-        style_plans = plans_by_style.get(style, [])
-        style_batches = batches_by_style.get(style, [])
-        budget = _total(style_plans, "milk_budget_ml")
-        actual_milk = _total(style_batches, "milk_volume_ml")
-        target = _total(style_plans, "target_wheels")
-        packed_units = packed.get(style, 0)
-        rows.append(
-            {
-                "style": style,
-                "plans": len(style_plans),
-                "target_wheels": target,
-                "milk_budget_ml": budget,
-                "allocated_ml": allocated.get(style, 0),
-                "allocation_bp": ratio_bp_or_none(allocated.get(style, 0), budget),
-                "completed_batches": len(style_batches),
-                "actual_milk_ml": actual_milk,
-                "milk_variance_ml": actual_milk - budget,
-                "milk_variance_bp": ratio_bp_or_none(actual_milk - budget, budget),
-                "actual_cheese_grams": _total(style_batches, "actual_cheese_grams"),
-                "packed_units": packed_units,
-                "packed_vs_target_bp": ratio_bp_or_none(packed_units, target),
-            }
+    return [
+        _style_row(
+            style,
+            plans_by_style.get(style, []),
+            batches_by_style.get(style, []),
+            allocated.get(style, 0),
+            packed.get(style, 0),
         )
-    return rows
+        for style in sorted(set(plans_by_style) | set(batches_by_style))
+    ]
+
+
+def _style_row(
+    style: str,
+    style_plans: list[Record],
+    style_batches: list[Record],
+    allocated_ml: int,
+    packed_units: int,
+) -> dict[str, object]:
+    budget = _total(style_plans, "milk_budget_ml")
+    actual_milk = _total(style_batches, "milk_volume_ml")
+    target = _total(style_plans, "target_wheels")
+    return {
+        "style": style,
+        "target_wheels": target,
+        "milk_budget_ml": budget,
+        "allocated_ml": allocated_ml,
+        "allocation_bp": ratio_bp_or_none(allocated_ml, budget),
+        "completed_batches": len(style_batches),
+        "actual_milk_ml": actual_milk,
+        "milk_variance_ml": actual_milk - budget,
+        "milk_variance_bp": ratio_bp_or_none(actual_milk - budget, budget),
+        "actual_cheese_grams": _total(style_batches, "actual_cheese_grams"),
+        "packed_units": packed_units,
+        "packed_vs_target_bp": ratio_bp_or_none(packed_units, target),
+    }
+
+
+def _forecast_style_row(forecast: Record, actual: int) -> dict[str, object]:
+    forecast_units = int(str(forecast["forecast_units"] or 0))
+    error = forecast_units - actual
+    return {
+        "style": str(forecast["style"]).lower(),
+        "forecast_units": forecast_units,
+        "actual_packed_units": actual,
+        "error_units": error,
+        "bias_bp": ratio_bp(error, actual) if actual else None,
+        "abs_error_bp": ratio_bp(abs(error), actual) if actual else None,
+    }
 
 
 def _forecast_cell(forecasts: list[Record], packed: dict[str, int]) -> dict[str, object]:
-    rows = []
-    for forecast in sorted(forecasts, key=lambda row: str(row["style"]).lower()):
-        style = str(forecast["style"]).lower()
-        actual = packed.get(style, 0)
-        forecast_units = _int(forecast, "forecast_units")
-        error = forecast_units - actual
-        rows.append(
-            {
-                "style": style,
-                "forecast_units": forecast_units,
-                "actual_packed_units": actual,
-                "error_units": error,
-                "bias_bp": ratio_bp(error, actual) if actual else None,
-                "abs_error_bp": ratio_bp(abs(error), actual) if actual else None,
-            }
-        )
-    judged = [row for row in rows if row["abs_error_bp"] is not None]
+    rows = [
+        _forecast_style_row(forecast, packed.get(str(forecast["style"]).lower(), 0))
+        for forecast in sorted(forecasts, key=lambda row: str(row["style"]).lower())
+    ]
+    errors = [int(str(row["abs_error_bp"])) for row in rows if row["abs_error_bp"] is not None]
     total_forecast = sum(int(str(row["forecast_units"])) for row in rows)
     total_actual = sum(int(str(row["actual_packed_units"])) for row in rows)
     return {
         "by_style": rows,
-        "mape_bp": (
-            sum(int(str(row["abs_error_bp"])) for row in judged) // len(judged) if judged else None
-        ),
+        "mape_bp": sum(errors) // len(errors) if errors else None,
         "bias_bp": ratio_bp_or_none(total_forecast - total_actual, total_actual),
-        "total_actual_packed_units": total_actual,
         "zero_actual_styles": [row["style"] for row in rows if not row["actual_packed_units"]],
+    }
+
+
+def _vat_row(
+    vat: Record, vat_batches: list[Record], reserved_ml: int, days: int
+) -> dict[str, object]:
+    capacity = int(str(vat["capacity_ml"] or 0))
+    batch_milk = _total(vat_batches, "milk_volume_ml")
+    return {
+        "vat": vat["code"],
+        "batches": len(vat_batches),
+        "batch_milk_ml": batch_milk,
+        "utilisation_bp": ratio_bp_or_none(batch_milk, capacity * days),
+        "mean_fill_bp": ratio_bp_or_none(batch_milk, capacity * len(vat_batches)),
+        "reserved_bp": ratio_bp_or_none(reserved_ml, capacity * days),
     }
 
 
@@ -116,66 +134,60 @@ def _vat_rows(
 ) -> list[dict[str, object]]:
     batches_by_vat = grouped_by(batches, "vat")
     reservations_by_vat = grouped_by(reservations, "vat")
-    rows = []
-    for vat in sorted(vats, key=lambda row: str(row["code"])):
-        code = str(vat["code"])
-        capacity = _int(vat, "capacity_ml")
-        vat_batches = batches_by_vat.get(code, [])
-        batch_milk = _total(vat_batches, "milk_volume_ml")
-        reserved = _total(reservations_by_vat.get(code, []), "milk_ml")
-        rows.append(
-            {
-                "vat": code,
-                "capacity_ml": capacity,
-                "batches": len(vat_batches),
-                "batch_milk_ml": batch_milk,
-                "utilisation_bp": ratio_bp_or_none(batch_milk, capacity * days),
-                "mean_fill_bp": ratio_bp_or_none(batch_milk, capacity * len(vat_batches)),
-                "reserved_ml": reserved,
-                "reserved_bp": ratio_bp_or_none(reserved, capacity * days),
-            }
+    return [
+        _vat_row(
+            vat,
+            batches_by_vat.get(str(vat["code"]), []),
+            _total(reservations_by_vat.get(str(vat["code"]), []), "milk_ml"),
+            days,
         )
-    return rows
+        for vat in sorted(vats, key=lambda row: str(row["code"]))
+    ]
+
+
+def _ingredient_row(ingredient: str, lines: list[Record]) -> dict[str, object]:
+    required = _total(lines, "required_grams")
+    available = _total(lines, "available_grams")
+    return {
+        "ingredient": ingredient,
+        "required_grams": required,
+        "available_grams": available,
+        "shortage_grams": sum(shortage_grams(line) for line in lines),
+        "coverage_bp": ratio_bp_or_none(available, required),
+    }
+
+
+def _expiring_row(kind: str, lot: Record, ingredient: str, needed_on: str) -> dict[str, object]:
+    return {
+        "lot": lot["code"],
+        "kind": kind,
+        "expires_on": lot["expires_on"],
+        "ingredient": ingredient,
+        "needed_on": needed_on,
+    }
 
 
 def _ingredient_cell(
     requirements: list[Record], cultures: list[Record], rennet: list[Record]
 ) -> dict[str, object]:
     by_ingredient = grouped_by(requirements, lambda row: str(row["ingredient"]).lower())
-    rows = []
-    for ingredient in sorted(by_ingredient):
-        lines = by_ingredient[ingredient]
-        required = _total(lines, "required_grams")
-        available = _total(lines, "available_grams")
-        rows.append(
-            {
-                "ingredient": ingredient,
-                "required_grams": required,
-                "available_grams": available,
-                "shortage_grams": sum(shortage_grams(line) for line in lines),
-                "coverage_bp": ratio_bp_or_none(available, required),
-            }
-        )
+    rows = [
+        _ingredient_row(ingredient, by_ingredient[ingredient])
+        for ingredient in sorted(by_ingredient)
+    ]
     at_risk = sorted(
         (row for row in requirements if shortage_grams(row) > 0),
         key=lambda row: (-shortage_grams(row), str(row["needed_on"])),
     )
-    expiring = []
     lots = [("starter_culture", lot) for lot in cultures] + [("rennet_lot", lot) for lot in rennet]
-    for kind, lot in lots:
-        name = str(lot["name"]).lower()
-        for ingredient, lines in by_ingredient.items():
-            needed = min(str(line["needed_on"]) for line in lines)
-            if (ingredient in name or name in ingredient) and str(lot["expires_on"]) < needed:
-                expiring.append(
-                    {
-                        "lot": lot["code"],
-                        "kind": kind,
-                        "expires_on": lot["expires_on"],
-                        "ingredient": ingredient,
-                        "needed_on": needed,
-                    }
-                )
+    expiring = [
+        _expiring_row(kind, lot, ingredient, needed)
+        for kind, lot in lots
+        for ingredient, lines in by_ingredient.items()
+        if (needed := min(str(line["needed_on"]) for line in lines))
+        and (ingredient in str(lot["name"]).lower() or str(lot["name"]).lower() in ingredient)
+        and str(lot["expires_on"]) < needed
+    ]
     return {
         "by_ingredient": rows,
         "at_risk": [
@@ -192,35 +204,34 @@ def _ingredient_cell(
     }
 
 
+def _equipment_row(code: str, events: list[Record], days: int) -> dict[str, object]:
+    minutes = sum(downtime_minutes(event) or 0 for event in events)
+    return {
+        "equipment": code,
+        "downtime_minutes": minutes,
+        "downtime_bp": ratio_bp_or_none(minutes, days * 1440),
+    }
+
+
 def _bottleneck_cell(
     downtimes: list[Record], equipment: list[Record], turnarounds: list[Record], days: int
 ) -> dict[str, object]:
     closed = [row for row in downtimes if row["status"] == "closed"]
     by_equipment = grouped_by(closed, "equipment")
-    rows = []
-    for code in sorted(by_equipment):
-        events = by_equipment[code]
-        minutes = sum(downtime_minutes(event) or 0 for event in events)
-        rows.append(
-            {
-                "equipment": code,
-                "events": len(events),
-                "downtime_minutes": minutes,
-                "downtime_bp": ratio_bp_or_none(minutes, days * 1440),
-            }
-        )
-    rows.sort(key=lambda row: (-int(str(row["downtime_minutes"])), str(row["equipment"])))
-    turnaround_by_vat = grouped_by(turnarounds, "vat")
+    rows = sorted(
+        (_equipment_row(code, by_equipment[code], days) for code in by_equipment),
+        key=lambda row: (-int(str(row["downtime_minutes"])), str(row["equipment"])),
+    )
+    by_vat = grouped_by(turnarounds, "vat")
     return {
         "by_equipment": rows,
         "bottleneck_equipment": rows[0]["equipment"] if rows else None,
         "open_downtime": [row["code"] for row in downtimes if row["status"] == "open"],
         "turnaround_minutes_by_vat": {
-            vat: _total(events, "downtime_minutes")
-            for vat, events in sorted(turnaround_by_vat.items())
+            vat: _total(events, "downtime_minutes") for vat, events in sorted(by_vat.items())
         },
         "equipment_without_downtime": len(equipment)
-        - len({str(row["equipment"]) for row in downtimes}),
+        - len({str(r["equipment"]) for r in downtimes}),
     }
 
 
@@ -228,40 +239,36 @@ def capacity_forecast_report(store: Store, period: str) -> dict[str, object]:
     """Planned versus actual make, forecast error, vat load, and risk."""
     period_start, period_end = period_bounds(period)
     days = (period_end - period_start).days + 1
-    all_plans = period_rows(store, "production_plan", "week_start", period)
-    plans = [plan for plan in all_plans if plan["status"] in ("confirmed", "completed")]
-    allocations = [
-        row for row in store.all_records("plan_allocation") if row["status"] in ("planned", "made")
-    ]
-    period_batches = period_rows(store, "vat_batch", "started_on", period)
+
+    def scan(entity: str, field: str) -> list[Record]:
+        return period_rows(store, entity, field, period)
+
+    all_plans = scan("production_plan", "week_start")
+    plans = _only(all_plans, "confirmed", "completed")
+    allocations = _only(store.all_records("plan_allocation"), "planned", "made")
+    period_batches = scan("vat_batch", "started_on")
     completed = _only(period_batches, "completed")
     loading = _only(period_batches, *LOAD_STATUSES)
     packed = packed_units_by_style(store, period)
-    forecasts = [r for r in store.all_records("demand_forecast") if str(r["period"]) == period]
-    published = _only(forecasts, "published")
+    published = _only(
+        [r for r in store.all_records("demand_forecast") if str(r["period"]) == period],
+        "published",
+    )
     vats = _only(store.all_records("cheese_vat"), "active")
-    reservations = _only(
-        period_rows(store, "capacity_reservation", "reserved_on", period), "reserved", "used"
-    )
-    requirements = _only(
-        period_rows(store, "ingredient_requirement", "needed_on", period),
-        "calculated",
-        "ordered",
-    )
+    reservations = _only(scan("capacity_reservation", "reserved_on"), "reserved", "used")
+    requirements = _only(scan("ingredient_requirement", "needed_on"), "calculated", "ordered")
     vat_rows = _vat_rows(vats, loading, reservations, days)
     plans_by_week = grouped_by(plans, lambda plan: str(plan["week_start"]))
-    batches_by_week = grouped_by(
-        completed,
-        lambda batch: str(
-            (day := date_of(batch["started_on"]) or period_start) - timedelta(days=day.weekday())
-        ),
-    )
+
+    def monday(batch: Record) -> str:
+        day = date_of(batch["started_on"]) or period_start
+        return str(day - timedelta(days=day.weekday()))
+
+    batches_by_week = grouped_by(completed, monday)
     return period_report(
         period,
         days=days,
         plans=len(plans),
-        excluded_plans=len(all_plans) - len(plans),
-        completed_batches=len(completed),
         by_style=_style_rows(plans, allocations, completed, packed),
         by_week=[
             {
@@ -285,16 +292,9 @@ def capacity_forecast_report(store: Store, period: str) -> dict[str, object]:
             _only(store.all_records("rennet_lot"), "active"),
         ),
         bottleneck=_bottleneck_cell(
-            _only(period_rows(store, "equipment_downtime", "started_on", period), "open", "closed"),
+            _only(scan("equipment_downtime", "started_on"), "open", "closed"),
             store.all_records("equipment"),
-            _only(period_rows(store, "vat_turnaround", "drained_on", period), "logged", "reviewed"),
+            _only(scan("vat_turnaround", "drained_on"), "logged", "reviewed"),
             days,
         ),
-        basis={
-            "planned_vs_actual": "confirmed/completed plans vs completed batches by style",
-            "forecast": "monthly forecast vs packed; MAPE/bias over actual packed units",
-            "vat_utilisation": "batch milk over capacity x calendar days in period",
-            "ingredient_risk": "required vs available grams; expiring lots name-matched",
-            "bottleneck": "closed downtime minutes over period minutes; open named",
-        },
     )

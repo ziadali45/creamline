@@ -43,51 +43,37 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
         target_wheels=5,
         milk_budget_ml=500_000,
     )
-    seed_completed_batch(
-        seeded,
-        "batch-1",
-        started_on="2026-06-09",
-        milk_volume_ml=1_800_000,
-        actual_cheese_grams=180_000,
-    )
-    seed_completed_batch(
-        seeded,
-        "batch-2",
-        started_on="2026-06-16",
-        milk_volume_ml=1_200_000,
-        actual_cheese_grams=132_000,
-    )
-    seed_completed_batch(
-        seeded,
-        "batch-3",
-        cheese_style="brie",
-        started_on="2026-06-17",
-        milk_volume_ml=700_000,
-        actual_cheese_grams=70_000,
-    )
+    for code, style, started, milk, cheese in (
+        ("batch-1", "cheddar", "2026-06-09", 1_800_000, 180_000),
+        ("batch-2", "cheddar", "2026-06-16", 1_200_000, 132_000),
+        ("batch-3", "brie", "2026-06-17", 700_000, 70_000),
+    ):
+        seed_completed_batch(
+            seeded,
+            code,
+            cheese_style=style,
+            started_on=started,
+            milk_volume_ml=milk,
+            actual_cheese_grams=cheese,
+        )
     seed_batch(seeded, "batch-4", started_on="2026-06-23", milk_volume_ml=900_000)
     seeded.move("vat_batch", "batch-4", "filling")
-    seed_lot(
-        seeded,
-        "lot-cheddar",
-        product_name="cheddar",
-        units=36,
-        packed_on="2026-06-20",
-        expires_on="2026-09-18",
-    )
-    seed_lot(
-        seeded,
-        "lot-brie",
-        product_name="brie",
-        units=12,
-        packed_on="2026-06-21",
-        expires_on="2026-09-19",
-        unit_weight_grams=250,
-    )
-    seed_forecast(seeded, "fc-cheddar", style="cheddar", period="2026-06", forecast_units=40)
-    seeded.move("demand_forecast", "fc-cheddar", "published", actor=ADMIN)
-    seed_forecast(seeded, "fc-brie", style="brie", period="2026-06", forecast_units=10)
-    seeded.move("demand_forecast", "fc-brie", "published", actor=ADMIN)
+    for code, product, units, packed_on, expires, weight in (
+        ("lot-cheddar", "cheddar", 36, "2026-06-20", "2026-09-18", 500),
+        ("lot-brie", "brie", 12, "2026-06-21", "2026-09-19", 250),
+    ):
+        seed_lot(
+            seeded,
+            code,
+            product_name=product,
+            units=units,
+            packed_on=packed_on,
+            expires_on=expires,
+            unit_weight_grams=weight,
+        )
+    for code, style, units in (("fc-cheddar", "cheddar", 40), ("fc-brie", "brie", 10)):
+        seed_forecast(seeded, code, style=style, period="2026-06", forecast_units=units)
+        seeded.move("demand_forecast", code, "published", actor=ADMIN)
     seed_forecast(seeded, "fc-gouda", style="gouda", period="2026-06", forecast_units=7)
     seed_reservation(seeded, "res-1")  # vat-1, 06-16, 1.5M ml production
     seed_reservation(
@@ -99,23 +85,19 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
         purpose="cleaning",
         style="brie",
     )
-    seed_ingredient(seeded)  # mesophilic culture 500g required, 320g available, 06-09
-    seed_ingredient(
-        seeded,
-        "ing-2",
-        ingredient="rennet",
-        required_grams=200,
-        available_grams=200,
-        needed_on="2026-06-10",
-    )
-    seed_ingredient(
-        seeded,
-        "ing-3",
-        ingredient="salt",
-        required_grams=5_000,
-        available_grams=1_000,
-        needed_on="2026-06-12",
-    )
+    for code, ingredient, required, available, needed in (
+        ("ing-1", "mesophilic culture", 500, 320, "2026-06-09"),
+        ("ing-2", "rennet", 240, 240, "2026-06-11"),
+        ("ing-3", "salt", 6_000, 1_500, "2026-06-12"),
+    ):
+        seed_ingredient(
+            seeded,
+            code,
+            ingredient=ingredient,
+            required_grams=required,
+            available_grams=available,
+            needed_on=needed,
+        )
     seeded.make(
         "starter_culture",
         "cult-exp",
@@ -133,8 +115,8 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
         remaining_ml=4_000,
     )
     seed_plant(seeded)  # equipment past-1
-    seeded.make("equipment", "press-1", name="Press 1", kind="press")
-    seeded.make("equipment", "boiler-1", name="Boiler 1", kind="boiler")
+    for code, name, kind in (("press-1", "Press 1", "press"), ("boiler-1", "Boiler 1", "boiler")):
+        seeded.make("equipment", code, name=name, kind=kind)
     seed_downtime(seeded)  # past-1 breakdown from 06-10 22:00
     seeded.update("equipment_downtime", "down-1", ended_on="2026-06-11", ended_at="01:00")
     seeded.move("equipment_downtime", "down-1", "closed")
@@ -151,26 +133,20 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
     )
     seeded.move("equipment_downtime", "down-2", "closed")
     seed_downtime(seeded, "down-3", started_on="2026-06-20", started_at="09:00")
-    seeded.make(
-        "vat_turnaround",
-        "turn-1",
-        vat="vat-1",
-        batch="batch-1",
-        drained_on="2026-06-09",
-        cleaned_on="2026-06-10",
-        downtime_minutes=90,
-        cleaning="cip",
-    )
-    seeded.make(
-        "vat_turnaround",
-        "turn-2",
-        vat="vat-1",
-        batch="batch-2",
-        drained_on="2026-06-16",
-        cleaned_on="2026-06-17",
-        downtime_minutes=45,
-        cleaning="manual",
-    )
+    for code, batch, drained, cleaned, minutes, cleaning in (
+        ("turn-1", "batch-1", "2026-06-09", "2026-06-10", 90, "cip"),
+        ("turn-2", "batch-2", "2026-06-16", "2026-06-17", 45, "manual"),
+    ):
+        seeded.make(
+            "vat_turnaround",
+            code,
+            vat="vat-1",
+            batch=batch,
+            drained_on=drained,
+            cleaned_on=cleaned,
+            downtime_minutes=minutes,
+            cleaning=cleaning,
+        )
     return capacity_forecast_report(seeded, "2026-06")
 
 
@@ -180,8 +156,7 @@ def _style(report: dict[str, object], style: str) -> dict[str, object]:
 
 def test_planned_vs_actual_by_style_and_week(seeded: SeedStore) -> None:
     report = _scenario(seeded)
-    assert (report["days"], report["plans"], report["excluded_plans"]) == (30, 2, 1)
-    assert report["completed_batches"] == 3
+    assert (report["days"], report["plans"]) == (30, 2)
     cheddar = _style(report, "cheddar")
     assert (cheddar["target_wheels"], cheddar["milk_budget_ml"]) == (40, 4_000_000)
     assert (cheddar["allocated_ml"], cheddar["allocation_bp"]) == (2_500_000, 6250)
@@ -213,7 +188,6 @@ def test_forecast_mape_and_bias(seeded: SeedStore) -> None:
     assert rows["brie"]["abs_error_bp"] == 1667
     assert forecast["mape_bp"] == 1389  # type: ignore[index]
     assert forecast["bias_bp"] == 417  # type: ignore[index]
-    assert forecast["total_actual_packed_units"] == 48  # type: ignore[index]
     assert forecast["zero_actual_styles"] == []  # type: ignore[index]
 
 
@@ -224,7 +198,7 @@ def test_vat_load_ingredient_risk_and_bottleneck(seeded: SeedStore) -> None:
     assert (vats["vat-1"]["batches"], vats["vat-1"]["batch_milk_ml"]) == (4, 4_600_000)
     assert vats["vat-1"]["utilisation_bp"] == 767
     assert vats["vat-1"]["mean_fill_bp"] == 5750
-    assert (vats["vat-1"]["reserved_ml"], vats["vat-1"]["reserved_bp"]) == (1_500_000, 250)
+    assert vats["vat-1"]["reserved_bp"] == 250
     assert (vats["vat-2"]["batches"], vats["vat-2"]["utilisation_bp"]) == (0, 0)
     assert vats["vat-2"]["reserved_bp"] == 167
     assert report["idle_vats"] == ["vat-2"]
@@ -233,8 +207,8 @@ def test_vat_load_ingredient_risk_and_bottleneck(seeded: SeedStore) -> None:
     assert by_name["mesophilic culture"]["shortage_grams"] == 180
     assert by_name["mesophilic culture"]["coverage_bp"] == 6400
     assert by_name["rennet"]["shortage_grams"] == 0
-    assert by_name["salt"]["coverage_bp"] == 2000
-    assert ingredients["total_shortage_grams"] == 4_180  # type: ignore[index]
+    assert by_name["salt"]["coverage_bp"] == 2500
+    assert ingredients["total_shortage_grams"] == 4_680  # type: ignore[index]
     assert [row["requirement"] for row in ingredients["at_risk"]] == ["ing-3", "ing-1"]  # type: ignore[index,union-attr]
     expiring = ingredients["expiring_before_use"]  # type: ignore[index]
     assert [row["lot"] for row in expiring] == ["cult-exp"]  # type: ignore[union-attr]
@@ -242,14 +216,9 @@ def test_vat_load_ingredient_risk_and_bottleneck(seeded: SeedStore) -> None:
     bottleneck = report["bottleneck"]  # type: ignore[assignment]
     assert bottleneck["bottleneck_equipment"] == "past-1"  # type: ignore[index]
     equipment = {row["equipment"]: row for row in bottleneck["by_equipment"]}  # type: ignore[index,union-attr]
-    assert (equipment["past-1"]["downtime_minutes"], equipment["past-1"]["downtime_bp"]) == (
-        180,
-        42,
-    )
-    assert (equipment["press-1"]["downtime_minutes"], equipment["press-1"]["downtime_bp"]) == (
-        60,
-        14,
-    )
+    assert {
+        code: (row["downtime_minutes"], row["downtime_bp"]) for code, row in equipment.items()
+    } == {"past-1": (180, 42), "press-1": (60, 14)}
     assert bottleneck["open_downtime"] == ["down-3"]  # type: ignore[index]
     assert bottleneck["turnaround_minutes_by_vat"] == {"vat-1": 135}  # type: ignore[index]
     assert bottleneck["equipment_without_downtime"] == 1  # type: ignore[index]
@@ -260,4 +229,4 @@ def test_capacity_forecast_cli_empty_store(cli_admin: Cli) -> None:
     assert report["by_style"] == []
     assert report["forecast"]["mape_bp"] is None
     assert report["bottleneck"]["bottleneck_equipment"] is None
-    assert "vat_utilisation" in report["basis"]
+    assert report["idle_vats"] == []

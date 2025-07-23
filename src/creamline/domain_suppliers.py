@@ -15,7 +15,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick, sorted_by
+from creamline.summaries import grouped_by, merged_summary, pick, sorted_by
 from creamline.units import apply_bp, date_of, minutes_of_day, period_bounds, weighted_average_bp
 
 
@@ -133,6 +133,31 @@ def suppliers_summary(store: Store) -> dict[str, object]:
 register("contract", validate=_contract_validate)
 
 
+def _weighted(accepted: list[Record], field: str) -> int | None:
+    pairs = [(int(r["volume_ml"] or 0), int(r[field] or 0)) for r in accepted]
+    return weighted_average_bp(pairs) if accepted else None
+
+
+def _quality_row(supplier: str, own: list[Record]) -> dict[str, object]:
+    accepted = [r for r in own if r["status"] in ("accepted", "processed")]
+    rejected = [r for r in own if r["status"] in ("rejected", "archived")]
+    return {
+        "supplier": supplier,
+        "loads": len(own),
+        "accepted_loads": len(accepted),
+        "rejected_loads": len(rejected),
+        "rejection_bp": len(rejected) * 10_000 // len(own) if own else 0,
+        "accepted_volume_ml": sum(int(r["volume_ml"] or 0) for r in accepted),
+        "weighted_fat_bp": _weighted(accepted, "fat_bp"),
+        "weighted_protein_bp": _weighted(accepted, "protein_bp"),
+        "worst_somatic_cell_count": max(
+            (int(r["somatic_cell_count"] or 0) for r in own), default=0
+        ),
+        "worst_bacterial_count": max((int(r["bacterial_count"] or 0) for r in own), default=0),
+        "antibiotic_positives": sum(1 for r in own if r["antibiotic"] == "positive"),
+    }
+
+
 def supplier_scorecard(store: Store, period: str) -> dict[str, object]:
     """Per-supplier intake quality for a YYYY-MM period.
 
@@ -147,41 +172,8 @@ def supplier_scorecard(store: Store, period: str) -> dict[str, object]:
         for row in store.all_records("milk_intake")
         if str(row["received_on"]).startswith(period)
     ]
-    suppliers: dict[str, list[Record]] = {}
-    for row in loads:
-        suppliers.setdefault(str(row["supplier"]), []).append(row)
-    rows: list[dict[str, object]] = []
-    for supplier in sorted(suppliers):
-        own = suppliers[supplier]
-        accepted = [r for r in own if r["status"] in ("accepted", "processed")]
-        rejected = [r for r in own if r["status"] in ("rejected", "archived")]
-        rows.append(
-            {
-                "supplier": supplier,
-                "loads": len(own),
-                "accepted_loads": len(accepted),
-                "rejected_loads": len(rejected),
-                "rejection_bp": len(rejected) * 10_000 // len(own) if own else 0,
-                "accepted_volume_ml": sum(int(r["volume_ml"] or 0) for r in accepted),
-                "weighted_fat_bp": weighted_average_bp(
-                    [(int(r["volume_ml"] or 0), int(r["fat_bp"] or 0)) for r in accepted]
-                )
-                if accepted
-                else None,
-                "weighted_protein_bp": weighted_average_bp(
-                    [(int(r["volume_ml"] or 0), int(r["protein_bp"] or 0)) for r in accepted]
-                )
-                if accepted
-                else None,
-                "worst_somatic_cell_count": max(
-                    (int(r["somatic_cell_count"] or 0) for r in own), default=0
-                ),
-                "worst_bacterial_count": max(
-                    (int(r["bacterial_count"] or 0) for r in own), default=0
-                ),
-                "antibiotic_positives": sum(1 for r in own if r["antibiotic"] == "positive"),
-            }
-        )
+    by_supplier = grouped_by(loads, "supplier")
+    rows = [_quality_row(supplier, by_supplier[supplier]) for supplier in sorted(by_supplier)]
     return {"period": period, "suppliers": rows, "count": len(rows)}
 
 

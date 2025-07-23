@@ -14,6 +14,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.domain_agreements import WEAK_SCORE_BP
+from creamline.domain_procurement_reports import record_int as _int
 from creamline.domain_procurement_reports import spend_by_order
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -25,10 +26,6 @@ from creamline.summaries import (
     records_by_code,
 )
 from creamline.units import apply_bp, date_of, ratio_bp
-
-
-def _int(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
 
 
 def _spend_by_vendor_window(store: Store, agreements: list[Record]) -> dict[str, int]:

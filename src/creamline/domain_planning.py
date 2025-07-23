@@ -60,13 +60,14 @@ def _allocation_validate(store: Store, values: Record, existing: Record | None) 
 
 def plan_position(store: Store, plan_code: str) -> dict[str, object]:
     plan = store.get("production_plan", plan_code)
-    allocated = allocated_ml(store, plan_code)
     budget = int(plan["milk_budget_ml"] or 0)
-    rows = [
-        pick(row, "code", "vat", "planned_on", "milk_ml", "status")
+    live = [
+        row
         for row in store.all_records("plan_allocation", filters={"plan": plan_code})
-        if row["status"] != "cancelled"
+        if row["status"] in ("planned", "made")
     ]
+    allocated = sum(int(row["milk_ml"] or 0) for row in live)
+    rows = [pick(row, "code", "vat", "planned_on", "milk_ml", "status") for row in live]
     rows.sort(key=lambda row: (str(row["planned_on"]), str(row["code"])))
     return {
         "plan": plan["code"],
@@ -80,13 +81,17 @@ def plan_position(store: Store, plan_code: str) -> dict[str, object]:
 
 def planning_summary(store: Store, today: date) -> dict[str, object]:
     confirmed = store.all_records("production_plan", filters={"status": "confirmed"})
+    confirmed_codes = {str(row["code"]) for row in confirmed}
+    allocated = sum(
+        int(row["milk_ml"] or 0)
+        for row in store.all_records("plan_allocation")
+        if row["status"] in ("planned", "made") and str(row["plan"]) in confirmed_codes
+    )
     return merged_summary(
         store,
         {
             "confirmed_budget_ml": sum(int(row["milk_budget_ml"] or 0) for row in confirmed),
-            "confirmed_allocated_ml": sum(
-                allocated_ml(store, str(row["code"])) for row in confirmed
-            ),
+            "confirmed_allocated_ml": allocated,
             "target_wheels": sum(int(row["target_wheels"] or 0) for row in confirmed),
         },
         plans="production_plan",

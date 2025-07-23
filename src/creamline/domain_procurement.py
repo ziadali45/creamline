@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
+from creamline.domain_procurement_reports import line_spend_cents
 from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.hooks import register
@@ -82,14 +83,12 @@ def order_total_cents(store: Store, code: str) -> dict[str, object]:
         "lines": [
             {
                 **pick(row, "code", "description", "units", "received_units", "unit_price_cents"),
-                "line_total_cents": int(row["units"] or 0) * int(row["unit_price_cents"] or 0),
+                "line_total_cents": line_spend_cents(row),
                 "status": row["status"],
             }
             for row in lines
         ],
-        "total_cents": sum(
-            int(row["units"] or 0) * int(row["unit_price_cents"] or 0) for row in lines
-        ),
+        "total_cents": sum(line_spend_cents(row) for row in lines),
     }
 
 
@@ -105,7 +104,7 @@ def procurement_summary(store: Store, today: date) -> dict[str, object]:
             "overdue_orders": overdue,
             "overdue_count": len(overdue),
             "open_order_value_cents": sum(
-                int(row["units"] or 0) * int(row["unit_price_cents"] or 0)
+                line_spend_cents(row)
                 for row in store.all_records("purchase_line", filters={"status": "open"})
             ),
         },

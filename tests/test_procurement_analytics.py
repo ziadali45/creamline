@@ -19,49 +19,43 @@ def _approve(seeded: SeedStore, code: str) -> None:
 
 
 def _scenario(seeded: SeedStore) -> dict[str, object]:
-    # Culture: one late-complete line, one short line, one OTIF line.
-    _order(seeded, "po-1", "culture-co", "2026-06-01", "2026-06-08")
-    seed_line(seeded)  # line-1: 100 mesophilic doses at 250c
-    seed_line(
-        seeded,
-        "line-2",
-        description="Rennet extract",
-        units=50,
-        unit_price_cents=400,
-    )
-    _approve(seeded, "po-1")
-    seed_receipt(seeded, "gr-1", received_on="2026-06-05", units=60)
-    seed_receipt(seeded, "gr-2", received_on="2026-06-10", units=40)
-    seed_receipt(seeded, "gr-3", purchase_line="line-2", received_on="2026-06-07", units=30)
-    _order(seeded, "po-3", "culture-co", "2026-06-15", "2026-06-20")
-    seed_line(seeded, "line-4", purchase_order="po-3", units=40, unit_price_cents=260)
-    _approve(seeded, "po-3")
-    seed_receipt(seeded, "gr-4", purchase_line="line-4", received_on="2026-06-19", units=40)
-    # Pack: one OTIF carton line, one complete line with no promise date.
+    # Culture: late-complete, short, and OTIF lines. Pack: OTIF plus
+    # a complete line with no promise date. One draft order excluded.
     seeded.make("vendor", "pack-co", name="Pack Co", supplies="packaging")
-    _order(seeded, "po-2", "pack-co", "2026-06-03", "2026-06-10")
-    seed_line(
-        seeded,
-        "line-3",
-        purchase_order="po-2",
-        description="Cheddar cartons",
-        units=200,
-        unit_price_cents=120,
-    )
-    _approve(seeded, "po-2")
-    seed_receipt(seeded, "gr-5", purchase_line="line-3", received_on="2026-06-09", units=200)
-    _order(seeded, "po-4", "pack-co", "2026-06-22", None)
-    seed_line(
-        seeded,
-        "line-5",
-        purchase_order="po-4",
-        description="Cheddar cartons",
-        units=10,
-        unit_price_cents=130,
-    )
-    _approve(seeded, "po-4")
-    seed_receipt(seeded, "gr-6", purchase_line="line-5", received_on="2026-06-25", units=10)
-    _order(seeded, "po-draft", "culture-co", "2026-06-20", "2026-06-27")
+    for code, vendor, ordered, expected in (
+        ("po-1", "culture-co", "2026-06-01", "2026-06-08"),
+        ("po-3", "culture-co", "2026-06-15", "2026-06-20"),
+        ("po-2", "pack-co", "2026-06-03", "2026-06-10"),
+        ("po-4", "pack-co", "2026-06-22", None),
+        ("po-draft", "culture-co", "2026-06-20", "2026-06-27"),
+    ):
+        _order(seeded, code, vendor, ordered, expected)
+    for code, order, description, units, price in (
+        ("line-1", "po-1", "Mesophilic culture doses", 100, 250),
+        ("line-2", "po-1", "Rennet extract", 50, 400),
+        ("line-4", "po-3", "Mesophilic culture doses", 40, 260),
+        ("line-3", "po-2", "Cheddar cartons", 200, 120),
+        ("line-5", "po-4", "Cheddar cartons", 10, 130),
+    ):
+        seed_line(
+            seeded,
+            code,
+            purchase_order=order,
+            description=description,
+            units=units,
+            unit_price_cents=price,
+        )
+    for code in ("po-1", "po-2", "po-3", "po-4"):
+        _approve(seeded, code)
+    for code, line, received, units in (
+        ("gr-1", "line-1", "2026-06-05", 60),
+        ("gr-2", "line-1", "2026-06-10", 40),
+        ("gr-3", "line-2", "2026-06-07", 30),
+        ("gr-4", "line-4", "2026-06-19", 40),
+        ("gr-5", "line-3", "2026-06-09", 200),
+        ("gr-6", "line-5", "2026-06-25", 10),
+    ):
+        seed_receipt(seeded, code, purchase_line=line, received_on=received, units=units)
     seed_price(seeded)  # culture mesophilic contract at 240c
     seed_price(
         seeded,
