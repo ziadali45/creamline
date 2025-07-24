@@ -8,6 +8,7 @@ from conftest import Cli
 from creamline.cli_generic import ACTIONS, cli_name
 from creamline.commands import load_commands
 from creamline.completion import command_words, render_bash, render_completion, render_zsh
+from creamline.errors import ValidationError
 from creamline.registry import load_all
 
 
@@ -44,8 +45,10 @@ def test_zsh_completion_shape() -> None:
 
 
 def test_unknown_shell_refused() -> None:
-    with pytest.raises(ValueError, match="unsupported shell"):
+    with pytest.raises(ValidationError, match="unsupported shell") as caught:
         render_completion("fish")
+    assert caught.value.code == "unsupported_shell"
+    assert caught.value.exit_status == 2
 
 
 def test_completion_cli(cli_admin: Cli) -> None:

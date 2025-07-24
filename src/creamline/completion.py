@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from creamline.cli_generic import ACTIONS, cli_name
 from creamline.commands import COMMANDS, load_commands
+from creamline.errors import ValidationError
 from creamline.registry import Registry, load_all
 
 GLOBAL_FLAGS = ("--db", "--actor", "--json", "--help", "--version")
@@ -112,4 +113,4 @@ def render_completion(shell: str, registry: Registry | None = None) -> str:
         return render_bash(registry)
     if shell == "zsh":
         return render_zsh(registry)
-    raise ValueError(f"unsupported shell {shell!r}; use bash or zsh")
+    raise ValidationError("unsupported_shell", f"unsupported shell {shell!r}; use bash or zsh")
