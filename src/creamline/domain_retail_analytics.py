@@ -74,22 +74,22 @@ def _flow(txns: list[Record], today: date, days: int) -> dict[str, object]:
 
 def _fifo_lots(txns: list[Record]) -> list[tuple[date, int]]:
     """Surviving positive lots after oldest-first consumption."""
-    lots: list[list[object]] = []
+    lots: list[tuple[date, int]] = []
     for txn in sorted(txns, key=lambda t: (str(t["transacted_on"]), str(t["code"]))):
         points, when = int(txn["points"] or 0), date_of(txn["transacted_on"])
         if when is None or points == 0:
             continue
         if points > 0:
-            lots.append([when, points])
+            lots.append((when, points))
             continue
         owing = -points
-        for lot in lots:
-            taken = min(int(str(lot[1])), owing)
-            lot[1] = int(str(lot[1])) - taken
+        for index, (earned_on, available) in enumerate(lots):
+            taken = min(available, owing)
+            lots[index] = (earned_on, available - taken)
             owing -= taken
             if not owing:
                 break
-    return [(lot[0], int(str(lot[1]))) for lot in lots if int(str(lot[1])) > 0]  # type: ignore[misc]
+    return [(earned_on, points) for earned_on, points in lots if points > 0]
 
 
 def _expiry_exposure(lots: list[tuple[date, int]], today: date) -> dict[str, object]:
