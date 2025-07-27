@@ -5,6 +5,29 @@ follows Keep a Changelog and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.4.0] - 2024-12-25
+
+### Added
+
+- Supplier price schedules with approval-bound overlap refusal,
+  transport levies, payment forecasts, supplier statements
+  reconciled against payment lines, and contract renewals.
+- Analytics reports over existing records: mass balance and fat
+  recovery, affinage forecast, deviation closure, recall
+  readiness, cold-chain severity and stability, fleet
+  reliability, subscription cohorts and box margin, CIP
+  validation trend and chemical efficiency, export lanes,
+  visitor funnel, ageing migration, dunning effectiveness,
+  competency coverage, labour cost, consent headroom, energy
+  intensity, loyalty liability, shrink, supplier scorecard,
+  and capacity forecast. Derivations and field gaps are stated
+  in each report rather than estimated silently.
+
+### Changed
+
+- Unsupported completion shells raise a typed
+  `unsupported_shell` error; coverage floor raised to 94.
+
 ## [0.3.0] - 2024-12-25
 
 ### Added
