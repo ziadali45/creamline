@@ -155,30 +155,28 @@ def reservation_register(store: Store, today: date) -> dict[str, object]:
     )
 
 
+def _excursion_row(row: Record, room: Record | None) -> dict[str, object]:
+    started, ended = date_of(row["started_on"]), date_of(row["ended_on"])
+    peak = _int(row, "peak_temp_mdeg")
+    return {
+        "excursion": row["code"],
+        **pick(row, "room", "started_on"),
+        "duration_days": ((ended - started).days + 1) if started and ended else 0,
+        "peak_temp_mdeg": peak,
+        "degrees_above_target_mdeg": peak - _int(room, "temperature_mdeg") if room else 0,
+        "cause": row["cause"],
+        "wheels_affected": _int(row, "wheels_affected"),
+    }
+
+
 def cave_health_report(store: Store, period: str) -> dict[str, object]:
     """Cave excursions in a period by room and cause."""
     excursions = period_rows(
         store, "cave_excursion", "started_on", period, only_statuses=("recorded",)
     )
     rooms = records_by_code(store, "aging_room")
-    rows: list[dict[str, object]] = []
-    for row in sorted(excursions, key=lambda item: str(item["started_on"])):
-        started = date_of(row["started_on"])
-        ended = date_of(row["ended_on"])
-        room = rooms.get(str(row["room"]))
-        rows.append(
-            {
-                "excursion": row["code"],
-                **pick(row, "room", "started_on"),
-                "duration_days": ((ended - started).days + 1) if started and ended else 0,
-                "peak_temp_mdeg": _int(row, "peak_temp_mdeg"),
-                "degrees_above_target_mdeg": (
-                    _int(row, "peak_temp_mdeg") - _int(room, "temperature_mdeg") if room else 0
-                ),
-                "cause": row["cause"],
-                "wheels_affected": _int(row, "wheels_affected"),
-            }
-        )
+    ordered = sorted(excursions, key=lambda item: str(item["started_on"]))
+    rows = [_excursion_row(row, rooms.get(str(row["room"]))) for row in ordered]
     return period_report(
         period,
         excursions=len(rows),

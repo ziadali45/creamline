@@ -43,24 +43,25 @@ def _ingredient_validate(store: Store, values: Record, existing: Record | None) 
         )
 
 
+def _scaled_row(row: Record, milk_ml: int) -> dict[str, object]:
+    numerator = int(row["grams_per_100l"] or 0) * milk_ml
+    return {
+        **pick(row, "ingredient", "grams_per_100l"),
+        "grams": numerator // ML_PER_100L,
+        "remainder_numerator": numerator % ML_PER_100L,
+    }
+
+
 def scale_recipe(store: Store, recipe_code: str, milk_ml: int) -> dict[str, object]:
     """Exact ingredient grams for one vat volume of milk."""
     recipe = store.get("cheese_recipe", recipe_code)
     if milk_ml <= 0:
         raise conflict("invalid_volume", "milk volume must be positive millilitres")
-    rows: list[dict[str, object]] = []
-    for row in store.all_records(
+    ingredients = store.all_records(
         "recipe_ingredient", filters={"recipe": recipe_code, "status": "recorded"}
-    ):
-        numerator = int(row["grams_per_100l"] or 0) * milk_ml
-        rows.append(
-            {
-                **pick(row, "ingredient", "grams_per_100l"),
-                "grams": numerator // ML_PER_100L,
-                "remainder_numerator": numerator % ML_PER_100L,
-            }
-        )
-    rows.sort(key=lambda row: str(row["ingredient"]))
+    )
+    scaled = (_scaled_row(row, milk_ml) for row in ingredients)
+    rows = sorted(scaled, key=lambda row: str(row["ingredient"]))
     return {
         "recipe": recipe["code"],
         **pick(recipe, "style", "status"),

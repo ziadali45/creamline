@@ -39,14 +39,14 @@ def _points(member: Record) -> int:
     return int(member["points_balance"] or 0)
 
 
+def _tier_row(tier: str, held: list[Record]) -> dict[str, object]:
+    return {"tier": tier, "members": len(held), "points": sum(_points(m) for m in held)}
+
+
 def points_by_tier(members: list[Record]) -> list[dict[str, object]]:
     """Member count and points per tier, in ladder order."""
     grouped = grouped_by(members, "tier")
-    rows: list[dict[str, object]] = []
-    for tier in TIERS:
-        held = grouped.get(tier, [])
-        rows.append({"tier": tier, "members": len(held), "points": sum(_points(m) for m in held)})
-    return rows
+    return [_tier_row(tier, grouped.get(tier, [])) for tier in TIERS]
 
 
 def _flow(txns: list[Record], today: date, days: int) -> dict[str, object]:

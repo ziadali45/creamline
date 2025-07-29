@@ -90,6 +90,17 @@ def _pest_validate(store: Store, values: Record, existing: Record | None) -> Non
         )
 
 
+def _pest_row(area: str, visit: Record, today: date) -> dict[str, object]:
+    total = int(visit["bait_stations_total"] or 0)
+    checked = int(visit["bait_stations_checked"] or 0)
+    return {
+        "area": area,
+        **pick(visit, "code", "visited_on", "next_due_on", "findings"),
+        "coverage_bp": ratio_bp(checked, total) if total else None,
+        "overdue": str(visit["next_due_on"]) < today.isoformat(),
+    }
+
+
 def pest_report(store: Store, today: date) -> dict[str, object]:
     """Latest pest visit per area with coverage and overdue flag."""
     latest: dict[str, Record] = {}
@@ -97,19 +108,7 @@ def pest_report(store: Store, today: date) -> dict[str, object]:
         area = str(visit["area"])
         if area not in latest or str(visit["visited_on"]) > str(latest[area]["visited_on"]):
             latest[area] = visit
-    rows: list[dict[str, object]] = []
-    for area in sorted(latest):
-        visit = latest[area]
-        total = int(visit["bait_stations_total"] or 0)
-        checked = int(visit["bait_stations_checked"] or 0)
-        rows.append(
-            {
-                "area": area,
-                **pick(visit, "code", "visited_on", "next_due_on", "findings"),
-                "coverage_bp": ratio_bp(checked, total) if total else None,
-                "overdue": str(visit["next_due_on"]) < today.isoformat(),
-            }
-        )
+    rows = [_pest_row(area, latest[area], today) for area in sorted(latest)]
     return as_of_report(
         today,
         areas=rows,

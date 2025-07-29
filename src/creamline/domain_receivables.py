@@ -11,42 +11,43 @@ from __future__ import annotations
 
 from datetime import date
 
+from creamline.declarations import Record
 from creamline.domain_sales import OPEN_INVOICE_STATES
 from creamline.store_api import Store
 from creamline.summaries import as_of_report, merged_summary, pick
 from creamline.units import date_of
 
 
+def _ageing_bucket(overdue_days: int) -> str:
+    if overdue_days <= 0:
+        return "current"
+    if overdue_days <= 30:
+        return "1_30_days"
+    return "31_60_days" if overdue_days <= 60 else "over_60_days"
+
+
+def _receivable_row(invoice: Record, today: date) -> dict[str, object] | None:
+    outstanding = int(invoice["amount_cents"] or 0) - int(invoice["paid_cents"] or 0)
+    if outstanding <= 0:
+        return None
+    overdue_days = (today - (date_of(invoice["due_on"]) or today)).days
+    return {
+        "invoice": invoice["code"],
+        **pick(invoice, "customer", "due_on"),
+        "outstanding_cents": outstanding,
+        "overdue_days": max(0, overdue_days),
+        "bucket": _ageing_bucket(overdue_days),
+    }
+
+
 def receivables(store: Store, today: date) -> dict[str, object]:
-    buckets = {"current": 0, "1_30_days": 0, "31_60_days": 0, "over_60_days": 0}
-    rows: list[dict[str, object]] = []
     open_invoices = [i for i in store.all_records("invoice") if i["status"] in OPEN_INVOICE_STATES]
-    for invoice in open_invoices:
-        outstanding = int(invoice["amount_cents"] or 0) - int(invoice["paid_cents"] or 0)
-        if outstanding <= 0:
-            continue
-        due = date_of(invoice["due_on"]) or today
-        overdue_days = (today - due).days
-        bucket = (
-            "current"
-            if overdue_days <= 0
-            else "1_30_days"
-            if overdue_days <= 30
-            else "31_60_days"
-            if overdue_days <= 60
-            else "over_60_days"
-        )
-        buckets[bucket] += outstanding
-        rows.append(
-            {
-                "invoice": invoice["code"],
-                **pick(invoice, "customer", "due_on"),
-                "outstanding_cents": outstanding,
-                "overdue_days": max(0, overdue_days),
-                "bucket": bucket,
-            }
-        )
-    rows.sort(key=lambda row: str(row["due_on"]))
+    owed = (_receivable_row(invoice, today) for invoice in open_invoices)
+    rows = sorted((row for row in owed if row is not None), key=lambda row: str(row["due_on"]))
+    buckets = {
+        name: sum(int(str(r["outstanding_cents"])) for r in rows if r["bucket"] == name)
+        for name in ("current", "1_30_days", "31_60_days", "over_60_days")
+    }
     return as_of_report(
         today, buckets_cents=buckets, total_outstanding_cents=sum(buckets.values()), invoices=rows
     )

@@ -200,6 +200,12 @@ def _fuel_validate(store: Store, values: Record) -> None:
         )
 
 
+def _vehicle_fuel_row(vehicle: str, purchases: list[Record]) -> dict[str, object]:
+    row = {"vehicle": vehicle, **fuel_cell(purchases)}
+    row.pop("cost_cents_per_km")  # fleet reliability states per-km; this report never did
+    return row
+
+
 def fuel_report(store: Store, period: str) -> dict[str, object]:
     """Fuel bought in a month per vehicle, with distance covered.
 
@@ -211,11 +217,7 @@ def fuel_report(store: Store, period: str) -> dict[str, object]:
         store, "fuel_purchase", "purchased_on", period, only_statuses=("recorded",)
     )
     per_vehicle = grouped_by(purchases, "vehicle")
-    rows = []
-    for vehicle in sorted(per_vehicle):
-        row = {"vehicle": vehicle, **fuel_cell(per_vehicle[vehicle])}
-        row.pop("cost_cents_per_km")  # fleet reliability states per-km; this report never did
-        rows.append(row)
+    rows = [_vehicle_fuel_row(vehicle, per_vehicle[vehicle]) for vehicle in sorted(per_vehicle)]
     return period_report(
         period,
         vehicles=rows,

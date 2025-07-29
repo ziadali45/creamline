@@ -257,23 +257,22 @@ def close_checklist(store: Store, period: str) -> dict[str, object]:
     }
 
 
+def _journal_row(entry: Record, lines: list[Record]) -> dict[str, object]:
+    debits, credits = _line_totals(lines)
+    return {
+        **pick(entry, "code", "posted_on", "memo", "source", "status"),
+        "lines": len(lines),
+        "debit_cents": debits,
+        "credit_cents": credits,
+        "balanced": debits == credits and len(lines) >= 2,
+    }
+
+
 def journal_register(store: Store, period: str) -> dict[str, object]:
     """Journals in a period by status, with balance state per entry."""
     entries = _period_entries(store, period)
     lines_by_entry = _lines_by_entry(store, [str(entry["code"]) for entry in entries])
-    rows: list[dict[str, object]] = []
-    for entry in entries:
-        lines = lines_by_entry[str(entry["code"])]
-        debits, credits = _line_totals(lines)
-        rows.append(
-            {
-                **pick(entry, "code", "posted_on", "memo", "source", "status"),
-                "lines": len(lines),
-                "debit_cents": debits,
-                "credit_cents": credits,
-                "balanced": debits == credits and len(lines) >= 2,
-            }
-        )
+    rows = [_journal_row(entry, lines_by_entry[str(entry["code"])]) for entry in entries]
     by_status = count_by(entries, "status")
     return period_report(
         period,
