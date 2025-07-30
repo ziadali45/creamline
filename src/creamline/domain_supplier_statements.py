@@ -14,7 +14,7 @@ from creamline.errors import ValidationError
 from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, grouped_by, period_report, pick, sum_by
+from creamline.summaries import as_of_report, pick
 from creamline.units import date_of, period_bounds, ratio_bp
 
 LIVE_STATEMENT = ("draft", "issued", "acknowledged", "disputed")
@@ -26,26 +26,6 @@ _SCHEDULE_ROW = (
     "fat_premium_bp",
     "protein_premium_bp",
     "seasonal_adjustment_bp",
-)
-_STATEMENT_ROW = (
-    "supplier",
-    "status",
-    "opening_cents",
-    "gross_cents",
-    "deductions_cents",
-    "bonuses_cents",
-    "levies_cents",
-    "paid_cents",
-    "closing_cents",
-)
-_TOTALS = (
-    "gross_cents",
-    "line_gross_cents",
-    "gross_variance_cents",
-    "levies_cents",
-    "levy_total_cents",
-    "paid_cents",
-    "closing_cents",
 )
 
 
@@ -206,81 +186,6 @@ def price_schedule_report(store: Store, today: date) -> dict[str, object]:
         seasonal_max_bp=max(seasonal, default=0),
         # ratio_bp(sum, n*10000) is the signed mean, half away from zero.
         seasonal_mean_bp=ratio_bp(sum(seasonal), len(seasonal) * 10000) if seasonal else 0,
-    )
-
-
-def _variance_bp(actual: int, expected: int) -> int:
-    return ratio_bp(actual - expected, expected) if expected else 0
-
-
-def supplier_statement_report(store: Store, period: str) -> dict[str, object]:
-    """Statements reconciled to payment lines, levies, and forecasts.
-
-    Lines join through their run's period; totals sum statement rows.
-    """
-    period_bounds(period)
-    runs = {str(r["code"]): r for r in store.all_records("milk_payment_run")}
-    lines = [
-        row
-        for row in store.all_records("supplier_payment_line")
-        if row["status"] != "void" and str(runs.get(str(row["run"]), {}).get("period")) == period
-    ]
-    levies = [
-        row
-        for row in store.all_records("transport_levy", filters={"period": period})
-        if row["status"] in ("assessed", "applied")
-    ]
-    forecasts = grouped_by(
-        store.all_records("payment_forecast", filters={"period": period, "status": "recorded"}),
-        "supplier",
-    )
-    gross_by = sum_by(lines, "supplier", "gross_cents")
-    net_by = sum_by(lines, "supplier", "net_cents")
-    volume_by = sum_by(lines, "supplier", "volume_ml")
-    levy_by = sum_by(levies, "supplier", "amount_cents")
-    rows: list[dict[str, object]] = []
-    forecast_cents = forecast_actual = 0
-    for row in store.all_records("supplier_statement", filters={"period": period}):
-        if row["status"] == "void":
-            continue
-        supplier = str(row["supplier"])
-        net, volume = net_by.get(supplier, 0), volume_by.get(supplier, 0)
-        rows.append(
-            {
-                "statement": row["code"],
-                **pick(row, *_STATEMENT_ROW),
-                "line_gross_cents": gross_by.get(supplier, 0),
-                "gross_variance_cents": _int(row, "gross_cents") - gross_by.get(supplier, 0),
-                "levy_total_cents": levy_by.get(supplier, 0),
-                "levies_variance_cents": _int(row, "levies_cents") - levy_by.get(supplier, 0),
-                "line_net_cents": net,
-                "line_volume_ml": volume,
-                "forecasts": [
-                    {
-                        **pick(item, "basis", "forecast_cents", "forecast_volume_ml"),
-                        "actual_net_cents": net,
-                        "variance_cents": net - _int(item, "forecast_cents"),
-                        "variance_bp": _variance_bp(net, _int(item, "forecast_cents")),
-                        "actual_volume_ml": volume,
-                        "volume_variance_bp": _variance_bp(
-                            volume, _int(item, "forecast_volume_ml")
-                        ),
-                    }
-                    for item in forecasts.get(supplier, [])
-                ],
-            }
-        )
-        if forecasts.get(supplier):
-            forecast_cents += sum(_int(item, "forecast_cents") for item in forecasts[supplier])
-            forecast_actual += net
-    rows.sort(key=lambda item: str(item["supplier"]))
-    return period_report(
-        period,
-        statements=rows,
-        statement_count=len(rows),
-        **{field: sum(int(str(item[field])) for item in rows) for field in _TOTALS},
-        forecast_cents=forecast_cents,
-        forecast_variance_bp=_variance_bp(forecast_actual, forecast_cents),
     )
 
 

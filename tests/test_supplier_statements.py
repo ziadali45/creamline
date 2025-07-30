@@ -7,7 +7,8 @@ from datetime import date
 from conftest import ADMIN, Cli, SeedStore, add_active_supplier, make, refuses, seeder
 from test_suppliers import seed_contract, seed_supplier
 
-from creamline.domain_supplier_statements import price_schedule_report, supplier_statement_report
+from creamline.domain_supplier_reports import supplier_statement_report
+from creamline.domain_supplier_statements import price_schedule_report
 from creamline.store import Store
 
 

@@ -36,6 +36,7 @@ from creamline.units import date_of, period_bounds
 SLA_DAYS = {"critical": 7, "major": 30, "minor": 90}
 _ACTION_OPEN = ("open", "in_progress", "reopened")
 _AGE_BUCKETS = ((7, "0_7"), (30, "8_30"), (90, "31_90"))
+_Row = dict[str, object]
 
 
 def _age_bucket(age_days: int) -> str:
@@ -45,31 +46,31 @@ def _age_bucket(age_days: int) -> str:
     return "91_plus"
 
 
-def _limit_rows(
-    incidents: list[Record], limit_of: dict[str, Record | None]
-) -> list[dict[str, object]]:
+def _limit_row(code: str, group: list[Record], limit: Record | None, total: int) -> _Row:
+    closed = sum(1 for row in group if row["status"] == "closed")
+    return {
+        "limit": code,
+        "checkpoint": limit["checkpoint"] if limit else "unknown",
+        "parameter": limit["parameter"] if limit else "",
+        "incidents": len(group),
+        "share_bp": ratio_bp_or_none(len(group), total),
+        "closed": closed,
+        "open": len(group) - closed,
+        "severities": count_by(group, "severity"),
+    }
+
+
+def _limit_rows(incidents: list[Record], limit_of: dict[str, Record | None]) -> list[_Row]:
     """Incidents per critical limit, busiest first, share of period."""
     grouped = grouped_by(
         incidents,
         lambda row: str(limit["code"]) if (limit := limit_of.get(str(row["code"]))) else "unknown",
     )
-    rows: list[dict[str, object]] = []
-    for code, group in grouped.items():
-        limit = limit_of.get(str(group[0]["code"]))
-        rows.append(
-            {
-                "limit": code,
-                "checkpoint": limit["checkpoint"] if limit else "unknown",
-                "parameter": limit["parameter"] if limit else "",
-                "incidents": len(group),
-                "share_bp": ratio_bp_or_none(len(group), len(incidents)),
-                "closed": sum(1 for row in group if row["status"] == "closed"),
-                "open": sum(1 for row in group if row["status"] != "closed"),
-                "severities": count_by(group, "severity"),
-            }
-        )
-    rows.sort(key=lambda row: (-int(str(row["incidents"])), str(row["limit"])))
-    return rows
+    rows = [
+        _limit_row(code, group, limit_of.get(str(group[0]["code"])), len(incidents))
+        for code, group in grouped.items()
+    ]
+    return sorted(rows, key=lambda row: (-int(str(row["incidents"])), str(row["limit"])))
 
 
 def _closure(
@@ -204,26 +205,27 @@ def _linkage(store: Store, incidents: list[Record], period_end: date) -> dict[st
     }
 
 
+def _monitoring_row(code: str, group: list[Record], limit: Record | None) -> _Row:
+    breaches = sum(1 for row in group if not row["within_limit"])
+    return {
+        "limit": code,
+        "checkpoint": limit["checkpoint"] if limit else "unknown",
+        "records": len(group),
+        "breaches": breaches,
+        "deviation_bp": ratio_bp_or_none(breaches, len(group)),
+    }
+
+
 def _monitoring(store: Store, period: str, limits: dict[str, Record]) -> dict[str, object]:
     """Deviation rate per limit in period; active limits never monitored."""
     records = period_rows(
         store, "monitoring_record", "recorded_on", period, exclude_statuses=("void",)
     )
     grouped = grouped_by(records, "limit")
-    rows = []
-    for code, group in grouped.items():
-        breaches = sum(1 for row in group if not row["within_limit"])
-        limit = limits.get(code)
-        rows.append(
-            {
-                "limit": code,
-                "checkpoint": limit["checkpoint"] if limit else "unknown",
-                "records": len(group),
-                "breaches": breaches,
-                "deviation_bp": ratio_bp_or_none(breaches, len(group)),
-            }
-        )
-    rows.sort(key=lambda row: (-int(str(row["deviation_bp"] or 0)), str(row["limit"])))
+    rows = sorted(
+        (_monitoring_row(code, group, limits.get(code)) for code, group in grouped.items()),
+        key=lambda row: (-int(str(row["deviation_bp"] or 0)), str(row["limit"])),
+    )
     breaches = sum(int(str(row["breaches"])) for row in rows)
     return {
         "records": len(records),

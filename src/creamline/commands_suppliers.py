@@ -21,7 +21,8 @@ from creamline.domain_milk_payment_reports import (
     supplier_payment_history,
     unpaid_runs,
 )
-from creamline.domain_supplier_statements import price_schedule_report, supplier_statement_report
+from creamline.domain_supplier_reports import supplier_statement_report
+from creamline.domain_supplier_statements import price_schedule_report
 from creamline.domain_suppliers import (
     active_contract,
     expiring_contracts,

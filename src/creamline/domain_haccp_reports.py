@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from creamline.declarations import Record
 from creamline.domain_haccp_monitoring import exercise_passed
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -70,32 +71,39 @@ def monitoring_compliance(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _incident_limit(
+    row: Record, monitoring: dict[str, Record], limits: dict[str, Record]
+) -> Record | None:
+    breach = monitoring.get(str(row["monitoring"]))
+    return limits.get(str(breach["limit"])) if breach else None
+
+
+def _incident_row(row: Record, limit: Record | None, today: date) -> dict[str, object]:
+    age = (today - (date_of(row["detected_on"]) or today)).days
+    return {
+        **pick(
+            row,
+            "code",
+            "monitoring",
+            "detected_on",
+            "severity",
+            "product_held_grams",
+            "disposition",
+            "status",
+        ),
+        "checkpoint": limit["checkpoint"] if limit else "",
+        "age_days": age if row["status"] != "closed" else 0,
+    }
+
+
 def incident_register(store: Store, today: date) -> dict[str, object]:
     """Deviation incidents, open first by severity, with held product."""
     monitoring = records_by_code(store, "monitoring_record")
     limits = records_by_code(store, "critical_limit")
-    rows: list[dict[str, object]] = []
-    for row in store.all_records("deviation_incident"):
-        breach = monitoring.get(str(row["monitoring"]))
-        limit = limits.get(str(breach["limit"])) if breach else None
-        rows.append(
-            {
-                **pick(
-                    row,
-                    "code",
-                    "monitoring",
-                    "detected_on",
-                    "severity",
-                    "product_held_grams",
-                    "disposition",
-                    "status",
-                ),
-                "checkpoint": limit["checkpoint"] if limit else "",
-                "age_days": (today - (date_of(row["detected_on"]) or today)).days
-                if row["status"] != "closed"
-                else 0,
-            }
-        )
+    incidents = store.all_records("deviation_incident")
+    rows = [
+        _incident_row(row, _incident_limit(row, monitoring, limits), today) for row in incidents
+    ]
     severity_rank = {"critical": 0, "major": 1, "minor": 2}
     rows.sort(
         key=lambda row: (

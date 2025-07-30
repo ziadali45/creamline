@@ -145,6 +145,21 @@ def _handover_timing(
     }
 
 
+def _per_completed_run(amount: object, runs_done: int) -> int | None:
+    return int(str(amount)) // runs_done if runs_done else None
+
+
+def _fuel_run_row(vehicle: str, group: list[Record], runs_done: int) -> dict[str, object]:
+    cell = fuel_cell(group)
+    return {
+        "vehicle": vehicle,
+        **cell,
+        "completed_runs": runs_done,
+        "cost_cents_per_completed_run": _per_completed_run(cell["cost_cents"], runs_done),
+        "litres_ml_per_completed_run": _per_completed_run(cell["litres_ml"], runs_done),
+    }
+
+
 def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
     """Prechecks, exceptions, fuel, vehicle checks, and handovers."""
     prechecks = period_rows(
@@ -174,23 +189,11 @@ def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
         run = runs_by_code.get(str(row["delivery_run"]))
         return str(run["vehicle"]) if run else "unknown"
 
-    fuel_rows: list[dict[str, object]] = []
-    for vehicle, group in sorted(grouped_by(fuel, "vehicle").items()):
-        cell = fuel_cell(group)
-        runs_done = completed_by_vehicle.get(vehicle, 0)
-        fuel_rows.append(
-            {
-                "vehicle": vehicle,
-                **cell,
-                "completed_runs": runs_done,
-                "cost_cents_per_completed_run": int(str(cell["cost_cents"])) // runs_done
-                if runs_done
-                else None,
-                "litres_ml_per_completed_run": int(str(cell["litres_ml"])) // runs_done
-                if runs_done
-                else None,
-            }
-        )
+    fuel_groups = sorted(grouped_by(fuel, "vehicle").items())
+    fuel_rows = [
+        _fuel_run_row(vehicle, group, completed_by_vehicle.get(vehicle, 0))
+        for vehicle, group in fuel_groups
+    ]
     check_cells = vehicle_check_cells(checks)
     out_of_band = sum(int(str(cell["out_of_band"])) for cell in check_cells.values())
     return period_report(

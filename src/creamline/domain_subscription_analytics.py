@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from creamline.declarations import Record
+from creamline.declarations import Record, Value
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
@@ -89,29 +89,26 @@ def _cohort_row(month: str, members: list[Record], sent: _Grouped, surveys: _Gro
     }
 
 
+def _churn_row(subs: list[Record], gone: dict[Value, str], today: date, back: int) -> _Row:
+    month = f"{(i := today.year * 12 + today.month - 1 - back) // 12:04d}-{i % 12 + 1:02d}"
+    opening = f"{month}-01"
+    gone_in = sum(1 for when in gone.values() if when[:7] == month)
+    at_start = sum(1 for r in subs if str(r["started_on"]) < opening and gone[r["code"]] >= opening)
+    return {
+        "month": month,
+        "members_at_start": at_start,
+        "cancelled_in_month": gone_in,
+        "churn_bp": _bp(gone_in, at_start),
+        "new_starts": sum(1 for r in subs if start_month(r) == month),
+    }
+
+
 def _monthly_churn(subs: list[Record], surveys: _Grouped, today: date) -> list[_Row]:
     """Last six complete months: proxied cancellations over opening membership."""
     gone = {
         r["code"]: w.isoformat() if (w := _cancelled_on(r, surveys)) else "9999-12-31" for r in subs
     }
-    rows: list[_Row] = []
-    for back in range(6, 0, -1):
-        month = f"{(i := today.year * 12 + today.month - 1 - back) // 12:04d}-{i % 12 + 1:02d}"
-        opening = f"{month}-01"
-        gone_in = sum(1 for when in gone.values() if when[:7] == month)
-        at_start = sum(
-            1 for r in subs if str(r["started_on"]) < opening and gone[r["code"]] >= opening
-        )
-        rows.append(
-            {
-                "month": month,
-                "members_at_start": at_start,
-                "cancelled_in_month": gone_in,
-                "churn_bp": _bp(gone_in, at_start),
-                "new_starts": sum(1 for r in subs if start_month(r) == month),
-            }
-        )
-    return rows
+    return [_churn_row(subs, gone, today, back) for back in range(6, 0, -1)]
 
 
 def cohort_retention_report(store: Store, today: date) -> _Row:

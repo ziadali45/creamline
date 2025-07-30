@@ -250,6 +250,20 @@ def seasonal_capacity(store: Store, year: int) -> dict[str, object]:
     }
 
 
+def _vat_row(code: str, reservations: list[Record], vat: Record | None) -> dict[str, object]:
+    reserved_ml = sum(int(r["milk_ml"] or 0) for r in reservations)
+    capacity = int(vat["capacity_ml"] or 0) if vat else 0
+    available = capacity * 14
+    return {
+        "vat": code,
+        "reservations": len(reservations),
+        "reserved_ml": reserved_ml,
+        "days": len({str(r["reserved_on"]) for r in reservations}),
+        "capacity_ml": capacity,
+        "utilisation_bp": ratio_bp(reserved_ml, available) if available else 0,
+    }
+
+
 def vat_utilisation(store: Store, today: date) -> dict[str, object]:
     """Reserved vat capacity over the next fourteen days, by vat."""
     horizon = (today + timedelta(days=14)).isoformat()
@@ -260,21 +274,8 @@ def vat_utilisation(store: Store, today: date) -> dict[str, object]:
         and today.isoformat() <= str(row["reserved_on"]) <= horizon
     ]
     vats = {str(v["code"]): v for v in store.all_records("cheese_vat")}
-    rows = []
-    for code, vat_reservations in sorted(grouped_by(reservations, "vat").items()):
-        reserved_ml = sum(int(r["milk_ml"] or 0) for r in vat_reservations)
-        capacity = int(vats[code]["capacity_ml"] or 0) if code in vats else 0
-        available = capacity * 14
-        rows.append(
-            {
-                "vat": code,
-                "reservations": len(vat_reservations),
-                "reserved_ml": reserved_ml,
-                "days": len({str(r["reserved_on"]) for r in vat_reservations}),
-                "capacity_ml": capacity,
-                "utilisation_bp": ratio_bp(reserved_ml, available) if available else 0,
-            }
-        )
+    vat_groups = sorted(grouped_by(reservations, "vat").items())
+    rows = [_vat_row(code, group, vats.get(code)) for code, group in vat_groups]
     purpose_groups = grouped_by(reservations, "purpose")
     return as_of_report(
         today,
