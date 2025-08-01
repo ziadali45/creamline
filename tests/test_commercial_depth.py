@@ -122,23 +122,15 @@ def test_price_change_governed_and_applied(seeded: SeedStore) -> None:
 
 def test_sales_target_attainment_by_channel(seeded: SeedStore) -> None:
     seed_customer(seeded, "cafe", name="Cafe Co", channel="retail")
-    seed_invoice(
-        seeded, "inv-june", issued_on="2026-06-10", due_on="2026-06-24", amount_cents=60_000
-    )
-    seed_invoice(
-        seeded,
-        "inv-cafe",
-        customer="cafe",
-        issued_on="2026-06-12",
-        due_on="2026-06-26",
-        amount_cents=20_000,
-    )
-    seed_invoice(
-        seeded, "inv-july", issued_on="2026-07-02", due_on="2026-07-16", amount_cents=99_000
-    )
-    seed_invoice(
-        seeded, "inv-void", issued_on="2026-06-15", due_on="2026-06-29", amount_cents=77_000
-    )
+    for code, customer, issued, due, amount in (
+        ("inv-june", "deli", "2026-06-10", "2026-06-24", 60_000),
+        ("inv-cafe", "cafe", "2026-06-12", "2026-06-26", 20_000),
+        ("inv-july", "deli", "2026-07-02", "2026-07-16", 99_000),
+        ("inv-void", "deli", "2026-06-15", "2026-06-29", 77_000),
+    ):
+        seed_invoice(
+            seeded, code, customer=customer, issued_on=issued, due_on=due, amount_cents=amount
+        )
     seeded.move("invoice", "inv-void", "void", actor=ADMIN)
     seed_target(seeded)
     seeded.move("sales_target", "target-1", "confirmed", actor=ADMIN)
@@ -171,22 +163,19 @@ def test_credit_exposure_against_limit(seeded: SeedStore) -> None:
         seed_terms(seeded, "terms-cafe", customer="cafe", early_window_days=30)
     with refuses("terms_early_window_missing"):
         seed_terms(seeded, "terms-cafe", customer="cafe", early_window_days=0)
-    seed_invoice(
-        seeded,
-        "inv-big",
-        issued_on="2026-05-20",
-        due_on="2026-06-03",
-        amount_cents=70_000,
-        paid_cents=10_000,
-    )
-    seed_invoice(
-        seeded,
-        "inv-cafe",
-        customer="cafe",
-        issued_on="2026-06-10",
-        due_on="2026-06-24",
-        amount_cents=5_000,
-    )
+    for code, customer, issued, due, amount, paid in (
+        ("inv-big", "deli", "2026-05-20", "2026-06-03", 70_000, 10_000),
+        ("inv-cafe", "cafe", "2026-06-10", "2026-06-24", 5_000, 0),
+    ):
+        seed_invoice(
+            seeded,
+            code,
+            customer=customer,
+            issued_on=issued,
+            due_on=due,
+            amount_cents=amount,
+            paid_cents=paid,
+        )
     report = credit_exposure(seeded, date(2026, 6, 15))
     assert report["active_terms"] == 1
     assert report["total_owed_cents"] == 60_000

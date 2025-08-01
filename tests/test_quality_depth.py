@@ -144,23 +144,19 @@ def test_composition_pass_flag_must_agree(seeded: SeedStore) -> None:
         seed_composition(seeded, "lab-2", result_milli=39500)
     with refuses("composition_fail_contradiction"):
         seed_composition(seeded, "lab-3", within_spec=0)
-    seed_composition(
-        seeded,
-        "lab-4",
-        test_type="salt",
-        result_milli=2100,
-        limit_milli=2000,
-        within_spec=0,
-        sample_reference="S-101",
-    )
-    seed_composition(
-        seeded,
-        "lab-5",
-        test_type="salt",
-        result_milli=1800,
-        limit_milli=2000,
-        sample_reference="S-102",
-    )
+    for code, result, within, reference in (
+        ("lab-4", 2100, 0, "S-101"),
+        ("lab-5", 1800, 1, "S-102"),
+    ):
+        seed_composition(
+            seeded,
+            code,
+            test_type="salt",
+            result_milli=result,
+            limit_milli=2000,
+            within_spec=within,
+            sample_reference=reference,
+        )
     report = composition_report(seeded, "2026-06")
     assert report["results"] == 3
     assert report["within_spec"] == 2

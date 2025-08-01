@@ -11,6 +11,7 @@ from conftest import (
     add_active_supplier,
     add_load,
     refuses,
+    seed_vat,
     seeder,
 )
 from test_suppliers import seed_supplier
@@ -24,7 +25,7 @@ seed_load = seeder("milk_intake", LOAD_DEFAULTS)
 
 def _batch(seeded: SeedStore, code: str, **overrides: object) -> None:
     if seeded.find("cheese_vat", "vat-1") is None:
-        seeded.make("cheese_vat", "vat-1", name="Vat 1", capacity_ml=5_000_000)
+        seed_vat(seeded, capacity_ml=5_000_000)
     seed_batch(seeded, code, **overrides)
     for target in ("filling", "ripening", "cutting", "cooking", "draining", "completed"):
         seeded.move("vat_batch", code, target)
@@ -154,24 +155,21 @@ def test_mass_balance_style_supplier_and_daily_rows(seeded: SeedStore) -> None:
 
 def test_fat_recovery_latest_sample_and_unsampled_named(seeded: SeedStore) -> None:
     _scenario(seeded)
-    seed_whey(
-        seeded,
-        "whey-old",
-        sampled_on="2026-06-03",
-        fat_bp=50,
-        protein_bp=90,
-        disposition="animal_feed",
-    )  # superseded by whey-1
-    seed_whey(seeded, "whey-1", sampled_on="2026-06-04", fat_bp=40)
-    seed_whey(seeded, "whey-2", batch="batch-2", sampled_on="2026-06-06", fat_bp=60, protein_bp=100)
-    seed_whey(
-        seeded,
-        "whey-3",
-        batch="batch-3",
-        sampled_on="2026-06-06",
-        fat_bp=999,
-        disposition="dispose",
-    )
+    for code, batch, sampled, fat, protein, disposition in (
+        ("whey-old", "batch-1", "2026-06-03", 50, 90, "animal_feed"),  # superseded by whey-1
+        ("whey-1", "batch-1", "2026-06-04", 40, 80, "reuse"),
+        ("whey-2", "batch-2", "2026-06-06", 60, 100, "reuse"),
+        ("whey-3", "batch-3", "2026-06-06", 999, 80, "dispose"),
+    ):
+        seed_whey(
+            seeded,
+            code,
+            batch=batch,
+            sampled_on=sampled,
+            fat_bp=fat,
+            protein_bp=protein,
+            disposition=disposition,
+        )
     seeded.move("whey_quality_sample", "whey-3", "held")
     seeded.move("whey_quality_sample", "whey-3", "disposed")  # never counts
     report = fat_recovery_report(seeded, "2026-06")

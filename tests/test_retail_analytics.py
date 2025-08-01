@@ -13,9 +13,7 @@ TODAY = date(2026, 6, 20)
 
 
 def _earn(store: SeedStore, code: str, member: str, on: str, points: int, spend: int) -> None:
-    seed_points(
-        store, code, member=member, transacted_on=on, kind="earn", points=points, spend_cents=spend
-    )
+    seed_points(store, code, member=member, transacted_on=on, points=points, spend_cents=spend)
 
 
 def _move(store: SeedStore, code: str, member: str, on: str, kind: str, points: int) -> None:
@@ -97,17 +95,14 @@ def _spend(store: SeedStore, code: str, card: str, on: str, cents: int) -> None:
 
 
 def test_gift_card_dormancy_lag_and_forfeiture(seeded: SeedStore) -> None:
-    seed_gift_card(
-        seeded, "card-a", initial_cents=5_000, sold_on="2025-01-05", expires_on="2026-06-01"
-    )
-    seed_gift_card(
-        seeded, "card-b", initial_cents=8_000, sold_on="2026-06-01", expires_on="2027-06-01"
-    )
-    seed_gift_card(
-        seeded, "card-c", initial_cents=2_500, sold_on="2024-12-01", expires_on="2025-12-01"
-    )
-    seed_gift_card(seeded, "card-d", initial_cents=4_000, sold_on="2025-03-01")
-    seed_gift_card(seeded, "card-e", initial_cents=1_000, sold_on="2026-06-15")
+    for code, initial, sold, expires in (
+        ("card-a", 5_000, "2025-01-05", "2026-06-01"),
+        ("card-b", 8_000, "2026-06-01", "2027-06-01"),
+        ("card-c", 2_500, "2024-12-01", "2025-12-01"),
+        ("card-d", 4_000, "2025-03-01", None),
+        ("card-e", 1_000, "2026-06-15", None),
+    ):
+        seed_gift_card(seeded, code, initial_cents=initial, sold_on=sold, expires_on=expires)
     _spend(seeded, "spend-a", "card-a", "2025-01-20", 1_500)
     _spend(seeded, "spend-b", "card-b", "2026-06-05", 3_000)
     _spend(seeded, "spend-d", "card-d", "2025-09-01", 4_000)

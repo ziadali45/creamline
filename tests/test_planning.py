@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses, seeder
+from conftest import Cli, SeedStore, refuses, seed_vat, seeder
 
 from creamline.domain_planning import allocated_ml, plan_position
 
@@ -24,13 +24,13 @@ seed_allocation = seeder(
 
 
 def seed_confirmed(seeded: SeedStore) -> None:
-    seeded.make("cheese_vat", "vat-1", name="Vat 1", capacity_ml=2_000_000)
+    seed_vat(seeded)
     seed_plan(seeded)
     seeded.move("production_plan", "plan-w24", "confirmed")
 
 
 def test_allocations_need_confirmed_plan_and_week(seeded: SeedStore) -> None:
-    seeded.make("cheese_vat", "vat-1", name="Vat 1", capacity_ml=2_000_000)
+    seed_vat(seeded)
     seed_plan(seeded)
     with refuses("plan_not_confirmed"):
         seed_allocation(seeded, "alloc-1")

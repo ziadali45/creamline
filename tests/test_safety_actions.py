@@ -161,24 +161,20 @@ def test_pest_visit_rules_and_report(seeded: SeedStore) -> None:
     with refuses("pest_next_due_not_after_visit"):
         seed_pest(seeded, next_due_on="2026-09-01")
     seed_pest(seeded)
-    seed_pest(
-        seeded,
-        "pest-2",
-        area="packaging",
-        visited_on="2026-08-15",
-        bait_stations_total=10,
-        bait_stations_checked=10,
-        findings=0,
-        next_due_on="2026-09-15",
-    )
-    seed_pest(
-        seeded,
-        "pest-3",
-        visited_on="2026-09-20",
-        bait_stations_checked=20,
-        findings=1,
-        next_due_on="2026-10-20",
-    )
+    for code, area, visited, total, checked, findings, due in (
+        ("pest-2", "packaging", "2026-08-15", 10, 10, 0, "2026-09-15"),
+        ("pest-3", "aging", "2026-09-20", 20, 20, 1, "2026-10-20"),
+    ):
+        seed_pest(
+            seeded,
+            code,
+            area=area,
+            visited_on=visited,
+            bait_stations_total=total,
+            bait_stations_checked=checked,
+            findings=findings,
+            next_due_on=due,
+        )
     report = pest_report(seeded, date(2026, 9, 25))
     assert report["area_count"] == 2
     assert report["overdue_areas"] == ["packaging"]

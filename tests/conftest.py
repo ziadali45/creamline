@@ -285,6 +285,10 @@ def seeder(
 
 seed_customer = seeder("customer", {"name": "Deli Co"}, code="deli")
 
+# Cheese vats are seeded by the planning, yield, and mass-balance tests;
+# vat-1 at two million millilitres is the shared fixture.
+seed_vat = seeder("cheese_vat", {"name": "Vat 1", "capacity_ml": 2_000_000}, code="vat-1")
+
 
 def ensure_customer(store: Store) -> None:
     """Seed the deli customer once; prerequisite for customer-bound rows."""

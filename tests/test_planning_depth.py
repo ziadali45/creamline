@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seeder
+from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seed_vat, seeder
 from test_packaging import seed_lot
 from test_planning import seed_confirmed
 
@@ -88,22 +88,18 @@ def test_forecast_publication_unique_and_accuracy(seeded: SeedStore) -> None:
 def test_ingredient_shortages_dated_and_ordered(seeded: SeedStore) -> None:
     seed_confirmed(seeded)
     seed_ingredient(seeded)  # 180g short, needed 2026-06-09
-    seed_ingredient(
-        seeded,
-        "ing-2",
-        ingredient="rennet",
-        required_grams=200,
-        available_grams=200,
-        needed_on="2026-06-10",
-    )
-    seed_ingredient(
-        seeded,
-        "ing-3",
-        ingredient="salt",
-        required_grams=5_000,
-        available_grams=1_000,
-        needed_on="2026-06-08",
-    )
+    for code, name, grams, on_hand, due in (
+        ("ing-2", "rennet", 200, 200, "2026-06-10"),
+        ("ing-3", "salt", 5_000, 1_000, "2026-06-08"),
+    ):
+        seed_ingredient(
+            seeded,
+            code,
+            ingredient=name,
+            required_grams=grams,
+            available_grams=on_hand,
+            needed_on=due,
+        )
     with refuses("ingredient_needed_before_plan"):
         seed_ingredient(seeded, "ing-early", needed_on="2026-06-07")
     report = ingredient_shortages(seeded, date(2026, 6, 8))
@@ -125,22 +121,19 @@ def test_seasonal_plan_unique_and_capacity(seeded: SeedStore) -> None:
     seed_seasonal(seeded)
     with refuses("seasonal_plan_duplicate"):
         seed_seasonal(seeded, "season-2", target_wheels=380)
-    seed_seasonal(
-        seeded,
-        "season-summer",
-        season="summer",
-        target_wheels=350,
-        milk_budget_ml=35_000_000,
-        expected_revenue_cents=2_975_000,
-    )
-    seed_seasonal(
-        seeded,
-        "season-brie",
-        style="brie",
-        target_wheels=120,
-        milk_budget_ml=6_000_000,
-        expected_revenue_cents=900_000,
-    )
+    for code, season, style, wheels, milk, revenue in (
+        ("season-summer", "summer", "cheddar", 350, 35_000_000, 2_975_000),
+        ("season-brie", "spring", "brie", 120, 6_000_000, 900_000),
+    ):
+        seed_seasonal(
+            seeded,
+            code,
+            season=season,
+            style=style,
+            target_wheels=wheels,
+            milk_budget_ml=milk,
+            expected_revenue_cents=revenue,
+        )
     seeded.move("seasonal_plan", "season-1", "approved", actor=ADMIN)
     seeded.move("seasonal_plan", "season-summer", "approved", actor=ADMIN)
     capacity = seasonal_capacity(seeded, 2026)
@@ -154,7 +147,7 @@ def test_seasonal_plan_unique_and_capacity(seeded: SeedStore) -> None:
 
 
 def test_vat_reservation_capacity_per_day(seeded: SeedStore) -> None:
-    seeded.make("cheese_vat", "vat-1", name="Vat 1", capacity_ml=2_000_000)
+    seed_vat(seeded)
     seed_reservation(seeded)
     with refuses("reservation_exceeds_capacity"):
         seed_reservation(seeded, "res-2", milk_ml=500_001)

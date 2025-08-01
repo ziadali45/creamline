@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import ADMIN, Cli, SeedStore
+from conftest import ADMIN, Cli, SeedStore, seed_vat
 from test_operations_plant import seed_downtime, seed_plant
 from test_packaging import seed_lot
 from test_planning import seed_allocation, seed_confirmed, seed_plan
@@ -14,7 +14,7 @@ from creamline.domain_planning_analytics import capacity_forecast_report
 
 def _scenario(seeded: SeedStore) -> dict[str, object]:
     seed_confirmed(seeded)  # vat-1 2,000,000ml; cheddar plan week 06-08, 40 wheels, 4M ml
-    seeded.make("cheese_vat", "vat-2", name="Vat 2", capacity_ml=1_000_000)
+    seed_vat(seeded, "vat-2", name="Vat 2", capacity_ml=1_000_000)
     seed_allocation(seeded, "alloc-1")  # 1.5M ml on 06-09
     seed_allocation(seeded, "alloc-2", planned_on="2026-06-10", milk_ml=1_000_000)
     seeded.move("plan_allocation", "alloc-2", "made")

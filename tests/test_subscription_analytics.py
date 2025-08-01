@@ -20,9 +20,7 @@ def _cohort_members(seeded: SeedStore) -> None:
     seed_subscription(seeded, "sub-b2", started_on="2026-05-02")
     seed_subscription(seeded, "sub-b3", started_on="2026-05-03")
     seed_pause(seeded, "pause-a3", subscription="sub-a3", ends_on="2026-06-30")
-    seed_pause(
-        seeded, "pause-b1", subscription="sub-b1", starts_on="2026-06-01", ends_on="2026-06-14"
-    )
+    seed_pause(seeded, "pause-b1", subscription="sub-b1", ends_on="2026-06-14")
     seed_pause(
         seeded, "pause-b3", subscription="sub-b3", starts_on="2026-05-10", ends_on="2026-05-31"
     )

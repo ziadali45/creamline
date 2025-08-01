@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, QA, Cli, SeedStore, refuses, seeder
+from conftest import ADMIN, MAKER, QA, Cli, SeedStore, refuses, seed_vat, seeder
 from test_vats import seed_vat_batch
 
 from creamline.domain_yield_reports import (
@@ -194,7 +194,7 @@ def test_turnaround_order_and_downtime_report(seeded: SeedStore) -> None:
         seed_turnaround(seeded, "turn-bad", cleaned_on="2026-06-02")
     with refuses("turnaround_fill_before_clean"):
         seed_turnaround(seeded, "turn-rush", next_fill_on="2026-06-03")
-    seeded.make("cheese_vat", "vat-2", name="Vat 2", capacity_ml=5_000_000)
+    seed_vat(seeded, "vat-2", name="Vat 2", capacity_ml=5_000_000)
     with refuses("turnaround_vat_mismatch"):
         seed_turnaround(seeded, "turn-wrong", vat="vat-2")
     seed_turnaround(seeded)
