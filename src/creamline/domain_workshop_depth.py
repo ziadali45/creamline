@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record, Value
+from creamline.domain_workshop import move_part_stock
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
@@ -76,15 +77,7 @@ def _receipt_validate(store: Store, values: dict[str, Value]) -> None:
 
 
 def _receipt_after_create(store: Store, record: Record, actor: str) -> None:
-    store.adjust(
-        "spare_part",
-        str(record["part"]),
-        {},
-        actor,
-        "part_received",
-        f"{record['units']} received {record['received_on']}",
-        increments={"stock_count": int(record["units"] or 0)},
-    )
+    move_part_stock(store, record, actor, "part_received")
 
 
 def _receipt_after_transition(store: Store, record: Record, actor: str) -> None:
@@ -97,15 +90,7 @@ def _receipt_after_transition(store: Store, record: Record, actor: str) -> None:
             f"voiding receipt {record['code']!r} would take "
             f"{part['code']!r} below zero stock; the parts are already issued",
         )
-    store.adjust(
-        "spare_part",
-        str(record["part"]),
-        {},
-        actor,
-        "part_receipt_voided",
-        f"{record['units']} from {record['received_on']}",
-        increments={"stock_count": -int(record["units"] or 0)},
-    )
+    move_part_stock(store, record, actor, "part_receipt_voided")
 
 
 register("equipment_inspection", validate=_inspection_validate)

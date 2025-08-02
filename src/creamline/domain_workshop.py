@@ -69,29 +69,44 @@ def _part_issue_validate(store: Store, values: Record) -> None:
         )
 
 
-def _part_issue_after_create(store: Store, record: Record, actor: str) -> None:
+# Each part movement's stock direction and audit wording: issue and
+# return records name the work order, receipt records the date.
+PART_MOVES = {
+    "part_issued": (-1, "for", "work_order"),
+    "part_returned": (1, "from", "work_order"),
+    "part_received": (1, "received", "received_on"),
+    "part_receipt_voided": (-1, "from", "received_on"),
+}
+
+
+def move_part_stock(store: Store, record: Record, actor: str, action: str) -> None:
+    """Move spare-part stock for one part movement in its transaction.
+
+    The action is explicit at the call site; direction and audit
+    detail derive from PART_MOVES so issue, return, receipt, and
+    receipt-void cannot drift apart. Changes stay empty: stock is
+    an exact integer increment, never a status write.
+    """
+    sign, wording, field = PART_MOVES[action]
+    units = int(record["units"] or 0)
     store.adjust(
         "spare_part",
         str(record["part"]),
         {},
         actor,
-        "part_issued",
-        f"{record['units']} for {record['work_order']}",
-        increments={"stock_count": -int(record["units"] or 0)},
+        action,
+        f"{record['units']} {wording} {record[field]}",
+        increments={"stock_count": sign * units},
     )
+
+
+def _part_issue_after_create(store: Store, record: Record, actor: str) -> None:
+    move_part_stock(store, record, actor, "part_issued")
 
 
 def _part_issue_after_transition(store: Store, record: Record, actor: str) -> None:
     if record["status"] == "returned":
-        store.adjust(
-            "spare_part",
-            str(record["part"]),
-            {},
-            actor,
-            "part_returned",
-            f"{record['units']} from {record['work_order']}",
-            increments={"stock_count": int(record["units"] or 0)},
-        )
+        move_part_stock(store, record, actor, "part_returned")
 
 
 def _reorder_row(row: Record) -> dict[str, object]:

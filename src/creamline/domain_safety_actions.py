@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from creamline.declarations import Record
+from creamline.declarations import Record, Value
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
@@ -38,15 +38,28 @@ def _corrective_validate(store: Store, values: Record, existing: Record | None) 
         )
 
 
+def _adjust_corrective(
+    store: Store, record: Record, actor: str, changes: dict[str, Value], action: str
+) -> None:
+    """Write corrective-action fields; audit detail is the source code.
+
+    Changes stay explicit at the call site and never carry status:
+    lifecycle moves go through transition only.
+    """
+    store.adjust(
+        "corrective_action",
+        str(record["code"]),
+        changes,
+        actor,
+        action,
+        str(record["source_code"]),
+    )
+
+
 def _corrective_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
     if target == "completed" and not record["completed_on"]:
-        store.adjust(
-            "corrective_action",
-            str(record["code"]),
-            {"completed_on": date.today().isoformat()},
-            actor,
-            "corrective_completed",
-            str(record["source_code"]),
+        _adjust_corrective(
+            store, record, actor, {"completed_on": date.today().isoformat()}, "corrective_completed"
         )
     if target == "verified":
         if actor in (str(record["owner"]), str(record["created_by"])):
@@ -56,22 +69,14 @@ def _corrective_before_transition(store: Store, record: Record, target: str, act
                 f"{record['owner']!r} and created by {record['created_by']!r}; "
                 "verification needs a different actor",
             )
-        store.adjust(
-            "corrective_action",
-            str(record["code"]),
-            {"verified_by": actor},
-            actor,
-            "corrective_verified",
-            str(record["source_code"]),
-        )
+        _adjust_corrective(store, record, actor, {"verified_by": actor}, "corrective_verified")
     if target == "reopened":
-        store.adjust(
-            "corrective_action",
-            str(record["code"]),
-            {"completed_on": None, "verified_by": None},
+        _adjust_corrective(
+            store,
+            record,
             actor,
+            {"completed_on": None, "verified_by": None},
             "corrective_reopened",
-            str(record["source_code"]),
         )
 
 

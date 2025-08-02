@@ -62,29 +62,27 @@ def _tasting_booking_validate(store: Store, values: Record) -> None:
         )
 
 
-def _tasting_booking_after_create(store: Store, record: Record, actor: str) -> None:
+def _move_seats(store: Store, record: Record, actor: str, action: str) -> None:
+    """Reserve or release a booking's seats on its tasting session."""
+    sign = 1 if action == "seats_reserved" else -1
     store.adjust(
         "tasting_session",
         str(record["session"]),
         {},
         actor,
-        "seats_reserved",
+        action,
         str(record["code"]),
-        increments={"booked_seats": int(record["seats"] or 0)},
+        increments={"booked_seats": sign * int(record["seats"] or 0)},
     )
+
+
+def _tasting_booking_after_create(store: Store, record: Record, actor: str) -> None:
+    _move_seats(store, record, actor, "seats_reserved")
 
 
 def _tasting_booking_after_transition(store: Store, record: Record, actor: str) -> None:
     if record["status"] in ("cancelled", "no_show"):
-        store.adjust(
-            "tasting_session",
-            str(record["session"]),
-            {},
-            actor,
-            "seats_released",
-            str(record["code"]),
-            increments={"booked_seats": -int(record["seats"] or 0)},
-        )
+        _move_seats(store, record, actor, "seats_released")
 
 
 def missing_export_documents(store: Store, consignment: str) -> list[str]:

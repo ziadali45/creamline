@@ -13,6 +13,7 @@ from datetime import date, timedelta
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
+from creamline.scheduling import stamp_completion
 from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick, sorted_by
 from creamline.units import date_of
@@ -45,15 +46,8 @@ def _certificate_validate(store: Store, values: Record, existing: Record | None)
 
 
 def _action_after_transition(store: Store, record: Record, actor: str) -> None:
-    if record["status"] == "done" and not record["done_on"]:
-        store.adjust(
-            "compliance_action",
-            str(record["code"]),
-            {"done_on": date.today().isoformat()},
-            actor,
-            "completed",
-            "done_on",
-        )
+    if record["status"] == "done":
+        stamp_completion(store, "compliance_action", record, actor)
 
 
 def expiring_certificates(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
