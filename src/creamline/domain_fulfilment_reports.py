@@ -106,17 +106,19 @@ def box_content_report(store: Store, box_code: str) -> dict[str, object]:
     }
 
 
+def _preference_row(row: Record, subscriptions: dict[str, Record]) -> dict[str, object]:
+    return {
+        **pick(row, "code", "subscription", "preference_type", "note", "recorded_on"),
+        "customer": _member_field(subscriptions, row, "customer"),
+        "subscription_status": _member_field(subscriptions, row, "status"),
+    }
+
+
 def preference_register(store: Store, today: date) -> dict[str, object]:
     """Active member preferences, counted for the packing bench."""
     subscriptions = records_by_code(store, "subscription")
-    rows: list[dict[str, object]] = [
-        {
-            **pick(row, "code", "subscription", "preference_type", "note", "recorded_on"),
-            "customer": _member_field(subscriptions, row, "customer"),
-            "subscription_status": _member_field(subscriptions, row, "status"),
-        }
-        for row in store.all_records("member_preference", filters={"status": "active"})
-    ]
+    preferences = store.all_records("member_preference", filters={"status": "active"})
+    rows = [_preference_row(row, subscriptions) for row in preferences]
     members = {str(row["subscription"]) for row in rows}
     return as_of_report(
         today,
@@ -165,18 +167,19 @@ def churn_report(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _assignment_row(row: Record, subscriptions: dict[str, Record]) -> dict[str, object]:
+    return {
+        **pick(row, "code", "subscription", "box", "sequence", "hold_reason", "status"),
+        "customer": _member_field(subscriptions, row, "customer"),
+    }
+
+
 def assignment_board(store: Store, wave_code: str) -> dict[str, object]:
     """One wave's assignments in packing sequence with member state."""
     wave = store.get("fulfilment_wave", wave_code)
     subscriptions = records_by_code(store, "subscription")
     slots = store.all_records("wave_assignment", filters={"wave": wave_code})
-    rows: list[dict[str, object]] = [
-        {
-            **pick(row, "code", "subscription", "box", "sequence", "hold_reason", "status"),
-            "customer": _member_field(subscriptions, row, "customer"),
-        }
-        for row in slots
-    ]
+    rows = [_assignment_row(row, subscriptions) for row in slots]
     rows.sort(key=lambda row: int(str(row["sequence"])))
     return {
         "wave": wave["code"],

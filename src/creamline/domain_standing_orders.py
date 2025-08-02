@@ -34,6 +34,13 @@ def _standing_order_validate(store: Store, values: Record, existing: Record | No
             )
 
 
+def _due_row(row: Record) -> dict[str, object]:
+    return {
+        **pick(row, "code", "customer", "product_name", "units", "unit_price_cents"),
+        "value_cents": int(row["units"] or 0) * int(row["unit_price_cents"] or 0),
+    }
+
+
 def standing_orders_due(store: Store, on: date) -> list[dict[str, object]]:
     """Active standing orders whose weekday and window cover a date."""
     weekday = WEEKDAYS[on.weekday()]
@@ -44,13 +51,7 @@ def standing_orders_due(store: Store, on: date) -> list[dict[str, object]]:
         and (date_of(row["starts_on"]) is None or on >= date_of(row["starts_on"]))  # type: ignore[operator]
         and (date_of(row["ends_on"]) is None or on <= date_of(row["ends_on"]))  # type: ignore[operator]
     ]
-    rows: list[dict[str, object]] = [
-        {
-            **pick(row, "code", "customer", "product_name", "units", "unit_price_cents"),
-            "value_cents": int(row["units"] or 0) * int(row["unit_price_cents"] or 0),
-        }
-        for row in due
-    ]
+    rows = [_due_row(row) for row in due]
     return sorted_by(rows, "code")
 
 

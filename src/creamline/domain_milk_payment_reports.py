@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from creamline.declarations import Record
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
@@ -67,19 +68,22 @@ def payment_run_detail(store: Store, code: str) -> dict[str, object]:
     }
 
 
+def _payment_line_row(row: Record, runs: dict[str, Record]) -> dict[str, object]:
+    run = runs[str(row["run"])]
+    return {
+        **pick(row, "code", "run", "loads", "volume_ml", "gross_cents", "net_cents"),
+        "period": run["period"],
+        "run_status": run["status"],
+    }
+
+
 def supplier_payment_history(store: Store, supplier_code: str) -> dict[str, object]:
     """Every payment line for one supplier, newest run first."""
     supplier = store.get("supplier", supplier_code)
     runs = records_by_code(store, "milk_payment_run")
-    rows: list[dict[str, object]] = [
-        {
-            **pick(row, "code", "run", "loads", "volume_ml", "gross_cents", "net_cents"),
-            "period": runs[str(row["run"])]["period"],
-            "run_status": runs[str(row["run"])]["status"],
-        }
-        for row in store.all_records("supplier_payment_line", filters={"supplier": supplier_code})
-        if row["status"] != "void" and str(row["run"]) in runs
-    ]
+    lines = store.all_records("supplier_payment_line", filters={"supplier": supplier_code})
+    live = [row for row in lines if row["status"] != "void" and str(row["run"]) in runs]
+    rows = [_payment_line_row(row, runs) for row in live]
     paid = [row for row in rows if row["run_status"] == "paid"]
     return {
         "supplier": supplier["code"],
@@ -112,25 +116,27 @@ def deduction_register(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _bonus_row(row: Record) -> dict[str, object]:
+    return {
+        **pick(
+            row,
+            "code",
+            "supplier",
+            "threshold_ml",
+            "delivered_ml",
+            "rate_cents_per_litre",
+            "earned_cents",
+            "status",
+        ),
+        "attainment_bp": ratio_bp(int(row["delivered_ml"] or 0), int(row["threshold_ml"] or 1)),
+    }
+
+
 def bonus_ledger(store: Store, period: str) -> dict[str, object]:
     """Volume bonuses for a period with threshold attainment."""
     period_bounds(period)
-    rows: list[dict[str, object]] = [
-        {
-            **pick(
-                row,
-                "code",
-                "supplier",
-                "threshold_ml",
-                "delivered_ml",
-                "rate_cents_per_litre",
-                "earned_cents",
-                "status",
-            ),
-            "attainment_bp": ratio_bp(int(row["delivered_ml"] or 0), int(row["threshold_ml"] or 1)),
-        }
-        for row in store.all_records("volume_bonus", filters={"period": period})
-    ]
+    bonuses = store.all_records("volume_bonus", filters={"period": period})
+    rows = [_bonus_row(row) for row in bonuses]
     return period_report(
         period,
         bonuses=ranked_by(rows, "earned_cents"),
@@ -143,16 +149,19 @@ def bonus_ledger(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _unpaid_run_row(row: Record, today: date) -> dict[str, object]:
+    return {
+        **pick(row, "code", "period", "run_on", "status", "total_cents", "supplier_count"),
+        "age_days": (today - (date_of(row["run_on"]) or today)).days,
+    }
+
+
 def unpaid_runs(store: Store, today: date) -> dict[str, object]:
     """Draft and approved runs awaiting payment, oldest period first."""
-    rows: list[dict[str, object]] = [
-        {
-            **pick(row, "code", "period", "run_on", "status", "total_cents", "supplier_count"),
-            "age_days": (today - (date_of(row["run_on"]) or today)).days,
-        }
-        for row in store.all_records("milk_payment_run")
-        if row["status"] in ("draft", "approved")
+    open_runs = [
+        r for r in store.all_records("milk_payment_run") if r["status"] in ("draft", "approved")
     ]
+    rows = [_unpaid_run_row(row, today) for row in open_runs]
     return as_of_report(
         today,
         runs=sorted_by(rows, "period"),

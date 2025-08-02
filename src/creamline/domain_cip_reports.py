@@ -102,31 +102,30 @@ def validation_report(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _alarm_row(row: Record, equipment: dict[str, Record], today: date) -> dict[str, object]:
+    named = equipment.get(str(row["equipment"]))
+    age = (today - (date_of(row["raised_on"]) or today)).days
+    return {
+        **pick(
+            row,
+            "code",
+            "equipment",
+            "raised_on",
+            "raised_at",
+            "alarm_type",
+            "severity",
+            "status",
+            "cleared_on",
+        ),
+        "equipment_name": named["name"] if named else "",
+        "age_days": age if row["status"] != "cleared" else 0,
+    }
+
+
 def alarm_register(store: Store, today: date) -> dict[str, object]:
     """CIP alarms, uncleared critical first, with equipment names."""
     equipment = records_by_code(store, "equipment")
-    rows: list[dict[str, object]] = [
-        {
-            **pick(
-                row,
-                "code",
-                "equipment",
-                "raised_on",
-                "raised_at",
-                "alarm_type",
-                "severity",
-                "status",
-                "cleared_on",
-            ),
-            "equipment_name": equipment[str(row["equipment"])]["name"]
-            if str(row["equipment"]) in equipment
-            else "",
-            "age_days": (today - (date_of(row["raised_on"]) or today)).days
-            if row["status"] != "cleared"
-            else 0,
-        }
-        for row in store.all_records("cip_alarm")
-    ]
+    rows = [_alarm_row(row, equipment, today) for row in store.all_records("cip_alarm")]
     severity_rank = {"critical": 0, "major": 1, "minor": 2}
     rows.sort(
         key=lambda row: (
@@ -149,21 +148,21 @@ def alarm_register(store: Store, today: date) -> dict[str, object]:
     )
 
 
+def _stock_check_row(row: Record, lots: dict[str, Record]) -> dict[str, object]:
+    lot = lots.get(str(row["lot"]))
+    book_ml = int(row["book_ml"] or 0)
+    return {
+        **pick(row, "code", "lot", "checked_on", "counted_ml", "book_ml", "variance_ml", "status"),
+        "chemical": lot["chemical"] if lot else "",
+        "variance_bp": ratio_bp(int(row["variance_ml"] or 0), book_ml or 1) if book_ml else 0,
+    }
+
+
 def stock_check_report(store: Store, period: str) -> dict[str, object]:
     """Chemical stock counts in a period with signed variance totals."""
     lots = records_by_code(store, "cip_chemical_lot")
-    rows: list[dict[str, object]] = [
-        {
-            **pick(
-                row, "code", "lot", "checked_on", "counted_ml", "book_ml", "variance_ml", "status"
-            ),
-            "chemical": lots[str(row["lot"])]["chemical"] if str(row["lot"]) in lots else "",
-            "variance_bp": ratio_bp(int(row["variance_ml"] or 0), int(row["book_ml"] or 1))
-            if int(row["book_ml"] or 0)
-            else 0,
-        }
-        for row in period_rows(store, "chemical_stock_check", "checked_on", period)
-    ]
+    checks = period_rows(store, "chemical_stock_check", "checked_on", period)
+    rows = [_stock_check_row(row, lots) for row in checks]
     by_status = count_by(rows, "status")
     shortage = sum_by(rows, "status", lambda r: max(0, -int(str(r["variance_ml"]))))
     return period_report(
@@ -205,9 +204,25 @@ def water_reuse_report(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _recipe_row(row: Record, latest: dict[str, dict[str, object]]) -> dict[str, object]:
+    return {
+        **pick(
+            row,
+            "code",
+            "circuit",
+            "chemical",
+            "target_concentration_bp",
+            "min_temperature_mdeg",
+            "contact_minutes",
+        ),
+        "latest_validation": latest.get(str(row["code"])),
+        "validated": str(row["code"]) in latest,
+    }
+
+
 def recipe_register(store: Store, today: date) -> dict[str, object]:
     """Active CIP recipes with their latest validation verdict."""
-    latest = {
+    latest: dict[str, dict[str, object]] = {
         key: {
             **pick(row, "run_on", "code"),
             "passed": bool(row["passed"]),
@@ -219,22 +234,8 @@ def recipe_register(store: Store, today: date) -> dict[str, object]:
             "run_on",
         ).items()
     }
-    rows: list[dict[str, object]] = [
-        {
-            **pick(
-                row,
-                "code",
-                "circuit",
-                "chemical",
-                "target_concentration_bp",
-                "min_temperature_mdeg",
-                "contact_minutes",
-            ),
-            "latest_validation": latest.get(str(row["code"])),
-            "validated": str(row["code"]) in latest,
-        }
-        for row in store.all_records("cip_recipe", filters={"status": "active"})
-    ]
+    active = store.all_records("cip_recipe", filters={"status": "active"})
+    rows = [_recipe_row(row, latest) for row in active]
     return as_of_report(
         today,
         recipes=sorted_by(rows, "circuit"),

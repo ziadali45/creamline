@@ -94,17 +94,22 @@ def _part_issue_after_transition(store: Store, record: Record, actor: str) -> No
         )
 
 
+def _reorder_row(row: Record) -> dict[str, object]:
+    return {
+        **pick(row, "code", "name", "stock_count", "reorder_level"),
+        "shortfall": int(row["reorder_level"] or 0) - int(row["stock_count"] or 0),
+        "unit_cost_cents": row["unit_cost_cents"],
+    }
+
+
 def reorder_report(store: Store) -> list[dict[str, object]]:
     """Active parts at or below reorder level, shortest cover first."""
-    rows: list[dict[str, object]] = [
-        {
-            **pick(row, "code", "name", "stock_count", "reorder_level"),
-            "shortfall": int(row["reorder_level"] or 0) - int(row["stock_count"] or 0),
-            "unit_cost_cents": row["unit_cost_cents"],
-        }
+    parts = [
+        row
         for row in store.all_records("spare_part", filters={"status": "active"})
         if int(row["stock_count"] or 0) <= int(row["reorder_level"] or 0)
     ]
+    rows = [_reorder_row(row) for row in parts]
     return ranked_by(rows, "shortfall")
 
 

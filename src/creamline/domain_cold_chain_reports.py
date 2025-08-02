@@ -109,23 +109,30 @@ def reading_compliance(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _assessment_row(row: Record, excursions: dict[str, Record]) -> dict[str, object]:
+    excursion = excursions.get(str(row["excursion"]))
+    return {
+        **pick(
+            row,
+            "code",
+            "excursion",
+            "assessed_on",
+            "mean_kinetic_mdeg",
+            "minutes_above_limit",
+            "product_at_risk_grams",
+            "product_disposition",
+            "status",
+        ),
+        "cold_store": excursion["cold_store"] if excursion else "",
+        "peak_mdeg": excursion["peak_mdeg"] if excursion else 0,
+    }
+
+
 def assessment_register(store: Store, today: date) -> dict[str, object]:
     """Excursion assessments with disposition and product at risk."""
     excursions = records_by_code(store, "temperature_excursion")
-    rows: list[dict[str, object]] = [
-        {
-            **pick(row, "code", "excursion", "assessed_on", "mean_kinetic_mdeg"),
-            **pick(row, "minutes_above_limit", "product_at_risk_grams"),
-            **pick(row, "product_disposition", "status"),
-            "cold_store": excursions[str(row["excursion"])]["cold_store"]
-            if str(row["excursion"]) in excursions
-            else "",
-            "peak_mdeg": excursions[str(row["excursion"])]["peak_mdeg"]
-            if str(row["excursion"]) in excursions
-            else 0,
-        }
-        for row in store.all_records("excursion_assessment")
-    ]
+    assessments = store.all_records("excursion_assessment")
+    rows = [_assessment_row(row, excursions) for row in assessments]
     assessed_excursions = {str(row["excursion"]) for row in rows}
     open_excursions = [
         code
@@ -198,15 +205,20 @@ def handover_report(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _calibration_row(row: Record, today: date) -> dict[str, object]:
+    return {
+        **pick(row, "code", "serial", "cold_store", "calibration_due_on", "status"),
+        "days_to_due": ((date_of(row["calibration_due_on"]) or today) - today).days,
+    }
+
+
 def calibration_due(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
     """Live loggers whose calibration falls due inside the window."""
     horizon = today + timedelta(days=within_days)
-    rows: list[dict[str, object]] = [
-        {
-            **pick(row, "code", "serial", "cold_store", "calibration_due_on", "status"),
-            "days_to_due": ((date_of(row["calibration_due_on"]) or today) - today).days,
-        }
+    loggers = [
+        row
         for row in store.all_records("temperature_logger")
         if row["status"] != "retired" and (date_of(row["calibration_due_on"]) or horizon) <= horizon
     ]
+    rows = [_calibration_row(row, today) for row in loggers]
     return sorted_by(rows, "calibration_due_on")

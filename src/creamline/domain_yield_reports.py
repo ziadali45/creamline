@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from datetime import date
 
+from creamline.declarations import Record
 from creamline.domain_vats import expected_cheese_grams
 from creamline.domain_yield_depth import INVESTIGATION_THRESHOLD_BP
 from creamline.store_api import Store
@@ -24,21 +25,25 @@ from creamline.summaries import (
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
+def _investigation_row(row: Record, batches: dict[str, Record], today: date) -> dict[str, object]:
+    batch = batches.get(str(row["batch"]))
+    return {
+        **pick(row, "code", "batch", "opened_on", "variance_bp", "cause", "owner", "status"),
+        "cheese_style": batch["cheese_style"] if batch else "",
+        "age_days": (today - (date_of(row["opened_on"]) or today)).days,
+        "over_threshold": abs(int(row["variance_bp"] or 0)) >= INVESTIGATION_THRESHOLD_BP,
+    }
+
+
 def open_investigations(store: Store, today: date) -> dict[str, object]:
     """Unclosed yield investigations, worst variance first, with age."""
     batches = records_by_code(store, "vat_batch")
-    rows: list[dict[str, object]] = [
-        {
-            **pick(row, "code", "batch", "opened_on", "variance_bp", "cause", "owner", "status"),
-            "cheese_style": batches[str(row["batch"])]["cheese_style"]
-            if str(row["batch"]) in batches
-            else "",
-            "age_days": (today - (date_of(row["opened_on"]) or today)).days,
-            "over_threshold": abs(int(row["variance_bp"] or 0)) >= INVESTIGATION_THRESHOLD_BP,
-        }
+    open_cases = [
+        row
         for row in store.all_records("yield_investigation")
         if row["status"] in ("open", "investigating", "escalated")
     ]
+    rows = [_investigation_row(row, batches, today) for row in open_cases]
     rows.sort(key=lambda row: -abs(int(str(row["variance_bp"]))))
     return as_of_report(
         today,
@@ -109,6 +114,24 @@ def whey_recovery(store: Store, period: str) -> dict[str, object]:
     )
 
 
+def _deviation_row(row: Record, sheets: dict[str, Record]) -> dict[str, object]:
+    return {
+        **pick(
+            row,
+            "code",
+            "sheet",
+            "step_name",
+            "planned_value",
+            "actual_value",
+            "unit",
+            "severity",
+            "status",
+        ),
+        "batch": sheets[str(row["sheet"])]["batch"],
+        "delta": int(row["actual_value"] or 0) - int(row["planned_value"] or 0),
+    }
+
+
 def deviation_register(store: Store, period: str) -> dict[str, object]:
     """Make deviations for batches started in a period, by step/severity."""
     batches = {
@@ -119,25 +142,8 @@ def deviation_register(store: Store, period: str) -> dict[str, object]:
         for row in store.all_records("make_sheet")
         if str(row["batch"]) in batches
     }
-    rows: list[dict[str, object]] = [
-        {
-            **pick(
-                row,
-                "code",
-                "sheet",
-                "step_name",
-                "planned_value",
-                "actual_value",
-                "unit",
-                "severity",
-                "status",
-            ),
-            "batch": sheets[str(row["sheet"])]["batch"],
-            "delta": int(row["actual_value"] or 0) - int(row["planned_value"] or 0),
-        }
-        for row in store.all_records("make_deviation")
-        if str(row["sheet"]) in sheets
-    ]
+    deviations = [r for r in store.all_records("make_deviation") if str(r["sheet"]) in sheets]
+    rows = [_deviation_row(row, sheets) for row in deviations]
     return period_report(
         period,
         deviations=sorted_by(rows, "step_name"),
