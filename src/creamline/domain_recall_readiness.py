@@ -88,17 +88,20 @@ def _case_row(
     }
 
 
+def _case_lags(case: Record, notices: dict[str, list[Record]]) -> list[int]:
+    opened = date_of(case["opened_on"])
+    if opened is None:
+        return []
+    return [
+        (notified - opened).days
+        for row in notices.get(str(case["code"]), [])
+        if (notified := date_of(row["notified_on"])) is not None
+    ]
+
+
 def _lag(cases: list[Record], notices: dict[str, list[Record]]) -> dict[str, object]:
     """Notification lag in days from case opening, open cases only."""
-    lags: list[int] = []
-    for case in cases:
-        opened = date_of(case["opened_on"])
-        if opened is None:
-            continue
-        for row in notices.get(str(case["code"]), []):
-            notified = date_of(row["notified_on"])
-            if notified is not None:
-                lags.append((notified - opened).days)
+    lags = [lag for case in cases for lag in _case_lags(case, notices)]
     return {**distribution(lags), "before_open_count": sum(1 for lag in lags if lag < 0)}
 
 

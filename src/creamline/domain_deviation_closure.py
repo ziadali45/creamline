@@ -79,9 +79,7 @@ def _closure(
     """Closure-day distributions overall and by severity, SLA verdicts."""
     days: dict[str, int] = {}
     undated: list[str] = []
-    for row in incidents:
-        if row["status"] != "closed":
-            continue
+    for row in grouped_by(incidents, "status").get("closed", []):
         closed_on = date_of(row["closed_on"])
         if closed_on is None:
             undated.append(str(row["code"]))

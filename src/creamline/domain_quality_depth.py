@@ -158,25 +158,23 @@ def retained_samples(store: Store, today: date) -> dict[str, object]:
     )
 
 
+def _running_row(test: Record, today: date) -> dict[str, object]:
+    started = date_of(test["started_on"]) or today
+    elapsed = max(0, (today - started).days)
+    target = int(test["target_days"] or 1)
+    return {
+        **pick(test, "code", "product_name", "started_on", "target_days"),
+        "elapsed_days": elapsed,
+        "progress_bp": ratio_bp(min(elapsed, target), target),
+        "completes_on": (started + timedelta(days=target)).isoformat(),
+        "overdue_to_conclude": elapsed > target,
+    }
+
+
 def shelf_life_report(store: Store, today: date) -> dict[str, object]:
     """Running trials with progress, and proven shelf lives."""
     tests = store.all_records("shelf_life_test")
-    running: list[dict[str, object]] = []
-    for test in tests:
-        if test["status"] != "running":
-            continue
-        started = date_of(test["started_on"]) or today
-        elapsed = max(0, (today - started).days)
-        target = int(test["target_days"] or 1)
-        running.append(
-            {
-                **pick(test, "code", "product_name", "started_on", "target_days"),
-                "elapsed_days": elapsed,
-                "progress_bp": ratio_bp(min(elapsed, target), target),
-                "completes_on": (started + timedelta(days=target)).isoformat(),
-                "overdue_to_conclude": elapsed > target,
-            }
-        )
+    running = [_running_row(test, today) for test in tests if test["status"] == "running"]
     passed = [t for t in tests if t["status"] == "passed"]
     return as_of_report(
         today,

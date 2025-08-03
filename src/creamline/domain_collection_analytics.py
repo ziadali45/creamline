@@ -136,11 +136,10 @@ def _notice_row(
 
 def _promise_section(rows: list[Record], settled: dict[str, date | None]) -> dict[str, object]:
     statuses = grouped_by(rows, "status")
-    kept, broken = len(statuses.get("kept", [])), len(statuses.get("broken", []))
+    kept_rows = statuses.get("kept", [])
+    kept, broken = len(kept_rows), len(statuses.get("broken", []))
     late, unknown = [], 0
-    for row in rows:
-        if row["status"] != "kept":
-            continue
+    for row in kept_rows:
         done, promised = settled.get(str(row["invoice"])), date_of(row["promised_on"])
         if done is not None and promised is not None:
             late.append(max(0, (done - promised).days))
