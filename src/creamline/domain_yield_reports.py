@@ -15,6 +15,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    grouped_by,
     period_report,
     period_rows,
     pick,
@@ -59,16 +60,19 @@ def curd_loss_by_stage(store: Store, period: str) -> dict[str, object]:
     batches = {
         str(row["code"]): row for row in period_rows(store, "vat_batch", "started_on", period)
     }
-    stages: dict[str, dict[str, int]] = {}
-    for row in store.all_records("curd_loss_record"):
-        if row["status"] == "void" or str(row["batch"]) not in batches:
-            continue
-        cell = stages.setdefault(
-            str(row["stage"]), {"records": 0, "lost_grams": 0, "recovered_grams": 0}
-        )
-        cell["records"] += 1
-        cell["lost_grams"] += int(row["lost_grams"] or 0)
-        cell["recovered_grams"] += int(row["recovered_grams"] or 0)
+    grouped = grouped_by(
+        store.all_records("curd_loss_record"),
+        "stage",
+        where=lambda row: row["status"] != "void" and str(row["batch"]) in batches,
+    )
+    stages = {
+        stage: {
+            "records": len(rows),
+            "lost_grams": sum(int(row["lost_grams"] or 0) for row in rows),
+            "recovered_grams": sum(int(row["recovered_grams"] or 0) for row in rows),
+        }
+        for stage, rows in grouped.items()
+    }
     expected = sum(expected_cheese_grams(row) for row in batches.values())
     net = sum(cell["lost_grams"] - cell["recovered_grams"] for cell in stages.values())
     return period_report(

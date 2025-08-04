@@ -154,15 +154,20 @@ def _movement_validate(store: Store, values: Record) -> None:
         )
 
 
-def _movement_after_create(store: Store, record: Record, actor: str) -> None:
-    store.adjust(
-        "cheese_wheel",
-        str(record["wheel"]),
-        {"room": record["to_room"]},
-        actor,
-        "wheel_moved",
-        f"{record['from_room']} to {record['to_room']} via {record['code']}",
+def _move_wheel(store: Store, record: Record, actor: str, action: str) -> None:
+    """Sync a wheel's room from its movement record; never a status write."""
+    moved = action == "wheel_moved"
+    detail = (
+        f"{record['from_room']} to {record['to_room']} via {record['code']}"
+        if moved
+        else str(record["code"])
     )
+    room = record["to_room"] if moved else record["from_room"]
+    store.adjust("cheese_wheel", str(record["wheel"]), {"room": room}, actor, action, detail)
+
+
+def _movement_after_create(store: Store, record: Record, actor: str) -> None:
+    _move_wheel(store, record, actor, "wheel_moved")
 
 
 def _movement_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
@@ -175,14 +180,7 @@ def _movement_before_transition(store: Store, record: Record, target: str, actor
             f"wheel {wheel['code']!r} now sits in {wheel['room']!r}; "
             "this movement no longer describes its position",
         )
-    store.adjust(
-        "cheese_wheel",
-        str(record["wheel"]),
-        {"room": record["from_room"]},
-        actor,
-        "wheel_movement_voided",
-        str(record["code"]),
-    )
+    _move_wheel(store, record, actor, "wheel_movement_voided")
 
 
 def wheel_history(store: Store, wheel_code: str) -> dict[str, object]:

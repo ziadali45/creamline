@@ -50,6 +50,18 @@ def tally_buckets(pairs: Iterable[tuple[str, int]]) -> dict[str, int]:
     return totals
 
 
+def _ageing_entry(invoice: Record, as_of: date) -> tuple[str, int] | None:
+    """(bucket field, owed cents) for an open invoice at a date, else None."""
+    if invoice["status"] not in OPEN_INVOICE_STATUSES:
+        return None
+    issued = date_of(invoice["issued_on"])
+    owed = outstanding_cents(invoice)
+    if issued is None or issued > as_of or owed == 0:
+        return None
+    due = date_of(invoice["due_on"]) or issued
+    return bucket_for((as_of - due).days), owed
+
+
 def ageing_buckets(store: Store, as_of: date) -> tuple[dict[str, int], int, list[Record]]:
     """Bucket totals, open count, and open invoices at a date.
 
@@ -57,21 +69,13 @@ def ageing_buckets(store: Store, as_of: date) -> tuple[dict[str, int], int, list
     receivables yet and stay out, so a backdated snapshot means
     what it says.
     """
-    buckets = dict.fromkeys(BUCKET_FIELDS, 0)
-    open_rows: list[Record] = []
-    for invoice in store.all_records("invoice"):
-        if invoice["status"] not in OPEN_INVOICE_STATUSES:
-            continue
-        issued = date_of(invoice["issued_on"])
-        if issued is None or issued > as_of:
-            continue
-        owed = outstanding_cents(invoice)
-        if owed == 0:
-            continue
-        due = date_of(invoice["due_on"]) or issued
-        buckets[bucket_for((as_of - due).days)] += owed
-        open_rows.append(invoice)
-    return buckets, len(open_rows), open_rows
+    entries = [
+        (invoice, entry)
+        for invoice in store.all_records("invoice")
+        if (entry := _ageing_entry(invoice, as_of)) is not None
+    ]
+    open_rows = [invoice for invoice, _ in entries]
+    return tally_buckets(entry for _, entry in entries), len(open_rows), open_rows
 
 
 def _amount(row: Record) -> int:

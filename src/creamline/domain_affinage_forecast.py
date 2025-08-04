@@ -111,6 +111,27 @@ def _style_row(
     }
 
 
+def _wheel_state(
+    row: Record, plans: dict[str, int], weighings: dict[str, list[Record]], today: date
+) -> _Wheel:
+    made_on = date_of(row["made_on"]) or today
+    style = str(row["style"] or "unstyled")
+    target = plans.get(style, _n(row, "min_age_days"))
+    loss_bp, bp_per_day = _loss(row, weighings.get(str(row["code"]), []), made_on)
+    return _Wheel(
+        code=str(row["code"]),
+        style=style,
+        room=str(row["room"]),
+        status=str(row["status"]),
+        age_days=(today - made_on).days,
+        target_days=target,
+        ready_on=made_on + timedelta(days=target),
+        grams=_n(row, "current_weight_grams") or _n(row, "weight_grams"),
+        loss_bp=loss_bp,
+        bp_per_day=bp_per_day,
+    )
+
+
 def affinage_forecast_report(store: Store, today: date) -> dict[str, object]:
     """Readiness, loss-rate, reservation, and task forecast as of a date.
 
@@ -132,28 +153,11 @@ def affinage_forecast_report(store: Store, today: date) -> dict[str, object]:
         store.all_records("wheel_weighing"), "wheel", where=lambda row: row["status"] == "recorded"
     )
     all_wheels = store.all_records("cheese_wheel")
-    wheels: list[_Wheel] = []
-    for row in all_wheels:
-        if row["status"] not in ("aging", "ready"):
-            continue
-        made_on = date_of(row["made_on"]) or today
-        style = str(row["style"] or "unstyled")
-        target = plans.get(style, _n(row, "min_age_days"))
-        loss_bp, bp_per_day = _loss(row, weighings.get(str(row["code"]), []), made_on)
-        wheels.append(
-            _Wheel(
-                code=str(row["code"]),
-                style=style,
-                room=str(row["room"]),
-                status=str(row["status"]),
-                age_days=(today - made_on).days,
-                target_days=target,
-                ready_on=made_on + timedelta(days=target),
-                grams=_n(row, "current_weight_grams") or _n(row, "weight_grams"),
-                loss_bp=loss_bp,
-                bp_per_day=bp_per_day,
-            )
-        )
+    wheels = [
+        _wheel_state(row, plans, weighings, today)
+        for row in all_wheels
+        if row["status"] in ("aging", "ready")
+    ]
     by_style: dict[str, list[_Wheel]] = {}
     for wheel in wheels:
         by_style.setdefault(wheel.style, []).append(wheel)

@@ -33,7 +33,7 @@ from creamline.domain_operations_plant import (
     chemical_stock_report,
     downtime_report,
 )
-from creamline.summaries import pick
+from creamline.summaries import grouped_by, pick
 from creamline.units import parse_date
 
 operations = area_commands("operations")
@@ -84,16 +84,21 @@ def cip_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 def utility_costs(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     start = parse_date(str(args["from"]), "from") if args.get("from") else None
     end = parse_date(str(args["to"]), "to") if args.get("to") else None
-    totals: dict[str, dict[str, int]] = {}
-    for row in ctx.store.all_records("utility_reading", filters={"status": "recorded"}):
-        reading_on = str(row["reading_on"])
-        if start and reading_on < start.isoformat():
-            continue
-        if end and reading_on > end.isoformat():
-            continue
-        bucket = totals.setdefault(str(row["utility"]), {"quantity": 0, "cost_cents": 0})
-        bucket["quantity"] += int(row["quantity"] or 0)
-        bucket["cost_cents"] += int(row["cost_cents"] or 0)
+    grouped = grouped_by(
+        ctx.store.all_records("utility_reading", filters={"status": "recorded"}),
+        "utility",
+        where=lambda row: (
+            (not start or str(row["reading_on"]) >= start.isoformat())
+            and (not end or str(row["reading_on"]) <= end.isoformat())
+        ),
+    )
+    totals = {
+        utility: {
+            "quantity": sum(int(row["quantity"] or 0) for row in rows),
+            "cost_cents": sum(int(row["cost_cents"] or 0) for row in rows),
+        }
+        for utility, rows in grouped.items()
+    }
     return {
         "from": start.isoformat() if start else None,
         "to": end.isoformat() if end else None,

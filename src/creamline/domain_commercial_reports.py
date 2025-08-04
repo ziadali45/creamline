@@ -159,21 +159,23 @@ def _credit_row(terms: Record, owed: dict[str, int], overdue: dict[str, int]) ->
     }
 
 
+def _balance(invoice: Record) -> int:
+    return int(invoice["amount_cents"] or 0) - int(invoice["paid_cents"] or 0)
+
+
 def credit_exposure(store: Store, today: date) -> dict[str, object]:
     """Open invoice balances against each customer's credit limit."""
     open_statuses = ("issued", "part_paid", "overdue")
-    owed: dict[str, int] = {}
-    overdue: dict[str, int] = {}
-    for invoice in store.all_records("invoice"):
-        if invoice["status"] not in open_statuses:
-            continue
-        balance = int(invoice["amount_cents"] or 0) - int(invoice["paid_cents"] or 0)
-        if balance <= 0:
-            continue
-        customer = str(invoice["customer"])
-        owed[customer] = owed.get(customer, 0) + balance
-        if str(invoice["due_on"]) < today.isoformat():
-            overdue[customer] = overdue.get(customer, 0) + balance
+    by_customer = grouped_by(
+        store.all_records("invoice"),
+        "customer",
+        where=lambda invoice: invoice["status"] in open_statuses and _balance(invoice) > 0,
+    )
+    owed = {customer: sum(_balance(row) for row in rows) for customer, rows in by_customer.items()}
+    overdue = {
+        customer: sum(_balance(row) for row in rows if str(row["due_on"]) < today.isoformat())
+        for customer, rows in by_customer.items()
+    }
     active_terms = store.all_records("customer_terms", filters={"status": "active"})
     rows = [_credit_row(terms, owed, overdue) for terms in active_terms]
     rows.sort(key=lambda row: (-int(str(row["owed_cents"])), str(row["customer"])))
