@@ -124,24 +124,19 @@ def test_claims_recovery_by_vendor_and_kind(seeded: SeedStore) -> None:
 
 def test_stock_variance_shrinkage_valued(seeded: SeedStore) -> None:
     seed_count(seeded)  # 8 doses short at 250c = 2000c shrinkage
-    seed_count(
-        seeded,
-        "count-2",
-        item="Rennet litres",
-        expected_units=20,
-        counted_units=21,
-        unit_cost_cents=1_800,
-        location="cold store",
-    )
-    seed_count(
-        seeded,
-        "count-3",
-        item="Wax blocks",
-        expected_units=40,
-        counted_units=40,
-        unit_cost_cents=600,
-        location="dry store",
-    )
+    for code, item, expected, counted, unit_cost, location in (
+        ("count-2", "Rennet litres", 20, 21, 1_800, "cold store"),
+        ("count-3", "Wax blocks", 40, 40, 600, "dry store"),
+    ):
+        seed_count(
+            seeded,
+            code,
+            item=item,
+            expected_units=expected,
+            counted_units=counted,
+            unit_cost_cents=unit_cost,
+            location=location,
+        )
     with refuses("segregation_of_duties"):
         seeded.move("stock_count", "count-1", "approved", actor=MAKER)
     seeded.move("stock_count", "count-1", "approved", actor=ADMIN)

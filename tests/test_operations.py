@@ -241,17 +241,13 @@ def test_calibration_status_latest_wins(seeded: SeedStore) -> None:
     with refuses("calibration_window"):
         seed_calibration(seeded, "cal-bad", due_on="2026-01-15")
     seed_calibration(seeded, "cal-1")
-    seed_calibration(
-        seeded, "cal-2", equipment="scale-1", calibrated_on="2025-06-01", due_on="2025-12-01"
-    )
-    seed_calibration(
-        seeded,
-        "cal-3",
-        equipment="ph-1",
-        calibrated_on="2026-06-01",
-        due_on="2026-12-01",
-        result="fail",
-    )
+    for code, equipment, calibrated, due, result in (
+        ("cal-2", "scale-1", "2025-06-01", "2025-12-01", "pass"),
+        ("cal-3", "ph-1", "2026-06-01", "2026-12-01", "fail"),
+    ):
+        seed_calibration(
+            seeded, code, equipment=equipment, calibrated_on=calibrated, due_on=due, result=result
+        )
     from creamline.domain_operations import calibration_status
 
     status = calibration_status(seeded, date(2026, 6, 20))

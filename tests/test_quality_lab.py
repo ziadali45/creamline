@@ -88,23 +88,19 @@ def test_proficiency_z_must_agree_and_bands_named(seeded: SeedStore) -> None:
     seed_proficiency(seeded)
     with refuses("lab_proficiency_duplicate"):
         seed_proficiency(seeded, "prof-fat-dupe")
-    seed_proficiency(
-        seeded,
-        "prof-salt",
-        analyte="salt",
-        assigned_milli=1800,
-        measured_milli=2050,
-        sd_milli=100,
-        z_score_milli=2500,
-    )
-    seed_proficiency(
-        seeded,
-        "prof-moisture",
-        analyte="moisture",
-        assigned_milli=37000,
-        measured_milli=35400,
-        z_score_milli=-4000,
-    )
+    for code, analyte, assigned, measured, sd, z_score in (
+        ("prof-salt", "salt", 1800, 2050, 100, 2500),
+        ("prof-moisture", "moisture", 37000, 35400, 400, -4000),
+    ):
+        seed_proficiency(
+            seeded,
+            code,
+            analyte=analyte,
+            assigned_milli=assigned,
+            measured_milli=measured,
+            sd_milli=sd,
+            z_score_milli=z_score,
+        )
     report = lab_quality_report(seeded, "2026-06")
     assert report["proficiency_results"] == 3
     assert [row["analyte"] for row in report["proficiency_questionable"]] == ["salt"]
@@ -137,23 +133,19 @@ def test_failed_swab_states_corrective_action(seeded: SeedStore) -> None:
     with refuses("allergen_swab_fail_no_action"):
         seed_swab(seeded, result="fail")
     seed_swab(seeded)
-    seed_swab(
-        seeded,
-        "swab-2",
-        location="filler head",
-        swabbed_on="2026-06-12",
-        result="fail",
-        corrective_action="re-cleaned and re-swabbed",
-    )
-    seed_swab(
-        seeded,
-        "swab-3",
-        location="filler head",
-        swabbed_on="2026-06-13",
-        allergen="egg",
-        result="fail",
-        corrective_action="gasket replaced",
-    )
+    for code, swabbed_on, allergen, action in (
+        ("swab-2", "2026-06-12", "milk", "re-cleaned and re-swabbed"),
+        ("swab-3", "2026-06-13", "egg", "gasket replaced"),
+    ):
+        seed_swab(
+            seeded,
+            code,
+            location="filler head",
+            swabbed_on=swabbed_on,
+            allergen=allergen,
+            result="fail",
+            corrective_action=action,
+        )
     report = lab_quality_report(seeded, "2026-06")
     assert report["swabs"] == 3
     assert report["swab_failures"] == 2

@@ -53,35 +53,23 @@ def _scenario(seeded: SeedStore) -> None:
     seeded.move("milk_intake", "load-2", "processed")
     seeded.move("milk_intake", "load-3", "processed")
     seeded.move("milk_intake", "load-3", "archived")  # ambiguous origin: excluded
-    _batch(
-        seeded,
-        "batch-1",
-        milk_fat_bp=390,
-        milk_protein_bp=330,
-        actual_cheese_grams=420_000,
-        whey_ml=3_500_000,
-    )
-    _batch(
-        seeded,
-        "batch-2",
-        cheese_style="brie",
-        started_on="2026-06-05",
-        milk_volume_ml=3_000_000,
-        milk_fat_bp=360,
-        milk_protein_bp=310,
-        expected_yield_bp=1200,
-        actual_cheese_grams=330_000,
-        whey_ml=2_600_000,
-    )
-    _batch(
-        seeded,
-        "batch-3",
-        started_on="2026-06-05",
-        milk_volume_ml=1_000_000,
-        expected_yield_bp=900,
-        actual_cheese_grams=80_000,
-        whey_ml=900_000,
-    )
+    for code, style, started, volume, fat, protein, expected, actual, whey in (
+        ("batch-1", "cheddar", "2026-06-02", 4_000_000, 390, 330, 1000, 420_000, 3_500_000),
+        ("batch-2", "brie", "2026-06-05", 3_000_000, 360, 310, 1200, 330_000, 2_600_000),
+        ("batch-3", "cheddar", "2026-06-05", 1_000_000, 0, 0, 900, 80_000, 900_000),
+    ):
+        _batch(
+            seeded,
+            code,
+            cheese_style=style,
+            started_on=started,
+            milk_volume_ml=volume,
+            milk_fat_bp=fat,
+            milk_protein_bp=protein,
+            expected_yield_bp=expected,
+            actual_cheese_grams=actual,
+            whey_ml=whey,
+        )
     seed_loss(seeded, "loss-1")
     seed_loss(
         seeded,
