@@ -10,13 +10,14 @@ averages scores and pass share by skill.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from creamline.declarations import Record
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    due_within,
     grouped_by,
     period_report,
     period_rows,
@@ -85,13 +86,9 @@ def training_compliance(store: Store, today: date) -> dict[str, object]:
         )
     ]
     covered = len(pairs) - len(gaps)
-    horizon = (today + timedelta(days=EXPIRY_WINDOW_DAYS)).isoformat()
     expiring = [
-        {
-            **pick(row, "staff", "skill", "level", "expires_on"),
-        }
-        for row in competencies.values()
-        if today.isoformat() <= str(row["expires_on"]) <= horizon
+        pick(row, "staff", "skill", "level", "expires_on")
+        for row in due_within(competencies.values(), "expires_on", today, EXPIRY_WINDOW_DAYS)
     ]
     expiring.sort(key=lambda row: str(row["expires_on"]))
     required = len(staff_rows) * len(mandatory)

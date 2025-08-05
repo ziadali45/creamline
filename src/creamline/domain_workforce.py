@@ -8,14 +8,21 @@ and who is away today.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.guards import first_rival
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, grouped_by, merged_summary, pick, sorted_by
+from creamline.summaries import (
+    as_of_report,
+    due_within,
+    grouped_by,
+    merged_summary,
+    pick,
+    sorted_by,
+)
 from creamline.units import date_of, days_between
 
 
@@ -53,11 +60,10 @@ def _absence_validate(store: Store, values: Record, existing: Record | None) -> 
 
 def training_expiring(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
     """Training records expiring inside the window, soonest first."""
-    horizon = (today + timedelta(days=within_days)).isoformat()
+    recorded = store.all_records("training_record", filters={"status": "recorded"})
     rows: list[dict[str, object]] = [
         pick(row, "code", "staff", "course", "expires_on")
-        for row in store.all_records("training_record", filters={"status": "recorded"})
-        if row["expires_on"] and today.isoformat() <= str(row["expires_on"]) <= horizon
+        for row in due_within(recorded, "expires_on", today, within_days)
     ]
     return sorted_by(rows, "expires_on")
 

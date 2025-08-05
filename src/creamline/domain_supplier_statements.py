@@ -7,14 +7,14 @@ renewals start after the current term as its only live proposal.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError
 from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, pick
+from creamline.summaries import as_of_report, due_within, pick
 from creamline.units import date_of, period_bounds, ratio_bp
 
 LIVE_STATEMENT = ("draft", "issued", "acknowledged", "disputed")
@@ -155,13 +155,13 @@ def _renewal_validate(store: Store, values: Record, existing: Record | None) -> 
 def price_schedule_report(store: Store, today: date) -> dict[str, object]:
     """Current approved schedule per supplier, expiry watch, gaps."""
     approved = [row for row in store.all_records("price_schedule") if row["status"] == "approved"]
-    day, horizon = today.isoformat(), (today + timedelta(days=30)).isoformat()
+    day = today.isoformat()
     current = {
         str(row["supplier"]): row
         for row in approved
         if str(row["effective_from"]) <= day <= str(row["effective_to"])
     }
-    expiring = [row for row in approved if day <= str(row["effective_to"]) <= horizon]
+    expiring = due_within(approved, "effective_to", today, 30)
     expiring.sort(key=lambda row: str(row["effective_to"]))
     seasonal = [_int(row, "seasonal_adjustment_bp") for row in current.values()]
     suppliers = store.all_records("supplier", filters={"status": "active"})

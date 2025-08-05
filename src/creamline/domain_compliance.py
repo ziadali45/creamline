@@ -8,14 +8,14 @@ actions and certificates expiring inside a window.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.scheduling import stamp_completion
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick, sorted_by
+from creamline.summaries import due_within, merged_summary, pick, sorted_by
 from creamline.units import date_of
 
 
@@ -52,11 +52,10 @@ def _action_after_transition(store: Store, record: Record, actor: str) -> None:
 
 def expiring_certificates(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
     """Active certificates expiring inside the window, soonest first."""
-    horizon = (today + timedelta(days=within_days)).isoformat()
+    active = store.all_records("certificate", filters={"status": "active"})
     rows: list[dict[str, object]] = [
         pick(row, "code", "kind", "issuer", "expires_on")
-        for row in store.all_records("certificate", filters={"status": "active"})
-        if today.isoformat() <= str(row["expires_on"]) <= horizon
+        for row in due_within(active, "expires_on", today, within_days)
     ]
     return sorted_by(rows, "expires_on")
 

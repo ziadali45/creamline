@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 
 from creamline.declarations import Record
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
+    due_within,
     grouped_by,
     period_report,
     period_rows,
@@ -210,7 +211,6 @@ def contract_prices(store: Store, today: date) -> dict[str, object]:
         for row in store.all_records("contract_price", filters={"status": "active"})
         if str(row["starts_on"]) <= today.isoformat() <= str(row["ends_on"])
     ]
-    horizon = (today + timedelta(days=30)).isoformat()
     return as_of_report(
         today,
         active_prices=[
@@ -220,8 +220,7 @@ def contract_prices(store: Store, today: date) -> dict[str, object]:
         active_count=len(prices),
         expiring_within_30d=[
             pick(r, "code", "vendor", "item", "ends_on")
-            for r in prices
-            if str(r["ends_on"]) <= horizon
+            for r in due_within(prices, "ends_on", today, 30)
         ],
         vendors_covered=len({str(r["vendor"]) for r in prices}),
     )

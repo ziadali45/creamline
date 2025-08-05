@@ -15,7 +15,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import grouped_by, merged_summary, pick, sorted_by
+from creamline.summaries import due_within, grouped_by, merged_summary, pick, sorted_by
 from creamline.units import apply_bp, date_of, minutes_of_day, period_bounds, weighted_average_bp
 
 
@@ -106,12 +106,10 @@ def price_cents_per_litre(contract: Record, fat_bp: int, protein_bp: int) -> int
 def expiring_contracts(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
     if within_days < 0:
         raise ValidationError("invalid_window", "within-days must not be negative")
-    horizon = date.fromordinal(today.toordinal() + within_days).isoformat()
+    live = [row for row in store.all_records("contract") if row["status"] in ("approved", "active")]
     rows: list[dict[str, object]] = [
         pick(row, "code", "supplier", "ends_on", "status")
-        for row in store.all_records("contract")
-        if row["status"] in ("approved", "active")
-        and today.isoformat() <= str(row["ends_on"]) <= horizon
+        for row in due_within(live, "ends_on", today, within_days)
     ]
     return sorted_by(rows, "ends_on")
 

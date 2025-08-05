@@ -16,7 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick, records_by_code, sorted_by, sum_by
+from creamline.summaries import due_within, merged_summary, pick, records_by_code, sorted_by, sum_by
 from creamline.units import date_of, ratio_bp
 
 LABEL_SPOILAGE_BP = 500
@@ -75,14 +75,13 @@ def _pallet_validate(store: Store, values: Record) -> None:
 def expiring_lots(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
     if within_days < 0:
         raise ValidationError("invalid_window", "within-days must not be negative")
-    horizon = (today + timedelta(days=within_days)).isoformat()
+    available = store.all_records("finished_lot", filters={"status": "available"})
     rows: list[dict[str, object]] = [
         {
             **pick(row, "code", "product_name", "units", "expires_on"),
             "value_cents": int(row["units"] or 0) * int(row["unit_price_cents"] or 0),
         }
-        for row in store.all_records("finished_lot", filters={"status": "available"})
-        if str(row["expires_on"]) <= horizon
+        for row in due_within(available, "expires_on", today, within_days, include_overdue=True)
     ]
     return sorted_by(rows, "expires_on")
 

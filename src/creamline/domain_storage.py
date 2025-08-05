@@ -16,7 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick
+from creamline.summaries import due_within, merged_summary, pick
 from creamline.units import date_of, ratio_bp
 
 # method -> (minimum temperature mdeg, minimum hold seconds)
@@ -135,15 +135,13 @@ def storage_summary(store: Store) -> dict[str, object]:
 def expiring_inputs(store: Store, today: date, within_days: int) -> dict[str, object]:
     if within_days < 0:
         raise ValidationError("invalid_window", "within-days must not be negative")
-    horizon = date.fromordinal(today.toordinal() + within_days).isoformat()
     result: dict[str, object] = {}
     for entity in ("starter_culture", "rennet_lot"):
-        rows = [
+        active = store.all_records(entity, filters={"status": "active"})
+        result[entity] = [
             pick(row, "code", "name", "expires_on")
-            for row in store.all_records(entity, filters={"status": "active"})
-            if str(row["expires_on"]) <= horizon
+            for row in due_within(active, "expires_on", today, within_days, include_overdue=True)
         ]
-        result[entity] = rows
     return result
 
 

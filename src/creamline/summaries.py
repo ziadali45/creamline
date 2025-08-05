@@ -9,7 +9,7 @@ cannot drift in naming or in omitting empty states.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
-from datetime import date
+from datetime import date, timedelta
 from typing import TypeVar
 
 from creamline.declarations import Record
@@ -55,6 +55,33 @@ def sorted_by(
 def ranked_by(rows: list[dict[str, object]], field: str) -> list[dict[str, object]]:
     """Report rows ranked by one integer field, largest first."""
     return sorted(rows, key=lambda row: -int(str(row[field])))
+
+
+def due_within(
+    rows: Iterable[Record],
+    field: str,
+    today: date,
+    within_days: int,
+    *,
+    include_overdue: bool = False,
+) -> list[Record]:
+    """Records whose date field falls due in the window from today.
+
+    Expiry reports across areas share the window: due today counts,
+    due on the horizon day counts, a missing date is not due.
+    ``include_overdue`` keeps already-expired rows (lots and inputs
+    still on hand past expiry are the point of those reports);
+    without it only the coming window is named. Input order is
+    preserved; callers sort when their report promises an order.
+    """
+    horizon = (today + timedelta(days=within_days)).isoformat()
+    return [
+        row
+        for row in rows
+        if row[field]
+        and str(row[field]) <= horizon
+        and (include_overdue or today.isoformat() <= str(row[field]))
+    ]
 
 
 def period_report(period: str, **figures: object) -> dict[str, object]:
