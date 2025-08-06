@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 
 from creamline.credentials import verify_password
-from creamline.declarations import Record
+from creamline.declarations import Record, Value
 from creamline.errors import PermissionDeniedError, ValidationError
 from creamline.store_api import Store
 
@@ -164,6 +164,14 @@ def record_token_use(store: Store, actor: Actor) -> None:
         )
 
 
+def _record_credential_outcome(
+    store: Store, record: Record, changes: dict[str, Value], action: str, detail: str = ""
+) -> None:
+    """Audit a credential outcome against the actor record itself."""
+    code = str(record["code"])
+    store.adjust("actor", code, changes, code, action, detail)
+
+
 def _check_credential(store: Store, record: Record, password: str | None) -> None:
     stored = str(record.get("credential_hash") or "")
     if not stored:
@@ -188,23 +196,16 @@ def _check_credential(store: Store, record: Record, password: str | None) -> Non
             if attempts >= MAX_FAILED_ATTEMPTS
             else None
         )
-        store.adjust(
-            "actor",
-            str(record["code"]),
+        _record_credential_outcome(
+            store,
+            record,
             {"failed_attempts": attempts, "locked_until": locked or record.get("locked_until")},
-            str(record["code"]),
             "credential_failure",
             f"attempt {attempts}",
         )
         raise PermissionDeniedError("credential_invalid", "actor password did not verify")
     if int(record.get("failed_attempts") or 0):
-        store.adjust(
-            "actor",
-            str(record["code"]),
-            {"failed_attempts": 0},
-            str(record["code"]),
-            "credential_success",
-        )
+        _record_credential_outcome(store, record, {"failed_attempts": 0}, "credential_success")
 
 
 def resolve_actor(

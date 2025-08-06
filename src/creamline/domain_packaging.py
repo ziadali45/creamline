@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from creamline.declarations import Record
+from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
@@ -121,11 +121,18 @@ def _pallet_movement_validate(store: Store, values: Record) -> None:
         )
 
 
+def _move_pallet(
+    store: Store, record: Record, location: Value, actor: str, action: str, detail: str
+) -> None:
+    """Point the pallet at its movement location, audited."""
+    store.adjust("pallet", str(record["pallet"]), {"location": location}, actor, action, detail)
+
+
 def _pallet_movement_after_create(store: Store, record: Record, actor: str) -> None:
-    store.adjust(
-        "pallet",
-        str(record["pallet"]),
-        {"location": record["to_location"]},
+    _move_pallet(
+        store,
+        record,
+        record["to_location"],
         actor,
         "pallet_moved",
         f"{record['from_location']} to {record['to_location']}",
@@ -144,13 +151,8 @@ def _pallet_movement_before_transition(
             f"pallet {pallet['code']!r} now sits at {pallet['location']!r}; "
             "this movement no longer describes its position",
         )
-    store.adjust(
-        "pallet",
-        str(record["pallet"]),
-        {"location": record["from_location"]},
-        actor,
-        "pallet_movement_voided",
-        str(record["code"]),
+    _move_pallet(
+        store, record, record["from_location"], actor, "pallet_movement_voided", str(record["code"])
     )
 
 

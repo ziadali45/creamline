@@ -55,9 +55,7 @@ def flag_name(field_name: str) -> str:
 
 
 def _add_field_flags(parser: argparse.ArgumentParser, entity: Entity) -> None:
-    for item in entity.fields:
-        if item.secret:
-            continue
+    for item in entity.public_fields():
         help_text = item.help or item.kind
         if not item.help and item.kind == "ref":
             help_text = f"code of {item.ref}"
@@ -142,9 +140,7 @@ def _convert(item: Field, raw: str) -> Value:
 
 def _field_values(entity: Entity, args: argparse.Namespace) -> dict[str, Value]:
     values: dict[str, Value] = {}
-    for item in entity.fields:
-        if item.secret:
-            continue
+    for item in entity.public_fields():
         raw = getattr(args, item.name, None)
         if raw is not None:
             values[item.name] = _convert(item, str(raw))

@@ -160,25 +160,25 @@ def _close_transition(store: Store, record: Record, target: str, actor: str) -> 
         )
 
 
+def _set_closed_on(
+    store: Store, record: Record, actor: str, closed_on: str | None, action: str
+) -> None:
+    """Stamp or clear the period close date, audited by period."""
+    store.adjust(
+        "period_close",
+        str(record["code"]),
+        {"closed_on": closed_on},
+        actor,
+        action,
+        str(record["period"]),
+    )
+
+
 def _close_after(store: Store, record: Record, actor: str) -> None:
     if record["status"] == "closed" and not record.get("closed_on"):
-        store.adjust(
-            "period_close",
-            str(record["code"]),
-            {"closed_on": date.today().isoformat()},
-            actor,
-            "period_closed",
-            str(record["period"]),
-        )
+        _set_closed_on(store, record, actor, date.today().isoformat(), "period_closed")
     if record["status"] == "open" and record.get("closed_on"):
-        store.adjust(
-            "period_close",
-            str(record["code"]),
-            {"closed_on": None},
-            actor,
-            "period_reopened",
-            str(record["period"]),
-        )
+        _set_closed_on(store, record, actor, None, "period_reopened")
 
 
 register("journal_line", validate=_line_validate)

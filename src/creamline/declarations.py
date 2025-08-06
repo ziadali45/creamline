@@ -97,6 +97,15 @@ class Entity:
     def table_name(self) -> str:
         return self.table or plural_name(self.name)
 
+    def public_fields(self) -> tuple[Field, ...]:
+        """Fields that may leave the store: everything but secrets.
+
+        CLI flags, import/export, and the bundle schema all state
+        this exclusion; it lives here so a secret field cannot leak
+        through one surface that forgot to skip it.
+        """
+        return tuple(item for item in self.fields if not item.secret)
+
     def field_named(self, name: str) -> Field | None:
         for item in self.fields:
             if item.name == name:

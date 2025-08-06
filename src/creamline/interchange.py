@@ -89,9 +89,7 @@ def row_schema(entity: Entity) -> dict[str, object]:
         "updated_at": {"type": ["string", "null"]},
         "created_by": {"type": ["string", "null"]},
     }
-    for item in entity.fields:
-        if item.secret:
-            continue
+    for item in entity.public_fields():
         if item.kind in ("int", "cents", "ml", "grams", "bp", "mdeg", "count", "bool"):
             schema: dict[str, object] = {"type": ["integer", "null"]}
             if item.minimum is not None:
@@ -105,7 +103,7 @@ def row_schema(entity: Entity) -> dict[str, object]:
         else:
             schema = {"type": ["string", "null"]}
         properties[item.name] = schema
-    required = ["code"] + [item.name for item in entity.fields if item.required and not item.secret]
+    required = ["code"] + [item.name for item in entity.public_fields() if item.required]
     return {
         "type": "object",
         "properties": properties,
@@ -190,9 +188,7 @@ def _import_row(
             "allow-status-import option to accept it",
         )
     values: dict[str, Value] = {}
-    for item in entity.fields:
-        if item.secret:
-            continue
+    for item in entity.public_fields():
         value = row.get(item.name)
         if value is None or isinstance(value, (str, int)):
             values[item.name] = value
@@ -207,9 +203,7 @@ def export_csv(store: Store, entity_name: str) -> str:
     entity = store.entity(entity_name)
     rows = [mask_secrets(entity, row) for row in store.all_records(entity_name)]
     buffer = io.StringIO()
-    fieldnames = ["code", "status", "version"] + [
-        item.name for item in entity.fields if not item.secret
-    ]
+    fieldnames = ["code", "status", "version"] + [item.name for item in entity.public_fields()]
     writer = csv.DictWriter(buffer, fieldnames=fieldnames, extrasaction="ignore")
     writer.writeheader()
     for row in rows:

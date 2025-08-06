@@ -94,11 +94,25 @@ def _weighing_validate(store: Store, values: Record) -> None:
         )
 
 
-def _weighing_after_create(store: Store, record: Record, actor: str) -> None:
+def _set_wheel_weight(
+    store: Store, record: Record, weight: Value, actor: str, action: str, detail: str
+) -> None:
+    """Point the wheel at its latest weighing weight, audited."""
     store.adjust(
         "cheese_wheel",
         str(record["wheel"]),
-        {"current_weight_grams": record["weight_grams"]},
+        {"current_weight_grams": weight},
+        actor,
+        action,
+        detail,
+    )
+
+
+def _weighing_after_create(store: Store, record: Record, actor: str) -> None:
+    _set_wheel_weight(
+        store,
+        record,
+        record["weight_grams"],
         actor,
         "wheel_weighed",
         f"{record['weight_grams']}g on {record['weighed_on']}",
@@ -115,13 +129,8 @@ def _weighing_before_transition(store: Store, record: Record, target: str, actor
         if row["code"] != record["code"]
     ]
     restored = remaining[-1]["weight_grams"] if remaining else wheel["weight_grams"]
-    store.adjust(
-        "cheese_wheel",
-        str(record["wheel"]),
-        {"current_weight_grams": restored},
-        actor,
-        "wheel_weighing_voided",
-        f"restored to {restored}g",
+    _set_wheel_weight(
+        store, record, restored, actor, "wheel_weighing_voided", f"restored to {restored}g"
     )
 
 
