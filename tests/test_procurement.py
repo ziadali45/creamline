@@ -4,21 +4,23 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seed, seeder
+from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seeder
 
 from creamline.domain_procurement import order_total_cents, procurement_summary
 
 
-def seed_order(seeded: SeedStore, code: str = "po-1", **overrides: object) -> None:
+def ensure_vendor(seeded: SeedStore) -> None:
+    """Seed the culture vendor once; prerequisite for purchase orders."""
     if seeded.find("vendor", "culture-co") is None:
         seeded.make("vendor", "culture-co", name="Culture Co", supplies="cultures")
-    seed(
-        seeded,
-        "purchase_order",
-        code,
-        {"vendor": "culture-co", "ordered_on": "2026-06-01", "expected_on": "2026-06-08"},
-        overrides,
-    )
+
+
+seed_order = seeder(
+    "purchase_order",
+    {"vendor": "culture-co", "ordered_on": "2026-06-01", "expected_on": "2026-06-08"},
+    code="po-1",
+    needs=(ensure_vendor,),
+)
 
 
 seed_line = seeder(

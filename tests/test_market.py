@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import MAKER, Cli, SeedStore, refuses, seed, seed_customer, seeder
+from conftest import MAKER, Cli, SeedStore, ensure_customer, refuses, seeder
 
 from creamline.domain_market import market_summary, send_box, subscriptions_due
 
@@ -41,23 +41,23 @@ PLAN_DEFAULTS = {
 }
 
 
-def seed_subscription(seeded: SeedStore, code: str = "sub-1", **overrides: object) -> None:
-    if seeded.find("customer", "deli") is None:
-        seed_customer(seeded)
+def ensure_plan(seeded: SeedStore) -> None:
+    """Seed the monthly club plan once; prerequisite for subscriptions."""
     if seeded.find("subscription_plan", "club-monthly") is None:
         seeded.make("subscription_plan", "club-monthly", **PLAN_DEFAULTS)
-    seed(
-        seeded,
-        "subscription",
-        code,
-        {
-            "customer": "deli",
-            "plan": "club-monthly",
-            "started_on": "2026-06-01",
-            "next_box_on": "2026-06-01",
-        },
-        overrides,
-    )
+
+
+seed_subscription = seeder(
+    "subscription",
+    {
+        "customer": "deli",
+        "plan": "club-monthly",
+        "started_on": "2026-06-01",
+        "next_box_on": "2026-06-01",
+    },
+    code="sub-1",
+    needs=(ensure_customer, ensure_plan),
+)
 
 
 def test_market_sales_totals_exclude_voided(seeded: SeedStore) -> None:

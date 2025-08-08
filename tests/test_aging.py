@@ -4,14 +4,15 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from conftest import Cli, make, refuses, seed, seeder
+from conftest import Cli, make, refuses, seeder
 from test_moulding import seed_run
 
 from creamline.domain_aging import wheel_info
 from creamline.store import Store
 
 
-def seed_wheel(store: Store, code: str = "wheel-1", **overrides: object) -> None:
+def _ensure_wheel_prereqs(store: Store) -> None:
+    """Seed the moulding run and cave a default wheel sits in, once."""
     if store.find("moulding_run", "run-1") is None:
         seed_run(store)
     if store.find("aging_room", "cave-1") is None:
@@ -24,20 +25,21 @@ def seed_wheel(store: Store, code: str = "wheel-1", **overrides: object) -> None
             temperature_mdeg=12000,
             humidity_bp=9000,
         )
-    seed(
-        store,
-        "cheese_wheel",
-        code,
-        {
-            "run": "run-1",
-            "room": "cave-1",
-            "weight_grams": 10_000,
-            "made_on": "2026-06-03",
-            "min_age_days": 60,
-            "style": "cheddar",
-        },
-        overrides,
-    )
+
+
+seed_wheel = seeder(
+    "cheese_wheel",
+    {
+        "run": "run-1",
+        "room": "cave-1",
+        "weight_grams": 10_000,
+        "made_on": "2026-06-03",
+        "min_age_days": 60,
+        "style": "cheddar",
+    },
+    code="wheel-1",
+    needs=(_ensure_wheel_prereqs,),
+)
 
 
 def test_room_capacity(seeded: Store) -> None:

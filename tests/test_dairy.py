@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import pytest
-from conftest import Cli, SeedStore, refuses, seed, seeder
-from test_storage import seed_silo
+from conftest import Cli, SeedStore, refuses, seeder
+from test_storage import ensure_silo
 from test_vats import seed_vat_batch
 
 from creamline.domain_dairy import churn_yield, dairy_summary, max_butter_grams
@@ -31,42 +31,33 @@ seed_whey_contract = seeder(
 )
 
 
-def seed_cream(seeded: SeedStore, code: str = "cream-1", **overrides: object) -> None:
-    if seeded.find("silo", "silo-1") is None:
-        seed_silo(seeded)
-    seed(
-        seeded,
-        "cream_batch",
-        code,
-        {
-            "silo": "silo-1",
-            "separated_on": "2026-06-05",
-            "input_ml": 1_000_000,
-            "cream_ml": 120_000,
-            "skim_ml": 880_000,
-            "fat_bp": 4000,
-        },
-        overrides,
-    )
+seed_cream = seeder(
+    "cream_batch",
+    {
+        "silo": "silo-1",
+        "separated_on": "2026-06-05",
+        "input_ml": 1_000_000,
+        "cream_ml": 120_000,
+        "skim_ml": 880_000,
+        "fat_bp": 4000,
+    },
+    code="cream-1",
+    needs=(ensure_silo,),
+)
 
-
-def seed_yoghurt(seeded: SeedStore, code: str = "yog-1", **overrides: object) -> None:
-    if seeded.find("silo", "silo-1") is None:
-        seed_silo(seeded)
-    seed(
-        seeded,
-        "yoghurt_batch",
-        code,
-        {
-            "silo": "silo-1",
-            "cultured_on": "2026-06-05",
-            "milk_ml": 500_000,
-            "incubation_minutes": 360,
-            "incubation_mdeg": 43_000,
-            "final_ph_milli": 4500,
-        },
-        overrides,
-    )
+seed_yoghurt = seeder(
+    "yoghurt_batch",
+    {
+        "silo": "silo-1",
+        "cultured_on": "2026-06-05",
+        "milk_ml": 500_000,
+        "incubation_minutes": 360,
+        "incubation_mdeg": 43_000,
+        "final_ph_milli": 4500,
+    },
+    code="yog-1",
+    needs=(ensure_silo,),
+)
 
 
 def test_separation_must_reconcile_exactly(seeded: SeedStore) -> None:

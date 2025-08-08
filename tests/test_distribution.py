@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from conftest import Cli, SeedStore, ensure_customer, refuses, seed_customer, seeder
-from test_packaging import seed_lot
+from test_packaging import ensure_lot, seed_lot
 
 seed_store_room = seeder(
     "cold_store",
@@ -35,22 +35,18 @@ def seed_run(seeded: SeedStore, code: str | None = None, **overrides: object) ->
     _seed_run(seeded, code, **overrides)
 
 
-_seed_shipment = seeder(
+def ensure_delivery_run(seeded: SeedStore) -> None:
+    """Seed the default delivery run once; prerequisite for shipments."""
+    if seeded.find("delivery_run", "run-1") is None:
+        seed_run(seeded)
+
+
+seed_shipment = seeder(
     "shipment",
     {"delivery_run": "run-1", "customer": "deli", "finished_lot": "lot-1", "units": 12},
     code="ship-1",
+    needs=(ensure_delivery_run, ensure_customer, ensure_lot),
 )
-
-
-def seed_shipment(seeded: SeedStore, code: str | None = None, **overrides: object) -> None:
-    """Seed a shipment, ensuring run, customer, and lot exist first."""
-    if seeded.find("delivery_run", "run-1") is None:
-        seed_run(seeded)
-    if seeded.find("customer", "deli") is None:
-        seed_customer(seeded)
-    if seeded.find("finished_lot", "lot-1") is None:
-        seed_lot(seeded)
-    _seed_shipment(seeded, code, **overrides)
 
 
 def test_excursion_log_needs_corrective_action(seeded: SeedStore) -> None:

@@ -2,45 +2,49 @@
 
 from __future__ import annotations
 
-from conftest import Cli, refuses, seed, seeder
+from conftest import Cli, refuses, seeder
 
 from creamline.store import Store
 
-
-def seed_run(store: Store, **overrides: object) -> None:
-    seed(
-        store,
-        "packaging_run",
-        "pack-1",
-        {
-            "product_name": "Cheddar 500g",
-            "packed_on": "2026-09-05",
-            "units": 100,
-            "unit_weight_grams": 500,
-            "shelf_life_days": 90,
-        },
-        overrides,
-    )
+seed_run = seeder(
+    "packaging_run",
+    {
+        "product_name": "Cheddar 500g",
+        "packed_on": "2026-09-05",
+        "units": 100,
+        "unit_weight_grams": 500,
+        "shelf_life_days": 90,
+    },
+    code="pack-1",
+)
 
 
-def seed_lot(store: Store, code: str = "lot-1", **overrides: object) -> None:
+def ensure_packaging_run(store: Store) -> None:
+    """Seed the default packaging run once; prerequisite for lots."""
     if store.find("packaging_run", "pack-1") is None:
         seed_run(store)
-    seed(
-        store,
-        "finished_lot",
-        code,
-        {
-            "run": "pack-1",
-            "product_name": "Cheddar 500g",
-            "units": 100,
-            "unit_weight_grams": 500,
-            "packed_on": "2026-09-05",
-            "expires_on": "2026-12-04",
-            "unit_price_cents": 850,
-        },
-        overrides,
-    )
+
+
+seed_lot = seeder(
+    "finished_lot",
+    {
+        "run": "pack-1",
+        "product_name": "Cheddar 500g",
+        "units": 100,
+        "unit_weight_grams": 500,
+        "packed_on": "2026-09-05",
+        "expires_on": "2026-12-04",
+        "unit_price_cents": 850,
+    },
+    code="lot-1",
+    needs=(ensure_packaging_run,),
+)
+
+
+def ensure_lot(store: Store) -> None:
+    """Seed the default finished lot once; prerequisite for shipments."""
+    if store.find("finished_lot", "lot-1") is None:
+        seed_lot(store)
 
 
 seed_labels = seeder(

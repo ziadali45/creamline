@@ -15,6 +15,12 @@ def seed_silo(store: Store, code: str = "silo-1", capacity: int = 10_000_000) ->
     )
 
 
+def ensure_silo(store: Store) -> None:
+    """Seed the default silo once; prerequisite for dairy batches."""
+    if store.find("silo", "silo-1") is None:
+        seed_silo(store)
+
+
 seed_transfer = seeder(
     "silo_transfer",
     {

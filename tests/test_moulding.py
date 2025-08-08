@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, Cli, refuses, seed, seeder
+from conftest import MAKER, Cli, refuses, seeder
 from test_vats import seed_vat_batch
 
 from creamline.store import Store
@@ -13,39 +13,37 @@ seed_brine_test = seeder(
 )
 
 
-def seed_run(store: Store, **overrides: object) -> None:
+def _ensure_moulding_batch(store: Store) -> None:
+    """Seed the completed vat batch the moulding run draws on, once."""
     if store.find("vat_batch", "batch-1") is None:
         seed_vat_batch(store)
         store.update("vat_batch", "batch-1", actual_cheese_grams=420_000, whey_ml=3_500_000)
-    seed(
-        store,
-        "moulding_run",
-        "run-1",
-        {
-            "batch": "batch-1",
-            "moulded_on": "2026-06-03",
-            "mould_count": 42,
-            "wheel_weight_grams": 10_000,
-            "total_grams": 420_000,
-        },
-        overrides,
-    )
 
 
-def seed_brine(store: Store, **overrides: object) -> None:
-    seed(
-        store,
-        "brine_batch",
-        "brine-a",
-        {
-            "name": "Brine A",
-            "concentration_bp": 2000,
-            "volume_ml": 2_000_000,
-            "made_on": "2026-06-01",
-            "max_reuses": 2,
-        },
-        overrides,
-    )
+seed_run = seeder(
+    "moulding_run",
+    {
+        "batch": "batch-1",
+        "moulded_on": "2026-06-03",
+        "mould_count": 42,
+        "wheel_weight_grams": 10_000,
+        "total_grams": 420_000,
+    },
+    code="run-1",
+    needs=(_ensure_moulding_batch,),
+)
+
+seed_brine = seeder(
+    "brine_batch",
+    {
+        "name": "Brine A",
+        "concentration_bp": 2000,
+        "volume_ml": 2_000_000,
+        "made_on": "2026-06-01",
+        "max_reuses": 2,
+    },
+    code="brine-a",
+)
 
 
 seed_immersion = seeder(
