@@ -29,12 +29,17 @@ def command_words(registry: Registry) -> dict[str, list[str]]:
     return {group: sorted(names) for group, names in sorted(words.items())}
 
 
+def _case_lines(words: dict[str, list[str]], template: str) -> str:
+    """One case arm per command group, in the shell's own syntax."""
+    return "\n".join(
+        template.format(group=group, joined=" ".join(names)) for group, names in words.items()
+    )
+
+
 def _bash_case(words: dict[str, list[str]]) -> str:
-    lines = []
-    for group, names in words.items():
-        joined = " ".join(names)
-        lines.append(f'        {group}) COMPREPLY=( $(compgen -W "{joined}" -- "$cur") ) ;;')
-    return "\n".join(lines)
+    return _case_lines(
+        words, '        {group}) COMPREPLY=( $(compgen -W "{joined}" -- "$cur") ) ;;'
+    )
 
 
 def _shell_words(registry: Registry | None) -> tuple[dict[str, list[str]], str, str, str]:
@@ -71,11 +76,7 @@ complete -F _creamline creamline
 
 
 def _zsh_case(words: dict[str, list[str]]) -> str:
-    lines = []
-    for group, names in words.items():
-        joined = " ".join(names)
-        lines.append(f"        {group}) _values 'command' {joined} ;;")
-    return "\n".join(lines)
+    return _case_lines(words, "        {group}) _values 'command' {joined} ;;")
 
 
 def render_zsh(registry: Registry | None = None) -> str:

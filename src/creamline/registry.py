@@ -80,10 +80,8 @@ def parse_flow(spec: str) -> tuple[tuple[str, ...], str, tuple[tuple[str, tuple[
     """
     transitions: list[tuple[str, tuple[str, ...]]] = []
     states: list[str] = []
-    for clause in spec.split(";"):
-        clause = clause.strip()
-        if not clause:
-            continue
+    clauses = [part.strip() for part in spec.split(";") if part.strip()]
+    for clause in clauses:
         source, _, targets = clause.partition(">")
         source = source.strip()
         target_tuple = tuple(t.strip() for t in targets.split("|") if t.strip())

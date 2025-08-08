@@ -7,7 +7,7 @@ temperatures are the recorded evidence, never recomputed here.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from creamline.declarations import Record
 from creamline.domain_cold_chain_analytics import is_warm, warm_count
@@ -16,6 +16,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    due_within,
     grouped_by,
     latest_by,
     period_report,
@@ -214,11 +215,7 @@ def _calibration_row(row: Record, today: date) -> dict[str, object]:
 
 def calibration_due(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
     """Live loggers whose calibration falls due inside the window."""
-    horizon = today + timedelta(days=within_days)
-    loggers = [
-        row
-        for row in store.all_records("temperature_logger")
-        if row["status"] != "retired" and (date_of(row["calibration_due_on"]) or horizon) <= horizon
-    ]
+    live = [row for row in store.all_records("temperature_logger") if row["status"] != "retired"]
+    loggers = due_within(live, "calibration_due_on", today, within_days, include_overdue=True)
     rows = [_calibration_row(row, today) for row in loggers]
     return sorted_by(rows, "calibration_due_on")

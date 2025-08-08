@@ -9,7 +9,7 @@ clock spans into paid minutes with overlap refused at entry.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from creamline.declarations import Record, Value
 from creamline.domain_workforce_analytics import competent_holders, current_competencies
@@ -21,6 +21,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    due_within,
     grouped_by,
     period_report,
     period_rows,
@@ -207,7 +208,7 @@ def overtime_report(store: Store, period: str) -> dict[str, object]:
     )
 
 
-def _skill_cover(skill: str, holders: list[Record], horizon: str) -> dict[str, object]:
+def _skill_cover(skill: str, holders: list[Record], today: date) -> dict[str, object]:
     competent = competent_holders(holders)
     return {
         "skill": skill,
@@ -218,7 +219,8 @@ def _skill_cover(skill: str, holders: list[Record], horizon: str) -> dict[str, o
         "covered": len(competent) >= MINIMUM_COVER,
         "holders": sorted(str(r["staff"]) for r in competent),
         "expiring_within_60d": sorted(
-            str(r["code"]) for r in holders if str(r["expires_on"]) <= horizon
+            str(r["code"])
+            for r in due_within(holders, "expires_on", today, 60, include_overdue=True)
         ),
     }
 
@@ -226,8 +228,7 @@ def _skill_cover(skill: str, holders: list[Record], horizon: str) -> dict[str, o
 def competency_coverage(store: Store, today: date) -> dict[str, object]:
     """Competent cover per required skill, with expiry pressure."""
     by_skill = grouped_by(current_competencies(store, today), "skill")
-    horizon = (today + timedelta(days=60)).isoformat()
-    skills = [_skill_cover(skill, by_skill.get(skill, []), horizon) for skill in REQUIRED_SKILLS]
+    skills = [_skill_cover(skill, by_skill.get(skill, []), today) for skill in REQUIRED_SKILLS]
     expired = [
         row
         for row in store.all_records("competency", filters={"status": "current"})

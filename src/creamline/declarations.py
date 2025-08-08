@@ -106,6 +106,10 @@ class Entity:
         """
         return tuple(item for item in self.fields if not item.secret)
 
+    def ref_fields(self) -> tuple[Field, ...]:
+        """Reference fields in declaration order, for batched checks."""
+        return tuple(item for item in self.fields if item.kind == "ref")
+
     def field_named(self, name: str) -> Field | None:
         for item in self.fields:
             if item.name == name:

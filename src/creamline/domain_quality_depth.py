@@ -15,7 +15,7 @@ from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, period_report, period_rows, pick
+from creamline.summaries import as_of_report, count_by, due_within, period_report, period_rows, pick
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -137,7 +137,6 @@ def retained_samples(store: Store, today: date) -> dict[str, object]:
     """Stored retained samples, disposal overdue and expiring named."""
     samples = store.all_records("retained_sample")
     stored = [s for s in samples if s["status"] in ("stored", "tested")]
-    horizon = (today + timedelta(days=30)).isoformat()
     return as_of_report(
         today,
         stored_count=len(stored),
@@ -149,8 +148,7 @@ def retained_samples(store: Store, today: date) -> dict[str, object]:
         ],
         expiring_within_30d=[
             pick(s, "code", "finished_lot", "retain_until")
-            for s in stored
-            if today.isoformat() <= str(s["retain_until"]) <= horizon
+            for s in due_within(stored, "retain_until", today, 30)
         ],
         tested_count=sum(1 for s in samples if s["status"] == "tested"),
         disposed_count=sum(1 for s in samples if s["status"] == "disposed"),

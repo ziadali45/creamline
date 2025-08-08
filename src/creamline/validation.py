@@ -110,13 +110,10 @@ def check_references(
     The first missing reference in declaration order is reported.
     """
     wanted: dict[str, list[tuple[Field, str]]] = {}
-    for item in entity.fields:
-        if item.kind != "ref":
-            continue
+    for item in entity.ref_fields():
         value = values.get(item.name)
-        if value is None or value == "":
-            continue
-        wanted.setdefault(item.ref, []).append((item, str(value)))
+        if value is not None and value != "":
+            wanted.setdefault(item.ref, []).append((item, str(value)))
     missing: dict[str, str] = {}
     for target_name, pairs in wanted.items():
         target = registry.get(target_name)
@@ -130,7 +127,7 @@ def check_references(
         for item, code in pairs:
             if code not in found:
                 missing[item.name] = code
-    for item in entity.fields:
+    for item in entity.ref_fields():
         if item.name in missing:
             raise ValidationError(
                 "missing_reference",

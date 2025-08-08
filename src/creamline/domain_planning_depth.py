@@ -8,7 +8,7 @@ capacity, so the same vat cannot be promised twice in one day.
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import date
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
@@ -17,6 +17,7 @@ from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
+    due_within,
     grouped_by,
     period_report,
     period_rows,
@@ -266,13 +267,12 @@ def _vat_row(code: str, reservations: list[Record], vat: Record | None) -> dict[
 
 def vat_utilisation(store: Store, today: date) -> dict[str, object]:
     """Reserved vat capacity over the next fourteen days, by vat."""
-    horizon = (today + timedelta(days=14)).isoformat()
-    reservations = [
+    booked = [
         row
         for row in store.all_records("capacity_reservation")
         if row["status"] in ("reserved", "used")
-        and today.isoformat() <= str(row["reserved_on"]) <= horizon
     ]
+    reservations = due_within(booked, "reserved_on", today, 14)
     vats = {str(v["code"]): v for v in store.all_records("cheese_vat")}
     vat_groups = sorted(grouped_by(reservations, "vat").items())
     rows = [_vat_row(code, group, vats.get(code)) for code, group in vat_groups]
