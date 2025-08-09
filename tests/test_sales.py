@@ -50,8 +50,12 @@ seed_invoice = seeder(
 
 
 def seed_stock(store: Store) -> None:
-    seed_lot(store, "lot-early", units=30, packed_on="2026-08-01", expires_on="2026-10-30")
-    seed_lot(store, "lot-late", units=50)
+    lots = (
+        ("lot-early", {"units": 30, "packed_on": "2026-08-01", "expires_on": "2026-10-30"}),
+        ("lot-late", {"units": 50}),
+    )
+    for code, fields in lots:
+        seed_lot(store, code, **fields)
 
 
 def test_fulfil_allocates_fefo_and_invoices(seeded: Store) -> None:

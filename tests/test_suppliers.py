@@ -25,7 +25,15 @@ def seed_supplier(store: Store, code: str = "hill-farm") -> None:
     store.transition("supplier", code, "active", ADMIN)
 
 
-_seed_contract = seeder(
+def ensure_hill_farm(store: Store) -> None:
+    """Seed the default contract supplier once, active."""
+    if store.find("supplier", "hill-farm") is None:
+        seed_supplier(store)
+
+
+# A contract for another supplier states it explicitly and seeds
+# that supplier first; the ensured prerequisite is hill-farm.
+seed_contract = seeder(
     "contract",
     {
         "supplier": "hill-farm",
@@ -38,15 +46,8 @@ _seed_contract = seeder(
         "protein_premium_bp": 20,
     },
     code="hill-2026",
+    needs=(ensure_hill_farm,),
 )
-
-
-def seed_contract(store: Store, code: str | None = None, **overrides: object) -> None:
-    """Seed a contract, ensuring its supplier exists and is active."""
-    supplier = str(overrides.get("supplier", "hill-farm"))
-    if store.find("supplier", supplier) is None:
-        seed_supplier(store, supplier)
-    _seed_contract(store, code, **overrides)
 
 
 seed_slot = seeder(

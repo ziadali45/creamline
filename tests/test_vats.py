@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, QA, Cli, refuses, seed, seeder
+from conftest import MAKER, QA, Cli, refuses, seeder
 
 from creamline.domain_vats import batch_yield, expected_cheese_grams
 from creamline.store import Store
@@ -25,30 +25,31 @@ seed_culture = seeder(
 )
 
 
-def seed_vat_batch(store: Store, **overrides: object) -> None:
+def ensure_big_vat(store: Store) -> None:
+    """Seed vat-1 at five million millilitres once (batch fixture)."""
     if store.find("cheese_vat", "vat-1") is None:
         store.create("cheese_vat", "vat-1", {"name": "Vat 1", "capacity_ml": 5_000_000}, MAKER)
-    seed(
-        store,
-        "vat_batch",
-        "batch-1",
-        {
-            "vat": "vat-1",
-            "cheese_style": "cheddar",
-            "started_on": "2026-06-02",
-            "milk_volume_ml": 4_000_000,
-            "milk_fat_bp": 390,
-            "milk_protein_bp": 330,
-            "expected_yield_bp": 1000,
-        },
-        overrides,
-    )
+
+
+seed_vat_batch = seeder(
+    "vat_batch",
+    {
+        "vat": "vat-1",
+        "cheese_style": "cheddar",
+        "started_on": "2026-06-02",
+        "milk_volume_ml": 4_000_000,
+        "milk_fat_bp": 390,
+        "milk_protein_bp": 330,
+        "expected_yield_bp": 1000,
+    },
+    code="batch-1",
+    needs=(ensure_big_vat,),
+)
 
 
 def seed_completed_batch(store: Store, code: str = "batch-1", **overrides: object) -> None:
     """One completed batch: vat ensured, seeded, walked through the flow."""
-    if store.find("cheese_vat", "vat-1") is None:
-        store.create("cheese_vat", "vat-1", {"name": "Vat 1", "capacity_ml": 5_000_000}, MAKER)
+    ensure_big_vat(store)
     seed_batch(store, code, **overrides)
     for target in ("filling", "ripening", "cutting", "cooking", "draining", "completed"):
         store.transition("vat_batch", code, target, MAKER)
