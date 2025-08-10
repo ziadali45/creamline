@@ -11,17 +11,11 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
+from creamline.domain_recipes import cost_per_kg_cents, costing_total, expected_grams_per_100l
 from creamline.domain_recipes_depth import PARAMETERS
 from creamline.store_api import Store
 from creamline.summaries import pick
 from creamline.units import ratio_bp
-
-COST_FIELDS = (
-    "milk_cost_cents_per_100l",
-    "ingredient_cost_cents_per_100l",
-    "labour_cost_cents_per_100l",
-    "packaging_cost_cents_per_100l",
-)
 
 
 def _trial_row(row: Record, target: int) -> dict[str, object]:
@@ -124,9 +118,9 @@ def parameter_sheet(store: Store, recipe_code: str) -> dict[str, object]:
 
 
 def _costing_row(costing: Record, recipe: Record) -> dict[str, object]:
-    total = sum(int(costing[field] or 0) for field in COST_FIELDS)
+    total = costing_total(costing)
     yield_bp = int(recipe["target_yield_bp"] or 0)
-    expected_grams = yield_bp * 10  # 100l milk at 1g/ml, yield applied
+    expected_grams = expected_grams_per_100l(yield_bp)
     return {
         **pick(costing, "code", "recipe", "costed_on"),
         "style": recipe["style"],
@@ -136,7 +130,7 @@ def _costing_row(costing: Record, recipe: Record) -> dict[str, object]:
         if total
         else 0,
         "expected_cheese_grams_per_100l": expected_grams,
-        "cost_per_kg_cents": total * 1000 // expected_grams if expected_grams else None,
+        "cost_per_kg_cents": cost_per_kg_cents(total, yield_bp),
     }
 
 

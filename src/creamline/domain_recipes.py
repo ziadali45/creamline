@@ -10,6 +10,7 @@ mass applies the target yield basis points to milk mass at
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 
 from creamline.declarations import Record
@@ -20,6 +21,33 @@ from creamline.store_api import Store
 from creamline.summaries import merged_summary, pick
 
 ML_PER_100L = 100_000
+
+# Costing components in report order: short name, stored field.
+# One home so the validator, costing report, and variance
+# analytics cannot drift on which lines make a costing total.
+COST_COMPONENTS = (
+    ("milk", "milk_cost_cents_per_100l"),
+    ("ingredient", "ingredient_cost_cents_per_100l"),
+    ("labour", "labour_cost_cents_per_100l"),
+    ("packaging", "packaging_cost_cents_per_100l"),
+)
+COST_FIELDS = tuple(field for _name, field in COST_COMPONENTS)
+
+
+def costing_total(costing: Mapping[str, object]) -> int:
+    """Total cents per 100 litres across the four cost lines."""
+    return sum(int(str(costing.get(field) or 0)) for field in COST_FIELDS)
+
+
+def expected_grams_per_100l(yield_bp: int) -> int:
+    """Cheese grams from 100 litres at a yield, milk at 1 g/ml."""
+    return yield_bp * 10
+
+
+def cost_per_kg_cents(total_cents_per_100l: int, yield_bp: int) -> int | None:
+    """Cents per kilogram at a yield; None when yield is unstated."""
+    grams = expected_grams_per_100l(yield_bp)
+    return total_cents_per_100l * 1000 // grams if grams else None
 
 
 def _ingredient_validate(store: Store, values: Record, existing: Record | None) -> None:

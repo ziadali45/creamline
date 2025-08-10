@@ -10,6 +10,7 @@ until a verified trial backs them.
 from __future__ import annotations
 
 from creamline.declarations import Record, Value
+from creamline.domain_recipes import costing_total
 from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status, require_unique
 from creamline.hooks import register
@@ -96,15 +97,7 @@ def _parameter_validate(store: Store, values: dict[str, Value], existing: Record
 
 def _costing_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
     _live_recipe(store, values)
-    total = sum(
-        int(values.get(field) or 0)
-        for field in (
-            "milk_cost_cents_per_100l",
-            "ingredient_cost_cents_per_100l",
-            "labour_cost_cents_per_100l",
-            "packaging_cost_cents_per_100l",
-        )
-    )
+    total = costing_total(values)
     if total <= 0:
         raise ValidationError(
             "costing_total_zero", "a costing whose every line is zero prices cheese at nothing"
