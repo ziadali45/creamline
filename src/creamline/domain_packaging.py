@@ -16,7 +16,15 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import due_within, merged_summary, pick, records_by_code, sorted_by, sum_by
+from creamline.summaries import (
+    due_within,
+    grouped_by,
+    merged_summary,
+    pick,
+    records_by_code,
+    sorted_by,
+    sum_by,
+)
 from creamline.units import date_of, ratio_bp
 
 LABEL_SPOILAGE_BP = 500
@@ -158,13 +166,13 @@ def _pallet_movement_before_transition(
 
 def pallet_locations(store: Store) -> dict[str, object]:
     """Stored pallets grouped by location with unit totals."""
-    locations: dict[str, dict[str, int]] = {}
-    for row in store.all_records("pallet", filters={"status": "stored"}):
-        cell = locations.setdefault(str(row["location"]), {"pallets": 0, "units": 0})
-        cell["pallets"] += 1
-        cell["units"] += int(row["units"] or 0)
+    stored = grouped_by(store.all_records("pallet", filters={"status": "stored"}), "location")
+    locations = {
+        location: {"pallets": len(rows), "units": sum(int(row["units"] or 0) for row in rows)}
+        for location, rows in sorted(stored.items())
+    }
     return {
-        "locations": dict(sorted(locations.items())),
+        "locations": locations,
         "total_pallets": sum(cell["pallets"] for cell in locations.values()),
         "total_units": sum(cell["units"] for cell in locations.values()),
     }
@@ -203,6 +211,20 @@ def _label_reprint_validate(store: Store, values: Record) -> None:
         )
 
 
+def _reprint_row(code: str, rows: list[Record], batch: Record) -> dict[str, object]:
+    original = int(batch["label_count"] or 0)
+    reprinted = sum(int(row["units"] or 0) for row in rows)
+    return {
+        "label_batch": code,
+        **pick(batch, "run", "status"),
+        "original_labels": original,
+        "reprinted_units": reprinted,
+        "reprints": len(rows),
+        "reprint_bp": ratio_bp(reprinted, original) if original else 0,
+        "headroom_units": original - reprinted,
+    }
+
+
 def label_reprints(store: Store) -> dict[str, object]:
     """Reprint pressure per label batch, worst first.
 
@@ -211,31 +233,13 @@ def label_reprints(store: Store) -> dict[str, object]:
     point share makes that visible across batch sizes. Voided
     reprints and batches with none are omitted.
     """
-    by_batch: dict[str, dict[str, object]] = {}
     reprints = store.all_records("label_reprint", filters={"status": "recorded"})
     by_reason = sum_by(reprints, "reason", "units")
-    for row in reprints:
-        units = int(row["units"] or 0)
-        cell = by_batch.setdefault(str(row["label_batch"]), {"reprinted_units": 0, "reprints": 0})
-        cell["reprinted_units"] = int(str(cell["reprinted_units"])) + units
-        cell["reprints"] = int(str(cell["reprints"])) + 1
     label_batches = records_by_code(store, "label_batch")
-    batches: list[dict[str, object]] = []
-    for code, cell in by_batch.items():
-        batch = label_batches[code]
-        original = int(batch["label_count"] or 0)
-        reprinted = int(str(cell["reprinted_units"]))
-        batches.append(
-            {
-                "label_batch": code,
-                **pick(batch, "run", "status"),
-                "original_labels": original,
-                "reprinted_units": reprinted,
-                "reprints": cell["reprints"],
-                "reprint_bp": ratio_bp(reprinted, original) if original else 0,
-                "headroom_units": original - reprinted,
-            }
-        )
+    batches = [
+        _reprint_row(code, rows, label_batches[code])
+        for code, rows in grouped_by(reprints, "label_batch").items()
+    ]
     batches.sort(key=lambda row: (-int(str(row["reprint_bp"])), str(row["label_batch"])))
     return {
         "batches": batches,

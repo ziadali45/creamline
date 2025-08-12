@@ -19,7 +19,7 @@ from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.ordering import check_earlier_settled, check_sequence_unique
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick
+from creamline.summaries import latest_by, merged_summary, pick, sorted_by
 from creamline.units import date_of
 
 BRINE_MIN_BP = 1600
@@ -154,35 +154,26 @@ def salt_needed_grams(volume_ml: int, current_bp: int, target_bp: int = BRINE_TA
     return (volume_ml * deficit + 9_999) // 10_000
 
 
+def _tank_row(tank: Record, test: Record | None) -> dict[str, object]:
+    concentration = int((test or tank)["concentration_bp"] or 0)
+    return {
+        "brine": tank["code"],
+        **pick(tank, "name", "volume_ml"),
+        "concentration_bp": concentration,
+        "tested_on": test["tested_on"] if test is not None else None,
+        "in_band": BRINE_MIN_BP <= concentration <= BRINE_MAX_BP,
+        "salt_needed_grams": salt_needed_grams(int(tank["volume_ml"] or 0), concentration),
+        **pick(tank, "reuse_count", "max_reuses"),
+        "reuses_remaining": int(tank["max_reuses"] or 0) - int(tank["reuse_count"] or 0),
+    }
+
+
 def brine_health(store: Store) -> dict[str, object]:
     """Latest test per active brine tank with salt correction."""
-    latest: dict[str, Record] = {}
-    for row in store.all_records("brine_test", filters={"status": "recorded"}):
-        brine = str(row["brine"])
-        current = latest.get(brine)
-        if current is None or str(row["tested_on"]) > str(current["tested_on"]):
-            latest[brine] = row
-    tanks: list[dict[str, object]] = []
-    for tank in store.all_records("brine_batch", filters={"status": "active"}):
-        test = latest.get(str(tank["code"]))
-        concentration = (
-            int(test["concentration_bp"] or 0)
-            if test is not None
-            else int(tank["concentration_bp"] or 0)
-        )
-        tanks.append(
-            {
-                "brine": tank["code"],
-                **pick(tank, "name", "volume_ml"),
-                "concentration_bp": concentration,
-                "tested_on": test["tested_on"] if test is not None else None,
-                "in_band": 1600 <= concentration <= 2600,
-                "salt_needed_grams": salt_needed_grams(int(tank["volume_ml"] or 0), concentration),
-                **pick(tank, "reuse_count", "max_reuses"),
-                "reuses_remaining": int(tank["max_reuses"] or 0) - int(tank["reuse_count"] or 0),
-            }
-        )
-    tanks.sort(key=lambda row: str(row["brine"]))
+    tests = store.all_records("brine_test", filters={"status": "recorded"})
+    latest = latest_by(tests, "brine", "tested_on")
+    active = store.all_records("brine_batch", filters={"status": "active"})
+    tanks = sorted_by([_tank_row(tank, latest.get(str(tank["code"]))) for tank in active], "brine")
     return {
         "target_bp": BRINE_TARGET_BP,
         "tanks": tanks,
