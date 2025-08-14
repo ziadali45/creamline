@@ -5,11 +5,10 @@ Capture groups runs by vat batch over that batch's recorded
 actual cheese grams, so two runs share one denominator; zero
 actual is unrecorded, named and excluded. Trim is total grams
 against mould_count x target wheel weight. Gaps: no labour or
-price field on run, press cycle or immersion, so both are
-None and press minutes are machine time; removed_on is a date,
-so immersion duration is whole days and late means days x 24
-exceeds planned_hours; period immersions may belong to earlier
-runs, so their volume and cohort coverage are reported apart.
+price field, so both are None and press minutes are machine
+time; removed_on is a date, so duration is whole days and late
+means days x 24 exceeds planned_hours; period immersions may
+belong to earlier runs, so volume and cohort coverage are apart.
 Wheel current weight is affinage, unread; discarded is reject.
 """
 
@@ -32,7 +31,6 @@ from creamline.summaries import (
 from creamline.units import date_of, period_bounds
 
 _BASIS = {
-    "cohort": "moulding runs moulded in period, abandoned excluded and counted apart",
     "capture": "moulded grams per batch over actual_cheese_grams; zero named, excluded",
     "immersion_duration": "whole days; late when days x 24 exceeds planned_hours",
     "labour_and_value": "no labour/price field; both None, press minutes are machine time",
@@ -79,9 +77,7 @@ def _run_cells(groups: dict[str, list[Record]]) -> dict[str, dict[str, object]]:
 
 def _capture(runs: list[Record], batches: dict[str, Record]) -> dict[str, object]:
     by_batch = grouped_by(runs, "batch")
-    known = {
-        code: rows for code, rows in by_batch.items() if _n(batches[code], "actual_cheese_grams")
-    }
+    known = {c: r for c, r in by_batch.items() if _n(batches[c], "actual_cheese_grams")}
     moulded = sum(_total(rows, "total_grams") for rows in known.values())
     actual = sum(_n(batches[code], "actual_cheese_grams") for code in known)
     return {
