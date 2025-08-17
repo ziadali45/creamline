@@ -18,6 +18,7 @@ from creamline.domain_moulding import (
     immersion_due_on,
     moulding_summary,
 )
+from creamline.domain_moulding_analytics import moulding_yield_report
 from creamline.summaries import pick
 
 moulding = area_commands("moulding")
@@ -74,4 +75,10 @@ def immersions_due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 
 moulding.report(
     "brine-health", "latest brine test per tank with salt needed to restore target", brine_health
+)
+
+moulding.period(
+    "yield-analytics",
+    "batch capture, trim, press load, brine coverage and wheel rejects",
+    moulding_yield_report,
 )

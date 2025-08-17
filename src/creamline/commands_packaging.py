@@ -7,6 +7,7 @@ from creamline.domain_packaging import (
     packaging_summary,
     pallet_locations,
 )
+from creamline.domain_packaging_analytics import packaging_economics_report
 
 packaging = area_commands("packaging")
 
@@ -29,3 +30,9 @@ packaging.report(
 
 
 packaging.report("label-reprints", "label reprint pressure per batch and reason", label_reprints)
+
+packaging.period(
+    "economics",
+    "run-to-lot conversion, lot value, label spoilage and pallet coverage",
+    packaging_economics_report,
+)
