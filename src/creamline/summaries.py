@@ -113,6 +113,20 @@ def count_by(rows: Iterable[Mapping[str, object]], field: str) -> dict[str, int]
     return counts
 
 
+def cohort_head(dated: list[Record], kept: list[Record]) -> dict[str, object]:
+    """Head of a period cohort: kept count, abandoned, by status.
+
+    Period analytics that exclude abandoned runs state the same
+    three figures; the exclusion stays visible instead of the
+    abandoned silently vanishing from the denominator.
+    """
+    return {
+        "count": len(kept),
+        "abandoned": len(dated) - len(kept),
+        "by_status": dict(sorted(count_by(kept, "status").items())),
+    }
+
+
 def sum_by(
     rows: Iterable[Mapping[str, object]],
     key_field: str,

@@ -20,6 +20,7 @@ from creamline.declarations import Record
 from creamline.domain_moulding import BRINE_MAX_BP, BRINE_MIN_BP, immersion_due_on
 from creamline.store_api import Store
 from creamline.summaries import (
+    cohort_head,
     count_by,
     distribution,
     grouped_by,
@@ -262,9 +263,7 @@ def moulding_yield_report(store: Store, period: str) -> dict[str, object]:
         period,
         basis=_BASIS,
         runs={
-            "count": len(runs),
-            "abandoned": len(dated) - len(runs),
-            "by_status": dict(sorted(count_by(runs, "status").items())),
+            **cohort_head(dated, runs),
             "moulded_wheels": _total(runs, "mould_count"),
             "total_grams": _total(runs, "total_grams"),
             "nominal_grams": nominal,

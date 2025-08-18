@@ -25,6 +25,7 @@ from creamline.declarations import Record
 from creamline.domain_packaging import LABEL_SPOILAGE_BP
 from creamline.store_api import Store
 from creamline.summaries import (
+    cohort_head,
     count_by,
     distribution,
     grouped_by,
@@ -233,9 +234,7 @@ def packaging_economics_report(store: Store, period: str) -> dict[str, object]:
         period,
         basis=_BASIS,
         runs={
-            "count": len(runs),
-            "abandoned": len(dated) - len(runs),
-            "by_status": dict(sorted(count_by(runs, "status").items())),
+            **cohort_head(dated, runs),
             "units": _units(runs),
             "packed_grams": _grams(runs),
             "mean_unit_weight_grams": _grams(runs) // _units(runs) if _units(runs) else None,
