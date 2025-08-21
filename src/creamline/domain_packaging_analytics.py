@@ -25,10 +25,12 @@ from creamline.declarations import Record
 from creamline.domain_packaging import LABEL_SPOILAGE_BP
 from creamline.store_api import Store
 from creamline.summaries import (
+    codes_of,
     cohort_head,
     count_by,
     distribution,
     grouped_by,
+    missing_codes,
     period_report,
     period_rows,
     ratio_bp_or_none,
@@ -124,9 +126,7 @@ def _lots(runs: list[Record], lots: list[Record], period: str) -> dict[str, obje
             for run in runs
             if _units(by_run.get(str(run["code"]), [])) > int(run["units"] or 0)
         ),
-        "runs_without_lots": sorted(
-            str(run["code"]) for run in runs if str(run["code"]) not in by_run
-        ),
+        "runs_without_lots": missing_codes(runs, by_run),
         "lot_grams": _grams(lots),
         "value_cents": _value(lots),
         "value_per_kg_cents": _value(lots) * 1000 // _grams(lots) if _grams(lots) else None,
@@ -175,9 +175,7 @@ def _labels(
             if sum(int(row["label_count"] or 0) for row in by_run.get(str(run["code"]), []))
             > _allowance(int(run["units"] or 0))
         ),
-        "runs_without_labels": sorted(
-            str(run["code"]) for run in runs if str(run["code"]) not in by_run
-        ),
+        "runs_without_labels": missing_codes(runs, by_run),
         "by_template": {
             template: len(rows)
             for template, rows in sorted(
@@ -225,9 +223,9 @@ def packaging_economics_report(store: Store, period: str) -> dict[str, object]:
     period_bounds(period)
     dated = period_rows(store, "packaging_run", "packed_on", period)
     runs = [row for row in dated if row["status"] != "abandoned"]
-    run_codes = {str(run["code"]) for run in runs}
+    run_codes = codes_of(runs)
     lots = [row for row in store.all_records("finished_lot") if str(row["run"]) in run_codes]
-    lot_codes = {str(lot["code"]) for lot in lots}
+    lot_codes = codes_of(lots)
     batches = [row for row in store.all_records("label_batch") if str(row["run"]) in run_codes]
     pallets = [row for row in store.all_records("pallet") if str(row["lot"]) in lot_codes]
     return period_report(

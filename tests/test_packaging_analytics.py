@@ -13,130 +13,142 @@ from creamline.store import Store
 def _scenario(seeded: Store) -> dict[str, object]:
     seed_wheel(seeded, "wheel-p1", weight_grams=60_000, style="cheddar")
     seed_wheel(seeded, "wheel-p2", weight_grams=22_000, style="brie")
-    seeded.make(
-        "wheel_cut",
-        "cut-1",
-        wheel="wheel-p2",
-        cut_on="2026-09-11",
-        pieces=60,
-        total_grams=20_000,
-        waste_grams=1_000,
+    cut = {
+        "wheel": "wheel-p2",
+        "cut_on": "2026-09-11",
+        "pieces": 60,
+        "total_grams": 20_000,
+        "waste_grams": 1_000,
+    }
+    seeded.make("wheel_cut", "cut-1", **cut)
+    runs = (
+        ("pack-1", {"wheel": "wheel-p1"}, ("packing", "completed")),
+        (
+            "pack-2",
+            {
+                "product_name": "Brie 300g",
+                "cut": "cut-1",
+                "packed_on": "2026-09-12",
+                "units": 50,
+                "unit_weight_grams": 300,
+                "shelf_life_days": 45,
+            },
+            ("packing",),
+        ),
+        ("pack-3", {"packed_on": "2026-09-20", "units": 20, "shelf_life_days": 10}, ()),
+        ("pack-4", {"packed_on": "2026-09-21", "units": 10}, ("abandoned",)),
+        (
+            "pack-6",
+            {
+                "product_name": "Gouda 250g",
+                "packed_on": "2026-09-25",
+                "units": 40,
+                "unit_weight_grams": 250,
+                "shelf_life_days": 30,
+            },
+            (),
+        ),
+        ("pack-5", {"packed_on": "2026-08-15", "units": 999}, ()),
     )
-    seed_run(seeded, wheel="wheel-p1")
-    for target in ("packing", "completed"):
-        seeded.move("packaging_run", "pack-1", target)
-    seed_run(
-        seeded,
-        "pack-2",
-        product_name="Brie 300g",
-        cut="cut-1",
-        packed_on="2026-09-12",
-        units=50,
-        unit_weight_grams=300,
-        shelf_life_days=45,
+    for code, overrides, moves in runs:
+        seed_run(seeded, code, **overrides)
+        for target in moves:
+            seeded.move("packaging_run", code, target)
+    brie_lot = {
+        "run": "pack-2",
+        "product_name": "Brie 300g",
+        "unit_weight_grams": 300,
+        "packed_on": "2026-09-12",
+        "expires_on": "2026-10-27",
+        "unit_price_cents": 600,
+    }
+    lots = (
+        ("lot-1", {"units": 80}, None),
+        ("lot-2", {"units": 30, "unit_price_cents": 900, "channel": "retail"}, "reserved"),
+        ("lot-3", {**brie_lot, "units": 40}, "expired"),
+        ("lot-4", {**brie_lot, "units": 10, "channel": "retail"}, "recalled"),
+        (
+            "lot-5",
+            {
+                "run": "pack-3",
+                "units": 5,
+                "packed_on": "2026-09-20",
+                "expires_on": "2026-09-30",
+                "unit_price_cents": 700,
+            },
+            None,
+        ),
     )
-    seeded.move("packaging_run", "pack-2", "packing")
-    seed_run(
-        seeded,
-        "pack-3",
-        packed_on="2026-09-20",
-        units=20,
-        shelf_life_days=10,
+    for code, overrides, target in lots:
+        seed_lot(seeded, code, **overrides)
+        if target:
+            seeded.move("finished_lot", code, target)
+    labels = (
+        ("labels-1", {"template": "cheddar-v2"}),
+        ("labels-2", {"label_count": 10, "printed_on": "2026-09-06", "template": "cheddar-v2"}),
+        (
+            "labels-3",
+            {"run": "pack-2", "label_count": 52, "printed_on": "2026-09-12", "template": "brie-v1"},
+        ),
     )
-    seed_run(seeded, "pack-4", packed_on="2026-09-21", units=10)
-    seeded.move("packaging_run", "pack-4", "abandoned")
-    seed_run(
-        seeded,
-        "pack-6",
-        product_name="Gouda 250g",
-        packed_on="2026-09-25",
-        units=40,
-        unit_weight_grams=250,
-        shelf_life_days=30,
+    for code, overrides in labels:
+        seed_labels(seeded, code, **overrides)
+    reprints = (
+        ("reprint-1", {}, None),
+        (
+            "reprint-2",
+            {
+                "label_batch": "labels-3",
+                "units": 3,
+                "reason": "misprinted",
+                "reprinted_on": "2026-09-13",
+            },
+            None,
+        ),
+        ("reprint-3", {"units": 4, "reprinted_on": "2026-10-01"}, None),
+        ("reprint-4", {"units": 2, "reason": "lost", "reprinted_on": "2026-09-07"}, "void"),
     )
-    seed_run(seeded, "pack-5", packed_on="2026-08-15", units=999)
-    seed_lot(seeded, units=80)
-    seed_lot(seeded, "lot-2", units=30, unit_price_cents=900, channel="retail")
-    seeded.move("finished_lot", "lot-2", "reserved")
-    seed_lot(
-        seeded,
-        "lot-3",
-        run="pack-2",
-        product_name="Brie 300g",
-        units=40,
-        unit_weight_grams=300,
-        packed_on="2026-09-12",
-        expires_on="2026-10-27",
-        unit_price_cents=600,
+    for code, overrides, target in reprints:
+        seed_reprint(seeded, code, **overrides)
+        if target:
+            seeded.move("label_reprint", code, target)
+    pallets = (
+        ("pallet-1", {}, None),
+        ("pallet-2", {"location": "dispatch", "units": 20}, None),
+        ("pallet-3", {"lot": "lot-2", "units": 30}, "shipped"),
+        ("pallet-4", {"lot": "lot-3", "location": "cold-store-b", "units": 40}, None),
     )
-    seeded.move("finished_lot", "lot-3", "expired")
-    seed_lot(
-        seeded,
-        "lot-4",
-        run="pack-2",
-        product_name="Brie 300g",
-        units=10,
-        unit_weight_grams=300,
-        packed_on="2026-09-12",
-        expires_on="2026-10-27",
-        unit_price_cents=600,
-        channel="retail",
+    for code, overrides, target in pallets:
+        seed_pallet(seeded, code, **overrides)
+        if target:
+            seeded.move("pallet", code, target)
+    movements = (
+        ("move-1", {"moved_on": "2026-09-10"}, None),
+        (
+            "move-2",
+            {
+                "pallet": "pallet-4",
+                "from_location": "cold-store-b",
+                "to_location": "quarantine",
+                "moved_on": "2026-09-15",
+            },
+            None,
+        ),
+        (
+            "move-3",
+            {
+                "pallet": "pallet-2",
+                "from_location": "dispatch",
+                "to_location": "cold-store-a",
+                "moved_on": "2026-09-16",
+            },
+            "void",
+        ),
     )
-    seeded.move("finished_lot", "lot-4", "recalled")
-    seed_lot(
-        seeded,
-        "lot-5",
-        run="pack-3",
-        units=5,
-        packed_on="2026-09-20",
-        expires_on="2026-09-30",
-        unit_price_cents=700,
-    )
-    seed_labels(seeded, template="cheddar-v2")
-    seed_labels(seeded, "labels-2", label_count=10, printed_on="2026-09-06", template="cheddar-v2")
-    seed_labels(
-        seeded,
-        "labels-3",
-        run="pack-2",
-        label_count=52,
-        printed_on="2026-09-12",
-        template="brie-v1",
-    )
-    seed_reprint(seeded, "reprint-1")
-    seed_reprint(
-        seeded,
-        "reprint-2",
-        label_batch="labels-3",
-        units=3,
-        reason="misprinted",
-        reprinted_on="2026-09-13",
-    )
-    seed_reprint(seeded, "reprint-3", units=4, reprinted_on="2026-10-01")
-    seed_reprint(seeded, "reprint-4", units=2, reason="lost", reprinted_on="2026-09-07")
-    seeded.move("label_reprint", "reprint-4", "void")
-    seed_pallet(seeded, "pallet-1")
-    seed_pallet(seeded, "pallet-2", location="dispatch", units=20)
-    seed_pallet(seeded, "pallet-3", lot="lot-2", units=30)
-    seeded.move("pallet", "pallet-3", "shipped")
-    seed_pallet(seeded, "pallet-4", lot="lot-3", location="cold-store-b", units=40)
-    seed_movement(seeded, "move-1", moved_on="2026-09-10")
-    seed_movement(
-        seeded,
-        "move-2",
-        pallet="pallet-4",
-        from_location="cold-store-b",
-        to_location="quarantine",
-        moved_on="2026-09-15",
-    )
-    seed_movement(
-        seeded,
-        "move-3",
-        pallet="pallet-2",
-        from_location="dispatch",
-        to_location="cold-store-a",
-        moved_on="2026-09-16",
-    )
-    seeded.move("pallet_movement", "move-3", "void")
+    for code, overrides, target in movements:
+        seed_movement(seeded, code, **overrides)
+        if target:
+            seeded.move("pallet_movement", code, target)
     return packaging_economics_report(seeded, "2026-09")
 
 

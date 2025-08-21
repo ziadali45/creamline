@@ -12,52 +12,65 @@ from creamline.store import Store
 
 
 def _scenario(seeded: Store) -> dict[str, object]:
-    seed_run(seeded, total_grams=419_000, mould_type="round")
-    for target in ("moulding", "pressing", "completed"):
-        seeded.move("moulding_run", "run-1", target)
-    seed_run(
-        seeded,
-        "run-2",
-        moulded_on="2026-06-10",
-        mould_count=4,
-        wheel_weight_grams=500,
-        total_grams=2_100,
-        mould_type="mini",
+    runs = (
+        (
+            "run-1",
+            {"total_grams": 419_000, "mould_type": "round"},
+            ("moulding", "pressing", "completed"),
+        ),
+        (
+            "run-2",
+            {
+                "moulded_on": "2026-06-10",
+                "mould_count": 4,
+                "wheel_weight_grams": 500,
+                "total_grams": 2_100,
+                "mould_type": "mini",
+            },
+            ("moulding", "pressing"),
+        ),
+        (
+            "run-3",
+            {
+                "batch": "batch-2",
+                "moulded_on": "2026-06-12",
+                "mould_count": 10,
+                "wheel_weight_grams": 8_000,
+                "total_grams": 79_600,
+                "mould_type": "round",
+            },
+            (),
+        ),
+        (
+            "run-4",
+            {
+                "batch": "batch-3",
+                "moulded_on": "2026-05-20",
+                "mould_count": 5,
+                "wheel_weight_grams": 1_000,
+                "total_grams": 5_000,
+            },
+            (),
+        ),
+        (
+            "run-5",
+            {
+                "batch": "batch-3",
+                "moulded_on": "2026-06-15",
+                "mould_count": 5,
+                "wheel_weight_grams": 1_000,
+                "total_grams": 5_000,
+            },
+            ("abandoned",),
+        ),
     )
-    seeded.move("moulding_run", "run-2", "moulding")
-    seeded.move("moulding_run", "run-2", "pressing")
     seed_vat_batch(seeded, "batch-2", cheese_style="gouda", started_on="2026-06-11")
-    seed_run(
-        seeded,
-        "run-3",
-        batch="batch-2",
-        moulded_on="2026-06-12",
-        mould_count=10,
-        wheel_weight_grams=8_000,
-        total_grams=79_600,
-        mould_type="round",
-    )
     seed_vat_batch(seeded, "batch-3", started_on="2026-05-18")
     seeded.update("vat_batch", "batch-3", actual_cheese_grams=100_000)
-    seed_run(
-        seeded,
-        "run-4",
-        batch="batch-3",
-        moulded_on="2026-05-20",
-        mould_count=5,
-        wheel_weight_grams=1_000,
-        total_grams=5_000,
-    )
-    seed_run(
-        seeded,
-        "run-5",
-        batch="batch-3",
-        moulded_on="2026-06-15",
-        mould_count=5,
-        wheel_weight_grams=1_000,
-        total_grams=5_000,
-    )
-    seeded.move("moulding_run", "run-5", "abandoned")
+    for code, overrides, moves in runs:
+        seed_run(seeded, code, **overrides)
+        for target in moves:
+            seeded.move("moulding_run", code, target)
     cycles = (
         ("press-1", "run-1", 1, 20, 60, 75, "done"),
         ("press-2", "run-1", 2, 60, 90, 90, "done"),
@@ -65,68 +78,82 @@ def _scenario(seeded: Store) -> dict[str, object]:
         ("press-4", "run-2", 1, 40, 45, 0, "done"),
     )
     for code, run, sequence, pressure, minutes, actual, target in cycles:
-        seeded.make(
-            "press_cycle",
-            code,
-            run=run,
-            sequence=sequence,
-            pressure_kpa=pressure,
-            minutes=minutes,
-            actual_minutes=actual,
-        )
+        values = {
+            "run": run,
+            "sequence": sequence,
+            "pressure_kpa": pressure,
+            "minutes": minutes,
+            "actual_minutes": actual,
+        }
+        seeded.make("press_cycle", code, **values)
         seeded.move("press_cycle", code, target)
     seed_brine(seeded, max_reuses=10)
     seed_brine(seeded, "brine-b", name="Brine B", concentration_bp=1900, max_reuses=10)
-    seed_immersion(seeded, "imm-1", wheel_count=40, planned_hours=48)
-    seeded.update("brine_immersion", "imm-1", removed_on="2026-06-07")
-    seeded.move("brine_immersion", "imm-1", "removed")
-    seed_immersion(seeded, "imm-2", wheel_count=5, immersed_on="2026-06-20", planned_hours=24)
-    seed_immersion(
-        seeded,
-        "imm-3",
-        brine="brine-b",
-        run="run-2",
-        wheel_count=4,
-        immersed_on="2026-07-02",
-        planned_hours=12,
-        removed_on="2026-07-02",
+    immersions = (
+        ("imm-1", {"wheel_count": 40, "planned_hours": 48, "removed_on": "2026-06-07"}, "removed"),
+        ("imm-2", {"wheel_count": 5, "immersed_on": "2026-06-20", "planned_hours": 24}, None),
+        (
+            "imm-3",
+            {
+                "brine": "brine-b",
+                "run": "run-2",
+                "wheel_count": 4,
+                "immersed_on": "2026-07-02",
+                "planned_hours": 12,
+                "removed_on": "2026-07-02",
+            },
+            "removed",
+        ),
+        (
+            "imm-4",
+            {"run": "run-4", "wheel_count": 3, "immersed_on": "2026-06-05", "planned_hours": 36},
+            None,
+        ),
+        (
+            "imm-5",
+            {"run": "run-3", "wheel_count": 10, "immersed_on": "2026-06-13", "planned_hours": 24},
+            "void",
+        ),
     )
-    seeded.move("brine_immersion", "imm-3", "removed")
-    seed_immersion(
-        seeded, "imm-4", run="run-4", wheel_count=3, immersed_on="2026-06-05", planned_hours=36
+    for code, overrides, target in immersions:
+        seed_immersion(seeded, code, **overrides)
+        if target:
+            seeded.move("brine_immersion", code, target)
+    brine_tests = (
+        (
+            "test-1",
+            {
+                "tested_on": "2026-06-05",
+                "concentration_bp": 1800,
+                "action": "salt_added",
+                "salt_added_grams": 40_000,
+            },
+            None,
+        ),
+        ("test-2", {"tested_on": "2026-06-25"}, None),
+        (
+            "test-3",
+            {
+                "brine": "brine-b",
+                "tested_on": "2026-06-10",
+                "concentration_bp": 1500,
+                "action": "water_added",
+            },
+            None,
+        ),
+        ("test-4", {"tested_on": "2026-06-11", "concentration_bp": 900}, "void"),
     )
-    seed_immersion(
-        seeded, "imm-5", run="run-3", wheel_count=10, immersed_on="2026-06-13", planned_hours=24
-    )
-    seeded.move("brine_immersion", "imm-5", "void")
-    seed_brine_test(
-        seeded,
-        "test-1",
-        tested_on="2026-06-05",
-        concentration_bp=1800,
-        action="salt_added",
-        salt_added_grams=40_000,
-    )
-    seed_brine_test(seeded, "test-2", tested_on="2026-06-25")
-    seed_brine_test(
-        seeded,
-        "test-3",
-        brine="brine-b",
-        tested_on="2026-06-10",
-        concentration_bp=1500,
-        action="water_added",
-    )
-    seed_brine_test(seeded, "test-4", tested_on="2026-06-11", concentration_bp=900)
-    seeded.move("brine_test", "test-4", "void")
-    make(
-        seeded,
-        "aging_room",
-        "cave-big",
-        name="Big Cave",
-        capacity_wheels=100,
-        temperature_mdeg=12000,
-        humidity_bp=9000,
-    )
+    for code, overrides, target in brine_tests:
+        seed_brine_test(seeded, code, **overrides)
+        if target:
+            seeded.move("brine_test", code, target)
+    room = {
+        "name": "Big Cave",
+        "capacity_wheels": 100,
+        "temperature_mdeg": 12000,
+        "humidity_bp": 9000,
+    }
+    make(seeded, "aging_room", "cave-big", **room)
     wheels = (
         ("wheel-1", "run-1", 10_200),
         ("wheel-2", "run-1", 9_800),

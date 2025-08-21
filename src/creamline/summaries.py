@@ -127,6 +127,21 @@ def cohort_head(dated: list[Record], kept: list[Record]) -> dict[str, object]:
     }
 
 
+def codes_of(rows: Iterable[Record]) -> set[str]:
+    """Codes of a record scan, for cohort membership joins."""
+    return {str(row["code"]) for row in rows}
+
+
+def missing_codes(rows: Iterable[Record], present: Mapping[str, object]) -> list[str]:
+    """Sorted codes of rows with no entry in a grouped join.
+
+    Reports name the runs a join left behind -- never immersed,
+    without cycles, without lots -- so absence is stated rather
+    than read as a zero in the grouped figures.
+    """
+    return sorted(str(row["code"]) for row in rows if str(row["code"]) not in present)
+
+
 def sum_by(
     rows: Iterable[Mapping[str, object]],
     key_field: str,

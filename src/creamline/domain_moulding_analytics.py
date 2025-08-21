@@ -20,10 +20,12 @@ from creamline.declarations import Record
 from creamline.domain_moulding import BRINE_MAX_BP, BRINE_MIN_BP, immersion_due_on
 from creamline.store_api import Store
 from creamline.summaries import (
+    codes_of,
     cohort_head,
     count_by,
     distribution,
     grouped_by,
+    missing_codes,
     period_report,
     period_rows,
     ratio_bp_or_none,
@@ -128,9 +130,7 @@ def _press(runs: list[Record], cycles: list[Record]) -> dict[str, object]:
         "planned_minutes_per_wheel_x100": planned * 100 // wheels if wheels else None,
         "planned_minutes_per_kg_x100": planned * 100_000 // grams if grams else None,
         "cycles_per_run": distribution([len(by_run.get(str(run["code"]), [])) for run in runs]),
-        "runs_without_cycles": sorted(
-            str(run["code"]) for run in runs if str(run["code"]) not in by_run
-        ),
+        "runs_without_cycles": missing_codes(runs, by_run),
         "labour_minutes": None,
     }
 
@@ -140,7 +140,7 @@ def _brine(
 ) -> dict[str, object]:
     _, period_end = period_bounds(period)
     live = [row for row in immersions if row["status"] != "void"]
-    run_codes = {str(run["code"]) for run in runs}
+    run_codes = codes_of(runs)
     cohort = [row for row in live if str(row["run"]) in run_codes]
     in_period = [row for row in live if str(row["immersed_on"]).startswith(period)]
     by_run = grouped_by(live, "run")
@@ -180,9 +180,7 @@ def _brine(
         "cohort_immersions": len(cohort),
         "cohort_wheels_immersed": _total(cohort, "wheel_count"),
         "cohort_coverage_bp": ratio_bp_or_none(_total(cohort, "wheel_count"), wheels),
-        "runs_never_immersed": sorted(
-            str(run["code"]) for run in runs if str(run["code"]) not in by_run
-        ),
+        "runs_never_immersed": missing_codes(runs, by_run),
         "over_immersed_runs": sorted(
             str(run["code"])
             for run in runs
@@ -217,7 +215,7 @@ def _brine(
 
 
 def _wheels(runs: list[Record], wheels: list[Record]) -> dict[str, object]:
-    run_codes = {str(run["code"]) for run in runs}
+    run_codes = codes_of(runs)
     cohort = [row for row in wheels if str(row["run"]) in run_codes]
     targets = {str(run["code"]): _n(run, "wheel_weight_grams") for run in runs}
     deviations = [_n(row, "weight_grams") - targets[str(row["run"])] for row in cohort]
@@ -237,9 +235,7 @@ def _wheels(runs: list[Record], wheels: list[Record]) -> dict[str, object]:
         "mean_abs_deviation_grams": (
             sum(abs(value) for value in deviations) // len(deviations) if deviations else None
         ),
-        "runs_without_wheels": sorted(
-            str(run["code"]) for run in runs if str(run["code"]) not in by_run
-        ),
+        "runs_without_wheels": missing_codes(runs, by_run),
         "over_recorded_runs": sorted(
             str(run["code"])
             for run in runs
@@ -255,7 +251,7 @@ def moulding_yield_report(store: Store, period: str) -> dict[str, object]:
     dated = period_rows(store, "moulding_run", "moulded_on", period)
     runs = [row for row in dated if row["status"] != "abandoned"]
     batches = records_by_code(store, "vat_batch")
-    run_codes = {str(run["code"]) for run in runs}
+    run_codes = codes_of(runs)
     cycles = [row for row in store.all_records("press_cycle") if str(row["run"]) in run_codes]
     nominal = _nominal(runs)
     trim = _total(runs, "total_grams") - nominal
