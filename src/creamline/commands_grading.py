@@ -6,11 +6,18 @@ from creamline.commands import Arg, Context, read_command
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_grading import expected_grade, grading_summary
+from creamline.domain_grading_analytics import grading_outcomes_report
 
 grading = area_commands("grading")
 
 
 grading.summary("verified grades, overall yield, tastings", grading_summary)
+
+grading.period(
+    "outcomes",
+    "grade mix, score margins, migration, cuts, tastings and yield",
+    grading_outcomes_report,
+)
 
 
 @read_command(

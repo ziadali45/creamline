@@ -22,6 +22,7 @@ from creamline.domain_storage import (
     expiring_inputs,
     storage_summary,
 )
+from creamline.domain_storage_analytics import storage_utilisation_report
 from creamline.summaries import pick
 
 storage = area_commands("storage")
@@ -36,6 +37,12 @@ def _on(args: dict[str, Value]) -> str:
 
 
 storage.summary("silo levels and utilisation, runs, cultures", storage_summary)
+
+storage.period(
+    "utilisation",
+    "silo ledger, pasteurisation margins and culture/rennet expiry risk",
+    storage_utilisation_report,
+)
 
 
 @write_command(
