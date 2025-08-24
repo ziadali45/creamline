@@ -21,97 +21,71 @@ _SILOS = (
     ("silo-4", 1_000_000, 960_000, "cream"),
     ("silo-5", 500_000, 0, "whey"),
 )
-# code, from_silo (None = intake fill), to_silo, volume_ml, day, final status
+_SILO_FIELDS = ("capacity_ml", "current_ml", "contents")
+# code, final status, from_silo (None = intake fill), to_silo, volume_ml, day
 _TRANSFERS = (
-    ("fill-1", None, "silo-1", 4_200_000, "2026-06-02", "completed"),
-    ("move-1", "silo-1", "silo-2", 1_500_000, "2026-06-03", "completed"),
-    ("move-2", "silo-1", "silo-2", 500_000, "2026-06-10", "completed"),
-    ("move-3", "silo-2", "silo-1", 100_000, "2026-06-12", "planned"),
-    ("move-4", "silo-2", "silo-1", 200_000, "2026-06-13", "cancelled"),
+    ("fill-1", "completed", None, "silo-1", 4_200_000, "2026-06-02"),
+    ("move-1", "completed", "silo-1", "silo-2", 1_500_000, "2026-06-03"),
+    ("move-2", "completed", "silo-1", "silo-2", 500_000, "2026-06-10"),
+    ("move-3", "planned", "silo-2", "silo-1", 100_000, "2026-06-12"),
+    ("move-4", "cancelled", "silo-2", "silo-1", 200_000, "2026-06-13"),
 )
-# code, silo, day, method, temperature_mdeg, hold_seconds, volume_ml, status path
+_TRANSFER_FIELDS = ("from_silo", "to_silo", "volume_ml", "transferred_on")
+# code, status path, silo, day, method, temperature_mdeg, hold_seconds, volume_ml
 _RUNS = (
-    ("run-1", "silo-2", "2026-06-01", "htst", 72_400, 20, 1_500_000, ("running", "completed")),
-    ("run-2", "silo-2", "2026-06-05", "htst", 73_000, 15, 500_000, ("running", "completed")),
-    ("run-3", "silo-1", "2026-06-06", "batch", 63_500, 1900, 800_000, ("running", "completed")),
-    ("run-4", "silo-1", "2026-06-07", "htst", 71_500, 20, 300_000, ("running", "diverted")),
-    ("run-5", "silo-2", "2026-06-08", "thermisation", 57_000, 15, 200_000, ("failed",)),
-    ("run-6", "silo-1", "2026-07-01", "htst", 72_500, 15, 4_000_000, ()),
+    ("run-1", ("running", "completed"), "silo-2", "2026-06-01", "htst", 72_400, 20, 1_500_000),
+    ("run-2", ("running", "completed"), "silo-2", "2026-06-05", "htst", 73_000, 15, 500_000),
+    ("run-3", ("running", "completed"), "silo-1", "2026-06-06", "batch", 63_500, 1900, 800_000),
+    ("run-4", ("running", "diverted"), "silo-1", "2026-06-07", "htst", 71_500, 20, 300_000),
+    ("run-5", ("failed",), "silo-2", "2026-06-08", "thermisation", 57_000, 15, 200_000),
+    ("run-6", (), "silo-1", "2026-07-01", "htst", 72_500, 15, 4_000_000),
 )
+_RUN_FIELDS = ("silo", "run_on", "method", "temperature_mdeg", "hold_seconds", "volume_ml")
 _CULTURES = (
-    ("culture-2", "2026-05-01", "2026-06-20", 5, None),
-    ("culture-3", "2026-04-01", "2026-12-01", 7, "expired"),
+    ("culture-2", None, "2026-05-01", "2026-06-20", 5),
+    ("culture-3", "expired", "2026-04-01", "2026-12-01", 7),
 )
+_CULTURE_FIELDS = ("received_on", "expires_on", "doses")
 _RENNET = (
-    ("rennet-1", "2026-07-15", 4_000, 2000, None),
-    ("rennet-2", "2026-12-01", 1_000, 1500, None),
-    ("rennet-3", "2026-06-15", 500, 1000, "expired"),
+    ("rennet-1", None, "2026-07-15", 4_000, 2000),
+    ("rennet-2", None, "2026-12-01", 1_000, 1500),
+    ("rennet-3", "expired", "2026-06-15", 500, 1000),
 )
+_RENNET_FIELDS = ("expires_on", "remaining_ml", "strength_imcu")
 
 
 def _scenario(seeded: Store) -> dict[str, object]:
     accepted_load(seeded)
-    for code, capacity, current, contents in _SILOS:
-        make(
-            seeded,
-            "silo",
-            code,
-            name=code,
-            capacity_ml=capacity,
-            current_ml=current,
-            contents=contents,
-        )
+    for code, *rest in _SILOS:
+        make(seeded, "silo", code, name=code, **dict(zip(_SILO_FIELDS, rest, strict=True)))
     seeded.move("silo", "silo-3", "cleaning")
-    for code, source, dest, volume, day, status in _TRANSFERS:
-        seed_transfer(
-            seeded,
-            code,
-            from_silo=source,
-            to_silo=dest,
-            intake="load-001" if source is None else None,
-            volume_ml=volume,
-            transferred_on=day,
-        )
+    for code, status, *rest in _TRANSFERS:
+        values = dict(zip(_TRANSFER_FIELDS, rest, strict=True))
+        intake = "load-001" if values["from_silo"] is None else None
+        seed_transfer(seeded, code, intake=intake, **values)
         if status != "planned":
             seeded.move("silo_transfer", code, status)
-    for code, silo, day, method, temp, hold, volume, path in _RUNS:
-        seed_pasteurisation(
-            seeded,
-            code,
-            silo=silo,
-            run_on=day,
-            method=method,
-            temperature_mdeg=temp,
-            hold_seconds=hold,
-            volume_ml=volume,
-        )
+    for code, path, *rest in _RUNS:
+        seed_pasteurisation(seeded, code, **dict(zip(_RUN_FIELDS, rest, strict=True)))
         for step in path:
             seeded.move("pasteurisation_run", code, step)
     seed_culture(seeded)
     seed_propagation(seeded, "prop-1")
-    for code, received, expires, doses, status in _CULTURES:
-        seed_culture(seeded, code, received_on=received, expires_on=expires, doses=doses)
+    for code, status, *rest in _CULTURES:
+        seed_culture(seeded, code, **dict(zip(_CULTURE_FIELDS, rest, strict=True)))
         if status:
             seeded.move("starter_culture", code, status)
-    for code, expires, remaining, strength, status in _RENNET:
-        make(
-            seeded,
-            "rennet_lot",
-            code,
-            name=code,
-            received_on="2026-06-01",
-            expires_on=expires,
-            remaining_ml=remaining,
-            strength_imcu=strength,
-        )
+    for code, status, *rest in _RENNET:
+        values = dict(zip(_RENNET_FIELDS, rest, strict=True))
+        make(seeded, "rennet_lot", code, name=code, received_on="2026-06-01", **values)
         if status:
             seeded.move("rennet_lot", code, status)
     return storage_utilisation_report(seeded, "2026-06")
 
 
 def test_storage_utilisation_exact_figures(seeded: Store) -> None:
-    report = _scenario(seeded)
-    snap = report["snapshot"]  # type: ignore[assignment]
+    storage = _scenario(seeded)
+    snap = storage["snapshot"]  # type: ignore[assignment]
     assert (snap["capacity_ml"], snap["current_ml"], snap["headroom_ml"]) == (
         18_500_000,
         5_160_000,
@@ -130,7 +104,7 @@ def test_storage_utilisation_exact_figures(seeded: Store) -> None:
         "current_ml": 960_000,
         "utilisation_bp": 9600,
     }
-    moves = report["transfers"]  # type: ignore[assignment]
+    moves = storage["transfers"]  # type: ignore[assignment]
     assert (moves["completed"], moves["planned_in_period"], moves["cancelled_in_period"]) == (
         3,
         1,
@@ -162,7 +136,7 @@ def test_storage_utilisation_exact_figures(seeded: Store) -> None:
     }
     assert moves["silos_with_unexplained_delta"] == ["silo-4"]
     assert moves["total_unexplained_delta_ml"] == 960_000
-    past = report["pasteurisation"]  # type: ignore[assignment]
+    past = storage["pasteurisation"]  # type: ignore[assignment]
     assert past["by_status"] == {"completed": 3, "diverted": 1, "failed": 1}
     assert (past["completed_ml"], past["diverted_or_failed_ml"]) == (2_800_000, 500_000)
     assert past["loss_bp_of_terminal_ml"] == 1515 and past["mean_completed_run_ml"] == 933_333
@@ -173,7 +147,7 @@ def test_storage_utilisation_exact_figures(seeded: Store) -> None:
     assert past["hold_margin_seconds"]["mean"] == 35
     assert past["near_temperature_minimum_within_500mdeg"] == ["run-1", "run-3"]
     assert past["completed_ml_by_silo"] == {"silo-1": 800_000, "silo-2": 2_000_000}
-    inputs = report["inputs"]  # type: ignore[assignment]
+    inputs = storage["inputs"]  # type: ignore[assignment]
     assert inputs["cultures_by_status"] == {"active": 3, "expired": 1}
     assert inputs["active_culture_doses"] == 22
     assert inputs["cultures_expiring_within_30d_after_period_end"] == ["culture-1a", "culture-2"]
@@ -189,7 +163,9 @@ def test_storage_utilisation_exact_figures(seeded: Store) -> None:
     assert inputs["rennet_expiring_within_30d_after_period_end"] == ["rennet-1"]
     assert (inputs["propagations_in_period"], inputs["doses_produced_in_period"]) == (1, 8)
     assert inputs["child_shelf_life_days"]["mean"] == 30
-    assert report["time_weighted_utilisation_bp"] is None and report["spoilage_attribution"] is None
+    assert (
+        storage["time_weighted_utilisation_bp"] is None and storage["spoilage_attribution"] is None
+    )
 
 
 def test_storage_utilisation_empty_period(seeded: Store) -> None:
