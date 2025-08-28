@@ -10,6 +10,7 @@ exceedances are named, never averaged.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date
 
 from creamline.declarations import Record
@@ -17,7 +18,16 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, grouped_by, period_report, period_rows, pick
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    grouped_by,
+    latest_by,
+    period_report,
+    period_rows,
+    pick,
+    ratio_bp_or_none,
+)
 from creamline.units import ratio_bp
 
 Z_QUESTIONABLE_MILLI = 2000
@@ -35,6 +45,40 @@ def expected_z_milli(assigned: int, measured: int, sd: int) -> int:
     if remainder * 2 >= sd:
         quotient += 1
     return quotient if numerator >= 0 else -quotient
+
+
+def headroom_bp(result: int, limit: int) -> int | None:
+    """Margin under a maximum limit in bp of it; None at a zero limit."""
+    return (limit - result) * 10000 // limit if limit > 0 else None
+
+
+def bench_cell(rows: list[Record], bad: Callable[[Record], bool]) -> dict[str, object]:
+    """One bench tally: results, nonconforming count and its bp."""
+    fails = sum(1 for row in rows if bad(row))
+    return {
+        "results": len(rows),
+        "nonconforming": fails,
+        "nonconforming_bp": ratio_bp_or_none(fails, len(rows)),
+    }
+
+
+def bench_cells(
+    rows: list[Record], key: Callable[[Record], str], bad: Callable[[Record], bool]
+) -> dict[str, dict[str, object]]:
+    """Bench tallies per key value, keys sorted for stable reports."""
+    return {name: bench_cell(group, bad) for name, group in sorted(grouped_by(rows, key).items())}
+
+
+def repeat_rows(
+    rows: list[Record], field: str, bad: Callable[[Record], bool]
+) -> list[dict[str, object]]:
+    """Field values seen at least twice, busiest first, with fail counts."""
+    found = [
+        {field: name, "results": len(group), "nonconforming": sum(1 for r in group if bad(r))}
+        for name, group in grouped_by(rows, field).items()
+        if len(group) >= 2
+    ]
+    return sorted(found, key=lambda row: (-int(str(row["results"])), str(row[field])))
 
 
 def _proficiency_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -144,11 +188,10 @@ def lab_quality_report(store: Store, period: str) -> dict[str, object]:
         if abs(_int(row, "reading_milli") - _int(row, "reference_milli"))
         > _int(row, "tolerance_milli")
     ]
-    drift_by_instrument: dict[str, int] = {}
-    for row in sorted(checks, key=lambda item: str(item["checked_on"])):
-        drift_by_instrument[str(row["instrument"])] = _int(row, "reading_milli") - _int(
-            row, "reference_milli"
-        )
+    drift_by_instrument = {
+        name: _int(row, "reading_milli") - _int(row, "reference_milli")
+        for name, row in latest_by(checks, "instrument", "checked_on", "code").items()
+    }
     failed_swabs = [row for row in swabs if row["result"] == "fail"]
     exceedances = [
         {

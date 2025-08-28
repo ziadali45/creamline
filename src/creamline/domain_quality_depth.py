@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from creamline.declarations import Record, Value
+from creamline.domain_quality_lab import bench_cells
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
@@ -190,11 +191,7 @@ def composition_report(store: Store, period: str) -> dict[str, object]:
     results = period_rows(
         store, "composition_result", "sampled_on", period, only_statuses=("recorded",)
     )
-    by_type: dict[str, dict[str, int]] = {}
-    for row in results:
-        bucket = by_type.setdefault(str(row["test_type"]), {"results": 0, "within_spec": 0})
-        bucket["results"] += 1
-        bucket["within_spec"] += 1 if row["within_spec"] else 0
+    cells = bench_cells(results, lambda row: str(row["test_type"]), lambda r: not r["within_spec"])
     failures = [
         pick(
             r, "code", "sample_reference", "test_type", "sampled_on", "result_milli", "limit_milli"
@@ -212,10 +209,14 @@ def composition_report(store: Store, period: str) -> dict[str, object]:
         by_test_type=[
             {
                 "test_type": test_type,
-                **totals,
-                "pass_rate_bp": ratio_bp(totals["within_spec"], totals["results"]),
+                "results": cell["results"],
+                "within_spec": int(str(cell["results"])) - int(str(cell["nonconforming"])),
+                "pass_rate_bp": ratio_bp(
+                    int(str(cell["results"])) - int(str(cell["nonconforming"])),
+                    int(str(cell["results"])),
+                ),
             }
-            for test_type, totals in sorted(by_type.items())
+            for test_type, cell in cells.items()
         ],
         failures=failures,
     )
