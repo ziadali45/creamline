@@ -38,7 +38,7 @@ from creamline.units import date_of, period_bounds
 _BASIS = {
     "cohort": "recorded rows dated in period per bench; voided counted apart",
     "headroom_bp": "(limit-result)*10000//limit floor; near: comp 0..500, micro >=8000 of limit",
-    "overall": "one opportunity per recorded result; proficiency action |z|>3000 milli",
+    "overall": "one opportunity per recorded result; zero-tolerance checks pass only at 0",
     "gaps_none": "turnaround (no received/resulted stamps), analyst rates off the check bench",
 }
 
@@ -210,7 +210,6 @@ def _instruments(store: Store, rows: list[Record], end: date) -> dict[str, objec
             for row in rows
             if _num(row, "tolerance_milli") > 0
         ),
-        "zero_tolerance_checks": sum(1 for row in rows if _num(row, "tolerance_milli") == 0),
         "per_instrument": per_instrument,
         "by_checker": bench_cells(
             rows, lambda row: str(row.get("checked_by") or "unstated"), failed
@@ -240,9 +239,6 @@ def _swabs(rows: list[Record]) -> dict[str, object]:
             if int(str(row["nonconforming"])) >= 2
         ],
         "latest_result_failing_locations": sorted(n for n, r in latest.items() if failed(r)),
-        "locations_never_passed": sorted(
-            n for n, c in by_location.items() if c["nonconforming"] == c["results"]
-        ),
     }
 
 
