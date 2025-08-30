@@ -1,9 +1,11 @@
-"""Quality commands: summary, medal table, attribute averages."""
+"""Quality commands: summary, medals, averages, lab and outcome analytics."""
 
 from creamline.commands import Context, read_command
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
+from creamline.domain_lab_analytics import lab_nonconformance_report
 from creamline.domain_quality import attribute_averages, medal_table, quality_summary
+from creamline.domain_quality_analytics import quality_outcomes_report
 from creamline.domain_quality_depth import (
     complaints_report,
     composition_report,
@@ -42,3 +44,10 @@ quality.period("composition", "composition pass rate by test type", composition_
 
 quality.period("lab", "proficiency, instrument drift, swabs, micro", lab_quality_report)
 quality.on("label-proofs", "approved label version per product", label_proof_report)
+
+quality.period(
+    "lab-nonconformance", "lab margins, repeats, drift and bias", lab_nonconformance_report
+)
+quality.period(
+    "outcomes", "complaint, custody, proof, panel and medal cohorts", quality_outcomes_report
+)
