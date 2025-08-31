@@ -33,7 +33,7 @@ from creamline.units import date_of, period_bounds
 
 _BASIS = {
     "cohort": "start-dated in period per section; status read as it stands now",
-    "complaint_days": "resolved_on-received_on whole days; unresolved aged at period end",
+    "complaint_days": "resolved_on-received_on days; unresolved/draft registers as of period end",
     "shelf_life": "started cohort; pass bp over concluded only, no concluded date stored",
     "sensory_expected": "held panels' panellists x five attributes vs recorded scores",
     "gaps_none": "root cause/reopen, disposal date, label approver, judging date/score",
@@ -49,10 +49,14 @@ def _days(row: Record, start: str, end: date) -> int:
     return (end - began).days
 
 
-def _complaints(rows: list[Record], end: date) -> dict[str, object]:
+def _complaints(store: Store, rows: list[Record], end: date) -> dict[str, object]:
     resolved = [r for r in rows if r["status"] == "resolved" and r["resolved_on"]]
     spans = [_days(r, "received_on", date_of(r["resolved_on"]) or end) for r in resolved]
-    unresolved = [r for r in rows if r["status"] in ("open", "investigating")]
+    unresolved = [
+        r
+        for r in store.all_records("customer_complaint")
+        if r["status"] in ("open", "investigating") and str(r["received_on"]) <= end.isoformat()
+    ]
     by_severity: dict[str, dict[str, object]] = {}
     for name, group in sorted(grouped_by(rows, "severity").items()):
         done = [r for r in group if r["status"] == "resolved" and r["resolved_on"]]
@@ -86,8 +90,10 @@ def _complaints(rows: list[Record], end: date) -> dict[str, object]:
             }
             for limit in (7, 14, 30)
         },
-        "unresolved_age_days": distribution(_days(r, "received_on", end) for r in unresolved),
-        "unresolved_over_30d_codes": sorted(
+        "unresolved_register_age_days": distribution(
+            _days(r, "received_on", end) for r in unresolved
+        ),
+        "unresolved_register_over_30d_codes": sorted(
             str(r["code"]) for r in unresolved if _days(r, "received_on", end) > 30
         ),
         "repeat_products": repeat_rows(rows, "product_name", lambda r: r["severity"] == "critical"),
@@ -164,9 +170,13 @@ def _shelf_life(rows: list[Record], end: date) -> dict[str, object]:
     }
 
 
-def _label_proofs(rows: list[Record], end: date) -> dict[str, object]:
+def _label_proofs(store: Store, rows: list[Record], end: date) -> dict[str, object]:
     decided = [r for r in rows if r["status"] in ("approved", "rejected")]
-    drafts = [r for r in rows if r["status"] == "draft"]
+    drafts = [
+        r
+        for r in store.all_records("label_proof")
+        if r["status"] == "draft" and str(r["proofed_on"]) <= end.isoformat()
+    ]
     latest_version: dict[str, int] = {}
     for row in rows:
         name = str(row["product_name"])
@@ -177,8 +187,8 @@ def _label_proofs(rows: list[Record], end: date) -> dict[str, object]:
         "approval_bp_of_decided": ratio_bp_or_none(
             sum(1 for r in decided if r["status"] == "approved"), len(decided)
         ),
-        "draft_age_days": distribution(_days(r, "proofed_on", end) for r in drafts),
-        "drafts_over_30d_codes": sorted(
+        "draft_register_age_days": distribution(_days(r, "proofed_on", end) for r in drafts),
+        "draft_register_over_30d_codes": sorted(
             str(r["code"]) for r in drafts if _days(r, "proofed_on", end) > 30
         ),
         "missing_allergen_panel": sum(1 for r in rows if not _num(r, "allergens_declared")),
@@ -284,13 +294,15 @@ def quality_outcomes_report(store: Store, period: str) -> dict[str, object]:
         period,
         basis=_BASIS,
         complaints=_complaints(
-            period_rows(store, "customer_complaint", "received_on", period), end
+            store, period_rows(store, "customer_complaint", "received_on", period), end
         ),
         retained=_retained(
             store, period_rows(store, "retained_sample", "sampled_on", period), period, end
         ),
         shelf_life=_shelf_life(period_rows(store, "shelf_life_test", "started_on", period), end),
-        label_proofs=_label_proofs(period_rows(store, "label_proof", "proofed_on", period), end),
+        label_proofs=_label_proofs(
+            store, period_rows(store, "label_proof", "proofed_on", period), end
+        ),
         sensory=_sensory(store, period_rows(store, "sensory_panel", "held_on", period)),
         competition=_competition(period_rows(store, "competition_entry", "entered_on", period)),
     )
