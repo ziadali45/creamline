@@ -45,8 +45,7 @@ def _num(row: Record, field: str) -> int:
 
 
 def _days(row: Record, start: str, end: date) -> int:
-    began = date_of(row[start]) or end
-    return (end - began).days
+    return (end - (date_of(row[start]) or end)).days
 
 
 def _complaints(store: Store, rows: list[Record], end: date) -> dict[str, object]:
@@ -77,16 +76,11 @@ def _complaints(store: Store, rows: list[Record], end: date) -> dict[str, object
             sum(1 for r in rows if r["severity"] == "critical"), len(rows)
         ),
         "lot_named_bp": ratio_bp_or_none(len(lot_rows), len(rows)),
-        "rejected_bp": ratio_bp_or_none(
-            sum(1 for r in rows if r["status"] == "rejected"), len(rows)
-        ),
         "resolution_days": distribution(spans),
         "resolved_within_days": {
             str(limit): {
-                "count": sum(1 for span in spans if span <= limit),
-                "bp_of_resolved": ratio_bp_or_none(
-                    sum(1 for span in spans if span <= limit), len(spans)
-                ),
+                "count": (n := sum(1 for span in spans if span <= limit)),
+                "bp_of_resolved": ratio_bp_or_none(n, len(spans)),
             }
             for limit in (7, 14, 30)
         },
@@ -117,7 +111,6 @@ def _retained(store: Store, rows: list[Record], period: str, end: date) -> dict[
         "retention_days": distribution(
             _days(r, "sampled_on", date_of(r["retain_until"]) or end) for r in rows
         ),
-        "tested_bp": ratio_bp_or_none(sum(1 for r in rows if r["status"] == "tested"), len(rows)),
         "overdue_at_period_end_codes": sorted(str(r["code"]) for r in overdue),
         "overdue_grams": sum(_num(r, "quantity_grams") for r in overdue),
         "expiring_within_30d_after_end_codes": sorted(
@@ -154,7 +147,6 @@ def _shelf_life(rows: list[Record], end: date) -> dict[str, object]:
         "pass_bp_of_concluded": ratio_bp_or_none(len(passed), len(passed) + len(failed)),
         "target_days": distribution(_num(r, "target_days") for r in rows),
         "packs_tested": sum(_num(r, "packs_tested") for r in rows),
-        "packs_in_failed_trials": sum(_num(r, "packs_tested") for r in failed),
         "storage_mdeg": distribution(_num(r, "storage_mdeg") for r in rows if r["storage_mdeg"]),
         "storage_unstated": sum(1 for r in rows if not r["storage_mdeg"]),
         "running_overdue_to_conclude_codes": sorted(str(r["code"]) for r in overdue),
@@ -239,7 +231,6 @@ def _sensory(store: Store, panels: list[Record]) -> dict[str, object]:
         "cancelled_bp": ratio_bp_or_none(
             sum(1 for r in panels if r["status"] == "cancelled"), len(panels)
         ),
-        "held_panels": len(held),
         "scores_recorded": len(scores),
         "scores_expected": expected,
         "completeness_bp": ratio_bp_or_none(len(scores), expected),
@@ -251,7 +242,6 @@ def _sensory(store: Store, panels: list[Record]) -> dict[str, object]:
         ),
         "by_attribute": by_attribute,
         "by_panellist": panellists,
-        "products": dict(sorted(count_by(held, "product_name").items())),
     }
 
 
@@ -279,9 +269,7 @@ def _competition(rows: list[Record]) -> dict[str, object]:
         "medal_bp_of_judged": ratio_bp_or_none(
             sum(1 for r in judged if r["medal"] not in (None, "none")), len(judged)
         ),
-        "gold_bp_of_judged": ratio_bp_or_none(medals.get("gold", 0), len(judged)),
         "by_category": by_category,
-        "competitions": dict(sorted(count_by(rows, "competition").items())),
         "repeat_wheels": repeat_rows(rows, "wheel", lambda r: r["status"] == "withdrawn"),
         "judging_date": None,
     }
