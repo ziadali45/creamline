@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import ADMIN, Cli, SeedStore, make
+from conftest import ADMIN, MAKER, Cli, SeedStore, make
 from test_aging import seed_wheel
 from test_packaging import seed_lot
 from test_quality import seed_entry, seed_panel, seed_score
@@ -123,6 +123,13 @@ _ENTRIES = (
 _ENTRY_FIELDS = ("wheel", "competition", "category", "entered_on")
 
 
+def _walk(
+    seeded: SeedStore, entity: str, code: str, path: tuple[str, ...], actor: str = MAKER
+) -> None:
+    for step in path:
+        seeded.move(entity, code, step, actor=actor)
+
+
 def _scenario(seeded: SeedStore) -> dict[str, object]:
     seed_complaint(seeded, resolved_on="2026-06-12")
     for step in ("investigating", "resolved"):
@@ -130,8 +137,7 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
     for code, path, *rest in _COMPLAINTS:
         values = dict(zip(_COMPLAINT_FIELDS, rest, strict=True))
         seed_complaint(seeded, code, description=f"report {code}", **values)
-        for step in path:
-            seeded.move("customer_complaint", code, step)
+        _walk(seeded, "customer_complaint", code, path)
     for code, packed, expires in (
         ("lot-1", "2026-06-02", "2026-08-31"),
         ("lot-2", "2026-06-03", "2026-09-01"),
@@ -141,20 +147,17 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
     seed_retained(seeded)
     for code, path, *rest in _RETAINED:
         seed_retained(seeded, code, **dict(zip(_RETAINED_FIELDS, rest, strict=True)))
-        for step in path:
-            seeded.move("retained_sample", code, step)
+        _walk(seeded, "retained_sample", code, path)
     seed_shelf(seeded, started_on="2026-06-01", target_days=20)
     seeded.move("shelf_life_test", "shelf-1", "passed")
     for code, path, *rest in _SHELF:
         seed_shelf(seeded, code, **dict(zip(_SHELF_FIELDS, rest, strict=True)))
-        for step in path:
-            seeded.move("shelf_life_test", code, step)
+        _walk(seeded, "shelf_life_test", code, path)
     seed_proof(seeded)
     seeded.move("label_proof", "proof-cheddar-v3", "approved", actor=ADMIN)
     for code, path, *rest in _PROOFS:
         seed_proof(seeded, code, **dict(zip(_PROOF_FIELDS, rest, strict=True)))
-        for step in path:
-            seeded.move("label_proof", code, step, actor=ADMIN)
+        _walk(seeded, "label_proof", code, path, actor=ADMIN)
     seed_panel(seeded)
     seeded.move("sensory_panel", "panel-1", "held")
     seed_panel(seeded, "panel-2", held_on="2026-06-12", product_name="brie", panellists=2)
@@ -184,8 +187,7 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
         seed_entry(seeded, code, **dict(zip(_ENTRY_FIELDS, rest, strict=True)))
         if medal:
             seeded.update("competition_entry", code, medal=medal, actor="maker")
-        for step in path:
-            seeded.move("competition_entry", code, step)
+        _walk(seeded, "competition_entry", code, path)
     return quality_outcomes_report(seeded, "2026-06")
 
 

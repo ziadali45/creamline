@@ -101,7 +101,7 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
 def test_lab_nonconformance_exact_figures(seeded: SeedStore) -> None:
     report = _scenario(seeded)
     comp = report["composition"]  # type: ignore[assignment]
-    assert (comp["results"], comp["failures"], comp["failure_bp"]) == (6, 1, 1667)
+    assert (comp["results"], comp["nonconforming"], comp["nonconforming_bp"]) == (6, 1, 1667)
     assert comp["headroom_bp"] == {
         "count": 5,
         "total": 918,
@@ -130,7 +130,7 @@ def test_lab_nonconformance_exact_figures(seeded: SeedStore) -> None:
     ]
     assert comp["repeat_samples"][1]["nonconforming"] == 1
     micro = report["micro"]  # type: ignore[assignment]
-    assert (micro["results"], micro["exceedances"], micro["exceedance_bp"]) == (6, 2, 3333)
+    assert (micro["results"], micro["nonconforming"], micro["nonconforming_bp"]) == (6, 2, 3333)
     assert micro["excess_cfu"]["mean"] == 51 and micro["excess_cfu"]["max"] == 100
     assert micro["utilisation_bp"]["median"] == 9000
     assert micro["zero_limit_exceedance_codes"] == ["micro-2"]
@@ -146,7 +146,12 @@ def test_lab_nonconformance_exact_figures(seeded: SeedStore) -> None:
     assert micro["by_organism"]["e_coli"]["mean_count_cfu"] == 525
     assert [row["sample_reference"] for row in micro["repeat_samples"]] == ["lot-A", "lot-B"]
     prof = report["proficiency"]  # type: ignore[assignment]
-    assert (prof["results"], prof["action"], prof["questionable"], prof["action_bp"]) == (
+    assert (
+        prof["results"],
+        prof["nonconforming"],
+        prof["questionable"],
+        prof["nonconforming_bp"],
+    ) == (
         4,
         1,
         1,
@@ -160,7 +165,7 @@ def test_lab_nonconformance_exact_figures(seeded: SeedStore) -> None:
     assert prof["by_analyte"]["moisture"]["mean_relative_bias_bp"] == -433
     assert prof["by_scheme"]["DairyCheck"]["nonconforming_bp"] == 3333
     inst = report["instruments"]  # type: ignore[assignment]
-    assert (inst["checks"], inst["failures"], inst["failure_bp"]) == (4, 1, 2500)
+    assert (inst["results"], inst["nonconforming"], inst["nonconforming_bp"]) == (4, 1, 2500)
     assert inst["deviation_milli"]["mean"] == 220 and inst["deviation_milli"]["median"] == 165
     assert inst["tolerance_utilisation_bp"]["mean"] == 10333
     assert inst["tolerance_utilisation_bp"]["median"] == 8166
@@ -179,7 +184,7 @@ def test_lab_nonconformance_exact_figures(seeded: SeedStore) -> None:
         ("brine-meter", 46),
     ]
     swabs = report["swabs"]  # type: ignore[assignment]
-    assert (swabs["swabs"], swabs["failures"], swabs["failure_bp"]) == (6, 3, 5000)
+    assert (swabs["results"], swabs["nonconforming"], swabs["nonconforming_bp"]) == (6, 3, 5000)
     assert swabs["by_location"]["vat-3 outlet"]["nonconforming_bp"] == 6667
     assert swabs["by_location"]["vat-3 outlet"]["allergens_tested"] == 2
     assert swabs["by_allergen"]["milk"] == {

@@ -75,9 +75,7 @@ def _composition(rows: list[Record]) -> dict[str, object]:
         by_type[name]["min_headroom_bp"] = min(known) if known else None
     per_sample = count_by(rows, "sample_reference")
     return {
-        "results": len(rows),
-        "failures": sum(1 for row in rows if failed(row)),
-        "failure_bp": ratio_bp_or_none(sum(1 for row in rows if failed(row)), len(rows)),
+        **bench_cell(rows, failed),
         "headroom_bp": distribution(head for _, head in heads),
         "zero_limit_results": len(rows) - len(heads),
         "near_limit_codes": [
@@ -101,9 +99,7 @@ def _micro(rows: list[Record]) -> dict[str, object]:
         by_organism[name]["max_count_cfu"] = max(counts)
         by_organism[name]["mean_count_cfu"] = sum(counts) // len(counts)
     return {
-        "results": len(rows),
-        "exceedances": len(over),
-        "exceedance_bp": ratio_bp_or_none(len(over), len(rows)),
+        **bench_cell(rows, exceeded),
         "excess_cfu": distribution(_num(row, "count_cfu") - _num(row, "limit_cfu") for row in over),
         "utilisation_bp": distribution(
             _num(row, "count_cfu") * 10000 // _num(row, "limit_cfu")
@@ -150,10 +146,8 @@ def _proficiency(rows: list[Record]) -> dict[str, object]:
         1 for r in rows if Z_QUESTIONABLE_MILLI < abs(_num(r, "z_score_milli")) <= Z_ACTION_MILLI
     )
     return {
-        "results": len(rows),
-        "action": sum(1 for row in rows if action(row)),
+        **bench_cell(rows, action),
         "questionable": questionable,
-        "action_bp": ratio_bp_or_none(sum(1 for row in rows if action(row)), len(rows)),
         "z_milli": distribution(_num(row, "z_score_milli") for row in rows),
         "abs_z_milli": distribution(abs(_num(row, "z_score_milli")) for row in rows),
         "bias_signs": {
@@ -201,9 +195,7 @@ def _instruments(store: Store, rows: list[Record], end: date) -> dict[str, objec
     ]
     checked = {str(row["instrument"]) for row in rows}
     return {
-        "checks": len(rows),
-        "failures": sum(1 for row in rows if failed(row)),
-        "failure_bp": ratio_bp_or_none(sum(1 for row in rows if failed(row)), len(rows)),
+        **bench_cell(rows, failed),
         "deviation_milli": distribution(_deviation(row) for row in rows),
         "tolerance_utilisation_bp": distribution(
             abs(_deviation(row)) * 10000 // _num(row, "tolerance_milli")
@@ -228,9 +220,7 @@ def _swabs(rows: list[Record]) -> dict[str, object]:
         by_location[name]["allergens_tested"] = len({str(row["allergen"]) for row in group})
     latest = latest_by(rows, "location", "swabbed_on", "code")
     return {
-        "swabs": len(rows),
-        "failures": sum(1 for row in rows if failed(row)),
-        "failure_bp": ratio_bp_or_none(sum(1 for row in rows if failed(row)), len(rows)),
+        **bench_cell(rows, failed),
         "by_location": by_location,
         "by_allergen": bench_cells(rows, lambda row: str(row["allergen"]), failed),
         "repeat_fail_locations": [
