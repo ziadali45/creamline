@@ -8,6 +8,7 @@ in the same transaction that records them, mirroring issues.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 
 from creamline.declarations import Record, Value
@@ -15,7 +16,15 @@ from creamline.domain_workshop import move_part_stock
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, latest_by, period_report, period_rows, pick
+from creamline.summaries import (
+    as_of_report,
+    grouped_by,
+    latest_by,
+    period_report,
+    period_rows,
+    pick,
+    sum_by,
+)
 from creamline.units import date_of
 
 
@@ -175,22 +184,31 @@ def tool_loans(store: Store, today: date) -> dict[str, object]:
     )
 
 
+def receipt_spend(row: Mapping[str, object]) -> int:
+    """Exact cents on one part receipt: units times its delivery price."""
+    return int(str(row["units"] or 0)) * int(str(row["unit_cost_cents"] or 0))
+
+
 def part_receipts(store: Store, period: str) -> dict[str, object]:
     """Parts received in a period, units and spend by part."""
     receipts = period_rows(
         store, "part_receipt", "received_on", period, only_statuses=("recorded",)
     )
-    by_part: dict[str, dict[str, int]] = {}
-    for row in receipts:
-        bucket = by_part.setdefault(str(row["part"]), {"receipts": 0, "units": 0, "spend_cents": 0})
-        bucket["receipts"] += 1
-        bucket["units"] += int(row["units"] or 0)
-        bucket["spend_cents"] += int(row["units"] or 0) * int(row["unit_cost_cents"] or 0)
+    units, spent = sum_by(receipts, "part", "units"), sum_by(receipts, "part", receipt_spend)
+    grouped = grouped_by(receipts, "part")
     return period_report(
         period,
-        parts=[{"part": part, **totals} for part, totals in sorted(by_part.items())],
+        parts=[
+            {
+                "part": part,
+                "receipts": len(grouped[part]),
+                "units": units[part],
+                "spend_cents": spent[part],
+            }
+            for part in sorted(grouped)
+        ],
         receipt_count=len(receipts),
         units_received=sum(int(r["units"] or 0) for r in receipts),
-        spend_cents=sum(int(r["units"] or 0) * int(r["unit_cost_cents"] or 0) for r in receipts),
+        spend_cents=sum(spent.values()),
         suppliers=sorted({str(r["supplier_name"]) for r in receipts if r["supplier_name"]}),
     )
