@@ -121,8 +121,10 @@ def spare_parts_economics_report(store: Store, period: str) -> dict[str, object]
         return str(order["equipment"]) if order else "unknown"
 
     def net_cost(row: Record) -> int:
-        sign = -1 if row["status"] == "returned" else 1
-        return sign * _units(row) * cost_of.get(str(row["part"]), 0)
+        # A returned issue nets to zero: it left stock and came back.
+        if row["status"] == "returned":
+            return 0
+        return _units(row) * cost_of.get(str(row["part"]), 0)
 
     dearer = [
         row

@@ -183,7 +183,7 @@ def _inspection_section(store: Store, period: str) -> dict[str, object]:
             sum(1 for row in verified if row["result"] == "pass"), len(verified)
         ),
         "defects": distribution(defects),
-        "defects_per_100_inspections": ratio_bp_or_none(sum(defects) * 100, len(verified)),
+        "defects_per_100_inspections": sum(defects) * 100 // len(verified) if verified else None,
         "unsafe": sorted(str(row["code"]) for row in verified if row["result"] == "unsafe"),
         "repeat_faulty_equipment": sorted(
             name for name, count in per_equipment.items() if count >= 2
