@@ -31,7 +31,7 @@ RECEIPTS = [
 ]
 
 
-def _scenario(seeded: SeedStore) -> None:
+def _parts_scenario(seeded: SeedStore) -> None:
     seed_equipment(seeded, "press-1", name="Press 9", kind="press")
     for code, equipment in (("wo-1", "past-1"), ("wo-2", "press-1"), ("wo-3", "past-1")):
         seed_order(seeded, code, equipment=equipment, title=f"Job {code}")
@@ -52,7 +52,7 @@ def _scenario(seeded: SeedStore) -> None:
 
 
 def test_parts_economics_exact_figures(seeded: SeedStore) -> None:
-    _scenario(seeded)
+    _parts_scenario(seeded)
     report = spare_parts_economics_report(seeded, "2026-06")
     rows = {row["part"]: row for row in report["parts"]}  # type: ignore[attr-defined]
     # Final stock: gasket 6+4-5, seal 20+2-5+5-3, filter 3-2.

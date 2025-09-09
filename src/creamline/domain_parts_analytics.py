@@ -29,7 +29,7 @@ from creamline.summaries import (
 )
 from creamline.units import period_bounds
 
-_BASIS = {
+_PARTS_BASIS = {
     "cohort": "issues/receipts dated in period; returns read from issue status, no return date",
     "consumption_value": "net issued units at the part's current unit_cost_cents",
     "cover_days": "stock_count x period days // net issued units, net-positive parts only",
@@ -95,7 +95,7 @@ def spare_parts_economics_report(store: Store, period: str) -> dict[str, object]
     orders = records_by_code(store, "work_order")
     ever_issued = {str(row["part"]) for row in store.all_records("part_issue")}
     by_part_issues, by_part_receipts = grouped_by(issues, "part"), grouped_by(receipts, "part")
-    rows = [
+    part_rows = [
         _part_row(
             part,
             by_part_issues.get(str(part["code"]), []),
@@ -105,7 +105,7 @@ def spare_parts_economics_report(store: Store, period: str) -> dict[str, object]
         )
         for part in sorted(parts, key=lambda row: str(row["code"]))
     ]
-    active = [row for row in rows if row["status"] == "active"]
+    active = [row for row in part_rows if row["status"] == "active"]
     stock_value = sum(int(str(row["stock_value_cents"])) for row in active)
     issued_units = sum(_units(row) for row in issues)
     returned_units = sum(_units(row) for row in issues if row["status"] == "returned")
@@ -131,17 +131,17 @@ def spare_parts_economics_report(store: Store, period: str) -> dict[str, object]
         for row in receipts
         if int(str(row["unit_cost_cents"] or 0)) > cost_of.get(str(row["part"]), 0)
     ]
-    covers = [int(str(row["cover_days"])) for row in rows if row["cover_days"] is not None]
+    covers = [int(str(row["cover_days"])) for row in part_rows if row["cover_days"] is not None]
     reorder = reorder_report(store)
     return period_report(
         period,
-        parts=rows,
+        parts=part_rows,
         issue_lines=len(issues),
         issued_units=issued_units,
         returned_units=returned_units,
         net_units=issued_units - returned_units,
         returns_bp=ratio_bp_or_none(returned_units, issued_units),
-        consumption_cents=sum(int(str(row["consumption_cents"])) for row in rows),
+        consumption_cents=sum(int(str(row["consumption_cents"])) for row in part_rows),
         consumption_by_equipment={
             name: sum(net_cost(row) for row in group)
             for name, group in sorted(grouped_by(issues, equipment_of).items())
@@ -163,19 +163,19 @@ def spare_parts_economics_report(store: Store, period: str) -> dict[str, object]
         receipts_above_current_cost=sorted(str(row["code"]) for row in dearer),
         active_stock_value_cents=stock_value,
         obsolete_stock_value_cents=sum(
-            int(str(row["stock_value_cents"])) for row in rows if row["status"] != "active"
+            int(str(row["stock_value_cents"])) for row in part_rows if row["status"] != "active"
         ),
         top_part_share_bp=ratio_bp_or_none(
             max((int(str(row["stock_value_cents"])) for row in active), default=0), stock_value
         ),
-        dead_stock=sorted(str(row["part"]) for row in rows if row["dead_stock"]),
+        dead_stock=sorted(str(row["part"]) for row in part_rows if row["dead_stock"]),
         dead_stock_value_cents=sum(
-            int(str(row["stock_value_cents"])) for row in rows if row["dead_stock"]
+            int(str(row["stock_value_cents"])) for row in part_rows if row["dead_stock"]
         ),
         cover_days=distribution(covers),
         cover_under_30d=sorted(
             str(row["part"])
-            for row in rows
+            for row in part_rows
             if row["cover_days"] is not None and int(str(row["cover_days"])) < 30
         ),
         no_consumption=sorted(
@@ -187,5 +187,5 @@ def spare_parts_economics_report(store: Store, period: str) -> dict[str, object]
         ),
         opening_stock_reconciliation=None,
         holding_cost_cents=None,
-        basis=_BASIS,
+        basis=_PARTS_BASIS,
     )

@@ -24,6 +24,7 @@ from creamline.declarations import Record
 from creamline.domain_operations_plant import downtime_minutes
 from creamline.store_api import Store
 from creamline.summaries import (
+    codes_of,
     count_by,
     distribution,
     grouped_by,
@@ -34,7 +35,7 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, period_bounds
 
-_BASIS = {
+_RELIABILITY_BASIS = {
     "cohort": "start-dated in period per section; status read as it stands now",
     "work_order_days": "completed_on-opened_on; on time is completed_on on/before due_on",
     "open_age": "period end minus opened_on; overdue is due_on on/before period end",
@@ -97,12 +98,12 @@ def _order_section(store: Store, period: str, end: date) -> dict[str, object]:
         ),
         "cycle_days": distribution(cycles),
         "done_without_completed_on": sorted(
-            str(row["code"]) for row in done if not _day(row, "completed_on")
+            codes_of(row for row in done if not _day(row, "completed_on"))
         ),
         "due_judged": len(judged),
         "on_time_bp": ratio_bp_or_none(len(judged) - len(late), len(judged)),
         "late_days": distribution(late),
-        "without_due_on": sorted(str(row["code"]) for row in orders if not _day(row, "due_on")),
+        "without_due_on": sorted(codes_of(row for row in orders if not _day(row, "due_on"))),
         "open_age_days": distribution(ages),
         "open_age_buckets": {
             label: sum(1 for age in ages if low <= age <= high)
@@ -114,9 +115,9 @@ def _order_section(store: Store, period: str, end: date) -> dict[str, object]:
             )
         },
         "overdue_open": sorted(
-            str(row["code"])
-            for row in open_rows
-            if (due := _day(row, "due_on")) is not None and due <= end
+            codes_of(
+                row for row in open_rows if (due := _day(row, "due_on")) is not None and due <= end
+            )
         ),
         "by_priority": _done_cells(orders, "priority"),
         "by_equipment": by_equipment,
@@ -156,15 +157,13 @@ def _task_section(store: Store, period: str) -> dict[str, object]:
         ),
         "on_time_bp": ratio_bp_or_none(len(judged) - len(late), len(judged)),
         "late_days": distribution(late),
-        "done_without_done_on": sorted(
-            str(row["code"]) for row in done if not _day(row, "done_on")
-        ),
+        "done_without_done_on": sorted(codes_of(row for row in done if not _day(row, "done_on"))),
         "cost_cents_done": sum(_ints(row, "cost_cents")[0] for row in done),
         "cost_by_type": dict(sorted(sum_by(done, "task_type", "cost_cents").items())),
         "cost_by_equipment": dict(sorted(sum_by(done, "equipment", "cost_cents").items())),
         "interval_done": len(interval),
         "successor_scheduled_bp": ratio_bp_or_none(len(successors), len(interval)),
-        "successor_missing": sorted(str(row["code"]) for row in interval if row not in successors),
+        "successor_missing": sorted(codes_of(interval) - codes_of(successors)),
     }
 
 
@@ -184,7 +183,7 @@ def _inspection_section(store: Store, period: str) -> dict[str, object]:
         ),
         "defects": distribution(defects),
         "defects_per_100_inspections": sum(defects) * 100 // len(verified) if verified else None,
-        "unsafe": sorted(str(row["code"]) for row in verified if row["result"] == "unsafe"),
+        "unsafe": sorted(codes_of(row for row in verified if row["result"] == "unsafe")),
         "repeat_faulty_equipment": sorted(
             name for name, count in per_equipment.items() if count >= 2
         ),
@@ -219,8 +218,7 @@ def _breakdown_section(store: Store, period: str) -> dict[str, object]:
         "gap_days_since_previous": distribution(gaps),
         "repeat_equipment": sorted(name for name, count in per_equipment.items() if count >= 2),
         "open_downtime": sorted(
-            str(row["code"])
-            for row in store.all_records("equipment_downtime", filters={"status": "open"})
+            codes_of(store.all_records("equipment_downtime", filters={"status": "open"}))
         ),
         "scheduled_hours_availability_bp": None,
     }
@@ -229,18 +227,18 @@ def _breakdown_section(store: Store, period: str) -> dict[str, object]:
 def _service_section(store: Store, end: date) -> dict[str, object]:
     live = [row for row in store.all_records("equipment") if row["status"] != "retired"]
     serviced = [row for row in live if _day(row, "last_serviced_on")]
-    overdue = [
-        str(row["code"])
+    overdue = codes_of(
+        row
         for row in serviced
         if int(str(row["service_interval_days"] or 0)) > 0
         and (_day(row, "last_serviced_on") or end)
         + timedelta(days=int(str(row["service_interval_days"])))
         < end
-    ]
+    )
     return {
         "live_equipment": len(live),
-        "in_maintenance": sorted(str(r["code"]) for r in live if r["status"] == "maintenance"),
-        "never_serviced": sorted(str(r["code"]) for r in live if not _day(r, "last_serviced_on")),
+        "in_maintenance": sorted(codes_of(r for r in live if r["status"] == "maintenance")),
+        "never_serviced": sorted(codes_of(r for r in live if not _day(r, "last_serviced_on"))),
         "days_since_service": distribution(
             [(end - (_day(row, "last_serviced_on") or end)).days for row in serviced]
         ),
@@ -258,5 +256,5 @@ def maintenance_reliability_report(store: Store, period: str) -> dict[str, objec
         inspections=_inspection_section(store, period),
         breakdowns=_breakdown_section(store, period),
         service=_service_section(store, end),
-        basis=_BASIS,
+        basis=_RELIABILITY_BASIS,
     )

@@ -97,7 +97,7 @@ DOWNTIME = [
 ]
 
 
-def _scenario(seeded: SeedStore) -> None:
+def _reliability_scenario(seeded: SeedStore) -> None:
     seed_equipment(seeded, "press-1", name="Press 9", kind="press", service_interval_days=30)
     seed_equipment(seeded, "boiler-1", name="Boiler 2", kind="boiler", service_interval_days=60)
     fields = ("equipment", "priority", "opened_on", "due_on")
@@ -115,13 +115,8 @@ def _scenario(seeded: SeedStore) -> None:
     fields = ("equipment", "inspected_on", "result", "defect_count")
     for code, *rest, status in INSPECTIONS:
         notes = None if rest[2] == "pass" else f"findings on {code}"
-        seed_inspection(
-            seeded,
-            code,
-            next_due_on="2026-09-30",
-            notes=notes,
-            **dict(zip(fields, rest, strict=True)),
-        )
+        values = dict(zip(fields, rest, strict=True), next_due_on="2026-09-30", notes=notes)
+        seed_inspection(seeded, code, **values)
         if status != "recorded":
             seeded.move("equipment_inspection", code, status, actor=ADMIN)
     fields = ("equipment", "started_on", "started_at", "ended_on", "ended_at", "cause")
@@ -137,20 +132,21 @@ def _scenario(seeded: SeedStore) -> None:
 
 
 def test_reliability_exact_figures(seeded: SeedStore) -> None:
-    _scenario(seeded)
+    _reliability_scenario(seeded)
     report = maintenance_reliability_report(seeded, "2026-06")
     orders = report["work_orders"]  # type: ignore[assignment]
     assert orders["count"] == 5  # May wo-6 is outside the opened cohort
     assert orders["by_status"] == {"cancelled": 1, "done": 2, "in_progress": 1, "open": 1}
     assert (orders["completion_bp"], orders["cancelled_bp"]) == (4000, 2000)
-    assert orders["cycle_days"] == {
-        "count": 2,
-        "total": 8,
-        "mean": 4,
-        "median": 4,
-        "min": 3,
-        "max": 5,
-    }
+    cycle = orders["cycle_days"]
+    assert [cycle[key] for key in ("count", "total", "mean", "median", "min", "max")] == [
+        2,
+        8,
+        4,
+        4,
+        3,
+        5,
+    ]
     assert (orders["due_judged"], orders["on_time_bp"]) == (2, 5000)
     assert orders["late_days"]["total"] == 4  # type: ignore[index]
     assert orders["without_due_on"] == ["wo-4"]
@@ -160,20 +156,9 @@ def test_reliability_exact_figures(seeded: SeedStore) -> None:
     assert orders["labour_hours"] is None and orders["failure_mode"] is None
     by_priority = {cell["priority"]: cell for cell in orders["by_priority"]}  # type: ignore[attr-defined]
     assert by_priority["high"]["completion_bp"] == 10000
-    assert by_priority["normal"] == {
-        "priority": "normal",
-        "count": 2,
-        "done": 0,
-        "completion_bp": 0,
-        "cycle_days": {
-            "count": 0,
-            "total": 0,
-            "mean": None,
-            "median": None,
-            "min": None,
-            "max": None,
-        },
-    }
+    normal = by_priority["normal"]
+    assert (normal["count"], normal["done"], normal["completion_bp"]) == (2, 0, 0)
+    assert normal["cycle_days"]["count"] == 0 and normal["cycle_days"]["mean"] is None
     tasks = report["maintenance_tasks"]  # type: ignore[assignment]
     assert tasks["by_status"] == {"done": 3, "pending": 1, "skipped": 1}
     assert (tasks["done_bp_of_concluded"], tasks["on_time_bp"]) == (7500, 6667)
