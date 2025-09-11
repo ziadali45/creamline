@@ -99,16 +99,13 @@ def as_of_report(today: date, **figures: object) -> dict[str, object]:
     return {"as_of": today.isoformat(), **figures}
 
 
-def count_by(rows: Iterable[Mapping[str, object]], field: str) -> dict[str, int]:
-    """Row counts keyed by one field's text value.
-
-    Reports repeatedly tally rows by status, channel, type, or
-    severity; the tally loop is copied shape, the field is the
-    information.
-    """
+def count_by(
+    rows: Iterable[Mapping[str, object]], field: str | Callable[[Mapping[str, object]], str]
+) -> dict[str, int]:
+    """Row counts keyed by a field's text value, or a derived key."""
     counts: dict[str, int] = {}
     for row in rows:
-        key = str(row[field])
+        key = field(row) if callable(field) else str(row[field])
         counts[key] = counts.get(key, 0) + 1
     return counts
 
@@ -144,23 +141,30 @@ def missing_codes(rows: Iterable[Record], present: Mapping[str, object]) -> list
 
 def sum_by(
     rows: Iterable[Mapping[str, object]],
-    key_field: str,
+    key_field: str | Callable[[Mapping[str, object]], str],
     value: str | Callable[[Mapping[str, object]], int],
 ) -> dict[str, int]:
-    """Integer totals keyed by one field, summing another or a derivation.
+    """Integer totals by field or derived key, summing a field/derivation.
 
-    Money and quantity fields are integers throughout, so totals
-    stay exact; a missing value counts as zero, matching the
-    ``or 0`` every report loop spelled out. A callable value
-    carries derived amounts (units times price, stoppage minutes)
-    so the tally loop still lives in one home.
+    A missing value counts as zero; callable key/value carry the
+    grouping (invoice channel via customer) and amount derivations.
     """
     totals: dict[str, int] = {}
     for row in rows:
-        key = str(row[key_field])
+        key = key_field(row) if callable(key_field) else str(row[key_field])
         amount = value(row) if callable(value) else int(str(row[value] or 0))
         totals[key] = totals.get(key, 0) + amount
     return totals
+
+
+def line_value_cents(row: Mapping[str, object]) -> int:
+    """Exact value of one priced line: units times unit price."""
+    return int(str(row["units"] or 0)) * int(str(row["unit_price_cents"] or 0))
+
+
+def line_totals(rows: Iterable[Record], parent_field: str) -> dict[str, int]:
+    """Priced-line totals by parent code; replaces one query per parent."""
+    return sum_by(rows, parent_field, line_value_cents)
 
 
 def latest_by(rows: Iterable[Record], key_field: str, *stamp_fields: str) -> dict[str, Record]:

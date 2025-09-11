@@ -8,11 +8,20 @@ open balances against each customer's credit limit.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date
 
 from creamline.declarations import Record
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, grouped_by, period_report, period_rows, pick
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    grouped_by,
+    period_report,
+    period_rows,
+    pick,
+    sum_by,
+)
 from creamline.units import date_of, ratio_bp
 
 
@@ -74,8 +83,9 @@ def price_change_register(store: Store, today: date) -> dict[str, object]:
         if row["status"] in ("submitted", "approved")
     ]
     pending.sort(key=lambda row: (str(row["effective_from"]), str(row["code"])))
+    tallied = count_by(requests, "status")
     counts = {
-        status: sum(1 for row in requests if row["status"] == status)
+        status: tallied.get(status, 0)
         for status in ("submitted", "approved", "applied", "declined")
     }
     return {
@@ -106,15 +116,13 @@ def _target_row(row: Record, invoiced: dict[str, int], counts: dict[str, int]) -
 def sales_target_attainment(store: Store, period: str) -> dict[str, object]:
     """Confirmed channel targets versus invoices issued in period."""
     channels = {str(c["code"]): str(c["channel"]) for c in store.all_records("customer")}
-    by_channel = grouped_by(
-        period_rows(store, "invoice", "issued_on", period, exclude_statuses=("void",)),
-        lambda invoice: channels.get(str(invoice["customer"]), "unknown"),
-    )
-    invoiced = {
-        channel: sum(int(invoice["amount_cents"] or 0) for invoice in group)
-        for channel, group in by_channel.items()
-    }
-    invoice_count = {channel: len(group) for channel, group in by_channel.items()}
+    issued = period_rows(store, "invoice", "issued_on", period, exclude_statuses=("void",))
+
+    def channel_of(invoice: Mapping[str, object]) -> str:
+        return channels.get(str(invoice["customer"]), "unknown")
+
+    invoiced = sum_by(issued, channel_of, "amount_cents")
+    invoice_count = count_by(issued, channel_of)
     confirmed = store.all_records("sales_target", filters={"period": period, "status": "confirmed"})
     rows = [_target_row(target, invoiced, invoice_count) for target in confirmed]
     rows.sort(key=lambda row: str(row["channel"]))
@@ -159,8 +167,8 @@ def _credit_row(terms: Record, owed: dict[str, int], overdue: dict[str, int]) ->
     }
 
 
-def _balance(invoice: Record) -> int:
-    return int(invoice["amount_cents"] or 0) - int(invoice["paid_cents"] or 0)
+def _balance(invoice: Mapping[str, object]) -> int:
+    return int(str(invoice["amount_cents"] or 0)) - int(str(invoice["paid_cents"] or 0))
 
 
 def credit_exposure(store: Store, today: date) -> dict[str, object]:
@@ -171,11 +179,11 @@ def credit_exposure(store: Store, today: date) -> dict[str, object]:
         "customer",
         where=lambda invoice: invoice["status"] in open_statuses and _balance(invoice) > 0,
     )
-    owed = {customer: sum(_balance(row) for row in rows) for customer, rows in by_customer.items()}
-    overdue = {
-        customer: sum(_balance(row) for row in rows if str(row["due_on"]) < today.isoformat())
-        for customer, rows in by_customer.items()
-    }
+    open_rows = [row for rows in by_customer.values() for row in rows]
+    owed = sum_by(open_rows, "customer", _balance)
+    overdue = sum_by(
+        [row for row in open_rows if str(row["due_on"]) < today.isoformat()], "customer", _balance
+    )
     active_terms = store.all_records("customer_terms", filters={"status": "active"})
     rows = [_credit_row(terms, owed, overdue) for terms in active_terms]
     rows.sort(key=lambda row: (-int(str(row["owed_cents"])), str(row["customer"])))

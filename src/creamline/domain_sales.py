@@ -17,7 +17,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import sum_by
+from creamline.summaries import line_value_cents, sum_by
 from creamline.units import date_of
 
 OPEN_INVOICE_STATES = ("issued", "part_paid", "overdue")
@@ -75,7 +75,7 @@ def order_lines(store: Store, order_code: str) -> list[Record]:
 
 def order_total_cents(store: Store, order_code: str) -> int:
     return sum(
-        int(row["units"] or 0) * int(row["unit_price_cents"] or 0)
+        line_value_cents(row)
         for row in order_lines(store, order_code)
         if row["status"] != "cancelled"
     )

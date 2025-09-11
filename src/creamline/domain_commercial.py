@@ -16,7 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick
+from creamline.summaries import line_totals, line_value_cents, merged_summary, pick
 from creamline.units import date_of
 
 
@@ -53,10 +53,7 @@ def quotation_lines(store: Store, quotation_code: str) -> list[Record]:
 
 
 def quotation_total_cents(store: Store, quotation_code: str) -> int:
-    return sum(
-        int(row["units"] or 0) * int(row["unit_price_cents"] or 0)
-        for row in quotation_lines(store, quotation_code)
-    )
+    return sum(line_value_cents(row) for row in quotation_lines(store, quotation_code))
 
 
 def _quotation_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -124,14 +121,14 @@ def convert_quotation(
 
 def commercial_summary(store: Store, today: date) -> dict[str, object]:
     active_prices = store.all_records("price_entry", filters={"status": "active"})
-    sent = store.all_records("quotation", filters={"status": "sent"})
+    sent = {str(row["code"]) for row in store.all_records("quotation", filters={"status": "sent"})}
+    live = [row for row in store.all_records("quotation_line") if row["status"] == "quoted"]
+    totals = line_totals(live, "quotation")
     return merged_summary(
         store,
         {
             "active_prices": len(active_prices),
-            "open_quotation_value_cents": sum(
-                quotation_total_cents(store, str(row["code"])) for row in sent
-            ),
+            "open_quotation_value_cents": sum(totals.get(code, 0) for code in sent),
         },
         prices="price_entry",
         quotations="quotation",
