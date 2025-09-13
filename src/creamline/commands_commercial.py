@@ -21,6 +21,7 @@ from creamline.domain_commercial_reports import (
     price_change_register,
     sales_target_attainment,
 )
+from creamline.domain_quotation_analytics import quotation_economics_report
 
 commercial = area_commands("commercial")
 
@@ -87,4 +88,10 @@ commercial.on(
 commercial.on("credit-exposure", "open balances against credit limits", credit_exposure)
 commercial.period(
     "target-attainment", "channel targets versus invoices issued", sales_target_attainment
+)
+
+commercial.period(
+    "quotation-economics",
+    "quotation funnel, win rate, and quoted discount depth",
+    quotation_economics_report,
 )

@@ -25,6 +25,7 @@ from creamline.domain_sales import (
     invoice_order,
     order_total_cents,
 )
+from creamline.domain_sales_margin import sales_margin_report
 from creamline.domain_standing_orders import (
     generate_standing_order,
     standing_orders_due,
@@ -122,3 +123,10 @@ def generate_standing(ctx: Context, args: dict[str, Value]) -> dict[str, object]
     return generate_standing_order(
         ctx.store, str(args["standing"]), str(args["order"]), date_value(args), ctx.actor.name
     )
+
+
+sales.period(
+    "sales-margin",
+    "realised margin against list, agreement leakage, contribution",
+    sales_margin_report,
+)
