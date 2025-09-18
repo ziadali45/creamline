@@ -25,7 +25,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from creamline.declarations import Record
-from creamline.domain_commercial_pricing import margin_cells, margin_totals, priced_rows
+from creamline.domain_commercial_pricing import (
+    customer_channels,
+    list_prices,
+    margin_cells,
+    margin_totals,
+    priced_rows,
+)
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
@@ -37,6 +43,7 @@ from creamline.summaries import (
     ratio_bp_or_none,
     sum_by,
 )
+from creamline.units import previous_period
 
 _BASIS = {
     "cohort": "orders ordered in period, fulfilled; confirmed is pipeline, apart",
@@ -59,11 +66,6 @@ def _category(row: Mapping[str, object]) -> str:
     return "beyond_agreement" if leakage > expected else "within_agreement"
 
 
-def _previous(period: str) -> str:
-    year, month = int(period[:4]), int(period[5:7])
-    return f"{year - (month == 1):04d}-{month - 1 or 12:02d}"
-
-
 def _order_rows(
     store: Store,
     period: str,
@@ -73,40 +75,39 @@ def _order_rows(
 ) -> tuple[list[Record], list[dict[str, object]]]:
     orders = period_rows(store, "sales_order", "ordered_on", period)
     fulfilled = [row for row in orders if row["status"] == "fulfilled"]
-    parents = {
+    order_parents = {
         str(row["code"]): (str(row["customer"]), str(row["ordered_on"]), str(row["status"]))
         for row in fulfilled
     }
-    lines = [
+    cohort_lines = [
         row
         for row in store.all_records("order_line")
-        if str(row["order"]) in parents and row["status"] != "cancelled"
+        if str(row["order"]) in order_parents and row["status"] != "cancelled"
     ]
-    return orders, priced_rows(lines, parents, channels, prices, agreements)
+    return orders, priced_rows(cohort_lines, order_parents, channels, prices, agreements)
 
 
 def sales_margin_report(store: Store, period: str) -> dict[str, object]:
     """Realised margin against list, agreement leakage, and contribution."""
-    channels = {str(c["code"]): str(c["channel"]) for c in store.all_records("customer")}
-    prices = [row for row in store.all_records("price_entry") if row["status"] != "draft"]
-    agreements = [
+    channels, prices = customer_channels(store), list_prices(store)
+    live_agreements = [
         row
         for row in store.all_records("discount_agreement")
         if row["status"] in ("active", "ended")
     ]
-    orders, rows = _order_rows(store, period, channels, prices, agreements)
-    _, prior_rows = _order_rows(store, _previous(period), channels, prices, agreements)
+    orders, rows = _order_rows(store, period, channels, prices, live_agreements)
+    _, prior_rows = _order_rows(store, previous_period(period), channels, prices, live_agreements)
     totals, prior = margin_totals(rows), margin_totals(prior_rows)
     all_lines = [row for row in store.all_records("order_line") if row["status"] != "cancelled"]
     order_totals = line_totals(all_lines, "order")
     by_status = grouped_by(orders, "status")
     pipeline = sum(order_totals.get(str(row["code"]), 0) for row in by_status.get("confirmed", []))
-    priced = [row for row in rows if row["list_cents"] is not None]
-    categories = count_by(priced, _category)
-    worst = sorted(priced, key=lambda row: -int(str(row["leakage_cents"])))[:5]
+    list_priced = [row for row in rows if row["list_cents"] is not None]
+    categories = count_by(list_priced, _category)
+    worst = sorted(list_priced, key=lambda row: -int(str(row["leakage_cents"])))[:5]
     invoices = period_rows(store, "invoice", "issued_on", period, exclude_statuses=("void",))
     linked = [row for row in invoices if row["order"]]
-    variances = [
+    invoice_variances = [
         int(str(row["amount_cents"] or 0)) - order_totals.get(str(row["order"]), 0)
         for row in linked
     ]
@@ -144,7 +145,7 @@ def sales_margin_report(store: Store, period: str) -> dict[str, object]:
             )
         },
         discount_bp_distribution=distribution(
-            int(str(row["discount_bp"])) for row in priced if row["discount_bp"] is not None
+            int(str(row["discount_bp"])) for row in list_priced if row["discount_bp"] is not None
         ),
         worst_leakage_lines=[
             {
@@ -164,7 +165,7 @@ def sales_margin_report(store: Store, period: str) -> dict[str, object]:
         by_product=margin_cells(rows, "product_name", "product_name"),
         by_channel=margin_cells(rows, "channel", "channel"),
         by_customer=margin_cells(rows, "customer", "customer"),
-        previous_period=_previous(period),
+        previous_period=previous_period(period),
         previous_revenue_cents=prior["revenue_cents"],
         revenue_delta_cents=int(str(totals["revenue_cents"])) - int(str(prior["revenue_cents"])),
         previous_realisation_bp=prior_realisation,
@@ -175,10 +176,10 @@ def sales_margin_report(store: Store, period: str) -> dict[str, object]:
         ),
         invoices_issued=len(invoices),
         invoiced_cents=invoiced,
-        invoice_variance_cents=sum(variances),
-        invoices_exact=sum(1 for value in variances if value == 0),
-        invoices_over_order=sum(1 for value in variances if value > 0),
-        invoices_under_order=sum(1 for value in variances if value < 0),
+        invoice_variance_cents=sum(invoice_variances),
+        invoices_exact=sum(1 for value in invoice_variances if value == 0),
+        invoices_over_order=sum(1 for value in invoice_variances if value > 0),
+        invoices_under_order=sum(1 for value in invoice_variances if value < 0),
         unlinked_invoices=sorted(str(row["code"]) for row in invoices if not row["order"]),
         unlinked_invoice_cents=sum(
             int(str(row["amount_cents"] or 0)) for row in invoices if not row["order"]

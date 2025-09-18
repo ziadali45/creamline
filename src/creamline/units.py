@@ -110,6 +110,13 @@ def period_bounds(period: str) -> tuple[date, date]:
     return date(year, month, 1), date(year, month, monthrange(year, month)[1])
 
 
+def previous_period(period: str) -> str:
+    """The YYYY-MM before a period, refusing a malformed period."""
+    start, _end = period_bounds(period)
+    year, month = (start.year - 1, 12) if start.month == 1 else (start.year, start.month - 1)
+    return f"{year:04d}-{month:02d}"
+
+
 _TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 

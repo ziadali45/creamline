@@ -33,7 +33,7 @@ from creamline.summaries import (
     period_rows,
     ratio_bp_or_none,
 )
-from creamline.units import date_of, period_bounds
+from creamline.units import date_of, period_bounds, previous_period
 
 _BASIS = {
     "cohort": "recorded rows dated in period per bench; voided counted apart",
@@ -49,11 +49,6 @@ def _num(row: Record, field: str) -> int:
 
 def _lab(row: Record) -> str:
     return str(row.get("lab_name") or "unstated")
-
-
-def _previous(period: str) -> str:
-    year, month = int(period[:4]), int(period[5:7])
-    return f"{year - (month == 1):04d}-{month - 1 or 12:02d}"
 
 
 def _known_heads(rows: list[Record]) -> list[tuple[str, int]]:
@@ -266,7 +261,7 @@ def lab_nonconformance_report(store: Store, period: str) -> dict[str, object]:
         rows[entity] = period_rows(store, entity, field, period, only_statuses=("recorded",))
         voided[entity] = len(period_rows(store, entity, field, period, only_statuses=("void",)))
     overall = _overall(store, period)
-    previous = _overall(store, _previous(period))
+    previous = _overall(store, previous_period(period))
     now_bp, before_bp = overall["nonconforming_bp"], previous["nonconforming_bp"]
     return period_report(
         period,
@@ -278,7 +273,7 @@ def lab_nonconformance_report(store: Store, period: str) -> dict[str, object]:
         instruments=_instruments(store, rows["instrument_check"], end),
         swabs=_swabs(rows["allergen_swab"]),
         overall=overall,
-        previous_period=_previous(period),
+        previous_period=previous_period(period),
         previous_overall=previous,
         nonconforming_bp_delta=(
             None if now_bp is None or before_bp is None else int(str(now_bp)) - int(str(before_bp))

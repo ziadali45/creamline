@@ -12,6 +12,7 @@ from collections.abc import Mapping
 from datetime import date
 
 from creamline.declarations import Record
+from creamline.domain_commercial_pricing import customer_channels
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
@@ -115,7 +116,7 @@ def _target_row(row: Record, invoiced: dict[str, int], counts: dict[str, int]) -
 
 def sales_target_attainment(store: Store, period: str) -> dict[str, object]:
     """Confirmed channel targets versus invoices issued in period."""
-    channels = {str(c["code"]): str(c["channel"]) for c in store.all_records("customer")}
+    channels = customer_channels(store)
     issued = period_rows(store, "invoice", "issued_on", period, exclude_statuses=("void",))
 
     def channel_of(invoice: Mapping[str, object]) -> str:

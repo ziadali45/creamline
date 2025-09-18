@@ -20,7 +20,7 @@ from creamline.declarations import Record
 from creamline.domain_cip_reports import failure_modes, grouped_pass_rates, pass_cell, reuse_cell
 from creamline.domain_operations_plant import achieved_concentration_bp
 from creamline.store_api import Store
-from creamline.units import date_of, period_bounds, ratio_bp
+from creamline.units import date_of, period_bounds, previous_period, ratio_bp
 
 FAILURE_MODES = ("concentration", "temperature", "contact", "rinse_ph")
 
@@ -44,12 +44,6 @@ def _streak_row(equipment: str, group: list[Record]) -> dict[str, object]:
     row.update(trailing_failure_streak=trailing, longest_failure_streak=longest)
     row.update(last_run_on=ordered[-1]["run_on"], last_run_passed=bool(ordered[-1]["passed"]))
     return row
-
-
-def _previous(period: str) -> str:
-    start, _end = period_bounds(period)
-    year, month = (start.year - 1, 12) if start.month == 1 else (start.year, start.month - 1)
-    return f"{year:04d}-{month:02d}"
 
 
 def _deviations(runs: list[Record], recipes: dict[str, Record]) -> dict[str, object]:
@@ -88,7 +82,7 @@ def validation_trend_report(store: Store, period: str) -> dict[str, object]:
     recipes = _s.records_by_code(store, "cip_recipe")
     all_runs = [r for r in store.all_records("cip_validation_run") if r["status"] != "void"]
     runs = [r for r in all_runs if str(r["run_on"]).startswith(period)]
-    previous = [r for r in all_runs if str(r["run_on"]).startswith(_previous(period))]
+    previous = [r for r in all_runs if str(r["run_on"]).startswith(previous_period(period))]
     failed = [r for r in runs if not r["passed"]]
     modes = {mode: 0 for mode in FAILURE_MODES}
     for row in failed:
@@ -124,7 +118,7 @@ def validation_trend_report(store: Store, period: str) -> dict[str, object]:
     recipe_rows = [_recipe_row(recipe, last_pass, end) for recipe in active]
     cell, prior = pass_cell(runs), pass_cell(previous)
     out: dict[str, object] = {**cell, "failed_runs": len(failed)}
-    out.update(previous_period=_previous(period), previous_runs=prior["runs"])
+    out.update(previous_period=previous_period(period), previous_runs=prior["runs"])
     out["previous_pass_rate_bp"] = prior["pass_rate_bp"] if previous else None
     delta = cell["pass_rate_bp"] - prior["pass_rate_bp"] if previous and runs else None
     out["pass_rate_delta_bp"] = delta

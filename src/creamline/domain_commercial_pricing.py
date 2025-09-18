@@ -14,11 +14,22 @@ a list, even empty, judges it (orders), with signed excess.
 from __future__ import annotations
 
 from creamline.declarations import Record
+from creamline.store_api import Store
 from creamline.summaries import line_value_cents, ratio_bp_or_none
 from creamline.units import apply_bp
 
 # parent code -> (customer, cohort date, parent status)
 ParentInfo = dict[str, tuple[str, str, str]]
+
+
+def customer_channels(store: Store) -> dict[str, str]:
+    """Each customer's sales channel, for list-price lookup by line."""
+    return {str(c["code"]): str(c["channel"]) for c in store.all_records("customer")}
+
+
+def list_prices(store: Store) -> list[Record]:
+    """Every stated list price: active and retired entries, never drafts."""
+    return [row for row in store.all_records("price_entry") if row["status"] != "draft"]
 
 
 def list_price_at(prices: list[Record], product: str, channel: str, on: str) -> int | None:
@@ -39,7 +50,7 @@ def list_price_at(prices: list[Record], product: str, channel: str, on: str) -> 
 def _agreement_bp(
     agreements: list[Record], customer: str, product: str, units: int, on: str
 ) -> int:
-    covering = [
+    covering_agreements = [
         row
         for row in agreements
         if row["customer"] == customer
@@ -47,10 +58,11 @@ def _agreement_bp(
         and units >= int(str(row["minimum_units"] or 1))
         and row["product_name"] in (None, "", product)
     ]
-    if not covering:
+    if not covering_agreements:
         return 0
     chosen = max(
-        covering, key=lambda row: (bool(row["product_name"]), int(str(row["discount_bp"] or 0)))
+        covering_agreements,
+        key=lambda row: (bool(row["product_name"]), int(str(row["discount_bp"] or 0))),
     )
     return int(str(chosen["discount_bp"] or 0))
 
@@ -80,7 +92,7 @@ def priced_rows(
         leakage = list_cents - revenue if list_cents is not None else None
         judged = agreements is not None and list_cents is not None
         agreement_bp = (
-            _agreement_bp(agreements or [], customer, product, units, on)
+            _agreement_bp(agreements, customer, product, units, on)
             if agreements is not None
             else None
         )
@@ -120,9 +132,12 @@ def margin_totals(rows: list[dict[str, object]]) -> dict[str, object]:
     revenue, priced_revenue = row_sum(rows, "revenue_cents"), row_sum(priced, "revenue_cents")
     list_cents, leakage = row_sum(priced, "list_cents"), row_sum(priced, "leakage_cents")
     judged = [row for row in rows if row["excess_leakage_cents"] is not None]
+    units = row_sum(rows, "units")
+    expected = row_sum(judged, "expected_discount_cents") if judged else None
+    excess = row_sum(judged, "excess_leakage_cents") if judged else None
     return {
         "lines": len(rows),
-        "units": row_sum(rows, "units"),
+        "units": units,
         "revenue_cents": revenue,
         "priced_lines": len(priced),
         "priced_units": row_sum(priced, "units"),
@@ -132,11 +147,9 @@ def margin_totals(rows: list[dict[str, object]]) -> dict[str, object]:
         "realisation_bp": ratio_bp_or_none(priced_revenue, list_cents),
         "discount_bp": ratio_bp_or_none(leakage, list_cents),
         "priced_revenue_share_bp": ratio_bp_or_none(priced_revenue, revenue),
-        "expected_discount_cents": row_sum(judged, "expected_discount_cents") if judged else None,
-        "excess_leakage_cents": row_sum(judged, "excess_leakage_cents") if judged else None,
-        "avg_unit_price_cents": revenue // row_sum(rows, "units")
-        if row_sum(rows, "units")
-        else None,
+        "expected_discount_cents": expected,
+        "excess_leakage_cents": excess,
+        "avg_unit_price_cents": revenue // units if units else None,
     }
 
 

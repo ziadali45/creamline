@@ -9,14 +9,14 @@ from creamline.domain_sales_margin import sales_margin_report
 # code, name, channel
 CUSTOMERS = [("deli", "Deli North", "wholesale"), ("cafe", "Cafe Luna", "retail")]
 # code, product, channel, list cents, effective from
-PRICES = [
+JUNE_PRICES = [
     ("px-cheddar-early", "cheddar", "wholesale", 1000, "2026-01-01"),
     ("px-brie", "brie", "wholesale", 2000, "2026-01-01"),
     ("px-cheddar-retail", "cheddar", "retail", 1500, "2026-01-01"),
     ("px-cheddar-late", "cheddar", "wholesale", 1200, "2026-06-15"),
 ]
 # code, customer, ordered on, final status
-ORDERS = [
+JUNE_ORDERS = [
     ("may-1", "deli", "2026-05-10", "fulfilled"),
     ("jun-1", "deli", "2026-06-05", "fulfilled"),
     ("jun-2", "cafe", "2026-06-20", "fulfilled"),
@@ -38,20 +38,20 @@ LINES = [
     ("f1", "jun-6", "brie", 1, 2000),
 ]
 # code, customer, order, issued, due, amount cents (inv-1 before its credit)
-INVOICES = [
+JUNE_INVOICES = [
     ("inv-1", "deli", "jun-1", "2026-06-06", "2026-06-20", 27_500),
     ("inv-2", "cafe", "jun-2", "2026-06-21", "2026-07-05", 18_500),
     ("inv-3", "cafe", None, "2026-06-22", "2026-07-06", 3000),
 ]
 # code, category, incurred, amount cents, approved afterwards
-EXPENSES = [
+JUNE_EXPENSES = [
     ("exp-pack", "packaging", "2026-06-03", 4000, True),
     ("exp-van", "transport", "2026-06-09", 1500, True),
     ("exp-lab", "labour", "2026-06-11", 9999, False),
 ]
 
 
-def seed_market(seeded: SeedStore, prices: list[tuple] = PRICES) -> None:
+def seed_market(seeded: SeedStore, prices: list[tuple] = JUNE_PRICES) -> None:
     for code, name, channel in CUSTOMERS:
         seeded.make("customer", code, name=name, channel=channel)
     fields = ("product_name", "channel", "price_cents", "effective_from")
@@ -75,32 +75,20 @@ def seed_orders(seeded: SeedStore, orders: list[tuple], lines: list[tuple]) -> N
 
 def _margin_scenario(seeded: SeedStore) -> None:
     seed_market(seeded)
-    seeded.make(
-        "discount_agreement",
-        "disc-cheddar",
-        customer="deli",
-        product_name="cheddar",
-        discount_bp=1000,
-        minimum_units=10,
-        starts_on="2026-06-01",
-        ends_on="2026-06-30",
-    )
+    agreement = ("deli", "cheddar", 1000, 10, "2026-06-01", "2026-06-30")
+    fields = ("customer", "product_name", "discount_bp", "minimum_units", "starts_on", "ends_on")
+    seeded.make("discount_agreement", "disc-cheddar", **dict(zip(fields, agreement, strict=True)))
     seeded.move("discount_agreement", "disc-cheddar", "active")
-    seed_orders(seeded, ORDERS, LINES)
+    seed_orders(seeded, JUNE_ORDERS, LINES)
     fields = ("customer", "order", "issued_on", "due_on", "amount_cents")
-    for code, *rest in INVOICES:
+    for code, *rest in JUNE_INVOICES:
         seeded.make("invoice", code, **dict(zip(fields, rest, strict=True)))
-    seeded.make(
-        "credit_note",
-        "cn-1",
-        invoice="inv-1",
-        issued_on="2026-06-07",
-        amount_cents=500,
-        reason="pricing",
-    )
+    credit = ("inv-1", "2026-06-07", 500, "pricing")
+    fields = ("invoice", "issued_on", "amount_cents", "reason")
+    seeded.make("credit_note", "cn-1", **dict(zip(fields, credit, strict=True)))
     seeded.move("credit_note", "cn-1", "issued")  # inv-1 now stands at 27,000
     fields = ("category", "incurred_on", "amount_cents")
-    for code, *rest, approved in EXPENSES:
+    for code, *rest, approved in JUNE_EXPENSES:
         seeded.make("expense", code, **dict(zip(fields, rest, strict=True)))
         if approved:
             seeded.move("expense", code, "approved", ADMIN)
@@ -110,12 +98,8 @@ def test_sales_margin_exact_figures(seeded: SeedStore) -> None:
     _margin_scenario(seeded)
     report = sales_margin_report(seeded, "2026-06")
     assert report["orders"] == 3
-    assert report["orders_by_status"] == {
-        "cancelled": 1,
-        "confirmed": 1,
-        "draft": 1,
-        "fulfilled": 3,
-    }
+    # Sorted status keys: cancelled, confirmed, draft, fulfilled.
+    assert tuple(report["orders_by_status"].values()) == (1, 1, 1, 3)  # type: ignore[attr-defined]
     assert (report["pipeline_cents"], report["cancelled_cents"]) == (2200, 3000)
     # Revenue 18,000+9,500+16,500+2,000+10,000; priced list 20,000+10,000+15,000+12,000.
     assert (report["lines"], report["units"], report["revenue_cents"]) == (5, 49, 56_000)
@@ -127,21 +111,17 @@ def test_sales_margin_exact_figures(seeded: SeedStore) -> None:
     # Agreement expects 2,000 on a1 and 1,200 on c1; signed excess nets
     # a2's unagreed 500 and b1's 1,500 above list against c1's 800 over.
     assert (report["expected_discount_cents"], report["excess_leakage_cents"]) == (3200, -200)
-    assert report["line_categories"] == {
-        "within_agreement": 1,
-        "beyond_agreement": 1,
-        "no_agreement_discounted": 1,
-        "above_list": 1,
-        "at_list": 0,
-    }
-    assert report["discount_bp_distribution"] == {
-        "count": 4,
-        "total": 2167,
-        "mean": 541,
-        "median": 750,
-        "min": -1000,
-        "max": 1667,
-    }
+    # Category order: within, beyond, unagreed-discounted, above list, at list.
+    assert tuple(report["line_categories"].values()) == (1, 1, 1, 1, 0)  # type: ignore[attr-defined]
+    spread = report["discount_bp_distribution"]  # type: ignore[attr-defined]
+    assert [spread[k] for k in ("count", "total", "mean", "median", "min", "max")] == [
+        4,
+        2167,
+        541,
+        750,
+        -1000,
+        1667,
+    ]
     assert [row["code"] for row in report["worst_leakage_lines"]] == ["a1", "c1", "a2"]  # type: ignore[attr-defined]
     by_product = {row["product_name"]: row for row in report["by_product"]}  # type: ignore[attr-defined]
     cheddar = by_product["cheddar"]

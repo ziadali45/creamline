@@ -22,7 +22,13 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from creamline.declarations import Record
-from creamline.domain_commercial_pricing import margin_cells, margin_totals, priced_rows
+from creamline.domain_commercial_pricing import (
+    customer_channels,
+    list_prices,
+    margin_cells,
+    margin_totals,
+    priced_rows,
+)
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
@@ -66,45 +72,45 @@ def _funnel(
 ) -> list[dict[str, object]]:
     grouped = grouped_by(quotes, "status")
     total_value = sum(totals.get(str(row["code"]), 0) for row in quotes)
-    cells = []
-    for status in sorted(grouped):
+
+    def funnel_cell(status: str) -> dict[str, object]:
         group = grouped[status]
         values = [totals.get(str(row["code"]), 0) for row in group]
-        cells.append(
-            {
-                "status": status,
-                "quotations": len(group),
-                "value_cents": sum(values),
-                "share_of_value_bp": ratio_bp_or_none(sum(values), total_value),
-                "mean_value_cents": sum(values) // len(values),
-                "median_value_cents": distribution(values)["median"],
-                "lines": sum(len(live.get(str(row["code"]), [])) for row in group),
-                "units": sum(
-                    int(str(line["units"] or 0))
-                    for row in group
-                    for line in live.get(str(row["code"]), [])
-                ),
-            }
-        )
+        return {
+            "status": status,
+            "quotations": len(group),
+            "value_cents": sum(values),
+            "share_of_value_bp": ratio_bp_or_none(sum(values), total_value),
+            "mean_value_cents": sum(values) // len(values),
+            "median_value_cents": distribution(values)["median"],
+            "lines": sum(len(live.get(str(row["code"]), [])) for row in group),
+            "units": sum(
+                int(str(line["units"] or 0))
+                for row in group
+                for line in live.get(str(row["code"]), [])
+            ),
+        }
+
+    cells = [funnel_cell(status) for status in sorted(grouped)]
     return sorted(cells, key=lambda cell: -int(str(cell["value_cents"])))
 
 
 def _customer_rows(quotes: list[Record], totals: dict[str, int]) -> list[dict[str, object]]:
-    rows = []
-    for customer, group in sorted(grouped_by(quotes, "customer").items()):
+    def customer_row(customer: str, group: list[Record]) -> dict[str, object]:
         decided = [row for row in group if row["status"] in _DECIDED]
         accepted = [row for row in group if row["status"] == "accepted"]
-        rows.append(
-            {
-                "customer": customer,
-                "quotations": len(group),
-                "value_cents": sum(totals.get(str(row["code"]), 0) for row in group),
-                "accepted": len(accepted),
-                "decided": len(decided),
-                "win_bp": ratio_bp_or_none(len(accepted), len(decided)),
-                "accepted_value_cents": sum(totals.get(str(row["code"]), 0) for row in accepted),
-            }
-        )
+        return {
+            "customer": customer,
+            "quotations": len(group),
+            "value_cents": sum(totals.get(str(row["code"]), 0) for row in group),
+            "accepted": len(accepted),
+            "decided": len(decided),
+            "win_bp": ratio_bp_or_none(len(accepted), len(decided)),
+            "accepted_value_cents": sum(totals.get(str(row["code"]), 0) for row in accepted),
+        }
+
+    grouped = grouped_by(quotes, "customer")
+    rows = [customer_row(customer, grouped[customer]) for customer in sorted(grouped)]
     return sorted(rows, key=lambda row: -int(str(row["value_cents"])))
 
 
@@ -112,8 +118,7 @@ def quotation_economics_report(store: Store, period: str) -> dict[str, object]:
     """Funnel and win rate with quoted discount depth against list."""
     _, period_end = period_bounds(period)
     quotes = period_rows(store, "quotation", "quoted_on", period)
-    channels = {str(c["code"]): str(c["channel"]) for c in store.all_records("customer")}
-    prices = [row for row in store.all_records("price_entry") if row["status"] != "draft"]
+    channels, prices = customer_channels(store), list_prices(store)
     quote_codes = {str(row["code"]) for row in quotes}
     all_lines = [
         row for row in store.all_records("quotation_line") if str(row["quotation"]) in quote_codes
@@ -122,11 +127,11 @@ def quotation_economics_report(store: Store, period: str) -> dict[str, object]:
     withdrawn = [row for row in all_lines if row["status"] != "quoted"]
     live = grouped_by(live_lines, "quotation")
     totals = line_totals(live_lines, "quotation")
-    parents = {
+    quote_parents = {
         str(row["code"]): (str(row["customer"]), str(row["quoted_on"]), str(row["status"]))
         for row in quotes
     }
-    rows = priced_rows(live_lines, parents, channels, prices, None)
+    rows = priced_rows(live_lines, quote_parents, channels, prices, None)
     decided = [row for row in quotes if row["status"] in _DECIDED]
     accepted = [row for row in quotes if row["status"] == "accepted"]
     sent = [row for row in quotes if row["status"] == "sent"]
