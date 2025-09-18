@@ -11,15 +11,34 @@ every cap reads recorded rows only.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import period_rows, pick, sum_by
+from creamline.summaries import grouped_by, period_rows, pick, sum_by
 from creamline.units import date_of, ratio_bp
+
+
+def fat_units(row: Mapping[str, object], volume: str, fat_bp: str) -> int:
+    """Volume times fat basis points: fat mass up to one constant.
+
+    Ratios of fat units need no density assumption, so recovery
+    and skim loss read straight off the recorded volumes.
+    """
+    return int(str(row.get(volume) or 0)) * int(str(row.get(fat_bp) or 0))
+
+
+def packed_grams(row: Mapping[str, object]) -> int:
+    """Butter grams one packing run put into packs, waste apart."""
+    return int(str(row.get("packs") or 0)) * int(str(row.get("pack_size_grams") or 0))
+
+
+def filled_ml(row: Mapping[str, object]) -> int:
+    """Yoghurt millilitres one filling run put into pots, waste apart."""
+    return int(str(row.get("pots") or 0)) * int(str(row.get("pot_ml") or 0))
 
 
 def _drawn(
@@ -71,11 +90,10 @@ def fat_recovery_bp(run: Record) -> int | None:
     the ratio needs no density assumption. A zero-fat input has no
     recovery to report and returns None instead of a silent zero.
     """
-    input_fat = int(run["input_ml"] or 0) * int(run["fat_in_bp"] or 0)
+    input_fat = fat_units(run, "input_ml", "fat_in_bp")
     if input_fat == 0:
         return None
-    cream_fat = int(run["cream_ml"] or 0) * int(run["fat_cream_bp"] or 0)
-    return ratio_bp(cream_fat, input_fat)
+    return ratio_bp(fat_units(run, "cream_ml", "fat_cream_bp"), input_fat)
 
 
 def separator_efficiency(store: Store, run_code: str) -> dict[str, object]:
@@ -100,17 +118,13 @@ def _butter_packing_validate(store: Store, values: Record) -> None:
     if churn is None:
         return
     require_status(churn, ("churned", "packed"), "churn_not_packable")
-    this_run = int(values.get("packs") or 0) * int(values.get("pack_size_grams") or 0) + int(
-        values.get("waste_grams") or 0
-    )
+    this_run = packed_grams(values) + int(values.get("waste_grams") or 0)
     already = _drawn(
         store,
         "butter_packing_run",
         "churn",
         str(churn["code"]),
-        lambda row: (
-            int(row["packs"] or 0) * int(row["pack_size_grams"] or 0) + int(row["waste_grams"] or 0)
-        ),
+        lambda row: packed_grams(row) + int(row["waste_grams"] or 0),
     )
     butter = int(churn["butter_grams"] or 0)
     if already + this_run > butter:
@@ -126,15 +140,13 @@ def _yoghurt_packing_validate(store: Store, values: Record) -> None:
     if batch is None:
         return
     require_status(batch, ("set", "packed"), "yoghurt_not_packable")
-    this_run = int(values.get("pots") or 0) * int(values.get("pot_ml") or 0) + int(
-        values.get("waste_ml") or 0
-    )
+    this_run = filled_ml(values) + int(values.get("waste_ml") or 0)
     already = _drawn(
         store,
         "yoghurt_packing_run",
         "batch",
         str(batch["code"]),
-        lambda row: int(row["pots"] or 0) * int(row["pot_ml"] or 0) + int(row["waste_ml"] or 0),
+        lambda row: filled_ml(row) + int(row["waste_ml"] or 0),
     )
     milk = int(batch["milk_ml"] or 0)
     if already + this_run > milk:
@@ -180,8 +192,8 @@ def separation_report(store: Store, period: str) -> dict[str, object]:
         name: sum(int(row[name] or 0) for row in runs)
         for name in ("input_ml", "cream_ml", "skim_ml", "sludge_ml")
     }
-    input_fat = sum(int(row["input_ml"] or 0) * int(row["fat_in_bp"] or 0) for row in runs)
-    cream_fat = sum(int(row["cream_ml"] or 0) * int(row["fat_cream_bp"] or 0) for row in runs)
+    input_fat = sum(fat_units(row, "input_ml", "fat_in_bp") for row in runs)
+    cream_fat = sum(fat_units(row, "cream_ml", "fat_cream_bp") for row in runs)
     run_codes = {str(row["code"]) for row in runs}
     by_disposition = sum_by(
         [
@@ -209,62 +221,51 @@ def _packing_totals(
     store: Store, entity: str, parent_field: str, packed: Callable[[Record], int], waste_field: str
 ) -> dict[str, tuple[int, int]]:
     """Packed and waste totals per parent from one recorded scan."""
-    totals: dict[str, tuple[int, int]] = {}
-    for row in store.all_records(entity, filters={"status": "recorded"}):
-        parent = str(row[parent_field])
-        packed_so_far, waste_so_far = totals.get(parent, (0, 0))
-        totals[parent] = (packed_so_far + packed(row), waste_so_far + int(row[waste_field] or 0))
-    return totals
+    recorded = store.all_records(entity, filters={"status": "recorded"})
+    return {
+        parent: (
+            sum(packed(row) for row in rows),
+            sum(int(row[waste_field] or 0) for row in rows),
+        )
+        for parent, rows in grouped_by(recorded, parent_field).items()
+    }
+
+
+def _remainder_rows(
+    parents: list[Record],
+    totals: dict[str, tuple[int, int]],
+    keys: tuple[str, str, str, str, str],
+) -> list[dict[str, object]]:
+    """Remainder rows for open parents; the key names are the shape."""
+    code_key, held_key, drawn_key, waste_key, remaining_key = keys
+    rows: list[dict[str, object]] = []
+    for parent in parents:
+        drawn, waste = totals.get(str(parent["code"]), (0, 0))
+        held = int(parent[held_key] or 0)
+        rows.append(
+            {
+                code_key: parent["code"],
+                held_key: held,
+                drawn_key: drawn,
+                waste_key: waste,
+                remaining_key: held - drawn - waste,
+            }
+        )
+    return rows
 
 
 def packing_report(store: Store) -> dict[str, object]:
     """Unpacked remainder per churn and set yoghurt batch."""
-    butter_totals = _packing_totals(
-        store,
-        "butter_packing_run",
-        "churn",
-        lambda row: int(row["packs"] or 0) * int(row["pack_size_grams"] or 0),
-        "waste_grams",
+    churns = _remainder_rows(
+        [c for c in store.all_records("butter_churn") if c["status"] in ("churned", "packed")],
+        _packing_totals(store, "butter_packing_run", "churn", packed_grams, "waste_grams"),
+        ("churn", "butter_grams", "packed_grams", "waste_grams", "remaining_grams"),
     )
-    churns: list[dict[str, object]] = []
-    churns_open = [
-        c for c in store.all_records("butter_churn") if c["status"] in ("churned", "packed")
-    ]
-    for churn in churns_open:
-        packed, waste = butter_totals.get(str(churn["code"]), (0, 0))
-        butter = int(churn["butter_grams"] or 0)
-        churns.append(
-            {
-                "churn": churn["code"],
-                "butter_grams": butter,
-                "packed_grams": packed,
-                "waste_grams": waste,
-                "remaining_grams": butter - packed - waste,
-            }
-        )
-    yoghurt_totals = _packing_totals(
-        store,
-        "yoghurt_packing_run",
-        "batch",
-        lambda row: int(row["pots"] or 0) * int(row["pot_ml"] or 0),
-        "waste_ml",
+    batches = _remainder_rows(
+        [b for b in store.all_records("yoghurt_batch") if b["status"] in ("set", "packed")],
+        _packing_totals(store, "yoghurt_packing_run", "batch", filled_ml, "waste_ml"),
+        ("batch", "milk_ml", "filled_ml", "waste_ml", "remaining_ml"),
     )
-    batches: list[dict[str, object]] = []
-    batches_open = [
-        b for b in store.all_records("yoghurt_batch") if b["status"] in ("set", "packed")
-    ]
-    for batch in batches_open:
-        filled, waste_ml = yoghurt_totals.get(str(batch["code"]), (0, 0))
-        milk = int(batch["milk_ml"] or 0)
-        batches.append(
-            {
-                "batch": batch["code"],
-                "milk_ml": milk,
-                "filled_ml": filled,
-                "waste_ml": waste_ml,
-                "remaining_ml": milk - filled - waste_ml,
-            }
-        )
     return {
         "churns": churns,
         "yoghurt_batches": batches,
