@@ -31,6 +31,18 @@ def fat_units(row: Mapping[str, object], volume: str, fat_bp: str) -> int:
     return int(str(row.get(volume) or 0)) * int(str(row.get(fat_bp) or 0))
 
 
+def weighted_fat_bp(fat_units_total: int, volume_ml: int) -> int | None:
+    """Volume-weighted fat bp from fat units, rounded half up.
+
+    Fat units already carry the basis points, so a ratio helper
+    would scale by 10000 a second time; this is plain division,
+    and an absent volume is None rather than a silent zero.
+    """
+    if not volume_ml:
+        return None
+    return (2 * fat_units_total + volume_ml) // (2 * volume_ml)
+
+
 def packed_grams(row: Mapping[str, object]) -> int:
     """Butter grams one packing run put into packs, waste apart."""
     return int(str(row.get("packs") or 0)) * int(str(row.get("pack_size_grams") or 0))

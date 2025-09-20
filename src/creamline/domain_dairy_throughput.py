@@ -21,7 +21,7 @@ from collections.abc import Iterable, Mapping
 
 from creamline.declarations import Record
 from creamline.domain_dairy import YOGHURT_PH_MAX_MILLI, YOGHURT_PH_MIN_MILLI, max_butter_grams
-from creamline.domain_dairy_lines import fat_recovery_bp, fat_units
+from creamline.domain_dairy_lines import fat_recovery_bp, fat_units, weighted_fat_bp
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
@@ -137,9 +137,9 @@ def _separator(store: Store, period: str) -> dict[str, object]:
         "cream_share_bp": ratio_bp_or_none(totals["cream_ml"], totals["input_ml"]),
         "skim_share_bp": ratio_bp_or_none(totals["skim_ml"], totals["input_ml"]),
         "sludge_share_bp": ratio_bp_or_none(totals["sludge_ml"], totals["input_ml"]),
-        "input_fat_bp": ratio_bp_or_none(fat_in, totals["input_ml"]),
-        "cream_fat_bp": ratio_bp_or_none(fat_cream, totals["cream_ml"]),
-        "skim_fat_bp": ratio_bp_or_none(fat_skim, totals["skim_ml"]),
+        "input_fat_bp": weighted_fat_bp(fat_in, totals["input_ml"]),
+        "cream_fat_bp": weighted_fat_bp(fat_cream, totals["cream_ml"]),
+        "skim_fat_bp": weighted_fat_bp(fat_skim, totals["skim_ml"]),
         "fat_recovery_bp": recovery,
         "skim_fat_loss_bp": ratio_bp_or_none(fat_skim, fat_in),
         "fat_closure_bp": ratio_bp_or_none(fat_cream + fat_skim, fat_in),
