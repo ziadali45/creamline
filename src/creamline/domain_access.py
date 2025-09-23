@@ -9,12 +9,24 @@ purpose, and an owner must be active when a token is issued.
 
 from __future__ import annotations
 
-from collections import Counter
-
 from creamline.declarations import Record
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
+from creamline.summaries import count_by
+
+
+def status_cells(rows: list[Record], key: str) -> list[dict[str, object]]:
+    """Counts by one field crossed with lifecycle status, sorted.
+
+    The summary and the governance analytics cross role/scope with
+    status; the pair tally lives here so they cannot drift.
+    """
+    counts = count_by(rows, lambda row: f"{row[key]}\x1f{row['status']}")
+    return [
+        {key: pair.split("\x1f")[0], "status": pair.split("\x1f")[1], "count": count}
+        for pair, count in sorted(counts.items())
+    ]
 
 
 def _active_admins(store: Store) -> int:
@@ -46,17 +58,10 @@ def _token_validate(store: Store, values: Record) -> None:
 
 
 def access_summary(store: Store) -> dict[str, object]:
-    def grouped(entity: str, key: str) -> list[dict[str, object]]:
-        counts = Counter((row[key], row["status"]) for row in store.all_records(entity))
-        return [
-            {key: value, "status": status, "count": count}
-            for (value, status), count in sorted(counts.items(), key=lambda item: str(item[0]))
-        ]
-
     actors = store.all_records("actor", filters={"status": "active"})
     return {
-        "actors_by_role_status": grouped("actor", "role"),
-        "tokens_by_scope_status": grouped("api_token", "scope"),
+        "actors_by_role_status": status_cells(store.all_records("actor"), "role"),
+        "tokens_by_scope_status": status_cells(store.all_records("api_token"), "scope"),
         "active_admins": _active_admins(store),
         "active_actors_without_credential": sum(1 for row in actors if not row["credential_hash"]),
     }
