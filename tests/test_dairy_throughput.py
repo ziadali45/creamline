@@ -74,9 +74,9 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
     for row in _YOGHURTS:
         values = dict(zip(_YOG_FIELDS.split(), row, strict=True))
         seed_yoghurt(seeded, str(values.pop("code")), **values)
-    seeded.move("yoghurt_batch", "yog-1", "set")
+    for code in ("yog-1", "yog-4"):
+        seeded.move("yoghurt_batch", code, "set")
     seeded.move("yoghurt_batch", "yog-2", "discarded")
-    seeded.move("yoghurt_batch", "yog-4", "set")
     seeded.move("yoghurt_batch", "yog-4", "packed")
     return line_throughput_report(seeded, "2026-06")
 
@@ -101,11 +101,7 @@ def test_separator_throughput_and_fat_closure(seeded: SeedStore) -> None:
         "min": 800_000,
         "max": 1_500_000,
     }
-    assert (sep["cream_share_bp"], sep["skim_share_bp"], sep["sludge_share_bp"]) == (
-        1122,
-        8828,
-        50,
-    )
+    assert (sep["cream_share_bp"], sep["skim_share_bp"], sep["sludge_share_bp"]) == (1122, 8828, 50)
     # Fat units: in 916M, cream 833.2M, skim 10.413M.
     assert (sep["input_fat_bp"], sep["cream_fat_bp"], sep["skim_fat_bp"]) == (398, 3229, 5)
     assert (sep["fat_recovery_bp"], sep["skim_fat_loss_bp"], sep["fat_closure_bp"]) == (
@@ -200,10 +196,7 @@ def test_cream_churn_and_yoghurt_cohorts(seeded: SeedStore) -> None:
     assert (yog["batches"], yog["milk_ml"], yog["set_rate_bp"]) == (5, 1_500_000, 6667)
     assert yog["by_status"] == {"discarded": 1, "incubating": 2, "packed": 1, "set": 1}
     assert yog["discarded_share_bp"] == 2000
-    assert yog["incubating"] == [
-        {"code": "yog-3", "age_days": 5},
-        {"code": "yog-5", "age_days": 2},
-    ]
+    assert yog["incubating"] == [{"code": "yog-3", "age_days": 5}, {"code": "yog-5", "age_days": 2}]
     assert yog["final_ph_milli_distribution"]["mean"] == 4450  # type: ignore[index]
     assert (yog["ph_in_band_bp"], yog["ph_below_band"], yog["ph_above_band"]) == (5000, 1, 1)
     assert yog["ph_missing"] == ["yog-5"]
@@ -228,4 +221,4 @@ def test_empty_period_and_invalid_period(seeded: SeedStore) -> None:
 def test_throughput_cli_empty(cli_admin: Cli) -> None:
     report = cli_admin.group("dairy").json("line-throughput", "2026-06")
     assert report["separator"]["runs"] == 0
-    assert report["capacity_utilisation_bp"] is None
+    assert report["cream"]["batches"] == 0

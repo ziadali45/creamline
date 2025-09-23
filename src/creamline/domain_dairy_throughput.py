@@ -1,27 +1,26 @@
 """Dairy line throughput: separator, cream, churn, yoghurt cohorts.
-
-Each section is the cohort dated in the period -- separator runs
-run, cream separated, churns churned, yoghurt cultured -- with
-voided and discarded rows counted apart, never in a denominator.
-Fat is tracked in fat units (volume times fat basis points), so
-recovery, skim loss, and fat closure need no density assumption;
-closure below 10000bp leaves fat in the sludge, whose fat is not
-recorded, and a run closing above it is named because its samples
-cannot all be right. Utilisation is calendar utilisation only: no
-entity records a run duration, a line identity for the separator,
-churn, or yoghurt vat, or a rated capacity, so hourly throughput
-and capacity utilisation are None rather than invented from the
-volumes. Cream fat is optional, so churn recovery is judged only
-where the cream states fat and the rest are named.
+Sections are cohorts dated in the period, voided/discarded apart.
+Fat units (volume x fat bp) give recovery, skim loss, and closure
+without density; shortfall sits in sludge (fat unrecorded) and
+overclosed runs are named. No duration, line, or capacity is
+recorded, so utilisation is calendar days and hourly/capacity
+figures are None. Churn recovery is judged only where fat stated.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from datetime import date
 
 from creamline.declarations import Record
 from creamline.domain_dairy import YOGHURT_PH_MAX_MILLI, YOGHURT_PH_MIN_MILLI, max_butter_grams
-from creamline.domain_dairy_lines import fat_recovery_bp, fat_units, weighted_fat_bp
+from creamline.domain_dairy_lines import (
+    codes_where,
+    fat_recovery_bp,
+    fat_units,
+    split_recorded,
+    weighted_fat_bp,
+)
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
@@ -37,16 +36,11 @@ from creamline.units import date_of, period_bounds, previous_period, ratio_bp
 
 _BASIS = {
     "cohort": "rows dated in period; voided/discarded apart, status as it stands",
-    "fat": "fat units are volume x fat bp; closure is cream+skim over input fat, "
-    "shortfall in sludge (fat unrecorded), overclosed runs named",
-    "utilisation": "active over calendar days; no duration, line, or rated "
-    "capacity recorded, so hourly and capacity figures are None",
-    "churn_recovery": "butter over fat-plus-moisture ceiling, judged only where "
-    "cream states fat_bp; unjudged named",
-    "yoghurt": "set rate is set+packed over concluded; incubation_minutes 0 is "
-    "the unstated default, excluded and counted",
-    "gaps_none": "hourly throughput, capacity utilisation, line identity, "
-    "energy/labour cost per litre, skim fat on cream_batch",
+    "fat": "fat units are volume x fat bp; closure cream+skim over input, shortfall in sludge",
+    "utilisation": "active over calendar days; no duration, line, or capacity recorded",
+    "churn_recovery": "butter over fat-plus-moisture ceiling, judged only where fat stated",
+    "yoghurt": "set rate set+packed over concluded; incubation_minutes 0 unstated, apart",
+    "gaps_none": "hourly throughput, capacity utilisation, line identity, cost per litre",
 }
 _VOLUMES = ("input_ml", "cream_ml", "skim_ml", "sludge_ml")
 _FAT = (("input_ml", "fat_in_bp"), ("cream_ml", "fat_cream_bp"), ("skim_ml", "fat_skim_bp"))
@@ -76,7 +70,7 @@ def _share(rows: list[Record], part: str, whole: str) -> int | None:
     return ratio_bp_or_none(totals[part], totals[whole])
 
 
-def _aged(rows: list[Record], field: str, end: object) -> list[dict[str, object]]:
+def _aged(rows: list[Record], field: str, end: date) -> list[dict[str, object]]:
     """Codes with whole-day age at period end, oldest first."""
     aged = [
         {"code": str(row["code"]), "age_days": (end - date_of(row[field])).days}  # type: ignore[operator]
@@ -85,9 +79,20 @@ def _aged(rows: list[Record], field: str, end: object) -> list[dict[str, object]
     return sorted(aged, key=lambda row: -int(str(row["age_days"])))
 
 
+def _head(cohort: list[Record]) -> tuple[dict[str, int], dict[str, object]]:
+    """Cohort head shared by cream and yoghurt: status funnel."""
+    statuses = count_by(cohort, "status")
+    head: dict[str, object] = {
+        "batches": len(cohort),
+        "by_status": dict(sorted(statuses.items())),
+        "discarded_share_bp": ratio_bp_or_none(statuses.get("discarded", 0), len(cohort)),
+    }
+    return statuses, head
+
+
 def _separator(store: Store, period: str) -> dict[str, object]:
     dated = period_rows(store, "separator_run", "run_on", period)
-    runs = [row for row in dated if row["status"] == "recorded"]
+    runs, voided = split_recorded(dated)
     start, end = period_bounds(period)
     calendar = (end - start).days + 1
     active = {str(row["run_on"]) for row in runs}
@@ -126,7 +131,7 @@ def _separator(store: Store, period: str) -> dict[str, object]:
     ]
     return {
         "runs": len(runs),
-        "voided": len(dated) - len(runs),
+        "voided": voided,
         "calendar_days": calendar,
         "active_days": len(active),
         "active_day_share_bp": ratio_bp(len(active), calendar),
@@ -171,9 +176,8 @@ def _separator(store: Store, period: str) -> dict[str, object]:
     }
 
 
-def _cream(store: Store, period: str) -> dict[str, object]:
+def _cream(store: Store, period: str, end: date) -> dict[str, object]:
     cohort = period_rows(store, "cream_batch", "separated_on", period)
-    _start, end = period_bounds(period)
     churns = grouped_by(store.all_records("butter_churn"), "cream_batch")
     lags, before = [], []
     for batch in cohort:
@@ -189,17 +193,15 @@ def _cream(store: Store, period: str) -> dict[str, object]:
     ]
     totals = _totals(cohort, ("input_ml", "cream_ml", "skim_ml"))
     fat_stated = sum(num(r, "cream_ml") for r in cohort if r.get("fat_bp") is not None)
-    statuses = count_by(cohort, "status")
+    statuses, head = _head(cohort)
     return {
-        "batches": len(cohort),
-        "by_status": dict(sorted(statuses.items())),
+        **head,
         **totals,
         "cream_share_bp": ratio_bp_or_none(totals["cream_ml"], totals["input_ml"]),
         "fat_bp_distribution": distribution(stated(cohort, "fat_bp")),
-        "fat_missing": sorted(str(r["code"]) for r in cohort if r.get("fat_bp") is None),
+        "fat_missing": codes_where(cohort, lambda r: r.get("fat_bp") is None),
         "fat_stated_cream_share_bp": ratio_bp_or_none(fat_stated, totals["cream_ml"]),
         "churned_share_bp": ratio_bp_or_none(statuses.get("churned", 0), len(cohort)),
-        "discarded_share_bp": ratio_bp_or_none(statuses.get("discarded", 0), len(cohort)),
         "separated_to_churned_days": distribution(lags),
         "same_day_churns": sum(1 for lag in lags if lag == 0),
         "churned_before_separated": sorted(before),
@@ -250,28 +252,25 @@ def _churn(store: Store, period: str) -> dict[str, object]:
     }
 
 
-def _yoghurt(store: Store, period: str) -> dict[str, object]:
+def _yoghurt(store: Store, period: str, end: date) -> dict[str, object]:
     cohort = period_rows(store, "yoghurt_batch", "cultured_on", period)
-    _start, end = period_bounds(period)
-    statuses = count_by(cohort, "status")
+    statuses, head = _head(cohort)
     concluded = sum(statuses.get(name, 0) for name in ("set", "packed", "discarded"))
     ph = stated(cohort, "final_ph_milli")
     minutes = [num(r, "incubation_minutes") for r in cohort if num(r, "incubation_minutes")]
     in_band = sum(1 for v in ph if YOGHURT_PH_MIN_MILLI <= v <= YOGHURT_PH_MAX_MILLI)
     return {
-        "batches": len(cohort),
-        "by_status": dict(sorted(statuses.items())),
+        **head,
         "milk_ml": sum(num(row, "milk_ml") for row in cohort),
         "set_rate_bp": ratio_bp_or_none(
             statuses.get("set", 0) + statuses.get("packed", 0), concluded
         ),
-        "discarded_share_bp": ratio_bp_or_none(statuses.get("discarded", 0), len(cohort)),
         "incubating": _aged([r for r in cohort if r["status"] == "incubating"], "cultured_on", end),
         "final_ph_milli_distribution": distribution(ph),
         "ph_in_band_bp": ratio_bp_or_none(in_band, len(ph)),
         "ph_below_band": sum(1 for v in ph if v < YOGHURT_PH_MIN_MILLI),
         "ph_above_band": sum(1 for v in ph if v > YOGHURT_PH_MAX_MILLI),
-        "ph_missing": sorted(str(r["code"]) for r in cohort if r.get("final_ph_milli") is None),
+        "ph_missing": codes_where(cohort, lambda r: r.get("final_ph_milli") is None),
         "incubation_minutes_distribution": distribution(minutes),
         "incubation_minutes_unstated": len(cohort) - len(minutes),
         "incubation_mdeg_distribution": distribution(stated(cohort, "incubation_mdeg")),
@@ -279,7 +278,7 @@ def _yoghurt(store: Store, period: str) -> dict[str, object]:
         "culture_coverage_bp": ratio_bp_or_none(
             sum(1 for r in cohort if r.get("culture")), len(cohort)
         ),
-        "without_culture": sorted(str(r["code"]) for r in cohort if not r.get("culture")),
+        "without_culture": codes_where(cohort, lambda r: not r.get("culture")),
         "milk_by_culture_ml": dict(
             sorted(sum_by(cohort, lambda r: str(r.get("culture") or "unstated"), "milk_ml").items())
         ),
@@ -288,12 +287,13 @@ def _yoghurt(store: Store, period: str) -> dict[str, object]:
 
 def line_throughput_report(store: Store, period: str) -> dict[str, object]:
     """Separator, cream, churn, and yoghurt throughput for a period."""
+    _start, end = period_bounds(period)
     return period_report(
         period,
         separator=_separator(store, period),
-        cream=_cream(store, period),
+        cream=_cream(store, period, end),
         churn=_churn(store, period),
-        yoghurt=_yoghurt(store, period),
+        yoghurt=_yoghurt(store, period, end),
         hourly_throughput_ml=None,
         capacity_utilisation_bp=None,
         basis=_BASIS,

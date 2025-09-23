@@ -22,7 +22,7 @@ from datetime import date, timedelta
 from typing import cast
 
 from creamline.declarations import Record
-from creamline.domain_dairy_lines import filled_ml, packed_grams
+from creamline.domain_dairy_lines import codes_where, filled_ml, packed_grams, split_recorded
 from creamline.domain_dairy_throughput import num
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -103,12 +103,12 @@ def _packing(
     store: Store, entity: str, amount: Callable[[Record], int], waste: str, period: str
 ) -> tuple[list[Record], dict[str, object]]:
     dated = period_rows(store, entity, "packed_on", period)
-    runs = [row for row in dated if row["status"] == "recorded"]
+    runs, voided = split_recorded(dated)
     packed = sum(amount(row) for row in runs)
     wasted = sum(num(row, waste) for row in runs)
     section: dict[str, object] = {
         "runs": len(runs),
-        "voided": len(dated) - len(runs),
+        "voided": voided,
         "active_days": len({str(row["packed_on"]) for row in runs}),
         "packed_total": packed,
         "waste_total": wasted,
@@ -166,9 +166,9 @@ def _yoghurt(store: Store, period: str) -> dict[str, object]:
     return section
 
 
-def _skim(store: Store, period: str) -> dict[str, object]:
+def _skim(store: Store, period: str, end: date) -> dict[str, object]:
     dated = period_rows(store, "skim_disposition", "dispatched_on", period)
-    sent = [row for row in dated if row["status"] == "recorded"]
+    sent, voided = split_recorded(dated)
     runs_by_code = records_by_code(store, "separator_run")
     lags = [
         (
@@ -183,7 +183,6 @@ def _skim(store: Store, period: str) -> dict[str, object]:
         store.all_records("skim_disposition", filters={"status": "recorded"}), "separator_run"
     )
     drawdown = _drawdown(cohort, grouped, lambda r: num(r, "volume_ml"), "skim_ml")
-    _start, end = period_bounds(period)
     open_runs = [
         row
         for row in cohort
@@ -194,7 +193,7 @@ def _skim(store: Store, period: str) -> dict[str, object]:
     disposal = sum(num(r, "volume_ml") for r in sent if r["disposition"] == "disposal")
     return {
         "dispatched_rows": len(sent),
-        "voided": len(dated) - len(sent),
+        "voided": voided,
         "dispatched_ml": volume,
         "by_disposition": _cells(sent, "disposition", lambda r: num(r, "volume_ml")),
         "disposal_share_bp": ratio_bp_or_none(disposal, volume),
@@ -219,9 +218,8 @@ def _skim(store: Store, period: str) -> dict[str, object]:
     }
 
 
-def _whey(store: Store, period: str) -> dict[str, object]:
+def _whey(store: Store, period: str, start: date, end: date) -> dict[str, object]:
     cohort = period_rows(store, "whey_batch", "collected_on", period)
-    start, end = period_bounds(period)
     total = sum(num(row, "volume_ml") for row in cohort)
     by_status = sum_by(cohort, "status", "volume_ml")
     protein_stated = [row for row in cohort if row.get("protein_bp") is not None]
@@ -249,9 +247,7 @@ def _whey(store: Store, period: str) -> dict[str, object]:
             num(row, "volume_ml") * num(row, "protein_bp") for row in protein_stated
         )
         // 10000,
-        "protein_missing": sorted(
-            str(row["code"]) for row in cohort if row.get("protein_bp") is None
-        ),
+        "protein_missing": codes_where(cohort, lambda r: r.get("protein_bp") is None),
         "active_contracts_overlapping": len(overlapping),
         "contract_buyers": sorted({str(row["buyer"]) for row in overlapping}),
         "contract_minimum_ml_total": sum(num(row, "min_monthly_ml") for row in overlapping),
@@ -266,12 +262,13 @@ def _whey(store: Store, period: str) -> dict[str, object]:
 
 def line_utilisation_report(store: Store, period: str) -> dict[str, object]:
     """Packing, skim, and whey utilisation for a period."""
+    start, end = period_bounds(period)
     return period_report(
         period,
         butter_packing=_butter(store, period),
         yoghurt_packing=_yoghurt(store, period),
-        skim=_skim(store, period),
-        whey=_whey(store, period),
+        skim=_skim(store, period, end),
+        whey=_whey(store, period, start, end),
         line_capacity_utilisation_bp=None,
         skim_value_cents=None,
         basis=_BASIS,

@@ -11,7 +11,7 @@ every cap reads recorded rows only.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 
 from creamline.declarations import Record
 from creamline.errors import conflict
@@ -20,6 +20,17 @@ from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import grouped_by, period_rows, pick, sum_by
 from creamline.units import date_of, ratio_bp
+
+
+def split_recorded(rows: list[Record]) -> tuple[list[Record], int]:
+    """Recorded rows and the voided count kept apart from them."""
+    kept = [row for row in rows if row["status"] == "recorded"]
+    return kept, len(rows) - len(kept)
+
+
+def codes_where(rows: Iterable[Record], keep: Callable[[Record], bool]) -> list[str]:
+    """Sorted codes of rows a report names for a missing piece."""
+    return sorted(str(row["code"]) for row in rows if keep(row))
 
 
 def fat_units(row: Mapping[str, object], volume: str, fat_bp: str) -> int:
@@ -32,12 +43,7 @@ def fat_units(row: Mapping[str, object], volume: str, fat_bp: str) -> int:
 
 
 def weighted_fat_bp(fat_units_total: int, volume_ml: int) -> int | None:
-    """Volume-weighted fat bp from fat units, rounded half up.
-
-    Fat units already carry the basis points, so a ratio helper
-    would scale by 10000 a second time; this is plain division,
-    and an absent volume is None rather than a silent zero.
-    """
+    """Volume-weighted fat bp from fat units, rounded half up; absent volume is None."""
     if not volume_ml:
         return None
     return (2 * fat_units_total + volume_ml) // (2 * volume_ml)
