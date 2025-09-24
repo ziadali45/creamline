@@ -17,6 +17,7 @@ from creamline.commands import (
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_access import access_summary
+from creamline.domain_access_analytics import access_governance_report
 from creamline.errors import ValidationError
 
 access = area_commands("access")
@@ -104,3 +105,4 @@ def setup_checklist(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 
 
 access.report("summary", "actors, tokens, and credential coverage", access_summary)
+access.period("governance", "credential and token risk at period end", access_governance_report)
