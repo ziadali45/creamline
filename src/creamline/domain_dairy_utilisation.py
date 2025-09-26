@@ -22,10 +22,11 @@ from datetime import date, timedelta
 from typing import cast
 
 from creamline.declarations import Record
-from creamline.domain_dairy_lines import codes_where, filled_ml, packed_grams, split_recorded
+from creamline.domain_dairy_lines import filled_ml, packed_grams, split_recorded
 from creamline.domain_dairy_throughput import num
 from creamline.store_api import Store
 from creamline.summaries import (
+    codes_where,
     count_by,
     distribution,
     grouped_by,

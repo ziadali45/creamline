@@ -14,7 +14,7 @@ verifier's figure, reused, never recomputed here.
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from creamline import audit as audit_log
 from creamline.declarations import Record
@@ -135,6 +135,36 @@ def _security(rows: list[Record]) -> dict[str, object]:
     }
 
 
+def _timing(rows: list[Record], hours: list[int]) -> dict[str, object]:
+    """UTC hour buckets, weekday spread, and the peak hour."""
+    weekday = [0] * 7
+    for row in rows:
+        weekday[date.fromisoformat(str(row["created_at"])[:10]).weekday()] += 1
+    hourly = [hours.count(hour) for hour in range(24)]
+    peak = max(range(24), key=lambda hour: hourly[hour]) if rows else None
+    out_of_hours = sum(1 for hour in hours if hour < 6 or hour >= 22)
+    return {
+        "hour_buckets": {
+            label: sum(hourly[low : low + 6])
+            for label, low in (("00-05", 0), ("06-11", 6), ("12-17", 12), ("18-23", 18))
+        },
+        "hourly_entries": hourly,
+        "peak_hour": (
+            {
+                "hour": peak,
+                "entries": hourly[peak],
+                "share_bp": ratio_bp_or_none(hourly[peak], len(rows)),
+            }
+            if peak is not None
+            else None
+        ),
+        "weekday_entries": weekday,
+        "weekday_share_bp": [ratio_bp_or_none(count, len(rows)) for count in weekday],
+        "out_of_hours": out_of_hours,
+        "out_of_hours_share_bp": ratio_bp_or_none(out_of_hours, len(rows)),
+    }
+
+
 def audit_activity_report(store: Store, period: str) -> dict[str, object]:
     """Volume, actors, touched records, timing, and security events."""
     period_bounds(period)
@@ -147,6 +177,7 @@ def audit_activity_report(store: Store, period: str) -> dict[str, object]:
     acted = {str(cell["actor"]) for cell in actor_cells}
     hours = [int(str(row["created_at"])[11:13]) for row in rows]
     legacy = sum(1 for row in entries if not row["entry_hash"])
+    with_detail = sum(1 for row in rows if row["detail"])
     return period_report(
         period,
         basis=_BASIS,
@@ -165,8 +196,8 @@ def audit_activity_report(store: Store, period: str) -> dict[str, object]:
         entities_touched=len({str(row["entity"]) for row in rows}),
         records_touched=len({(str(row["entity"]), str(row["record_code"])) for row in rows}),
         busiest_records=_record_cells(rows),
-        with_detail=sum(1 for row in rows if row["detail"]),
-        with_detail_share_bp=ratio_bp_or_none(sum(1 for row in rows if row["detail"]), len(rows)),
+        with_detail=with_detail,
+        with_detail_share_bp=ratio_bp_or_none(with_detail, len(rows)),
         actors=actor_cells,
         distinct_actors=len(actor_cells),
         top_actor_share_bp=actor_cells[0]["share_bp"] if actor_cells else None,
@@ -182,14 +213,7 @@ def audit_activity_report(store: Store, period: str) -> dict[str, object]:
             for cell in actor_cells
             if cell["status"] is not None and cell["status"] != "active"
         ),
-        hour_buckets={
-            label: sum(1 for hour in hours if low <= hour < low + 6)
-            for label, low in (("00-05", 0), ("06-11", 6), ("12-17", 12), ("18-23", 18))
-        },
-        out_of_hours=sum(1 for hour in hours if hour < 6 or hour >= 22),
-        out_of_hours_share_bp=ratio_bp_or_none(
-            sum(1 for hour in hours if hour < 6 or hour >= 22), len(rows)
-        ),
+        timing=_timing(rows, hours),
         security=_security(rows),
         read_volume=None,
         refused_dispatches=None,

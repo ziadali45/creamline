@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import TypedDict
 
+from creamline.domain_access import active_rows
 from creamline.store_api import Store
 
 
@@ -35,11 +36,11 @@ def posture(
 ) -> PostureReport:
     """Name the open gaps between current settings and a shared host."""
     actors = store.all_records("actor")
-    active = [row for row in actors if row["status"] == "active"]
+    active = active_rows(actors)
     admins = [row for row in active if row["role"] == "admin"]
     with_credential = [row for row in active if row["credential_hash"]]
     tokens = store.all_records("api_token")
-    active_tokens = [row for row in tokens if row["status"] == "active"]
+    active_tokens = active_rows(tokens)
     gaps: list[str] = []
     if not admins:
         gaps.append("no active admin actor registered")

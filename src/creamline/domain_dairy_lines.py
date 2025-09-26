@@ -11,7 +11,7 @@ every cap reads recorded rows only.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Mapping
 
 from creamline.declarations import Record
 from creamline.errors import conflict
@@ -26,11 +26,6 @@ def split_recorded(rows: list[Record]) -> tuple[list[Record], int]:
     """Recorded rows and the voided count kept apart from them."""
     kept = [row for row in rows if row["status"] == "recorded"]
     return kept, len(rows) - len(kept)
-
-
-def codes_where(rows: Iterable[Record], keep: Callable[[Record], bool]) -> list[str]:
-    """Sorted codes of rows a report names for a missing piece."""
-    return sorted(str(row["code"]) for row in rows if keep(row))
 
 
 def fat_units(row: Mapping[str, object], volume: str, fat_bp: str) -> int:

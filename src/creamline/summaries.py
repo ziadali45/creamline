@@ -129,6 +129,11 @@ def codes_of(rows: Iterable[Record]) -> set[str]:
     return {str(row["code"]) for row in rows}
 
 
+def codes_where(rows: Iterable[Record], keep: Callable[[Record], bool]) -> list[str]:
+    """Sorted codes of rows a report names for a missing piece."""
+    return sorted(str(row["code"]) for row in rows if keep(row))
+
+
 def missing_codes(rows: Iterable[Record], present: Mapping[str, object]) -> list[str]:
     """Sorted codes of rows with no entry in a grouped join.
 
@@ -136,7 +141,7 @@ def missing_codes(rows: Iterable[Record], present: Mapping[str, object]) -> list
     without cycles, without lots -- so absence is stated rather
     than read as a zero in the grouped figures.
     """
-    return sorted(str(row["code"]) for row in rows if str(row["code"]) not in present)
+    return codes_where(rows, lambda row: str(row["code"]) not in present)
 
 
 def sum_by(

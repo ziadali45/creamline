@@ -14,20 +14,20 @@ last login and credentials no rotation history, likewise None.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from datetime import date, timedelta
 
 from creamline.declarations import Record
-from creamline.domain_access import status_cells
+from creamline.domain_access import active_rows, status_cells
 from creamline.store_api import Store
 from creamline.summaries import (
+    codes_where,
     count_by,
     distribution,
     grouped_by,
     period_report,
     ranked_by,
     ratio_bp_or_none,
-    records_by_code,
     sum_by,
 )
 from creamline.units import date_of, period_bounds
@@ -55,10 +55,6 @@ def _day(value: object) -> date | None:
     return date_of(str(value)[:10]) if value else None
 
 
-def _codes(rows: list[Record], keep: Callable[[Record], bool]) -> list[str]:
-    return sorted(str(row["code"]) for row in rows if keep(row))
-
-
 def _aged(rows: list[Record], field: str, end: date, label: str) -> list[dict[str, object]]:
     return ranked_by(
         [
@@ -71,7 +67,7 @@ def _aged(rows: list[Record], field: str, end: date, label: str) -> list[dict[st
 
 
 def _actor_section(actors: list[Record], period: str, end: date) -> dict[str, object]:
-    active = [row for row in actors if row["status"] == "active"]
+    active = active_rows(actors)
     admins = [row for row in active if row["role"] == "admin"]
     credentialed = [row for row in active if row["credential_hash"]]
     ages = _aged(credentialed, "credential_set_on", end, "age_days")
@@ -87,26 +83,26 @@ def _actor_section(actors: list[Record], period: str, end: date) -> dict[str, ob
         "active_admins": len(admins),
         "admin_share_of_active_bp": ratio_bp_or_none(len(admins), len(active)),
         "single_admin": len(admins) == 1,
-        "admins_without_credential": _codes(admins, lambda row: not row["credential_hash"]),
+        "admins_without_credential": codes_where(admins, lambda row: not row["credential_hash"]),
         "created_in_period": len(created),
         "created_by_role": dict(sorted(count_by(created, "role").items())),
         "account_age_days": distribution(
             (end - day).days for row in active if (day := _day(row["created_at"])) is not None
         ),
         "credential_coverage_bp": ratio_bp_or_none(len(credentialed), len(active)),
-        "without_credential": _codes(active, lambda row: not row["credential_hash"]),
+        "without_credential": codes_where(active, lambda row: not row["credential_hash"]),
         "credential_age_days": distribution(int(str(row["age_days"])) for row in ages),
         "stale_credentials": [row for row in ages if int(str(row["age_days"])) > 180],
-        "credential_without_set_date": _codes(
+        "credential_without_set_date": codes_where(
             credentialed, lambda row: not row["credential_set_on"]
         ),
-        "set_date_without_credential": _codes(
+        "set_date_without_credential": codes_where(
             active, lambda row: bool(row["credential_set_on"]) and not row["credential_hash"]
         ),
         "credentials_set_in_period": sum(
             1 for row in active if str(row["credential_set_on"] or "").startswith(period)
         ),
-        "must_rotate": _codes(active, lambda row: bool(_num(row, "must_rotate"))),
+        "must_rotate": codes_where(active, lambda row: bool(_num(row, "must_rotate"))),
         "locked_at_period_end": [
             {"code": row["code"], "locked_until": row["locked_until"]}
             for row in active
@@ -121,7 +117,7 @@ def _actor_section(actors: list[Record], period: str, end: date) -> dict[str, ob
             ],
             "failed_attempts",
         ),
-        "without_email": _codes(active, lambda row: not row["email"]),
+        "without_email": codes_where(active, lambda row: not row["email"]),
         "shared_emails": [
             {"email": email, "actors": sorted(str(row["code"]) for row in rows)}
             for email, rows in sorted(emails.items())
@@ -170,7 +166,7 @@ def _owner_rows(active: list[Record], owners: dict[str, Record]) -> list[dict[st
 def _token_section(
     tokens: list[Record], owners: dict[str, Record], period: str, end: date
 ) -> dict[str, object]:
-    active = [row for row in tokens if row["status"] == "active"]
+    active = active_rows(tokens)
     finite = [row for row in active if _num(row, "allowance")]
     utilisation = {
         str(row["code"]): ratio_bp_or_none(_num(row, "use_count"), _num(row, "allowance"))
@@ -180,20 +176,22 @@ def _token_section(
     created = [row for row in tokens if str(row["created_at"]).startswith(period)]
     horizon = end + timedelta(days=30)
     risk: dict[str, list[str]] = {
-        "without_expiry": _codes(active, lambda row: not row["expires_on"]),
-        "expired_still_active": _codes(
+        "without_expiry": codes_where(active, lambda row: not row["expires_on"]),
+        "expired_still_active": codes_where(
             active, lambda row: (day := _day(row["expires_on"])) is not None and day < end
         ),
-        "without_purpose": _codes(active, lambda row: not str(row["purpose"] or "").strip()),
-        "exhausted": _codes(finite, lambda row: _num(row, "use_count") >= _num(row, "allowance")),
-        "inactive_owner": _codes(
+        "without_purpose": codes_where(active, lambda row: not str(row["purpose"] or "").strip()),
+        "exhausted": codes_where(
+            finite, lambda row: _num(row, "use_count") >= _num(row, "allowance")
+        ),
+        "inactive_owner": codes_where(
             active,
             lambda row: (
                 str(row["owner"]) in owners and owners[str(row["owner"])]["status"] != "active"
             ),
         ),
-        "owner_missing": _codes(active, lambda row: str(row["owner"]) not in owners),
-        "scope_above_owner": _codes(
+        "owner_missing": codes_where(active, lambda row: str(row["owner"]) not in owners),
+        "scope_above_owner": codes_where(
             active,
             lambda row: (
                 str(row["owner"]) in owners
@@ -203,12 +201,13 @@ def _token_section(
                 )
             ),
         ),
-        "never_used": _codes(active, lambda row: not _num(row, "use_count")),
+        "never_used": codes_where(active, lambda row: not _num(row, "use_count")),
         "stale_use": sorted(
             str(row["code"]) for row in last_used if int(str(row["days_since_use"])) > 90
         ),
     }
     flagged = sorted({code for codes in risk.values() for code in codes})
+    unlimited = len(active) - len(finite)
     owner_rows = _owner_rows(active, owners)
     return {
         "tokens": len(tokens),
@@ -240,8 +239,8 @@ def _token_section(
         "purpose_coverage_bp": ratio_bp_or_none(
             len(active) - len(risk["without_purpose"]), len(active)
         ),
-        "unlimited_allowance": len(active) - len(finite),
-        "unlimited_share_bp": ratio_bp_or_none(len(active) - len(finite), len(active)),
+        "unlimited_allowance": unlimited,
+        "unlimited_share_bp": ratio_bp_or_none(unlimited, len(active)),
         "allowance_utilisation_bp": distribution(
             value for value in utilisation.values() if value is not None
         ),
@@ -277,5 +276,5 @@ def access_governance_report(store: Store, period: str) -> dict[str, object]:
         period,
         basis=_BASIS,
         actors=_actor_section(actors, period, end),
-        tokens=_token_section(tokens, records_by_code(store, "actor"), period, end),
+        tokens=_token_section(tokens, {str(r["code"]): r for r in actors}, period, end),
     )

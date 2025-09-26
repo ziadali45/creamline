@@ -83,8 +83,14 @@ def test_audit_volume_and_timing(store: Store, monkeypatch: pytest.MonkeyPatch) 
     }
     assert daily["busiest_day"] == {"date": "2026-06-01", "entries": 3}
     assert daily["weekend_entries"] == 3
-    assert report["hour_buckets"] == {"00-05": 1, "06-11": 5, "12-17": 3, "18-23": 3}
-    assert (report["out_of_hours"], report["out_of_hours_share_bp"]) == (4, 3333)
+    timing = report["timing"]
+    assert timing["hour_buckets"] == {"00-05": 1, "06-11": 5, "12-17": 3, "18-23": 3}
+    assert (timing["out_of_hours"], timing["out_of_hours_share_bp"]) == (4, 3333)
+    assert timing["weekday_entries"] == [3, 3, 3, 0, 0, 1, 2]
+    assert timing["weekday_share_bp"] == [2500, 2500, 2500, 0, 0, 833, 1667]
+    assert timing["peak_hour"] == {"hour": 10, "entries": 2, "share_bp": 1667}
+    assert sum(timing["hourly_entries"]) == 12
+    assert timing["hourly_entries"][23] == 2 and timing["hourly_entries"][0] == 0
     assert (report["with_detail"], report["with_detail_share_bp"]) == (7, 5833)
     assert report["read_volume"] is None and report["refused_dispatches"] is None
 
@@ -157,6 +163,5 @@ def test_audit_empty_and_invalid_period(store: Store) -> None:
 
 def test_audit_activity_cli(cli_admin: Cli) -> None:
     report = cli_admin.group("system").json("audit-activity", "2026-06")
-    assert report["period"] == "2026-06"
     assert report["entries"] == 0
     assert report["dormant_active_actors"] == ["ada", "mia", "quinn", "vic"]

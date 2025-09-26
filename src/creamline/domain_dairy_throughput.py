@@ -15,7 +15,6 @@ from datetime import date
 from creamline.declarations import Record
 from creamline.domain_dairy import YOGHURT_PH_MAX_MILLI, YOGHURT_PH_MIN_MILLI, max_butter_grams
 from creamline.domain_dairy_lines import (
-    codes_where,
     fat_recovery_bp,
     fat_units,
     split_recorded,
@@ -23,6 +22,7 @@ from creamline.domain_dairy_lines import (
 )
 from creamline.store_api import Store
 from creamline.summaries import (
+    codes_where,
     count_by,
     distribution,
     grouped_by,

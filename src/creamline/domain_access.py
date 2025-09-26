@@ -16,6 +16,11 @@ from creamline.store_api import Store
 from creamline.summaries import count_by
 
 
+def active_rows(rows: list[Record]) -> list[Record]:
+    """Register rows still in force; posture and governance share it."""
+    return [row for row in rows if row["status"] == "active"]
+
+
 def status_cells(rows: list[Record], key: str) -> list[dict[str, object]]:
     """Counts by one field crossed with lifecycle status, sorted.
 
