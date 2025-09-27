@@ -12,43 +12,69 @@ information. Rejection requires a rejection notice on file first.
 from __future__ import annotations
 
 from creamline.declarations import Record
-from creamline.domain_suppliers import active_contract, price_cents_per_litre
+from creamline.domain_suppliers import (
+    active_contract,
+    covering_contract,
+    load_volume_ml,
+    paid_loads,
+    price_cents_per_litre,
+    weighted_composition,
+)
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, records_by_code
-from creamline.units import date_of, period_bounds, weighted_average_bp
+from creamline.summaries import grouped_by, merged_summary, records_by_code
+from creamline.units import date_of, period_bounds
 
 MAX_TEMPERATURE_MDEG = 6000
 MAX_SOMATIC_CELL = 400_000
 MAX_BACTERIAL = 100_000
 
 
-def acceptance_failures(
+def acceptance_failure_parts(
     store: Store, record: Record, suppliers: dict[str, Record] | None = None
-) -> list[str]:
-    failures: list[str] = []
+) -> list[tuple[str, str]]:
+    """Every failed acceptance limit as (kind, message), one home.
+
+    The transition refusal names the messages; dock analytics count
+    the kinds. Both read the same predicates, so they cannot drift.
+    """
+    failures: list[tuple[str, str]] = []
     supplier = (
         suppliers.get(str(record["supplier"]))
         if suppliers is not None
         else store.find("supplier", str(record["supplier"]))
     )
     if supplier is None or supplier["status"] != "active":
-        failures.append(f"supplier {record['supplier']!r} is not active")
+        failures.append(("supplier_inactive", f"supplier {record['supplier']!r} is not active"))
     temperature = int(record["temperature_mdeg"] or 0)
     if temperature > MAX_TEMPERATURE_MDEG:
-        failures.append(f"temperature {temperature} mdeg exceeds {MAX_TEMPERATURE_MDEG} mdeg")
+        failures.append(
+            ("temperature", f"temperature {temperature} mdeg exceeds {MAX_TEMPERATURE_MDEG} mdeg")
+        )
     if record["antibiotic"] != "negative":
-        failures.append(f"antibiotic screen is {record['antibiotic']}, not negative")
+        failures.append(
+            ("antibiotic", f"antibiotic screen is {record['antibiotic']}, not negative")
+        )
     somatic = int(record["somatic_cell_count"] or 0)
     if somatic > MAX_SOMATIC_CELL:
-        failures.append(f"somatic cell count {somatic} exceeds {MAX_SOMATIC_CELL}")
+        failures.append(
+            ("somatic_cell", f"somatic cell count {somatic} exceeds {MAX_SOMATIC_CELL}")
+        )
     bacterial = int(record["bacterial_count"] or 0)
     if bacterial > MAX_BACTERIAL:
-        failures.append(f"bacterial count {bacterial} exceeds {MAX_BACTERIAL}")
+        failures.append(("bacterial", f"bacterial count {bacterial} exceeds {MAX_BACTERIAL}"))
     if not int(record["fat_bp"] or 0) or not int(record["protein_bp"] or 0):
-        failures.append("fat and protein must both be measured before acceptance")
+        failures.append(
+            ("composition_missing", "fat and protein must both be measured before acceptance")
+        )
     return failures
+
+
+def acceptance_failures(
+    store: Store, record: Record, suppliers: dict[str, Record] | None = None
+) -> list[str]:
+    return [message for _kind, message in acceptance_failure_parts(store, record, suppliers)]
 
 
 def _intake_transition(store: Store, record: Record, target: str, actor: str) -> None:
@@ -79,42 +105,44 @@ def load_value_cents(store: Store, record: Record) -> dict[str, object]:
             "no_contract",
             f"supplier {record['supplier']!r} has no approved/active contract covering {received}",
         )
+    return priced_load(record, contract)
+
+
+def priced_load(record: Record, contract: Record) -> dict[str, object]:
+    """Exact value of one load under a resolved covering contract.
+
+    Pure, so batched reports price a whole cohort from one contract
+    scan; ``load_value_cents`` is the single-load resolving wrapper.
+    """
     price = price_cents_per_litre(
         contract, int(record["fat_bp"] or 0), int(record["protein_bp"] or 0)
     )
     volume_ml = int(record["volume_ml"] or 0)
     # cents = litres * price, half-up on the millilitre remainder.
-    value = (volume_ml * price + 500) // 1000
     return {
         "intake": record["code"],
         "supplier": record["supplier"],
         "contract": contract["code"],
         "volume_ml": volume_ml,
         "price_cents_per_litre": price,
-        "value_cents": value,
+        "value_cents": (volume_ml * price + 500) // 1000,
     }
 
 
 def intake_summary(store: Store) -> dict[str, object]:
     rows = store.all_records("milk_intake")
-    by_status: dict[str, dict[str, int]] = {}
-    for row in rows:
-        bucket = by_status.setdefault(str(row["status"]), {"loads": 0, "volume_ml": 0})
-        bucket["loads"] += 1
-        bucket["volume_ml"] += int(row["volume_ml"] or 0)
-    accepted = [row for row in rows if row["status"] in ("accepted", "processed")]
+    accepted = paid_loads(rows)
     summary: dict[str, object] = {
-        "by_status": by_status,
+        "by_status": {
+            status: {"loads": len(group), "volume_ml": load_volume_ml(group)}
+            for status, group in grouped_by(rows, "status").items()
+        },
         "total_loads": len(rows),
-        "accepted_volume_ml": sum(int(row["volume_ml"] or 0) for row in accepted),
+        "accepted_volume_ml": load_volume_ml(accepted),
     }
     if accepted:
-        summary["weighted_fat_bp"] = weighted_average_bp(
-            [(int(row["volume_ml"] or 0), int(row["fat_bp"] or 0)) for row in accepted]
-        )
-        summary["weighted_protein_bp"] = weighted_average_bp(
-            [(int(row["volume_ml"] or 0), int(row["protein_bp"] or 0)) for row in accepted]
-        )
+        summary["weighted_fat_bp"] = weighted_composition(accepted, "fat_bp")
+        summary["weighted_protein_bp"] = weighted_composition(accepted, "protein_bp")
     return summary
 
 
@@ -158,33 +186,29 @@ def supplier_statement(store: Store, supplier_code: str, period: str) -> dict[st
         for row in store.all_records("milk_intake", filters={"supplier": supplier_code})
         if str(row["received_on"]).startswith(period)
     ]
-    priced: list[dict[str, object]] = []
-    unpriced: list[str] = []
-    for row in [load for load in loads if load["status"] in ("accepted", "processed")]:
-        try:
-            priced.append(load_value_cents(store, row))
-        except ValidationError:
-            unpriced.append(str(row["code"]))
-    accepted = [row for row in loads if row["status"] in ("accepted", "processed")]
+    contracts = store.all_records("contract", filters={"supplier": supplier_code})
+    accepted = paid_loads(loads)
+    priced = [
+        priced_load(row, contract)
+        for row in accepted
+        if (contract := covering_contract(contracts, str(row["received_on"]))) is not None
+    ]
+    priced_codes = {str(row["intake"]) for row in priced}
     rejected = [row for row in loads if row["status"] in ("rejected", "archived")]
     statement: dict[str, object] = {
         "supplier": supplier["code"],
         "period": period,
         "loads": priced,
-        "unpriced_loads": unpriced,
+        "unpriced_loads": [str(row["code"]) for row in accepted if row["code"] not in priced_codes],
         "accepted_loads": len(accepted),
-        "accepted_volume_ml": sum(int(row["volume_ml"] or 0) for row in accepted),
+        "accepted_volume_ml": load_volume_ml(accepted),
         "rejected_loads": len(rejected),
-        "rejected_volume_ml": sum(int(row["volume_ml"] or 0) for row in rejected),
+        "rejected_volume_ml": load_volume_ml(rejected),
         "total_value_cents": sum(int(str(row["value_cents"])) for row in priced),
     }
     if accepted:
-        statement["weighted_fat_bp"] = weighted_average_bp(
-            [(int(row["volume_ml"] or 0), int(row["fat_bp"] or 0)) for row in accepted]
-        )
-        statement["weighted_protein_bp"] = weighted_average_bp(
-            [(int(row["volume_ml"] or 0), int(row["protein_bp"] or 0)) for row in accepted]
-        )
+        statement["weighted_fat_bp"] = weighted_composition(accepted, "fat_bp")
+        statement["weighted_protein_bp"] = weighted_composition(accepted, "protein_bp")
     return statement
 
 

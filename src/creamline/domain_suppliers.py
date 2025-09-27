@@ -9,6 +9,7 @@ so through its premium rates; the floor is the base price.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import date
 
 from creamline.declarations import Record
@@ -76,31 +77,63 @@ def _slot_validate(store: Store, values: Record, existing: Record | None) -> Non
             )
 
 
+def covering_contract(contracts: Iterable[Record], on: str) -> Record | None:
+    """Latest-starting approved/active contract covering an ISO date.
+
+    Pure over a batched scan: callers group contracts by supplier
+    once and resolve every load in memory, never one query per load.
+    """
+    covering = [
+        row
+        for row in contracts
+        if row["status"] in ("approved", "active")
+        and str(row["starts_on"]) <= on <= str(row["ends_on"])
+    ]
+    covering.sort(key=lambda row: str(row["starts_on"]))
+    return covering[-1] if covering else None
+
+
 def active_contract(store: Store, supplier: str, on: date) -> Record | None:
     """The approved/active contract covering a date, if any."""
     # Exhaustive scan, never a capped page: a supplier with more
     # contracts than one page must not silently lose the covering
     # one (the store refuses past its scan bound instead).
     rows = store.all_records("contract", filters={"supplier": supplier})
-    covering = [
-        row
-        for row in rows
-        if row["status"] in ("approved", "active")
-        and str(row["starts_on"]) <= on.isoformat() <= str(row["ends_on"])
-    ]
-    covering.sort(key=lambda row: str(row["starts_on"]))
-    return covering[-1] if covering else None
+    return covering_contract(rows, on.isoformat())
+
+
+def paid_loads(rows: Iterable[Record]) -> list[Record]:
+    """Loads that earn payment: accepted or already processed."""
+    return [row for row in rows if row["status"] in ("accepted", "processed")]
+
+
+def load_volume_ml(rows: Iterable[Record]) -> int:
+    """Total recorded volume of a load cohort, exact millilitres."""
+    return sum(int(row["volume_ml"] or 0) for row in rows)
+
+
+def weighted_composition(rows: list[Record], field: str) -> int:
+    """Volume-weighted fat/protein bp of a non-empty load cohort."""
+    return weighted_average_bp([(int(row["volume_ml"] or 0), int(row[field] or 0)) for row in rows])
 
 
 def price_cents_per_litre(contract: Record, fat_bp: int, protein_bp: int) -> int:
     """Exact per-litre price for a composition under a contract."""
     base = int(contract["base_price_cents_per_litre"] or 0)
+    return base + apply_bp(base, premium_bp(contract, fat_bp, protein_bp))
+
+
+def premium_bp(contract: Record, fat_bp: int, protein_bp: int) -> int:
+    """Composition premium earned, bp of base price (never negative).
+
+    Fat/protein at or below the contract base earn nothing and are
+    never penalised; the earned premium is what tier analytics band.
+    """
     fat_over = max(0, fat_bp - int(contract["base_fat_bp"] or 0))
     protein_over = max(0, protein_bp - int(contract["base_protein_bp"] or 0))
-    premium_bp = fat_over * int(contract["fat_premium_bp"] or 0) + protein_over * int(
+    return fat_over * int(contract["fat_premium_bp"] or 0) + protein_over * int(
         contract["protein_premium_bp"] or 0
     )
-    return base + apply_bp(base, premium_bp)
 
 
 def expiring_contracts(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
@@ -131,13 +164,8 @@ def suppliers_summary(store: Store) -> dict[str, object]:
 register("contract", validate=_contract_validate)
 
 
-def _weighted(accepted: list[Record], field: str) -> int | None:
-    pairs = [(int(r["volume_ml"] or 0), int(r[field] or 0)) for r in accepted]
-    return weighted_average_bp(pairs) if accepted else None
-
-
 def _quality_row(supplier: str, own: list[Record]) -> dict[str, object]:
-    accepted = [r for r in own if r["status"] in ("accepted", "processed")]
+    accepted = paid_loads(own)
     rejected = [r for r in own if r["status"] in ("rejected", "archived")]
     return {
         "supplier": supplier,
@@ -145,9 +173,9 @@ def _quality_row(supplier: str, own: list[Record]) -> dict[str, object]:
         "accepted_loads": len(accepted),
         "rejected_loads": len(rejected),
         "rejection_bp": len(rejected) * 10_000 // len(own) if own else 0,
-        "accepted_volume_ml": sum(int(r["volume_ml"] or 0) for r in accepted),
-        "weighted_fat_bp": _weighted(accepted, "fat_bp"),
-        "weighted_protein_bp": _weighted(accepted, "protein_bp"),
+        "accepted_volume_ml": load_volume_ml(accepted),
+        "weighted_fat_bp": weighted_composition(accepted, "fat_bp") if accepted else None,
+        "weighted_protein_bp": weighted_composition(accepted, "protein_bp") if accepted else None,
         "worst_somatic_cell_count": max(
             (int(r["somatic_cell_count"] or 0) for r in own), default=0
         ),

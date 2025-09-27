@@ -16,22 +16,16 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
-from creamline.domain_suppliers import price_cents_per_litre
+from creamline.domain_suppliers import (
+    covering_contract,
+    paid_loads,
+    price_cents_per_litre,
+    weighted_composition,
+)
 from creamline.errors import ValidationError
 from creamline.store_api import Store
-from creamline.summaries import pick
-from creamline.units import period_bounds, weighted_average_bp
-
-
-def _covering_contract(contracts: list[Record], on: str) -> Record | None:
-    covering = [
-        row
-        for row in contracts
-        if row["status"] in ("approved", "active")
-        and str(row["starts_on"]) <= on <= str(row["ends_on"])
-    ]
-    covering.sort(key=lambda row: str(row["starts_on"]))
-    return covering[-1] if covering else None
+from creamline.summaries import grouped_by, pick
+from creamline.units import period_bounds
 
 
 def build_payment_run(
@@ -49,20 +43,18 @@ def build_payment_run(
     period_bounds(period)
     loads = [
         row
-        for row in store.all_records("milk_intake")
-        if row["status"] in ("accepted", "processed") and str(row["received_on"]).startswith(period)
+        for row in paid_loads(store.all_records("milk_intake"))
+        if str(row["received_on"]).startswith(period)
     ]
     if not loads:
         raise ValidationError(
             "payment_run_empty", f"no accepted loads received in {period} to pay for"
         )
-    contracts_by_supplier: dict[str, list[Record]] = {}
-    for row in store.all_records("contract"):
-        contracts_by_supplier.setdefault(str(row["supplier"]), []).append(row)
+    contracts_by_supplier = grouped_by(store.all_records("contract"), "supplier")
     priced: dict[str, list[tuple[Record, int]]] = {}
     unpriced: list[str] = []
     for load in loads:
-        contract = _covering_contract(
+        contract = covering_contract(
             contracts_by_supplier.get(str(load["supplier"]), []), str(load["received_on"])
         )
         if contract is None:
@@ -79,14 +71,14 @@ def build_payment_run(
             f"loads {', '.join(sorted(unpriced))} have no covering contract; "
             "approve a contract or reject the loads before paying",
         )
-    deductions_by_supplier: dict[str, list[Record]] = {}
-    for deduction in store.all_records(
-        "quality_deduction", filters={"period": period, "status": "assessed"}
-    ):
-        deductions_by_supplier.setdefault(str(deduction["supplier"]), []).append(deduction)
-    bonuses_by_supplier: dict[str, list[Record]] = {}
-    for bonus in store.all_records("volume_bonus", filters={"period": period, "status": "earned"}):
-        bonuses_by_supplier.setdefault(str(bonus["supplier"]), []).append(bonus)
+    deductions_by_supplier = grouped_by(
+        store.all_records("quality_deduction", filters={"period": period, "status": "assessed"}),
+        "supplier",
+    )
+    bonuses_by_supplier = grouped_by(
+        store.all_records("volume_bonus", filters={"period": period, "status": "earned"}),
+        "supplier",
+    )
     code, suffix = f"pay-{period}", 2
     while store.find("milk_payment_run", code) is not None:
         code, suffix = f"pay-{period}-{suffix}", suffix + 1
@@ -122,17 +114,11 @@ def build_payment_run(
                     "supplier": supplier,
                     "loads": len(entries),
                     "volume_ml": volume,
-                    "weighted_fat_bp": weighted_average_bp(
-                        [
-                            (int(load["volume_ml"] or 0), int(load["fat_bp"] or 0))
-                            for load, _ in entries
-                        ]
+                    "weighted_fat_bp": weighted_composition(
+                        [load for load, _ in entries], "fat_bp"
                     ),
-                    "weighted_protein_bp": weighted_average_bp(
-                        [
-                            (int(load["volume_ml"] or 0), int(load["protein_bp"] or 0))
-                            for load, _ in entries
-                        ]
+                    "weighted_protein_bp": weighted_composition(
+                        [load for load, _ in entries], "protein_bp"
                     ),
                     "gross_cents": gross,
                     "deductions_cents": deductions,
