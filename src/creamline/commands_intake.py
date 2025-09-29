@@ -1,4 +1,4 @@
-"""Intake commands: summary, load valuation, quality report, accept."""
+"""Intake commands: summary, valuation, quality, dock and tier reports."""
 
 from __future__ import annotations
 
@@ -17,6 +17,8 @@ from creamline.domain_intake import (
     quality_report,
     supplier_statement,
 )
+from creamline.domain_intake_analytics import intake_dock_report
+from creamline.domain_payment_tiers import payment_tier_report
 from creamline.units import format_cents
 
 intake = area_commands("intake")
@@ -65,3 +67,7 @@ def statement(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     result = supplier_statement(ctx.store, str(args["supplier"]), str(args["period"]))
     result["total_value"] = format_cents(int(str(result["total_value_cents"])))
     return result
+
+
+intake.period("dock-analytics", "dock flow, headroom, tests, notices, slots", intake_dock_report)
+intake.period("payment-tiers", "earned premium tiers and contract commitment", payment_tier_report)
