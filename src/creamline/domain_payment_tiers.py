@@ -268,8 +268,8 @@ def payment_tier_report(store: Store, period: str) -> dict[str, object]:
             str(e.load["code"]) for e in entries if prices and e.price == max(prices)
         ),
         price_spread_cents_per_litre=(max(prices) - min(prices)) if prices else None,
-        plus_10bp_fat_delta_cents=_scenario(entries, 10, 0),
-        plus_10bp_protein_delta_cents=_scenario(entries, 0, 10),
+        plus_100bp_fat_delta_cents=_scenario(entries, 100, 0),
+        plus_100bp_protein_delta_cents=_scenario(entries, 0, 100),
         contracts=_contracts(store, entries, total, start, end),
         value_vs_previous={
             "current": total,
