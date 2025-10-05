@@ -16,7 +16,9 @@ from creamline.domain_moulding import (
     BRINE_MIN_BP,
     brine_health,
     immersion_due_on,
+    in_brine_band,
     moulding_summary,
+    reuses_remaining,
 )
 from creamline.domain_moulding_analytics import moulding_yield_report
 from creamline.summaries import pick
@@ -36,12 +38,8 @@ moulding.summary("runs, wheels, brine, current immersions", moulding_summary)
 def brine_check(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
     brine = ctx.store.get("brine_batch", str(args["brine"]))
     concentration = int(brine["concentration_bp"] or 0)
-    reuses_left = int(brine["max_reuses"] or 0) - int(brine["reuse_count"] or 0)
-    fit = (
-        brine["status"] == "active"
-        and BRINE_MIN_BP <= concentration <= BRINE_MAX_BP
-        and reuses_left > 0
-    )
+    reuses_left = reuses_remaining(brine)
+    fit = brine["status"] == "active" and in_brine_band(concentration) and reuses_left > 0
     return {
         "brine": brine["code"],
         "status": brine["status"],

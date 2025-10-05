@@ -27,6 +27,16 @@ BRINE_MAX_BP = 2600
 TRIM_TOLERANCE_GRAMS_PER_WHEEL = 50
 
 
+def in_brine_band(concentration_bp: int) -> bool:
+    """The immersion band, stated once for validators and reports."""
+    return BRINE_MIN_BP <= concentration_bp <= BRINE_MAX_BP
+
+
+def reuses_remaining(tank: Record) -> int:
+    """Immersions a brine tank may still take before its limit."""
+    return int(tank["max_reuses"] or 0) - int(tank["reuse_count"] or 0)
+
+
 def _run_validate(store: Store, values: Record, existing: Record | None) -> None:
     count = int(values.get("mould_count") or 0)
     wheel = int(values.get("wheel_weight_grams") or 0)
@@ -62,7 +72,7 @@ def _immersion_validate(store: Store, values: Record) -> None:
         return
     require_status(brine, "active", "brine_not_active")
     concentration = int(brine["concentration_bp"] or 0)
-    if not BRINE_MIN_BP <= concentration <= BRINE_MAX_BP:
+    if not in_brine_band(concentration):
         raise conflict(
             "brine_concentration",
             f"brine {values.get('brine')!r} at {concentration} bp is outside "
@@ -161,10 +171,10 @@ def _tank_row(tank: Record, test: Record | None) -> dict[str, object]:
         **pick(tank, "name", "volume_ml"),
         "concentration_bp": concentration,
         "tested_on": test["tested_on"] if test is not None else None,
-        "in_band": BRINE_MIN_BP <= concentration <= BRINE_MAX_BP,
+        "in_band": in_brine_band(concentration),
         "salt_needed_grams": salt_needed_grams(int(tank["volume_ml"] or 0), concentration),
         **pick(tank, "reuse_count", "max_reuses"),
-        "reuses_remaining": int(tank["max_reuses"] or 0) - int(tank["reuse_count"] or 0),
+        "reuses_remaining": reuses_remaining(tank),
     }
 
 

@@ -17,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Callable
 
 from creamline.declarations import Record
-from creamline.domain_moulding import BRINE_MAX_BP, BRINE_MIN_BP, immersion_due_on
+from creamline.domain_moulding import immersion_due_on, in_brine_band
 from creamline.store_api import Store
 from creamline.summaries import (
     codes_of,
@@ -204,7 +204,7 @@ def _brine(
         ),
         "tests_in_period": len(tests),
         "tests_in_band_bp": ratio_bp_or_none(
-            sum(1 for row in tests if BRINE_MIN_BP <= _n(row, "concentration_bp") <= BRINE_MAX_BP),
+            sum(1 for row in tests if in_brine_band(_n(row, "concentration_bp"))),
             len(tests),
         ),
         "concentration_bp": distribution([_n(row, "concentration_bp") for row in tests]),

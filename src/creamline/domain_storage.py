@@ -222,19 +222,27 @@ def _propagation_after_transition(store: Store, record: Record, actor: str) -> N
         store.transition("starter_culture", str(record["child_code"]), "archived", actor)
 
 
+def propagation_maps(
+    propagations: list[Record],
+) -> tuple[dict[str, str], dict[str, list[str]]]:
+    """Recorded propagation parent/children maps, one home.
+
+    Void propagations archive their child, so only recorded rows
+    carry lineage; every generation or ancestry walk reads these
+    maps instead of rebuilding the tallies per report.
+    """
+    recorded = [row for row in propagations if row["status"] == "recorded"]
+    parent_of = {str(row["child_code"]): str(row["parent"]) for row in recorded}
+    children_of: dict[str, list[str]] = {}
+    for row in recorded:
+        children_of.setdefault(str(row["parent"]), []).append(str(row["child_code"]))
+    return parent_of, children_of
+
+
 def culture_lineage(store: Store, culture_code: str) -> dict[str, object]:
     """Propagation ancestry and descendants for one culture lot."""
     culture = store.get("starter_culture", culture_code)
-    propagations = store.all_records("culture_propagation")
-    parent_of = {
-        str(row["child_code"]): str(row["parent"])
-        for row in propagations
-        if row["status"] == "recorded"
-    }
-    children_of: dict[str, list[str]] = {}
-    for row in propagations:
-        if row["status"] == "recorded":
-            children_of.setdefault(str(row["parent"]), []).append(str(row["child_code"]))
+    parent_of, children_of = propagation_maps(store.all_records("culture_propagation"))
     ancestry: list[str] = []
     cursor = culture_code
     while cursor in parent_of and parent_of[cursor] not in ancestry:
