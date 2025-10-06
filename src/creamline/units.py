@@ -163,6 +163,19 @@ def ratio_bp(part: int, whole: int) -> int:
     return quotient
 
 
+def delta_bp(current: int, previous: int) -> int | None:
+    """Signed change in bp of the previous figure, floored toward zero.
+
+    ``None`` when there is no previous figure to change from; the
+    magnitude floors toward zero so a fall never overstates itself
+    the way floor division of a negative numerator would.
+    """
+    if not previous:
+        return None
+    delta = current - previous
+    return delta * 10_000 // previous if delta >= 0 else -((-delta) * 10_000 // previous)
+
+
 def apply_bp(amount: int, basis_points: int) -> int:
     """``amount * bp / 10000`` rounded half up, sign aware."""
     product = amount * basis_points

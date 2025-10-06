@@ -1,0 +1,300 @@
+"""Brine management analytics: tank life, test cadence, corrections.
+
+Moulding yield states the run cohort's brine coverage and period test
+band share; this is the tank register behind it. Concentration now is
+the latest recorded test by period end, else declared strength with
+the source named, so a never-tested tank is never read as measured.
+Reuse reconciliation compares ``reuse_count`` with non-void
+immersions: creation consumes a reuse and voiding does not return
+it, so voids explain a positive delta only up to their count and the
+rest is named unexplained. Corrections pair a period action test
+with the next same-tank test by period end, judged on distance to
+the 2000 bp target, so watering an over-strong tank can succeed.
+Episodes are consecutive out-of-band tests; recovery runs to the
+next in-band test and an open episode is named unrecovered. The
+forecast divides reuses remaining by period immersions; no period
+immersions means no rate and ``None`` life, not infinite. Gaps as
+``None``: no microbial count, salt price, status-change date (so no
+turnover timing), or immersion clock (so no actual hours) is recorded.
+"""
+
+from __future__ import annotations
+
+from itertools import pairwise
+
+from creamline.declarations import Record
+from creamline.domain_moulding import BRINE_TARGET_BP, in_brine_band, reuses_remaining
+from creamline.store_api import Store
+from creamline.summaries import (
+    codes_where,
+    count_by,
+    distribution,
+    grouped_by,
+    period_report,
+    ratio_bp_or_none,
+)
+from creamline.units import date_of, delta_bp, period_bounds, previous_period
+
+_BASIS = {
+    "concentration_now": "latest recorded test by period end, else declared strength",
+    "reuse_delta": "reuse_count minus non-void immersions; voids explain at most their count",
+    "correction": "period action test paired with next same-tank test by period end",
+    "forecast_and_gaps": "reuses over period immersions; microbial/salt-cost/turnover/hours None",
+}
+_ACTIONS = ("salt_added", "water_added", "replaced")
+
+
+def _n(row: Record, field: str) -> int:
+    return int(row[field] or 0)
+
+
+def _conc(row: Record) -> int:
+    return _conc(row)
+
+
+def _per_1000l_x100(value: int, volume_ml: int) -> int | None:
+    return value * 100_000_000 // volume_ml if volume_ml else None
+
+
+def _corrections(
+    by_tank: dict[str, list[Record]], tanks: dict[str, Record], period: str
+) -> dict[str, object]:
+    acted: dict[str, list[tuple[Record, Record | None]]] = {a: [] for a in _ACTIONS}
+    for sequence in by_tank.values():
+        for index, row in enumerate(sequence):
+            if row["action"] in acted and str(row["tested_on"]).startswith(period):
+                acted[str(row["action"])].append(
+                    (row, sequence[index + 1] if index + 1 < len(sequence) else None)
+                )
+    cells: dict[str, dict[str, object]] = {}
+    per_bp_gained: list[int] = []
+    for action, pairs in acted.items():
+        followed = [(row, nxt) for row, nxt in pairs if nxt is not None]
+        deltas = [_conc(nxt) - _conc(row) for row, nxt in followed]
+        toward = sum(
+            abs(_conc(nxt) - BRINE_TARGET_BP) < abs(_conc(row) - BRINE_TARGET_BP)
+            for row, nxt in followed
+        )
+        per_bp_gained += [
+            _n(row, "salt_added_grams") // delta
+            for (row, _nxt), delta in zip(followed, deltas, strict=True)
+            if action == "salt_added" and delta > 0
+        ]
+        cells[action] = {
+            "corrections": len(pairs),
+            "with_follow_up": len(followed),
+            "delta_bp": distribution(deltas),
+            "toward_target": toward,
+            "toward_target_bp": ratio_bp_or_none(toward, len(followed)),
+            "salt_added_grams": sum(_n(row, "salt_added_grams") for row, _nxt in pairs),
+            "salt_grams_per_1000l": distribution(
+                _n(row, "salt_added_grams") * 1_000_000 // _n(tanks[str(row["brine"])], "volume_ml")
+                for row, _nxt in pairs
+                if _n(tanks[str(row["brine"])], "volume_ml")
+            ),
+        }
+    return {
+        "by_action": cells,
+        "salt_grams_per_bp_gained": distribution(per_bp_gained),
+        "without_follow_up_by_period_end": sorted(
+            str(row["code"]) for pairs in acted.values() for row, nxt in pairs if nxt is None
+        ),
+    }
+
+
+def _forecast_row(tank: Record, period_by_tank: dict[str, int]) -> dict[str, object]:
+    rate = period_by_tank.get(str(tank["code"]), 0)
+    remaining = reuses_remaining(tank)
+    return {
+        "brine": str(tank["code"]),
+        "reuses_remaining": remaining,
+        "period_immersions": rate,
+        "periods_of_life_x100": remaining * 100 // rate if rate else None,
+    }
+
+
+def _stated(rows: list[Record], field: str) -> tuple[dict[str, object], int | None]:
+    stated = [_n(row, field) for row in rows if row[field] is not None]
+    return distribution(stated), ratio_bp_or_none(len(rows) - len(stated), len(rows))
+
+
+def _episodes(by_tank: dict[str, list[Record]]) -> dict[str, object]:
+    episodes, longest, recovery, unrecovered, ever_out = 0, 0, [], [], []
+    out_tests = total_tests = 0
+    for code, rows in sorted(by_tank.items()):
+        run_start, run_length = None, 0
+        for row in rows:
+            total_tests += 1
+            if in_brine_band(_conc(row)):
+                if run_start is not None:
+                    start, back = date_of(run_start), date_of(row["tested_on"])
+                    if start and back:
+                        recovery.append((back - start).days)
+                run_start, run_length = None, 0
+            else:
+                out_tests += 1
+                if run_start is None:
+                    episodes += 1
+                    run_start = str(row["tested_on"])
+                    if code not in ever_out:
+                        ever_out.append(code)
+                run_length += 1
+                longest = max(longest, run_length)
+        if run_start is not None:
+            unrecovered.append(code)
+    return {
+        "episodes": episodes,
+        "longest_episode_tests": longest,
+        "recovery_days": distribution(recovery),
+        "unrecovered_tanks": unrecovered,
+        "tanks_ever_out_of_band": ever_out,
+        "out_of_band_tests_bp_all_time": ratio_bp_or_none(out_tests, total_tests),
+    }
+
+
+def brine_management_report(store: Store, period: str) -> dict[str, object]:
+    """Tank life and reuse, test cadence, corrections, episodes, forecast."""
+    _start, end = period_bounds(period)
+    tanks = store.all_records("brine_batch")
+    by_code = {str(row["code"]): row for row in tanks}
+    active = [row for row in tanks if row["status"] == "active"]
+    tests = sorted(
+        (
+            r
+            for r in store.all_records("brine_test")
+            if r["status"] == "recorded" and str(r["tested_on"]) <= end.isoformat()
+        ),
+        key=lambda r: (str(r["tested_on"]), str(r["code"])),
+    )
+    by_tank = grouped_by(tests, "brine")
+    immersions = store.all_records("brine_immersion")
+    live = [row for row in immersions if row["status"] != "void"]
+    period_live = [row for row in live if str(row["immersed_on"]).startswith(period)]
+    latest = {code: rows[-1] for code, rows in by_tank.items()}
+
+    def concentration(tank: Record) -> int:
+        test = latest.get(str(tank["code"]))
+        return _conc(test) if test else _conc(tank)
+
+    active_volume = sum(_n(row, "volume_ml") for row in active)
+    gaps = [
+        (b_day - a_day).days
+        for rows in by_tank.values()
+        for a, b in pairwise(rows)
+        if (a_day := date_of(a["tested_on"])) is not None
+        and (b_day := date_of(b["tested_on"])) is not None
+    ]
+    untested = {
+        str(r["code"]): (end - day).days
+        for r in active
+        if str(r["code"]) in latest
+        and (day := date_of(latest[str(r["code"])]["tested_on"])) is not None
+        and (end - day).days > 30
+    }
+    period_tests = [row for row in tests if str(row["tested_on"]).startswith(period)]
+    live_by_tank = count_by(live, "brine")
+    void_by_tank = count_by([r for r in immersions if r["status"] == "void"], "brine")
+    unexplained = {
+        str(tank["code"]): delta - void_by_tank.get(str(tank["code"]), 0)
+        for tank in tanks
+        for delta in [_n(tank, "reuse_count") - live_by_tank.get(str(tank["code"]), 0)]
+        if delta - void_by_tank.get(str(tank["code"]), 0) != 0
+    }
+    period_by_tank = count_by(period_live, "brine")
+    forecast = [
+        _forecast_row(tank, period_by_tank) for tank in sorted(active, key=lambda r: str(r["code"]))
+    ]
+    still = [
+        r for r in live if r["status"] == "immersed" and str(r["immersed_on"]) <= end.isoformat()
+    ]
+    weighted = (
+        sum(concentration(r) * _n(r, "volume_ml") for r in active) // active_volume
+        if active_volume
+        else None
+    )
+    in_band_volume = sum(_n(r, "volume_ml") for r in active if in_brine_band(concentration(r)))
+    ph, ph_missing = _stated(period_tests, "ph_centi")
+    temperature, temperature_missing = _stated(period_tests, "temperature_mdeg")
+    dated = [r for r in immersions if str(r["immersed_on"]).startswith(period)]
+    void_bp = ratio_bp_or_none(sum(1 for r in dated if r["status"] == "void"), len(dated))
+    ages = distribution((end - d).days for r in active if (d := date_of(r["made_on"])) is not None)
+    utilisation = distribution(
+        ratio_bp_or_none(_n(r, "reuse_count"), _n(r, "max_reuses")) or 0 for r in active
+    )
+    still_ages = distribution(
+        (end - d).days for r in still if (d := date_of(r["immersed_on"])) is not None
+    )
+    wheels = _per_1000l_x100(sum(_n(r, "wheel_count") for r in period_live), active_volume)
+    wheel_hours = _per_1000l_x100(
+        sum(_n(r, "wheel_count") * _n(r, "planned_hours") for r in period_live), active_volume
+    )
+    repeat_runs = {run: n for run, n in sorted(count_by(period_live, "run").items()) if n >= 2}
+    previous = previous_period(period)
+    before_tests = [r for r in tests if str(r["tested_on"]).startswith(previous)]
+    before_live = [r for r in live if str(r["immersed_on"]).startswith(previous)]
+    salt_now = sum(_n(r, "salt_added_grams") for r in period_tests)
+    salt_before = sum(_n(r, "salt_added_grams") for r in before_tests)
+    return period_report(
+        period,
+        basis=_BASIS,
+        tanks={
+            "by_status": dict(sorted(count_by(tanks, "status").items())),
+            "active_volume_ml": active_volume,
+            "volume_weighted_concentration_bp": weighted,
+            "in_band_active_volume_bp": ratio_bp_or_none(in_band_volume, active_volume),
+            "active_tested": sum(1 for r in active if str(r["code"]) in latest),
+            "active_age_days_at_period_end": ages,
+            "reuse_utilisation_bp": utilisation,
+            "near_reuse_limit_8000bp": codes_where(
+                active,
+                lambda r: (
+                    (ratio_bp_or_none(_n(r, "reuse_count"), _n(r, "max_reuses")) or 0) >= 8000
+                ),
+            ),
+            "exhausted_but_active": codes_where(active, lambda r: reuses_remaining(r) <= 0),
+            "never_tested_active": codes_where(active, lambda r: str(r["code"]) not in latest),
+            "untested_over_30d_at_period_end": dict(sorted(untested.items())),
+            "unexplained_reuse_delta": dict(sorted(unexplained.items())),
+        },
+        testing={
+            "gap_days_between_tests": distribution(gaps),
+            "ph_centi_in_period": ph,
+            "ph_missing_bp_in_period": ph_missing,
+            "temperature_mdeg_in_period": temperature,
+            "temperature_missing_bp_in_period": temperature_missing,
+            "corrections": _corrections(by_tank, by_code, period),
+            "episodes": _episodes(by_tank),
+        },
+        load={
+            "wheels_per_1000l_active_volume_x100": wheels,
+            "planned_wheel_hours_per_1000l_x100": wheel_hours,
+            "immersion_wheel_count": distribution(_n(r, "wheel_count") for r in period_live),
+            "void_bp_of_dated_immersions": void_bp,
+            "repeat_runs_in_period": repeat_runs,
+            "still_immersed_at_period_end": len(still),
+            "still_immersed_wheels": sum(_n(r, "wheel_count") for r in still),
+            "still_immersed_age_days": still_ages,
+            "forecast": forecast,
+            "exhausted_within_next_period_at_period_rate": sorted(
+                str(r["brine"])
+                for r in forecast
+                if 0 < int(str(r["period_immersions"])) >= int(str(r["reuses_remaining"]))
+            ),
+            "active_without_period_immersions": sorted(
+                str(row["brine"]) for row in forecast if row["period_immersions"] == 0
+            ),
+        },
+        previous_period={
+            "period": previous,
+            "recorded_tests": len(before_tests),
+            "tests_delta": len(period_tests) - len(before_tests),
+            "immersions": len(before_live),
+            "immersions_delta": len(period_live) - len(before_live),
+            "salt_added_grams": salt_before,
+            "salt_added_delta_bp": delta_bp(salt_now, salt_before),
+        },
+        microbial_load_cfu=None,
+        salt_cost_cents=None,
+        tank_turnover_timing=None,
+        actual_immersion_hours=None,
+    )

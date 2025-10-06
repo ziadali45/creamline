@@ -37,7 +37,7 @@ from creamline.summaries import (
     ratio_bp_or_none,
     sum_by,
 )
-from creamline.units import date_of, period_bounds, previous_period
+from creamline.units import date_of, delta_bp, period_bounds, previous_period
 
 _BASIS = {
     "cohort": "recorded propagations dated in period, void apart",
@@ -51,13 +51,6 @@ _BASIS = {
 
 def _n(row: Record, field: str) -> int:
     return int(row[field] or 0)
-
-
-def _delta_bp(current: int, previous: int) -> int | None:
-    if not previous:
-        return None
-    delta = current - previous
-    return delta * 10_000 // previous if delta >= 0 else -((-delta) * 10_000 // previous)
 
 
 def _generations(codes: list[str], parent_of: dict[str, str]) -> dict[str, int]:
@@ -289,7 +282,7 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
             "propagations": len(before),
             "doses_produced": before_produced,
             "propagations_delta": len(cohort) - len(before),
-            "doses_produced_delta_bp": _delta_bp(produced, before_produced),
+            "doses_produced_delta_bp": delta_bp(produced, before_produced),
         },
         dose_size_ml=None,
         viability_bp=None,
