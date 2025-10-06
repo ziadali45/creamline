@@ -16,6 +16,7 @@ from creamline.commands import (
 )
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
+from creamline.domain_culture_analytics import culture_propagation_report
 from creamline.domain_storage import (
     complete_transfer,
     culture_lineage,
@@ -37,6 +38,12 @@ def _on(args: dict[str, Value]) -> str:
 
 
 storage.summary("silo levels and utilisation, runs, cultures", storage_summary)
+
+storage.period(
+    "culture-propagation",
+    "propagation multiplication, generations and dose balance",
+    culture_propagation_report,
+)
 
 storage.period(
     "utilisation",

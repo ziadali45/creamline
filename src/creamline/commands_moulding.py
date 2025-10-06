@@ -11,6 +11,7 @@ from creamline.commands import (
 )
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
+from creamline.domain_brine_analytics import brine_management_report
 from creamline.domain_moulding import (
     BRINE_MAX_BP,
     BRINE_MIN_BP,
@@ -73,6 +74,12 @@ def immersions_due(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 
 moulding.report(
     "brine-health", "latest brine test per tank with salt needed to restore target", brine_health
+)
+
+moulding.period(
+    "brine-management",
+    "brine tank life, test cadence, corrections and reuse forecast",
+    brine_management_report,
 )
 
 moulding.period(
