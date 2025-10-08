@@ -49,7 +49,7 @@ def _n(row: Record, field: str) -> int:
 
 
 def _conc(row: Record) -> int:
-    return _conc(row)
+    return _n(row, "concentration_bp")
 
 
 def _per_1000l_x100(value: int, volume_ml: int) -> int | None:
