@@ -8,10 +8,12 @@ the places that state them.
 
 from __future__ import annotations
 
+import importlib
 import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -134,3 +136,78 @@ def test_no_attribution_in_docs_or_changelog() -> None:
             "per instructions",
         ):
             assert phrase not in text, f"{phrase!r} in {name}"
+
+
+def _lock_entries() -> dict[str, list[dict[str, Any]]]:
+    # tomllib is stdlib from 3.11; tomli ships with the dev set for 3.10.
+    tomllib = importlib.import_module("tomllib" if sys.version_info >= (3, 11) else "tomli")
+    lock = tomllib.loads((ROOT / "uv.lock").read_text())
+    entries: dict[str, list[dict[str, Any]]] = {}
+    for package in lock["package"]:
+        entries.setdefault(package["name"], []).append(package)
+    return entries
+
+
+def _dependency_closure(
+    entries: dict[str, list[dict[str, Any]]], seeds: list[dict[str, Any]]
+) -> set[str]:
+    """Names reachable from seed dependency rows, following extras.
+
+    Markers are ignored on purpose: the exported requirements files
+    carry marker-conditional pins for every platform, so the closure
+    must too.
+    """
+    seen: set[str] = set()
+    followed_extras: set[tuple[str, str]] = set()
+    stack = list(seeds)
+    while stack:
+        dependency = stack.pop()
+        name = dependency["name"]
+        if name not in seen:
+            seen.add(name)
+            for entry in entries[name]:
+                stack += entry.get("dependencies", [])
+        for extra in dependency.get("extra", []):
+            if (name, extra) in followed_extras:
+                continue
+            followed_extras.add((name, extra))
+            for entry in entries[name]:
+                stack += entry.get("optional-dependencies", {}).get(extra, [])
+    return seen
+
+
+def _pins(filename: str) -> dict[str, set[str]]:
+    pins: dict[str, set[str]] = {}
+    for line in (ROOT / filename).read_text().splitlines():
+        match = re.match(r"^([A-Za-z0-9_.-]+)==([^ ;]+)", line)
+        if match:
+            pins.setdefault(match.group(1).lower(), set()).add(match.group(2))
+    return pins
+
+
+def test_requirements_exports_match_lock() -> None:
+    # uv lock --check proves the lock matches pyproject.toml; nothing
+    # proved the exported requirements files still match the lock, so
+    # a dependency change could ship a stale pip/Docker install set.
+    entries = _lock_entries()
+    root = entries["creamline"][0]
+    runtime = root["dependencies"]
+    expected = {
+        "requirements.txt": _dependency_closure(entries, runtime),
+        "requirements-dev.txt": _dependency_closure(
+            entries, runtime + root["optional-dependencies"]["dev"]
+        ),
+    }
+    for filename, names in expected.items():
+        pins = _pins(filename)
+        assert set(pins) == names, (
+            f"{filename} drifted from uv.lock "
+            f"(extra {sorted(set(pins) - names)}, "
+            f"missing {sorted(names - set(pins))}); re-export per its header"
+        )
+        for name, versions in pins.items():
+            locked = {str(entry.get("version")) for entry in entries[name]}
+            assert versions <= locked, (
+                f"{filename} pins {name} {sorted(versions)} "
+                f"but uv.lock has {sorted(locked)}; re-export per its header"
+            )

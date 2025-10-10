@@ -2,7 +2,8 @@
 #   uv export --locked --no-dev --no-emit-project --no-hashes --no-annotate
 # The production image installs only this file. Regenerate
 # uv.lock (uv lock) and re-export when dependencies change;
-# CI fails when the lock is stale (uv lock --check).
+# CI fails when the lock is stale (uv lock --check) and
+# test_requirements_exports_match_lock fails if this export drifts.
 attrs==26.1.0
 certifi==2026.11.20
 cffi==2.1.1 ; platform_python_implementation != 'PyPy'
