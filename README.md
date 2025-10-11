@@ -106,6 +106,12 @@ make gate    # lint, format, editorconfig, mypy strict, duplication,
 make docs    # regenerate docs/commands.md
 ```
 
+Without uv, create a virtual environment named `.venv` and install
+the pinned development set into it instead: `pip install -r
+requirements-dev.txt` plus `pip install -e . --no-deps`. The
+Makefile gate targets call `.venv/bin/...`, so they work unchanged
+once that environment exists.
+
 Architecture is described in [docs/architecture.md](docs/architecture.md),
 operations in [docs/operations.md](docs/operations.md), and the
 security contract in [SECURITY.md](SECURITY.md). Contributions
