@@ -19,13 +19,10 @@ from creamline.domain_effluent import (
 )
 from creamline.store_api import Store
 from creamline.summaries import count_by, grouped_by, period_report, period_rows, records_by_code
+from creamline.units import int_field as _int
 from creamline.units import ratio_bp
 
 UNACCOUNTED_FLAG_BP = 1000
-
-
-def _int(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
 
 
 def _result_row(result: Record, consent: Record) -> dict[str, object]:

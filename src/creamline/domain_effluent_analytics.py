@@ -33,16 +33,13 @@ from creamline.summaries import (
     records_by_code,
 )
 from creamline.units import date_of, period_bounds, ratio_bp
+from creamline.units import int_field as _n
 
 LOAD_FIELDS = {
     "bod": "bod_mg_per_litre",
     "cod": "cod_mg_per_litre",
     "suspended_solids": "suspended_solids_mg_per_litre",
 }
-
-
-def _n(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
 
 
 def _days(start: date, end: date) -> list[date]:

@@ -27,10 +27,7 @@ from creamline.summaries import (
     records_by_code,
 )
 from creamline.units import date_of
-
-
-def _int(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
+from creamline.units import int_field as _int
 
 
 def _reservation_validate(store: Store, values: Record, existing: Record | None) -> None:

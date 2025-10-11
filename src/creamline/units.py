@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import re
 from calendar import monthrange
+from collections.abc import Mapping
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
@@ -47,6 +48,39 @@ def parse_cents(raw: str, field: str) -> int:
     except InvalidOperation:
         raise ValidationError("invalid_money", f"{field} is not a money amount: {raw!r}") from None
     return int(value * 100)
+
+
+def int_field(row: Mapping[str, object], field: str) -> int:
+    """One integer field of a record; missing, ``None`` or empty is zero.
+
+    Stored values may arrive as text, so the value is read through
+    ``str`` before ``int``: ``"42"`` and ``42`` both read as 42, while
+    a fractional value refuses instead of truncating.
+    """
+    return int(str(row.get(field) or 0))
+
+
+def stored_int_field(row: Mapping[str, str | int | None], field: str) -> int:
+    """One stored integer field, read directly; the key must be present.
+
+    Unlike :func:`int_field` there is no text round-trip and no
+    missing-key default: a missing key raises ``KeyError`` and a
+    ``None`` or empty value reads as zero.
+    """
+    return int(row[field] or 0)
+
+
+def required_int_field(row: Mapping[str, object], field: str) -> int:
+    """One integer field whose key must be present, text parsed as int.
+
+    Missing key raises ``KeyError``; ``None`` or empty reads as zero.
+    """
+    return int(str(row[field] or 0))
+
+
+def int_value(value: object) -> int:
+    """One bare stored value as int; ``None`` or empty is zero."""
+    return int(str(value or 0))
 
 
 def format_cents(cents: int) -> str:

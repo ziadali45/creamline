@@ -14,7 +14,6 @@ last login and credentials no rotation history, likewise None.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from datetime import date, timedelta
 
 from creamline.declarations import Record
@@ -31,6 +30,7 @@ from creamline.summaries import (
     sum_by,
 )
 from creamline.units import date_of, period_bounds
+from creamline.units import int_field as _num
 
 _BASIS = {
     "snapshot": "register as it stands, aged at the period end; "
@@ -45,10 +45,6 @@ _BASIS = {
     "(only the latest set date), token uses in period (count plus "
     "last-used date only), failed-attempt times",
 }
-
-
-def _num(row: Mapping[str, object], field: str) -> int:
-    return int(str(row.get(field) or 0))
 
 
 def _day(value: object) -> date | None:

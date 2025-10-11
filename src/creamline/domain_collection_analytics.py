@@ -31,13 +31,10 @@ from creamline.summaries import (
     sum_by,
 )
 from creamline.units import date_of, period_bounds
+from creamline.units import int_field as _cents
 
 BUCKETS = tuple(field.removesuffix("_cents") for field in BUCKET_FIELDS)
 _Matrix = dict[str, dict[str, dict[str, int]]]
-
-
-def _cents(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
 
 
 def _window(rows: list[Record], field: str, period: str) -> tuple[int, int]:

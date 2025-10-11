@@ -23,7 +23,6 @@ from typing import cast
 
 from creamline.declarations import Record
 from creamline.domain_dairy_lines import filled_ml, packed_grams, split_recorded
-from creamline.domain_dairy_throughput import num
 from creamline.store_api import Store
 from creamline.summaries import (
     codes_where,
@@ -37,6 +36,7 @@ from creamline.summaries import (
     sum_by,
 )
 from creamline.units import date_of, period_bounds
+from creamline.units import int_field as num
 
 _BASIS = {
     "packing_cohort": "runs packed in period, recorded only; voided apart",

@@ -9,7 +9,7 @@ figures are None. Churn recovery is judged only where fat stated.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from datetime import date
 
 from creamline.declarations import Record
@@ -33,6 +33,7 @@ from creamline.summaries import (
     sum_by,
 )
 from creamline.units import date_of, period_bounds, previous_period, ratio_bp
+from creamline.units import int_field as num
 
 _BASIS = {
     "cohort": "rows dated in period; voided/discarded apart, status as it stands",
@@ -44,11 +45,6 @@ _BASIS = {
 }
 _VOLUMES = ("input_ml", "cream_ml", "skim_ml", "sludge_ml")
 _FAT = (("input_ml", "fat_in_bp"), ("cream_ml", "fat_cream_bp"), ("skim_ml", "fat_skim_bp"))
-
-
-def num(row: Mapping[str, object], field: str) -> int:
-    """One integer field, missing read as zero for sums."""
-    return int(str(row.get(field) or 0))
 
 
 def stated(rows: Iterable[Record], field: str) -> list[int]:
