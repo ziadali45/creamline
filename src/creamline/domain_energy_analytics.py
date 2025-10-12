@@ -40,6 +40,7 @@ from creamline.summaries import (
     sum_by,
 )
 from creamline.units import date_of, period_bounds, ratio_bp, weighted_average_bp
+from creamline.units import int_field as _n
 
 NATIVE_UNITS = {
     "electricity_kwh": "kwh",
@@ -48,10 +49,6 @@ NATIVE_UNITS = {
     "gas_m3": "m3_gas",
     "refrigerant_kg": "kg_refrigerant",
 }
-
-
-def _n(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
 
 
 def _per(amount: int, milk_ml: int, cheese_grams: int) -> tuple[int | None, int | None]:

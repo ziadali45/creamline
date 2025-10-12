@@ -16,13 +16,10 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status, require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
+from creamline.units import int_field as _int
 
 LIVE_PACK_STATUSES = ("packed", "sealed", "opened")
 OPEN_PACK_STATUSES = ("packed", "opened")
-
-
-def _int(values: Record, field: str) -> int:
-    return int(str(values.get(field) or 0))
 
 
 def _pack_validate(store: Store, values: Record, existing: Record | None) -> None:

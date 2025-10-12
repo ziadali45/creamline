@@ -9,9 +9,9 @@ reconcile them per supplier for one period.
 from __future__ import annotations
 
 from creamline.declarations import Record
-from creamline.domain_procurement_reports import record_int as _int
 from creamline.store_api import Store
 from creamline.summaries import grouped_by, period_report, pick, sum_by
+from creamline.units import int_field as _int
 from creamline.units import period_bounds, ratio_bp
 
 _STATEMENT_ROW = (

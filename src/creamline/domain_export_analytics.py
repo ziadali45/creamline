@@ -27,10 +27,7 @@ from creamline.summaries import (
     records_by_code,
 )
 from creamline.units import date_of, period_bounds
-
-
-def _num(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
+from creamline.units import int_field as _num
 
 
 def _gap_days(start: object, end: object) -> int | None:

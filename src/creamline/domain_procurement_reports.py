@@ -18,6 +18,7 @@ from creamline.summaries import (
     sum_by,
 )
 from creamline.units import date_of, ratio_bp
+from creamline.units import int_field as record_int
 
 
 def line_spend_cents(line: Mapping[str, object]) -> int:
@@ -35,11 +36,6 @@ def spend_by_order(lines: list[Record]) -> dict[str, int]:
     """
     live = (line for line in lines if line["status"] != "cancelled")
     return sum_by(live, "purchase_order", line_spend_cents)
-
-
-def record_int(row: Record, field: str) -> int:
-    """One integer field of a record, missing read as zero."""
-    return int(str(row.get(field) or 0))
 
 
 @dataclass(frozen=True)

@@ -26,11 +26,8 @@ from creamline.summaries import (
     pick,
     sum_by,
 )
+from creamline.units import int_field as _grams
 from creamline.units import ratio_bp
-
-
-def _grams(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
 
 
 def _live_lines_by_pack(store: Store) -> dict[str, list[Record]]:

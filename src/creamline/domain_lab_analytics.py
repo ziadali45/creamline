@@ -34,6 +34,7 @@ from creamline.summaries import (
     ratio_bp_or_none,
 )
 from creamline.units import date_of, period_bounds, previous_period
+from creamline.units import int_field as _num
 
 _BASIS = {
     "cohort": "recorded rows dated in period per bench; voided counted apart",
@@ -41,10 +42,6 @@ _BASIS = {
     "overall": "one opportunity per recorded result; zero-tolerance checks pass only at 0",
     "gaps_none": "turnaround (no received/resulted stamps), analyst rates off the check bench",
 }
-
-
-def _num(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
 
 
 def _lab(row: Record) -> str:

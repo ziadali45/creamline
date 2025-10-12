@@ -30,7 +30,6 @@ from creamline.domain_procurement_reports import (
     line_facts,
     spend_by_order,
 )
-from creamline.domain_procurement_reports import record_int as _int
 from creamline.store_api import Store
 from creamline.summaries import (
     distribution,
@@ -39,6 +38,7 @@ from creamline.summaries import (
     period_rows,
     ratio_bp_or_none,
 )
+from creamline.units import int_field as _int
 from creamline.units import period_bounds, ratio_bp
 
 QUALITY_KINDS = ("quality", "damaged")
