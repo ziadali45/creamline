@@ -16,6 +16,7 @@ from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import as_of_report, due_within, pick
 from creamline.units import date_of, period_bounds, ratio_bp
+from creamline.units import int_field as _int
 
 LIVE_STATEMENT = ("draft", "issued", "acknowledged", "disputed")
 _SCHEDULE_ROW = (
@@ -27,10 +28,6 @@ _SCHEDULE_ROW = (
     "protein_premium_bp",
     "seasonal_adjustment_bp",
 )
-
-
-def _int(values: Record, field: str) -> int:
-    return int(str(values.get(field) or 0))
 
 
 def _window(values: Record, start: str, end: str, code: str, label: str) -> None:

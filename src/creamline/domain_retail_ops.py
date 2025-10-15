@@ -25,12 +25,9 @@ from creamline.summaries import (
     sum_by,
 )
 from creamline.units import date_of, ratio_bp
+from creamline.units import int_field as _int
 
 STUCK_TRANSFER_DAYS = 7
-
-
-def _int(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
 
 
 def wastage_value_cents(row: Record) -> int:

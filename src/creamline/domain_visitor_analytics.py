@@ -22,14 +22,11 @@ from creamline.summaries import (
     ratio_bp_or_none,
     records_by_code,
 )
+from creamline.units import int_field as _num
 from creamline.units import period_bounds
 
 ATTENDED_TOUR = ("checked_in", "completed")
 RECORDED = ("recorded",)
-
-
-def _num(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
 
 
 def _per(total: int, count: int) -> int | None:

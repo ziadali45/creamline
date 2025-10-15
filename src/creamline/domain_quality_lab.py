@@ -28,14 +28,11 @@ from creamline.summaries import (
     pick,
     ratio_bp_or_none,
 )
+from creamline.units import int_field as _int
 from creamline.units import ratio_bp
 
 Z_QUESTIONABLE_MILLI = 2000
 Z_ACTION_MILLI = 3000
-
-
-def _int(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
 
 
 def expected_z_milli(assigned: int, measured: int, sd: int) -> int:

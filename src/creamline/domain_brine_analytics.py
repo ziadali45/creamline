@@ -34,6 +34,7 @@ from creamline.summaries import (
     ratio_bp_or_none,
 )
 from creamline.units import date_of, delta_bp, period_bounds, previous_period
+from creamline.units import stored_int_field as _n
 
 _BASIS = {
     "concentration_now": "latest recorded test by period end, else declared strength",
@@ -42,10 +43,6 @@ _BASIS = {
     "forecast_and_gaps": "reuses over period immersions; microbial/salt-cost/turnover/hours None",
 }
 _ACTIONS = ("salt_added", "water_added", "replaced")
-
-
-def _n(row: Record, field: str) -> int:
-    return int(row[field] or 0)
 
 
 def _conc(row: Record) -> int:

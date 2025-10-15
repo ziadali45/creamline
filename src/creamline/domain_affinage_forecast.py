@@ -24,6 +24,7 @@ from creamline.declarations import Record
 from creamline.store_api import Store
 from creamline.summaries import as_of_report, count_by, grouped_by, median_of, records_by_code
 from creamline.units import date_of, ratio_bp
+from creamline.units import stored_int_field as _n
 
 _BUCKETS = ("0_29", "30_59", "60_89", "90_plus")
 
@@ -40,10 +41,6 @@ class _Wheel:
     grams: int
     loss_bp: int | None
     bp_per_day: int | None
-
-
-def _n(row: Record, field: str) -> int:
-    return int(row[field] or 0)
 
 
 def _bucket(age_days: int) -> str:

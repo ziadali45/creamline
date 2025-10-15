@@ -43,10 +43,7 @@ from creamline.summaries import (
     ratio_bp_or_none,
 )
 from creamline.units import date_of, period_bounds
-
-
-def _num(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
+from creamline.units import int_field as _num
 
 
 def _share_rows(
