@@ -20,7 +20,7 @@ audit:
 
 test:
 	.venv/bin/pytest --cov --cov-report=term \
-		--cov-fail-under=94 -p no:cacheprovider
+		--cov-fail-under=95 -p no:cacheprovider
 
 docs:
 	.venv/bin/python tools/generate_commands.py

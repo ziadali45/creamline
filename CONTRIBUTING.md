@@ -48,7 +48,7 @@ is proposed; check exit codes directly, never through a pipe.
   tests land. Update every place it is stated (Makefile, CI,
   this file) in the same change.
 
-Current quality numbers: coverage floor 94, duplication ceilings
+Current quality numbers: coverage floor 95, duplication ceilings
 16.0% filtered / 2 repeated blocks. These move only in the
 improving direction, with the measurement in the commit message
 or pull request description.
