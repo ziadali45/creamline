@@ -21,12 +21,9 @@ from creamline.domain_cip_reports import failure_modes, grouped_pass_rates, pass
 from creamline.domain_operations_plant import achieved_concentration_bp
 from creamline.store_api import Store
 from creamline.units import date_of, period_bounds, previous_period, ratio_bp
+from creamline.units import stored_int_field as _n
 
 FAILURE_MODES = ("concentration", "temperature", "contact", "rinse_ph")
-
-
-def _n(row: Record, field: str) -> int:
-    return int(row[field] or 0)
 
 
 def _mean(values: list[int]) -> int | None:

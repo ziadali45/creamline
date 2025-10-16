@@ -38,6 +38,7 @@ from creamline.summaries import (
     sum_by,
 )
 from creamline.units import date_of, delta_bp, period_bounds, previous_period
+from creamline.units import stored_int_field as _n
 
 _BASIS = {
     "cohort": "recorded propagations dated in period, void apart",
@@ -47,10 +48,6 @@ _BASIS = {
     "dose_balance": "recorded culture doses dated in period vs doses produced",
     "gaps_none": "dose size, viability, cost per dose (no such fields recorded)",
 }
-
-
-def _n(row: Record, field: str) -> int:
-    return int(row[field] or 0)
 
 
 def _generations(codes: list[str], parent_of: dict[str, str]) -> dict[str, int]:

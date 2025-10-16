@@ -146,3 +146,26 @@ def test_grouped_by_field_filter_and_derived_key() -> None:
     derived = grouped_by(rows, lambda row: str(row["status"]).upper())
     assert sorted(derived) == ["PACKED", "VOID"]
     assert grouped_by([], "pack") == {}
+
+
+def test_record_integer_coercion_variants_keep_their_semantics() -> None:
+    row = {"stored": 42, "text": "17", "none": None, "empty": ""}
+    assert units.int_field(row, "stored") == 42
+    assert units.int_field(row, "text") == 17
+    assert units.int_field(row, "missing") == 0
+    assert units.int_field(row, "none") == 0
+    assert units.int_field(row, "empty") == 0
+    assert units.stored_int_field(row, "stored") == 42
+    assert units.stored_int_field(row, "text") == 17
+    assert units.stored_int_field(row, "none") == 0
+    with pytest.raises(KeyError):
+        units.stored_int_field(row, "missing")
+    assert units.required_int_field(row, "text") == 17
+    assert units.required_int_field(row, "none") == 0
+    with pytest.raises(KeyError):
+        units.required_int_field(row, "missing")
+    assert units.int_value("9") == 9
+    assert units.int_value(None) == 0
+    assert units.int_value("") == 0
+    with pytest.raises(ValueError):
+        units.int_field({"fraction": "4.2"}, "fraction")

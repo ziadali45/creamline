@@ -9,7 +9,6 @@ variance is actual minus expected in basis points, not relative.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
 from datetime import timedelta
 
 from creamline.declarations import Record
@@ -23,12 +22,9 @@ from creamline.summaries import (
     sum_by,
 )
 from creamline.units import apply_bp, period_bounds, ratio_bp, weighted_average_bp
+from creamline.units import required_int_field as _n
 
 _BASIS = "1 ml counted as 1 g; solids apply_bp per record, half up, then summed"
-
-
-def _n(row: Mapping[str, object], field: str) -> int:
-    return int(str(row[field] or 0))
 
 
 def _total(rows: list[Record], field: str) -> int:

@@ -36,13 +36,10 @@ from creamline.summaries import (
     records_by_code,
 )
 from creamline.units import period_bounds
+from creamline.units import stored_int_field as _cents
 
 STALE_AFTER_DAYS = 180
 _STRUCK = ("published", "superseded")
-
-
-def _cents(row: Record, field: str) -> int:
-    return int(row[field] or 0)
 
 
 def _component_rows(

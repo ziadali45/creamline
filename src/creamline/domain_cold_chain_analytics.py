@@ -24,6 +24,7 @@ from creamline.domain_distribution import EXCURSION_LIMIT_MDEG
 from creamline.store_api import Store
 from creamline.summaries import distribution, grouped_by, period_report, period_rows, pick
 from creamline.units import date_of, minutes_of_day, ratio_bp
+from creamline.units import int_value as _n
 
 THRESHOLD_MDEG = EXCURSION_LIMIT_MDEG
 TARGET_BAND_MDEG = 2000
@@ -31,10 +32,6 @@ DRIFT_TOLERANCE_MDEG = 500
 # Bands by whole degree-minutes, lower bound inclusive.
 SEVERITY_BANDS = (("minor", 0), ("moderate", 60), ("major", 240), ("severe", 720))
 _Read = tuple[str, str, str, int]  # day, clock, code, temperature_mdeg
-
-
-def _n(value: object) -> int:
-    return int(str(value or 0))
 
 
 def _bp(part: int, whole: int) -> int | None:

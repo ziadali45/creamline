@@ -28,6 +28,7 @@ from creamline.summaries import (
 from creamline.summaries import grouped_by as _by
 from creamline.summaries import ratio_bp_or_none as _bp
 from creamline.units import date_of
+from creamline.units import int_value as _n
 
 _Row = dict[str, object]
 _Grouped = dict[str, list[Record]]
@@ -38,10 +39,6 @@ CANCELLED_BASIS = (
     "no cancelled_on: live churn survey surveyed_on (after cancellation, so "
     "lifetimes are upper bounds), else updated_at date, the last write"
 )
-
-
-def _n(value: object) -> int:
-    return int(str(value or 0))
 
 
 def start_month(row: Record) -> str:

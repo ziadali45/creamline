@@ -36,6 +36,7 @@ from creamline.summaries import (
     sum_by,
 )
 from creamline.units import date_of, period_bounds
+from creamline.units import stored_int_field as _ml
 
 _BASIS = {
     "snapshot": "silo/culture/rennet current state, read at report time",
@@ -44,10 +45,6 @@ _BASIS = {
     "input_risk": "active lots expiring by period end + 30 days, overdue apart",
     "gaps_none": "time-weighted utilisation, spoilage attribution (no history/reason)",
 }
-
-
-def _ml(row: Record, field: str) -> int:
-    return int(row[field] or 0)
 
 
 def _snapshot(silos: list[Record]) -> dict[str, object]:

@@ -32,16 +32,13 @@ from creamline.summaries import (
     records_by_code,
 )
 from creamline.units import date_of, period_bounds
+from creamline.units import stored_int_field as _n
 
 _BASIS = {
     "capture": "moulded grams per batch over actual_cheese_grams; zero named, excluded",
     "immersion_duration": "whole days; late when days x 24 exceeds planned_hours",
     "labour_and_value": "no labour/price field; both None, press minutes are machine time",
 }
-
-
-def _n(row: Record, field: str) -> int:
-    return int(row[field] or 0)
 
 
 def _total(rows: list[Record], field: str) -> int:
