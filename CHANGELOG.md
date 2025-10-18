@@ -5,6 +5,31 @@ follows Keep a Changelog and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.5.0] - 2024-12-25
+
+### Added
+
+- Analytics reports over existing records: access posture, audit
+  trail, brine management, commercial pricing, culture
+  propagation, dairy throughput and utilisation, grading, intake
+  dock, laboratory, moulding, packaging, parts, payment tiers,
+  quality, quotations, recipes, sales margin, storage,
+  substitution, supplier reports, and workshop. Derivations and
+  field gaps are stated in each report rather than estimated
+  silently.
+- A test guarding the pinned `requirements.txt` and
+  `requirements-dev.txt` exports against drift from `uv.lock`,
+  and a pip-only development setup beside the uv path.
+
+### Changed
+
+- Record integer coercion has one home in `units`:
+  `int_field`, `stored_int_field`, `required_int_field` and
+  `int_value` state their missing-key and text-parsing semantics
+  distinctly, replacing the copied per-module helpers.
+- Coverage floor raised to 95, the measured level at this
+  release.
+
 ## [0.4.0] - 2024-12-25
 
 ### Added
