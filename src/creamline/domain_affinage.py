@@ -146,13 +146,40 @@ register(
 )
 
 
-# Excursion bands around room targets: two degrees and ten points
-# of relative humidity. Inside the band is normal cave drift;
-# outside it the reading is reported with its signed deviation so
-# operators see direction (too warm and dry is a different problem
-# from too cold and wet) rather than a bare pass/fail.
+# Excursion bands around room targets: two degrees, ten humidity
+# points. Outside, signed deviation shows direction (warm/dry is a
+# different problem from cold/wet), not a bare pass/fail.
 TEMPERATURE_TOLERANCE_MDEG = 2000
 HUMIDITY_TOLERANCE_BP = 1000
+
+
+def reading_deviations(reading: Record, room: Record) -> tuple[int, int] | None:
+    """Signed deviations from room targets; None when unjudged."""
+    if room["temperature_mdeg"] is None or room["humidity_bp"] is None:
+        return None
+    return (
+        int(reading["temperature_mdeg"] or 0) - int(room["temperature_mdeg"]),
+        int(reading["humidity_bp"] or 0) - int(room["humidity_bp"]),
+    )
+
+
+def deviations_out_of_band(deviations: tuple[int, int]) -> bool:
+    """Whether signed deviations breach either tolerance band."""
+    temperature, humidity = deviations
+    return abs(temperature) > TEMPERATURE_TOLERANCE_MDEG or abs(humidity) > HUMIDITY_TOLERANCE_BP
+
+
+def excursion_duration_days(row: Record) -> int:
+    """Inclusive excursion days; 0 when undated."""
+    started, ended = date_of(row["started_on"]), date_of(row["ended_on"])
+    return (ended - started).days + 1 if started and ended else 0
+
+
+def excursion_degrees_above_target(row: Record, room: Record | None) -> int | None:
+    """Peak excess over the room target; ``None`` with no room."""
+    if room is None:
+        return None
+    return int(row["peak_temp_mdeg"] or 0) - int(room["temperature_mdeg"] or 0)
 
 
 def cave_excursions(store: Store, room_code: str = "") -> dict[str, object]:
@@ -169,16 +196,13 @@ def cave_excursions(store: Store, room_code: str = "") -> dict[str, object]:
         room = rooms.get(str(reading["room"]))
         if room is None:
             continue
-        if room["temperature_mdeg"] is None or room["humidity_bp"] is None:
+        deviations = reading_deviations(reading, room)
+        if deviations is None:
             without_targets.add(str(room["code"]))
             continue
         checked += 1
-        temp_deviation = int(reading["temperature_mdeg"] or 0) - int(room["temperature_mdeg"])
-        humidity_deviation = int(reading["humidity_bp"] or 0) - int(room["humidity_bp"])
-        if (
-            abs(temp_deviation) <= TEMPERATURE_TOLERANCE_MDEG
-            and abs(humidity_deviation) <= HUMIDITY_TOLERANCE_BP
-        ):
+        temp_deviation, humidity_deviation = deviations
+        if not deviations_out_of_band(deviations):
             continue
         excursions.append(
             {

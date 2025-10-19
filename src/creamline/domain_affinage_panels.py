@@ -12,6 +12,7 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
+from creamline.domain_affinage import excursion_degrees_above_target, excursion_duration_days
 from creamline.domain_grading import GRADE_BANDS
 from creamline.errors import ValidationError, conflict
 from creamline.guards import require_unique
@@ -153,14 +154,12 @@ def reservation_register(store: Store, today: date) -> dict[str, object]:
 
 
 def _excursion_row(row: Record, room: Record | None) -> dict[str, object]:
-    started, ended = date_of(row["started_on"]), date_of(row["ended_on"])
-    peak = _int(row, "peak_temp_mdeg")
     return {
         "excursion": row["code"],
         **pick(row, "room", "started_on"),
-        "duration_days": ((ended - started).days + 1) if started and ended else 0,
-        "peak_temp_mdeg": peak,
-        "degrees_above_target_mdeg": peak - _int(room, "temperature_mdeg") if room else 0,
+        "duration_days": excursion_duration_days(row),
+        "peak_temp_mdeg": _int(row, "peak_temp_mdeg"),
+        "degrees_above_target_mdeg": excursion_degrees_above_target(row, room) or 0,
         "cause": row["cause"],
         "wheels_affected": _int(row, "wheels_affected"),
     }
