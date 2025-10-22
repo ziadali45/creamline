@@ -27,6 +27,7 @@ from creamline.domain_aging import (
     wheel_info,
 )
 from creamline.domain_cave_analytics import cave_climate_report
+from creamline.domain_rind_analytics import rind_care_report
 
 aging = area_commands("aging")
 
@@ -96,4 +97,10 @@ aging.period(
     "cave-climate",
     "reading deviation, coverage, excursion degree-days and corroboration",
     cave_climate_report,
+)
+
+aging.period(
+    "rind-care",
+    "defect cohort, treatment cover and intervals, movement flow and drift",
+    rind_care_report,
 )
