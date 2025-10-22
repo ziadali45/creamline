@@ -26,6 +26,7 @@ from creamline.domain_aging import (
     wheel_history,
     wheel_info,
 )
+from creamline.domain_cave_analytics import cave_climate_report
 
 aging = area_commands("aging")
 
@@ -90,3 +91,9 @@ aging.on(
 )
 aging.period("cave-health", "cave excursions by room and cause", cave_health_report)
 aging.code("panel", "panel means, spread, and grade per wheel", "panel", panel_report)
+
+aging.period(
+    "cave-climate",
+    "reading deviation, coverage, excursion degree-days and corroboration",
+    cave_climate_report,
+)
