@@ -39,7 +39,8 @@ def _lines_by_entry(store: Store, entry_codes: list[str]) -> dict[str, list[Reco
     return grouped
 
 
-def _line_totals(lines: list[Record]) -> tuple[int, int]:
+def line_totals(lines: list[Record]) -> tuple[int, int]:
+    """Debit and credit cents over recorded journal lines."""
     debits = sum(int(line["debit_cents"] or 0) for line in lines)
     credits = sum(int(line["credit_cents"] or 0) for line in lines)
     return debits, credits
@@ -68,7 +69,7 @@ def _entry_transition(store: Store, record: Record, target: str, actor: str) -> 
     if target != "posted":
         return
     lines = _entry_lines(store, str(record["code"]))
-    debits, credits = _line_totals(lines)
+    debits, credits = line_totals(lines)
     if len(lines) < 2:
         raise conflict(
             "journal_too_few_lines",
@@ -101,19 +102,29 @@ def _item_validate(store: Store, values: dict[str, Value], existing: Record | No
     )
 
 
+def explained_cents(items: list[Record]) -> int:
+    """Signed cents reconciling items explain between book and statement."""
+    return sum(int(item["amount_cents"] or 0) for item in items)
+
+
+def unexplained_cents(record: Record, items: list[Record]) -> int:
+    """Statement minus book minus explained items; zero reconciles."""
+    statement = int(record["statement_balance_cents"] or 0)
+    return statement - int(record["book_balance_cents"] or 0) - explained_cents(items)
+
+
 def _reconciliation_transition(store: Store, record: Record, target: str, actor: str) -> None:
     if target != "completed":
         return
-    explained = sum(
-        int(item["amount_cents"] or 0) for item in _reconciliation_items(store, str(record["code"]))
-    )
-    book = int(record["book_balance_cents"] or 0)
-    statement = int(record["statement_balance_cents"] or 0)
-    if book + explained != statement:
+    items = _reconciliation_items(store, str(record["code"]))
+    explained, unexplained = explained_cents(items), unexplained_cents(record, items)
+    if unexplained:
+        book = int(record["book_balance_cents"] or 0)
+        statement = int(record["statement_balance_cents"] or 0)
         raise conflict(
             "reconciliation_unexplained",
             f"book {book} plus items {explained} does not reach statement {statement}; "
-            f"{statement - book - explained} cents unexplained",
+            f"{unexplained} cents unexplained",
         )
 
 
@@ -258,7 +269,7 @@ def close_checklist(store: Store, period: str) -> dict[str, object]:
 
 
 def _journal_row(entry: Record, lines: list[Record]) -> dict[str, object]:
-    debits, credits = _line_totals(lines)
+    debits, credits = line_totals(lines)
     return {
         **pick(entry, "code", "posted_on", "memo", "source", "status"),
         "lines": len(lines),
