@@ -118,7 +118,7 @@ def _rind(defects: Rows, all_defects: Rows, treatments: Rows, all_treatments: Ro
         "condemned_bp": bp(sum(r["status"] == "condemned" for r in defects), len(defects)),
         "distinct_wheels": len(by_wheel),
         "repeat_wheels": sorted(w for w, n in by_wheel.items() if n >= 2),
-        "defects_per_100_held_wheels_x100": bp(len(defects) * 100, len(held_codes)),
+        "defects_per_100_held_wheels_x100": bp(len(defects), len(held_codes)),
         "cohort_resolution_lag_days": dist(
             v for r in defects if r["status"] == "resolved" and (v := lag(r)) is not None
         ),
