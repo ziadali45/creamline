@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import SeedStore, refuses
+from conftest import Cli, SeedStore, refuses
 from test_finance import seed_bank, seed_invoice, seed_payment, seed_vat_return
 from test_finance_close import seed_item, seed_reconciliation
 
@@ -211,3 +211,9 @@ def test_closed_period_lag_and_empty_period(seeded: SeedStore) -> None:
     }  # fmt: skip
     with refuses("invalid_period"):
         reconciliation_analytics_report(seeded, "2026-13")
+
+
+def test_reconciliation_analytics_cli(cli_admin: Cli) -> None:
+    result = cli_admin.group("finance").json("reconciliation-analytics", "2026-06")
+    assert result["period"] == "2026-06"
+    assert result["bank_reconciliation"]["reconciliations"] == 0

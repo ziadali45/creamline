@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import ADMIN, SeedStore, refuses
+from conftest import ADMIN, Cli, SeedStore, refuses
 from test_finance_close import seed_entry, seed_line
 
 from creamline.domain_journal_analytics import journal_analytics_report
@@ -168,3 +168,9 @@ def test_empty_period_states_none_not_zero(seeded: SeedStore) -> None:
     assert previous["manual_or_correction_share_delta_bp"] is None
     with refuses("invalid_period"):
         journal_analytics_report(seeded, "2026-13")
+
+
+def test_journal_analytics_cli(cli_admin: Cli) -> None:
+    result = cli_admin.group("finance").json("journal-analytics", "2026-06")
+    assert result["period"] == "2026-06"
+    assert result["cohort"]["entries"] == 0

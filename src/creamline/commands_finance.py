@@ -26,11 +26,13 @@ from creamline.domain_collection_analytics import (
 from creamline.domain_finance import finance_summary, unmatched_bank, vat_net_cents
 from creamline.domain_finance_ageing import build_ageing_snapshot
 from creamline.domain_finance_close import close_checklist, journal_register, trial_balance
+from creamline.domain_journal_analytics import journal_analytics_report
 from creamline.domain_payment_plans import (
     create_payment_plan,
     pay_instalment,
     plan_position,
 )
+from creamline.domain_reconciliation_analytics import reconciliation_analytics_report
 from creamline.summaries import pick
 
 finance = area_commands("finance")
@@ -125,6 +127,16 @@ def position(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 finance.period("trial-balance", "posted journal totals by account", trial_balance)
 finance.period("close-checklist", "what still blocks the period close", close_checklist)
 finance.period("journal-register", "journals in a period with balance state", journal_register)
+finance.period(
+    "journal-analytics",
+    "journal cohort, posted concentration, accounts, backlog",
+    journal_analytics_report,
+)
+finance.period(
+    "reconciliation-analytics",
+    "reconciliation proof, bank matching, VAT, close lag",
+    reconciliation_analytics_report,
+)
 
 
 finance.dated("ageing", "receivables buckets overall and per customer", ageing_report)
