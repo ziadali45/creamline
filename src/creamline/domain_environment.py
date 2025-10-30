@@ -48,20 +48,39 @@ def _effluent_validate(store: Store, values: Record, existing: Record | None) ->
         )
 
 
-def environment_summary(store: Store, today: date) -> dict[str, object]:
-    streams = {str(row["code"]): row for row in store.all_records("waste_stream")}
-    collections = store.all_records("waste_collection", filters={"status": "recorded"})
+def waste_grams_by_destination(
+    collections: list[Record], streams: dict[str, Record]
+) -> dict[str, int]:
+    """Collected grams by stream destination; orphan streams unknown."""
 
     def destination(row: Record) -> str:
         stream = streams.get(str(row["stream"]))
         return str(stream["destination"]) if stream else "unknown"
 
-    by_destination = {
+    return {
         name: sum(int(row["weight_grams"] or 0) for row in group)
         for name, group in grouped_by(collections, destination).items()
     }
-    total_grams = sum(by_destination.values())
-    landfill_grams = by_destination.get("landfill", 0)
+
+
+def diversion_bp(by_destination: dict[str, int]) -> int:
+    """Share of collected grams not landfilled, bp; empty is zero."""
+    total = sum(by_destination.values())
+    if not total:
+        return 0
+    return ratio_bp(total - by_destination.get("landfill", 0), total)
+
+
+def carbon_totals(records: list[Record]) -> tuple[dict[str, int], dict[str, int]]:
+    """Recorded kg CO2e by scope and by source, one pass each."""
+    return sum_by(records, "scope", "kg_co2e"), sum_by(records, "source", "kg_co2e")
+
+
+def environment_summary(store: Store, today: date) -> dict[str, object]:
+    streams = {str(row["code"]): row for row in store.all_records("waste_stream")}
+    collections = store.all_records("waste_collection", filters={"status": "recorded"})
+
+    by_destination = waste_grams_by_destination(collections, streams)
     disposal_cost = sum(int(row["cost_cents"] or 0) for row in collections)
     since = (today - timedelta(days=90)).isoformat()
     breaches = [
@@ -73,9 +92,7 @@ def environment_summary(store: Store, today: date) -> dict[str, object]:
         store,
         {
             "waste_grams_by_destination": by_destination,
-            "diversion_bp": (
-                ratio_bp(total_grams - landfill_grams, total_grams) if total_grams else 0
-            ),
+            "diversion_bp": diversion_bp(by_destination),
             "disposal_cost_cents": disposal_cost,
             "effluent_breaches_90d": breaches,
             "effluent_breach_count": len(breaches),
@@ -103,8 +120,7 @@ def carbon_intensity(store: Store, period: str) -> dict[str, object]:
             "carbon_record", filters={"period": period, "status": "recorded"}
         )
     ]
-    by_scope = sum_by(records, "scope", "kg_co2e")
-    by_source = sum_by(records, "source", "kg_co2e")
+    by_scope, by_source = carbon_totals(records)
     total_kg = sum(by_scope.values())
     cheese_grams = sum(
         int(row["cheese_grams"] or 0)
