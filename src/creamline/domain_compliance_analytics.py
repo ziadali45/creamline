@@ -226,10 +226,7 @@ def _certificate_figures(certificates: list[Record], period: str, end: date) -> 
         if (expires := date_of(row["expires_on"])) is not None
     }
     remaining = list(remaining_by_code.values())
-    soonest = sorted(
-        ((str(row["code"]), (date_of(row["expires_on"]) or end) - end) for row in covering),
-        key=lambda item: (item[1].days, item[0]),
-    )[:1]
+    soonest = sorted(remaining_by_code.items(), key=lambda item: (item[1], item[0]))[:1]
     issuers = _named_counts(covering, "issuer")
     top_issuer = sorted(issuers.items(), key=lambda item: (-item[1], item[0]))[:1]
     covered_kinds = {str(row["kind"]) for row in covering}
