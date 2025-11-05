@@ -2,6 +2,7 @@
 
 from creamline.commands_rows import area_commands
 from creamline.domain_compliance import compliance_summary, expiring_certificates
+from creamline.domain_compliance_analytics import compliance_analytics_report
 
 compliance = area_commands("compliance")
 
@@ -18,4 +19,10 @@ compliance.window(
     "certificates",
     expiring_certificates,
     default_days=60,
+)
+
+compliance.period(
+    "assurance-analytics",
+    "inspection outcomes, action closure and backlog, certificate cover",
+    compliance_analytics_report,
 )

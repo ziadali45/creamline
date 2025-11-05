@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import SeedStore, refuses
+from conftest import Cli, SeedStore, refuses
 from test_environment import seed_carbon, seed_collection, seed_stream
 from test_environment_depth import seed_spill
 
@@ -194,3 +194,9 @@ def test_empty_period_and_invalid_period(seeded: SeedStore) -> None:
     assert spills["spills"] == 0 and spills["cleanup_cents_per_litre"] is None
     with refuses("invalid_period"):
         waste_carbon_report(seeded, "2026-13")
+
+
+def test_waste_carbon_cli(cli_admin: Cli) -> None:
+    result = cli_admin.group("environment").json("waste-carbon", "2026-06")
+    assert result["period"] == "2026-06"
+    assert result["waste"]["collections"] == 0

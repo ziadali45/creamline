@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import SeedStore, refuses
+from conftest import Cli, SeedStore, refuses
 from test_compliance import seed_action, seed_certificate, seed_inspection
 
 from creamline.domain_compliance_analytics import compliance_analytics_report
@@ -182,3 +182,9 @@ def test_empty_period_and_invalid_period(seeded: SeedStore) -> None:
     ]  # fmt: skip
     with refuses("invalid_period"):
         compliance_analytics_report(seeded, "June 2026")
+
+
+def test_assurance_analytics_cli(cli_admin: Cli) -> None:
+    result = cli_admin.group("compliance").json("assurance-analytics", "2026-06")
+    assert result["period"] == "2026-06"
+    assert result["inspections"]["inspections"] == 0

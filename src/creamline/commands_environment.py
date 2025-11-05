@@ -24,6 +24,7 @@ from creamline.domain_environment_depth import (
     spill_register,
     water_usage,
 )
+from creamline.domain_waste_carbon_analytics import waste_carbon_report
 
 environment = area_commands("environment")
 
@@ -82,4 +83,10 @@ environment.period(
     "energy-intensity",
     "utility intensity per milk and cheese boiler and water variance",
     energy_intensity_report,
+)
+
+environment.period(
+    "waste-carbon",
+    "waste diversion and cost per kg, carbon concentration, spill notification",
+    waste_carbon_report,
 )
