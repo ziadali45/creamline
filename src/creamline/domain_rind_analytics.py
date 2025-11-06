@@ -27,8 +27,10 @@ from creamline.summaries import (
     count_by,
     distribution,
     grouped_by,
+    in_period,
     period_report,
     ratio_bp_or_none,
+    sorted_counts,
 )
 from creamline.units import date_of, period_bounds, previous_period
 
@@ -42,14 +44,6 @@ _BASIS = {
 }
 Rows = list[Record]
 ByCode = dict[str, Record]
-
-
-def _in(rows: Rows, field: str, period: str) -> Rows:
-    return [row for row in rows if str(row[field]).startswith(period)]
-
-
-def _counts(rows: Rows, field: str) -> dict[str, int]:
-    return dict(sorted(count_by(rows, field).items()))
 
 
 def _rind(defects: Rows, all_defects: Rows, treatments: Rows, all_treatments: Rows,
@@ -111,9 +105,9 @@ def _rind(defects: Rows, all_defects: Rows, treatments: Rows, all_treatments: Ro
         intervals += [(b - a).days for a, b in pairwise(days) if b.isoformat().startswith(period)]
     return {
         "defects_detected": len(defects),
-        "by_severity": _counts(defects, "severity"),
-        "by_type": _counts(defects, "defect_type"),
-        "by_status": _counts(defects, "status"),
+        "by_severity": sorted_counts(defects, "severity"),
+        "by_type": sorted_counts(defects, "defect_type"),
+        "by_status": sorted_counts(defects, "status"),
         "critical_bp": bp(sum(r["severity"] == "critical" for r in defects), len(defects)),
         "condemned_bp": bp(sum(r["status"] == "condemned" for r in defects), len(defects)),
         "distinct_wheels": len(by_wheel),
@@ -132,7 +126,7 @@ def _rind(defects: Rows, all_defects: Rows, treatments: Rows, all_treatments: Ro
         ),
         "critical_unresolved": codes_where(unresolved, lambda r: r["severity"] == "critical"),
         "treatments_in_period": len(treatments),
-        "treatments_by_type": _counts(treatments, "treatment"),
+        "treatments_by_type": sorted_counts(treatments, "treatment"),
         "distinct_wheels_treated": len(period_by_wheel),
         "treatments_per_treated_wheel": dist(period_by_wheel.values()),
         "held_wheels_never_treated": sorted(w for w in held_codes if w not in treated_by_wheel),
@@ -141,8 +135,8 @@ def _rind(defects: Rows, all_defects: Rows, treatments: Rows, all_treatments: Ro
         "defects_within_14d_after_treatment": within,
         "defects_over_14d_after_prior_treatment": stale_prior,
         "defects_without_prior_treatment": sorted(no_prior),
-        "defects_by_current_room": dict(sorted(count_by(defects, room_of).items())),
-        "treatments_by_current_room": dict(sorted(count_by(treatments, room_of).items())),
+        "defects_by_current_room": sorted_counts(defects, room_of),
+        "treatments_by_current_room": sorted_counts(treatments, room_of),
         "wheel_age_at_detection_days": dist(
             v for r in defects if (v := age_at_detection(r)) is not None
         ),
@@ -199,21 +193,21 @@ def rind_care_report(store: Store, period: str) -> dict[str, object]:
     treatments_all = [r for r in store.all_records("rind_treatment") if r["status"] == "recorded"]
     moves_every = store.all_records("wheel_movement")
     moves_all = [r for r in moves_every if r["status"] == "recorded"]
-    moves = _in(moves_all, "moved_on", period)
+    moves = in_period(moves_all, "moved_on", period)
     previous = previous_period(period)
     cohorts = (
         ("defects", defects_all, "detected_on"),
         ("treatments", treatments_all, "treated_on"),
         ("moves", moves_all, "moved_on"),
     )
-    void_moves = sum(r["status"] == "void" for r in _in(moves_every, "moved_on", period))
+    void_moves = sum(r["status"] == "void" for r in in_period(moves_every, "moved_on", period))
     return period_report(
         period,
         basis=_BASIS,
         rind=_rind(
-            _in(defects_all, "detected_on", period),
+            in_period(defects_all, "detected_on", period),
             defects_all,
-            _in(treatments_all, "treated_on", period),
+            in_period(treatments_all, "treated_on", period),
             treatments_all,
             held,
             wheels,
@@ -224,7 +218,8 @@ def rind_care_report(store: Store, period: str) -> dict[str, object]:
         previous_period={
             "period": previous,
             **{
-                f"{name}_delta": len(_in(rows, field, period)) - len(_in(rows, field, previous))
+                f"{name}_delta": len(in_period(rows, field, period))
+                - len(in_period(rows, field, previous))
                 for name, rows, field in cohorts
             },
         },

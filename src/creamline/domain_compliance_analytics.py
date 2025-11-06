@@ -26,8 +26,10 @@ from creamline.summaries import (
     count_by,
     distribution,
     grouped_by,
+    in_period,
     period_report,
     ratio_bp_or_none,
+    sorted_counts,
 )
 from creamline.units import date_of, delta_bp, period_bounds, previous_period
 
@@ -42,19 +44,10 @@ _KINDS = ("food_safety", "organic", "export_health", "animal_welfare", "other")
 _RESULTS = ("pass", "conditional", "fail")
 
 
-def _named_counts(rows: list[Record], field: str) -> dict[str, int]:
-    counts = count_by(rows, lambda row: str(row.get(field) or "unstated"))
-    return dict(sorted(counts.items()))
-
-
-def _in_period(rows: list[Record], field: str, period: str) -> list[Record]:
-    return [row for row in rows if str(row.get(field) or "").startswith(period)]
-
-
 def _inspection_figures(
     inspections: list[Record], actions: list[Record], period: str, end: date
 ) -> dict[str, object]:
-    cohort = _in_period(inspections, "inspected_on", period)
+    cohort = in_period(inspections, "inspected_on", period)
     by_inspection = grouped_by(actions, "inspection")
     results = count_by(cohort, "result")
     intervals = [
@@ -62,8 +55,11 @@ def _inspection_figures(
         if (seen := date_of(row["inspected_on"])) and (due := date_of(row.get("next_due_on")))
     ]  # fmt: skip
     next_due = [(str(row["code"]), date_of(row.get("next_due_on"))) for row in cohort]
-    by_authority, by_scope = _named_counts(cohort, "authority"), _named_counts(cohort, "scope")
-    previous = _in_period(inspections, "inspected_on", previous_period(period))
+    by_authority, by_scope = (
+        sorted_counts(cohort, "authority", missing="unstated"),
+        sorted_counts(cohort, "scope", missing="unstated"),
+    )
+    previous = in_period(inspections, "inspected_on", previous_period(period))
     previous_pass = ratio_bp_or_none(
         sum(1 for row in previous if row["result"] == "pass"), len(previous)
     )
@@ -71,7 +67,7 @@ def _inspection_figures(
     return {
         "inspections": len(cohort),
         "by_result": {name: results.get(name, 0) for name in _RESULTS},
-        "by_status": _named_counts(cohort, "status"),
+        "by_status": sorted_counts(cohort, "status", missing="unstated"),
         "result_share_bp": {
             name: ratio_bp_or_none(results.get(name, 0), len(cohort)) for name in _RESULTS
         },
@@ -80,7 +76,7 @@ def _inspection_figures(
         ),
         "by_authority": by_authority,
         "by_scope": by_scope,
-        "by_inspector": _named_counts(cohort, "inspector"),
+        "by_inspector": sorted_counts(cohort, "inspector", missing="unstated"),
         "repeat_scopes": {name: n for name, n in by_scope.items() if n > 1},
         "repeat_authorities": {name: n for name, n in by_authority.items() if n > 1},
         "unclosed_conditional_or_fail": codes_where(
@@ -123,14 +119,14 @@ def _inspection_figures(
 
 
 def _action_figures(actions: list[Record], period: str, end: date) -> dict[str, object]:
-    due_cohort = _in_period(actions, "due_on", period)
+    due_cohort = in_period(actions, "due_on", period)
     done = [row for row in due_cohort if row["status"] == "done"]
     lags = [
         (done_on - due_on).days for row in done
         if (done_on := date_of(row.get("done_on"))) and (due_on := date_of(row["due_on"]))
     ]  # fmt: skip
     done_in_period = [
-        row for row in _in_period(actions, "done_on", period) if row["status"] == "done"
+        row for row in in_period(actions, "done_on", period) if row["status"] == "done"
     ]
     done_in_period_on_time = sum(
         1
@@ -147,7 +143,7 @@ def _action_figures(actions: list[Record], period: str, end: date) -> dict[str, 
         and due_on <= end
     ]
     ages = [(end - due).days for row in backlog if (due := date_of(row["due_on"]))]
-    owners = _named_counts(backlog, "owner")
+    owners = sorted_counts(backlog, "owner", missing="unstated")
     ranked_owners = sorted(owners.items(), key=lambda item: (-item[1], item[0]))
     top_owner = (
         {"name": ranked_owners[0][0], "actions": ranked_owners[0][1],
@@ -155,13 +151,13 @@ def _action_figures(actions: list[Record], period: str, end: date) -> dict[str, 
         if ranked_owners else None
     )  # fmt: skip
     previous_done = [
-        row for row in _in_period(actions, "done_on", previous_period(period))
+        row for row in in_period(actions, "done_on", previous_period(period))
         if row["status"] == "done"
     ]  # fmt: skip
     return {
         "due_in_period": {
             "actions": len(due_cohort),
-            "by_status": _named_counts(due_cohort, "status"),
+            "by_status": sorted_counts(due_cohort, "status", missing="unstated"),
             "done_share_bp": ratio_bp_or_none(len(done), len(due_cohort)),
             "waived_share_bp": ratio_bp_or_none(
                 sum(1 for row in due_cohort if row["status"] == "waived"), len(due_cohort)
@@ -207,7 +203,7 @@ def _action_figures(actions: list[Record], period: str, end: date) -> dict[str, 
 
 
 def _certificate_figures(certificates: list[Record], period: str, end: date) -> dict[str, object]:
-    issued = _in_period(certificates, "issued_on", period)
+    issued = in_period(certificates, "issued_on", period)
     validity = [
         (expires - start).days for row in issued
         if (start := date_of(row["issued_on"])) and (expires := date_of(row["expires_on"]))
@@ -227,23 +223,23 @@ def _certificate_figures(certificates: list[Record], period: str, end: date) -> 
     }
     remaining = list(remaining_by_code.values())
     soonest = sorted(remaining_by_code.items(), key=lambda item: (item[1], item[0]))[:1]
-    issuers = _named_counts(covering, "issuer")
+    issuers = sorted_counts(covering, "issuer", missing="unstated")
     top_issuer = sorted(issuers.items(), key=lambda item: (-item[1], item[0]))[:1]
     covered_kinds = {str(row["kind"]) for row in covering}
     return {
         "issued_in_period": {
             "certificates": len(issued),
-            "by_kind": _named_counts(issued, "kind"),
-            "by_issuer": _named_counts(issued, "issuer"),
+            "by_kind": sorted_counts(issued, "kind", missing="unstated"),
+            "by_issuer": sorted_counts(issued, "issuer", missing="unstated"),
             "validity_days": distribution(validity),
             "previous_certificates": len(
-                _in_period(certificates, "issued_on", previous_period(period))
+                in_period(certificates, "issued_on", previous_period(period))
             ),
         },
-        "register_by_status": _named_counts(certificates, "status"),
+        "register_by_status": sorted_counts(certificates, "status", missing="unstated"),
         "active_cover_at_period_end": {
             "certificates": sorted(str(row["code"]) for row in covering),
-            "by_kind": _named_counts(covering, "kind"),
+            "by_kind": sorted_counts(covering, "kind", missing="unstated"),
             "kinds_without_cover": [kind for kind in _KINDS if kind not in covered_kinds],
             "expiry_buckets": {
                 "within_30_days": sum(1 for d in remaining if d <= 30),

@@ -1,9 +1,5 @@
-"""Shared summary and report shapes in one home.
-
-Every area summary reports some entities by lifecycle status.
-The shape — ``<key>_by_status`` mapping every declared state to
-its count, zeros included — is defined once here so summaries
-cannot drift in naming or in omitting empty states.
+"""Shared summary and report shapes in one home, so area reports
+cannot drift in naming, key order, or empty-state handling.
 """
 
 from __future__ import annotations
@@ -31,12 +27,8 @@ _T = TypeVar("_T")
 
 
 def pick(row: Mapping[str, _T], *fields: str) -> dict[str, _T]:
-    """Copy named fields from a record row into a report dict.
-
-    Report rows across areas name the same record fields the
-    same way; spelling ``"code": row["code"]`` per entry per
-    report is copied shape, not information. The field list is
-    the information, so it is what the call site states.
+    """Copy named fields from a record row; the field list is the
+    information, the per-entry spelling is copied shape.
     """
     return {field: row[field] for field in fields}
 
@@ -44,11 +36,7 @@ def pick(row: Mapping[str, _T], *fields: str) -> dict[str, _T]:
 def sorted_by(
     rows: list[dict[str, object]], field: str, *, reverse: bool = False
 ) -> list[dict[str, object]]:
-    """Report rows ordered by one field's text value.
-
-    Dates and codes sort correctly as ISO text; stating the field
-    is the information, the lambda is copied shape.
-    """
+    """Report rows ordered by one field's text value (ISO sorts)."""
     return sorted(rows, key=lambda row: str(row[field]), reverse=reverse)
 
 
@@ -65,14 +53,11 @@ def due_within(
     *,
     include_overdue: bool = False,
 ) -> list[Record]:
-    """Records whose date field falls due in the window from today.
+    """Records due in the window from today, horizon day included.
 
-    Expiry reports across areas share the window: due today counts,
-    due on the horizon day counts, a missing date is not due.
-    ``include_overdue`` keeps already-expired rows (lots and inputs
-    still on hand past expiry are the point of those reports);
-    without it only the coming window is named. Input order is
-    preserved; callers sort when their report promises an order.
+    A missing date is not due; ``include_overdue`` keeps expired
+    rows (lots past expiry are the point of those reports). Input
+    order is preserved; callers sort when they promise an order.
     """
     horizon = (today + timedelta(days=within_days)).isoformat()
     return [
@@ -110,6 +95,31 @@ def count_by(
     return counts
 
 
+def sorted_counts(
+    rows: Iterable[Mapping[str, object]],
+    field: str | Callable[[Mapping[str, object]], str],
+    *,
+    missing: str | None = None,
+) -> dict[str, int]:
+    """Counts keyed by field, in sorted key order, one home.
+
+    Reports state count maps in sorted order so output cannot drift
+    with scan order. ``missing`` names rows whose field is absent or
+    empty -- an unstated owner is a bucket, not a crash or a silent
+    drop; without it the field reads exactly as count_by reads it.
+    """
+    key_field: str | Callable[[Mapping[str, object]], str]
+    if missing is not None and isinstance(field, str):
+        name = field
+
+        def key_field(row: Mapping[str, object]) -> str:
+            return str(row.get(name) or missing)
+
+    else:
+        key_field = field
+    return dict(sorted(count_by(rows, key_field).items()))
+
+
 def cohort_head(dated: list[Record], kept: list[Record]) -> dict[str, object]:
     """Head of a period cohort: kept count, abandoned, by status.
 
@@ -120,7 +130,7 @@ def cohort_head(dated: list[Record], kept: list[Record]) -> dict[str, object]:
     return {
         "count": len(kept),
         "abandoned": len(dated) - len(kept),
-        "by_status": dict(sorted(count_by(kept, "status").items())),
+        "by_status": sorted_counts(kept, "status"),
     }
 
 
@@ -197,12 +207,9 @@ def grouped_by(
 ) -> dict[str, list[Record]]:
     """Records grouped by one field's text value, order preserved.
 
-    Registers join a scan to its parent rows by grouping in memory;
-    the defaultdict loop is copied shape, the field (and any status
-    filter) is the information. A callable key carries derived
-    groupings (an invoice's channel through its customer) so the
-    loop still lives in one home. Missing keys read as absent, so
-    callers use ``.get(key, [])`` exactly as with the loop.
+    The defaultdict loop is copied shape; the field (or callable
+    derived key, e.g. an invoice's channel) and any status filter
+    are the information. Missing keys read as absent via ``.get``.
     """
     groups: dict[str, list[Record]] = {}
     for row in rows:
@@ -210,6 +217,16 @@ def grouped_by(
             key = field(row) if callable(field) else str(row[field])
             groups.setdefault(key, []).append(row)
     return groups
+
+
+def in_period(rows: Iterable[Record], field: str, period: str) -> list[Record]:
+    """Rows from a held scan whose date field falls in the period.
+
+    ISO dates make the YYYY-MM period a prefix; an absent or empty
+    date is in no period. Order is preserved. This is the in-memory
+    form; period_rows scans the store and validates the shape.
+    """
+    return [row for row in rows if str(row.get(field) or "").startswith(period)]
 
 
 def period_rows(
@@ -224,10 +241,9 @@ def period_rows(
     """Records of one entity dated inside a YYYY-MM period.
 
     Validates the period shape first, so a malformed period refuses
-    instead of silently matching nothing; ISO dates make the
-    period a prefix. Statuses in ``exclude_statuses`` (void,
-    cancelled) never reach the report; ``only_statuses`` keeps
-    just the named lifecycle states (recorded, verified).
+    instead of silently matching nothing. ``exclude_statuses``
+    (void, cancelled) never reach the report; ``only_statuses``
+    keeps just the named lifecycle states.
     """
     period_bounds(period)
     return [
@@ -240,22 +256,13 @@ def period_rows(
 
 
 def records_by_code(store: Store, entity: str) -> dict[str, Record]:
-    """Every record of an entity keyed by code, for in-memory joins.
-
-    Reports join by scanning each entity once and grouping in
-    memory; the code index is the join shape, stated once here
-    instead of as a dict comprehension per report.
-    """
+    """Every record of an entity keyed by code, for in-memory joins."""
     return {str(row["code"]): row for row in store.all_records(entity)}
 
 
 def median_of(values: Iterable[int]) -> int | None:
-    """Median of integer values; an even count floors the middle pair.
-
-    Integer-only arithmetic throughout: the even-count median is
-    ``(lower + upper) // 2``, never a float, so every report that
-    states a median means the same thing by it. Empty is ``None``,
-    stated rather than silently zero.
+    """Median of integers; an even count floors the middle pair
+    (``(lower + upper) // 2``, never a float). Empty is ``None``.
     """
     ordered = sorted(values)
     if not ordered:
@@ -267,12 +274,10 @@ def median_of(values: Iterable[int]) -> int | None:
 
 
 def distribution(values: Iterable[int]) -> dict[str, object]:
-    """Count/total/mean/median/min/max of integer values, one shape.
+    """Count/total/mean/median/min/max of integers, one shape.
 
-    The mean is floor-divided (``total // count``) and the median
-    follows :func:`median_of`; ``total`` rides along so the exact
-    mean is recoverable. An empty distribution states count and
-    total zero with the rest ``None`` instead of inventing a centre.
+    Mean is floor-divided, ``total`` rides along so the exact mean
+    is recoverable, and empty states zeros with ``None`` centre.
     """
     ordered = sorted(values)
     total = sum(ordered)
@@ -289,10 +294,7 @@ def distribution(values: Iterable[int]) -> dict[str, object]:
 
 
 def ratio_bp_or_none(part: int, whole: int) -> int | None:
-    """Basis points, or None when the denominator does not exist.
-
-    Reports state an absent denominator as ``None`` rather than a
-    silent zero that reads as total failure; the choice lives here
-    so reports cannot drift on it.
+    """Basis points, or None when the denominator does not exist:
+    an absent denominator is stated, not read as total failure.
     """
     return ratio_bp(part, whole) if whole else None

@@ -27,19 +27,19 @@ from itertools import pairwise
 from creamline.declarations import Record
 from creamline.domain_cold_chain_analytics import is_warm, warm_count
 from creamline.store_api import Store
-from creamline.summaries import distribution, grouped_by, period_report, period_rows
-from creamline.units import date_of, ratio_bp
+from creamline.summaries import (
+    distribution,
+    grouped_by,
+    in_period,
+    period_report,
+    period_rows,
+    ratio_bp_or_none,
+    sorted_counts,
+)
+from creamline.units import date_of
 
 PRECHECK_ITEMS = ("tyres_ok", "lights_ok", "refrigeration_ok")
 REPEAT_FAILURE_MINIMUM = 2
-
-
-def _bp(part: int, whole: int) -> int | None:
-    return ratio_bp(part, whole) if whole else None
-
-
-def _counts(rows: list[Record], field: str) -> dict[str, int]:
-    return {key: len(group) for key, group in grouped_by(rows, field).items()}
 
 
 def failed_precheck_items(row: Mapping[str, object]) -> list[str]:
@@ -61,7 +61,7 @@ def _precheck_cell(group: list[Record]) -> dict[str, object]:
         "checks": len(group),
         "passed": len(group) - failed,
         "failed": failed,
-        "pass_bp": _bp(len(group) - failed, len(group)),
+        "pass_bp": ratio_bp_or_none(len(group) - failed, len(group)),
         "failure_items": _failure_item_counts(group),
         "repeat_failure": failed >= REPEAT_FAILURE_MINIMUM,
     }
@@ -96,7 +96,7 @@ def vehicle_check_cells(checks: list[Record]) -> dict[str, dict[str, object]]:
             "checks": len(group),
             "within_band": within,
             "out_of_band": len(group) - within,
-            "out_of_band_bp": _bp(len(group) - within, len(group)),
+            "out_of_band_bp": ratio_bp_or_none(len(group) - within, len(group)),
             "mean_abs_deviation_mdeg": deviation // len(group),
         }
     return cells
@@ -176,9 +176,9 @@ def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
     all_runs = store.all_records("delivery_run")
     runs_by_code = {str(row["code"]): row for row in all_runs}
     shipments = {str(row["code"]): row for row in store.all_records("shipment")}
-    period_runs = [row for row in all_runs if str(row["run_on"]).startswith(period)]
+    period_runs = in_period(all_runs, "run_on", period)
     completed = [row for row in period_runs if row["status"] == "returned"]
-    completed_by_vehicle = _counts(completed, "vehicle")
+    completed_by_vehicle = sorted_counts(completed, "vehicle")
 
     precheck_by_vehicle = {
         vehicle: _precheck_cell(group)
@@ -203,7 +203,7 @@ def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
         prechecks={
             "checks": len(prechecks),
             "failed": sum(1 for row in prechecks if failed_precheck_items(row)),
-            "pass_bp": _bp(
+            "pass_bp": ratio_bp_or_none(
                 sum(1 for row in prechecks if not failed_precheck_items(row)), len(prechecks)
             ),
             "failure_items": _failure_item_counts(prechecks),
@@ -215,18 +215,20 @@ def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
         },
         exceptions={
             "exceptions": len(exceptions),
-            "by_type": _counts(exceptions, "exception_type"),
+            "by_type": sorted_counts(exceptions, "exception_type"),
             "by_vehicle": {k: len(g) for k, g in grouped_by(exceptions, exception_vehicle).items()},
-            "by_run": _counts(exceptions, "delivery_run"),
+            "by_run": sorted_counts(exceptions, "delivery_run"),
             "unknown_run_exceptions": sum(
                 1 for r in exceptions if str(r["delivery_run"]) not in runs_by_code
             ),
             "units_affected": sum(int(r["units_affected"] or 0) for r in exceptions),
             "credit_cents": sum(int(r["credit_cents"] or 0) for r in exceptions),
             "runs_in_period": len(period_runs),
-            "runs_by_status": _counts(period_runs, "status"),
+            "runs_by_status": sorted_counts(period_runs, "status"),
             "completed_runs": len(completed),
-            "exception_rate_per_completed_run_bp": _bp(len(exceptions), len(completed)),
+            "exception_rate_per_completed_run_bp": ratio_bp_or_none(
+                len(exceptions), len(completed)
+            ),
         },
         fuel={
             "by_vehicle": fuel_rows,
@@ -242,7 +244,7 @@ def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
         vehicle_temperature_checks={
             "checks": len(checks),
             "out_of_band": out_of_band,
-            "out_of_band_bp": _bp(out_of_band, len(checks)),
+            "out_of_band_bp": ratio_bp_or_none(out_of_band, len(checks)),
             "by_vehicle": check_cells,
             "vehicles_latest_outside": sorted(
                 vehicle
@@ -254,7 +256,7 @@ def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
         },
         handovers={
             "handovers": len(handovers),
-            "by_status": _counts(handovers, "status"),
+            "by_status": sorted_counts(handovers, "status"),
             "warm_handovers": warm_count(handovers, "temperature_mdeg"),
             "missing_temperature_handovers": sum(
                 1 for r in handovers if r["temperature_mdeg"] is None

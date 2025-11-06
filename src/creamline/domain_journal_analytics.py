@@ -22,7 +22,13 @@ from __future__ import annotations
 from creamline.declarations import Record
 from creamline.domain_finance_close import account_totals, line_totals, lines_by_entry
 from creamline.store_api import Store
-from creamline.summaries import count_by, distribution, period_report, period_rows, ratio_bp_or_none
+from creamline.summaries import (
+    distribution,
+    period_report,
+    period_rows,
+    ratio_bp_or_none,
+    sorted_counts,
+)
 from creamline.units import date_of, delta_bp, period_bounds, previous_period
 
 _BASIS = {
@@ -33,10 +39,6 @@ _BASIS = {
     "gaps": "approval/posting time, approver, account type None, unrecorded",
 }
 _HAND_SOURCES = ("manual", "correction")
-
-
-def _counts(rows: list[Record], field: str) -> dict[str, int]:
-    return dict(sorted(count_by(rows, field).items()))
 
 
 def _top(pairs: dict[str, int], whole: int) -> dict[str, object] | None:
@@ -67,13 +69,13 @@ def _posted_figures(entries: list[Record], grouped: dict[str, list[Record]]) -> 
     hand = [e for e in entries if str(e["source"]) in _HAND_SOURCES]
     hand_value = sum(values[str(e["code"])] for e in hand)
     ranked = sorted(values.values(), reverse=True)
-    days = _counts(entries, "posted_on")
+    days = sorted_counts(entries, "posted_on")
     busiest = sorted(days.items(), key=lambda item: (-item[1], item[0]))[:1]
     return {
         "entries": len(entries),
         "value_cents": distribution(values.values()),
         "lines_per_entry": distribution(len(grouped[str(e["code"])]) for e in entries),
-        "by_source": _counts(entries, "source"),
+        "by_source": sorted_counts(entries, "source"),
         "manual_or_correction": {
             "entries": len(hand),
             "entry_share_bp": ratio_bp_or_none(len(hand), len(entries)),
@@ -158,7 +160,7 @@ def _backlog_figures(
         ages[code] = (end - dated).days if dated else 0
     return {
         "entries": len(entries),
-        "by_status": _counts(entries, "status"),
+        "by_status": sorted_counts(entries, "status"),
         "debit_cents": debit_total,
         "balanced_entries": sorted(balanced),
         "balanced_value_cents": balanced_value,
@@ -205,8 +207,8 @@ def journal_analytics_report(store: Store, period: str) -> dict[str, object]:
         basis=_BASIS,
         cohort={
             "entries": len(entries),
-            "by_status": _counts(entries, "status"),
-            "by_source": _counts(entries, "source"),
+            "by_status": sorted_counts(entries, "status"),
+            "by_source": sorted_counts(entries, "source"),
             "posted_share_bp": ratio_bp_or_none(len(posted), len(entries)),
             "void_share_bp": ratio_bp_or_none(
                 sum(1 for e in entries if e["status"] == "void"), len(entries)
