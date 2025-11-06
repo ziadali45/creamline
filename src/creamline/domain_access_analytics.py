@@ -21,12 +21,13 @@ from creamline.domain_access import active_rows, status_cells
 from creamline.store_api import Store
 from creamline.summaries import (
     codes_where,
-    count_by,
     distribution,
     grouped_by,
+    in_period,
     period_report,
     ranked_by,
     ratio_bp_or_none,
+    sorted_counts,
     sum_by,
 )
 from creamline.units import date_of, period_bounds
@@ -70,7 +71,7 @@ def _actor_section(actors: list[Record], period: str, end: date) -> dict[str, ob
     emails = grouped_by(
         [row for row in active if row["email"]], lambda row: str(row["email"]).lower()
     )
-    created = [row for row in actors if str(row["created_at"]).startswith(period)]
+    created = in_period(actors, "created_at", period)
     return {
         "actors": len(actors),
         "by_role_status": status_cells(actors, "role"),
@@ -81,7 +82,7 @@ def _actor_section(actors: list[Record], period: str, end: date) -> dict[str, ob
         "single_admin": len(admins) == 1,
         "admins_without_credential": codes_where(admins, lambda row: not row["credential_hash"]),
         "created_in_period": len(created),
-        "created_by_role": dict(sorted(count_by(created, "role").items())),
+        "created_by_role": sorted_counts(created, "role"),
         "account_age_days": distribution(
             (end - day).days for row in active if (day := _day(row["created_at"])) is not None
         ),
@@ -169,7 +170,7 @@ def _token_section(
         for row in finite
     }
     last_used = _aged(active, "last_used_on", end, "days_since_use")
-    created = [row for row in tokens if str(row["created_at"]).startswith(period)]
+    created = in_period(tokens, "created_at", period)
     horizon = end + timedelta(days=30)
     risk: dict[str, list[str]] = {
         "without_expiry": codes_where(active, lambda row: not row["expires_on"]),
@@ -211,7 +212,7 @@ def _token_section(
         "active": len(active),
         "active_by_scope": _scope_cells(active),
         "created_in_period": len(created),
-        "created_by_scope": dict(sorted(count_by(created, "scope").items())),
+        "created_by_scope": sorted_counts(created, "scope"),
         "lifetime_days": distribution(
             (expiry - made).days
             for row in tokens

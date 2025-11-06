@@ -30,8 +30,10 @@ from creamline.summaries import (
     count_by,
     distribution,
     grouped_by,
+    in_period,
     period_report,
     ratio_bp_or_none,
+    sorted_counts,
 )
 from creamline.units import date_of, delta_bp, period_bounds, previous_period
 from creamline.units import stored_int_field as _n
@@ -166,7 +168,7 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
     by_tank = grouped_by(tests, "brine")
     immersions = store.all_records("brine_immersion")
     live = [row for row in immersions if row["status"] != "void"]
-    period_live = [row for row in live if str(row["immersed_on"]).startswith(period)]
+    period_live = in_period(live, "immersed_on", period)
     latest = {code: rows[-1] for code, rows in by_tank.items()}
 
     def concentration(tank: Record) -> int:
@@ -188,7 +190,7 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
         and (day := date_of(latest[str(r["code"])]["tested_on"])) is not None
         and (end - day).days > 30
     }
-    period_tests = [row for row in tests if str(row["tested_on"]).startswith(period)]
+    period_tests = in_period(tests, "tested_on", period)
     live_by_tank = count_by(live, "brine")
     void_by_tank = count_by([r for r in immersions if r["status"] == "void"], "brine")
     unexplained = {
@@ -212,7 +214,7 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
     in_band_volume = sum(_n(r, "volume_ml") for r in active if in_brine_band(concentration(r)))
     ph, ph_missing = _stated(period_tests, "ph_centi")
     temperature, temperature_missing = _stated(period_tests, "temperature_mdeg")
-    dated = [r for r in immersions if str(r["immersed_on"]).startswith(period)]
+    dated = in_period(immersions, "immersed_on", period)
     void_bp = ratio_bp_or_none(sum(1 for r in dated if r["status"] == "void"), len(dated))
     ages = distribution((end - d).days for r in active if (d := date_of(r["made_on"])) is not None)
     utilisation = distribution(
@@ -235,7 +237,7 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
         period,
         basis=_BASIS,
         tanks={
-            "by_status": dict(sorted(count_by(tanks, "status").items())),
+            "by_status": sorted_counts(tanks, "status"),
             "active_volume_ml": active_volume,
             "volume_weighted_concentration_bp": weighted,
             "in_band_active_volume_bp": ratio_bp_or_none(in_band_volume, active_volume),

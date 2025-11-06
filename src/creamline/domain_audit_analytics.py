@@ -23,10 +23,12 @@ from creamline.summaries import (
     count_by,
     distribution,
     grouped_by,
+    in_period,
     period_report,
     ranked_by,
     ratio_bp_or_none,
     records_by_code,
+    sorted_counts,
 )
 from creamline.units import period_bounds, previous_period
 
@@ -109,7 +111,7 @@ def _record_cells(rows: list[Record]) -> list[dict[str, object]]:
             "record_code": key.split("\x1f")[1],
             "entries": len(held),
             "actors": len({str(row["actor"]) for row in held}),
-            "actions": dict(sorted(count_by(held, "action").items())),
+            "actions": sorted_counts(held, "action"),
         }
         for key, held in groups.items()
     ]
@@ -169,7 +171,7 @@ def audit_activity_report(store: Store, period: str) -> dict[str, object]:
     """Volume, actors, touched records, timing, and security events."""
     period_bounds(period)
     entries = _entries(store)
-    rows = [row for row in entries if str(row["created_at"]).startswith(period)]
+    rows = in_period(entries, "created_at", period)
     before = previous_period(period)
     previous = sum(1 for row in entries if str(row["created_at"]).startswith(before))
     actors = records_by_code(store, "actor")

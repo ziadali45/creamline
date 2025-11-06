@@ -27,12 +27,12 @@ from creamline.declarations import Record
 from creamline.domain_storage import PASTEURISATION_MINIMA
 from creamline.store_api import Store
 from creamline.summaries import (
-    count_by,
     distribution,
     grouped_by,
     period_report,
     period_rows,
     ratio_bp_or_none,
+    sorted_counts,
     sum_by,
 )
 from creamline.units import date_of, period_bounds
@@ -67,7 +67,7 @@ def _snapshot(silos: list[Record]) -> dict[str, object]:
     }
     return {
         "silos": len(silos),
-        "by_status": dict(sorted(count_by(silos, "status").items())),
+        "by_status": sorted_counts(silos, "status"),
         "capacity_ml": capacity,
         "current_ml": current,
         "headroom_ml": capacity - current,
@@ -182,7 +182,7 @@ def _pasteurisation(store: Store, period: str) -> dict[str, object]:
     }
     return {
         "runs": len(rows),
-        "by_status": dict(sorted(count_by(rows, "status").items())),
+        "by_status": sorted_counts(rows, "status"),
         "completed_ml": done_ml,
         "diverted_or_failed_ml": lost_ml,
         "loss_bp_of_terminal_ml": ratio_bp_or_none(lost_ml, done_ml + lost_ml),
@@ -227,7 +227,7 @@ def _inputs(store: Store, period: str) -> dict[str, object]:
         if row["child_expires_on"] and row["propagated_on"]
     ]
     return {
-        "cultures_by_status": dict(sorted(count_by(cultures, "status").items())),
+        "cultures_by_status": sorted_counts(cultures, "status"),
         "active_culture_doses": sum(_ml(row, "doses") for row in active_cultures),
         "cultures_expiring_within_30d_after_period_end": sorted(
             str(row["code"]) for row in expiring
@@ -238,7 +238,7 @@ def _inputs(store: Store, period: str) -> dict[str, object]:
         "active_culture_remaining_days": distribution(
             ((date_of(row["expires_on"]) or end) - end).days for row in active_cultures
         ),
-        "rennet_by_status": dict(sorted(count_by(rennet, "status").items())),
+        "rennet_by_status": sorted_counts(rennet, "status"),
         "active_rennet_remaining_ml": sum(_ml(row, "remaining_ml") for row in active_rennet),
         "active_rennet_strength_weighted_ml": sum(
             _ml(row, "remaining_ml") * _ml(row, "strength_imcu") for row in active_rennet

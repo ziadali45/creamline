@@ -28,9 +28,11 @@ from creamline.summaries import (
     count_by,
     distribution,
     grouped_by,
+    in_period,
     period_report,
     period_rows,
     ratio_bp_or_none,
+    sorted_counts,
     sum_by,
 )
 from creamline.units import date_of, period_bounds
@@ -91,7 +93,7 @@ def _order_section(store: Store, period: str, end: date) -> dict[str, object]:
     by_equipment = _done_cells(orders, "equipment")
     return {
         "count": len(orders),
-        "by_status": dict(sorted(count_by(orders, "status").items())),
+        "by_status": sorted_counts(orders, "status"),
         "completion_bp": ratio_bp_or_none(len(done), len(orders)),
         "cancelled_bp": ratio_bp_or_none(
             sum(1 for row in orders if row["status"] == "cancelled"), len(orders)
@@ -151,7 +153,7 @@ def _task_section(store: Store, period: str) -> dict[str, object]:
     ]
     return {
         "count": len(tasks),
-        "by_status": dict(sorted(count_by(tasks, "status").items())),
+        "by_status": sorted_counts(tasks, "status"),
         "done_bp_of_concluded": ratio_bp_or_none(
             len(done), len(done) + sum(1 for row in tasks if row["status"] == "skipped")
         ),
@@ -177,7 +179,7 @@ def _inspection_section(store: Store, period: str) -> dict[str, object]:
         "verified": len(verified),
         "unverified": sum(1 for row in dated if row["status"] == "recorded"),
         "void": sum(1 for row in dated if row["status"] == "void"),
-        "by_result": dict(sorted(count_by(verified, "result").items())),
+        "by_result": sorted_counts(verified, "result"),
         "pass_bp": ratio_bp_or_none(
             sum(1 for row in verified if row["result"] == "pass"), len(verified)
         ),
@@ -200,7 +202,7 @@ def _breakdown_section(store: Store, period: str) -> dict[str, object]:
         for row in store.all_records("equipment_downtime", filters={"status": "closed"})
         if row["cause"] == "breakdown"
     ]
-    cohort = [row for row in closed if str(row["started_on"]).startswith(period)]
+    cohort = in_period(closed, "started_on", period)
     gaps: list[int] = []
     for group in grouped_by(closed, "equipment").values():
         starts = sorted((str(row["started_on"]), str(row["started_at"])) for row in group)

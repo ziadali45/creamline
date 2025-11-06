@@ -31,7 +31,6 @@ from creamline.domain_commercial_pricing import (
 )
 from creamline.store_api import Store
 from creamline.summaries import (
-    count_by,
     distribution,
     grouped_by,
     line_totals,
@@ -39,6 +38,7 @@ from creamline.summaries import (
     period_report,
     period_rows,
     ratio_bp_or_none,
+    sorted_counts,
 )
 from creamline.units import period_bounds
 
@@ -171,7 +171,7 @@ def quotation_economics_report(store: Store, period: str) -> dict[str, object]:
         period,
         basis=_BASIS,
         quotations=len(quotes),
-        quotations_by_status=dict(sorted(count_by(quotes, "status").items())),
+        quotations_by_status=sorted_counts(quotes, "status"),
         quoted_value_cents=value(quotes),
         withdrawn_lines=len(withdrawn),
         withdrawn_value_cents=sum(line_value_cents(row) for row in withdrawn),
@@ -210,7 +210,7 @@ def quotation_economics_report(store: Store, period: str) -> dict[str, object]:
             str(row["customer"]) for row in customers if not row["accepted"]
         ),
         products_never_accepted=sorted(quoted_products - accepted_products),
-        product_line_counts=dict(sorted(count_by(rows, "product_name").items())),
+        product_line_counts=sorted_counts(rows, "product_name"),
         candidate_orders=candidate_rows,
         accepted_without_candidate=sorted(
             str(row["quotation"]) for row in candidate_rows if not row["candidate_orders"]

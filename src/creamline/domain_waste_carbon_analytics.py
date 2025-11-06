@@ -33,6 +33,7 @@ from creamline.summaries import (
     period_rows,
     ratio_bp_or_none,
     records_by_code,
+    sorted_counts,
     sum_by,
 )
 from creamline.units import date_of, delta_bp, int_field, period_bounds, previous_period
@@ -248,7 +249,7 @@ def _spill_figures(store: Store, period: str, end: date) -> dict[str, object]:
     previous_volume = sum(int_field(row, "volume_ml") for row in previous)
     return {
         "spills": len(cohort),
-        "by_status": dict(sorted(count_by(cohort, "status").items())),
+        "by_status": sorted_counts(cohort, "status"),
         "volume_ml": distribution(int_field(row, "volume_ml") for row in cohort),
         "cleanup_cost_cents": distribution(int_field(row, "cleanup_cost_cents") for row in cohort),
         "cleanup_cents_per_litre": cost * 1000 // volume if volume else None,

@@ -41,6 +41,7 @@ from creamline.summaries import (
     period_report,
     period_rows,
     ratio_bp_or_none,
+    sorted_counts,
     sum_by,
 )
 from creamline.units import previous_period
@@ -126,7 +127,7 @@ def sales_margin_report(store: Store, period: str) -> dict[str, object]:
         period,
         basis=_BASIS,
         orders=len(by_status.get("fulfilled", [])),
-        orders_by_status=dict(sorted(count_by(orders, "status").items())),
+        orders_by_status=sorted_counts(orders, "status"),
         pipeline_cents=pipeline,
         cancelled_cents=sum(
             order_totals.get(str(row["code"]), 0) for row in by_status.get("cancelled", [])

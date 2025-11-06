@@ -28,6 +28,7 @@ from creamline.summaries import (
     period_report,
     period_rows,
     ratio_bp_or_none,
+    sorted_counts,
 )
 from creamline.units import date_of, period_bounds
 from creamline.units import int_field as _num
@@ -66,8 +67,8 @@ def _complaints(store: Store, rows: list[Record], end: date) -> dict[str, object
     lot_rows = [r for r in rows if r["lot_reference"]]
     return {
         "complaints": len(rows),
-        "by_status": dict(sorted(count_by(rows, "status").items())),
-        "by_category": dict(sorted(count_by(rows, "category").items())),
+        "by_status": sorted_counts(rows, "status"),
+        "by_category": sorted_counts(rows, "category"),
         "by_severity": by_severity,
         "critical_bp": ratio_bp_or_none(
             sum(1 for r in rows if r["severity"] == "critical"), len(rows)
@@ -104,7 +105,7 @@ def _retained(store: Store, rows: list[Record], period: str, end: date) -> dict[
     return {
         "samples": len(rows),
         "grams": sum(_num(r, "quantity_grams") for r in rows),
-        "by_status": dict(sorted(count_by(rows, "status").items())),
+        "by_status": sorted_counts(rows, "status"),
         "retention_days": distribution(
             _days(r, "sampled_on", date_of(r["retain_until"]) or end) for r in rows
         ),
@@ -140,7 +141,7 @@ def _shelf_life(rows: list[Record], end: date) -> dict[str, object]:
         proven[name] = max(proven.get(name, 0), _num(row, "target_days"))
     return {
         "trials": len(rows),
-        "by_status": dict(sorted(count_by(rows, "status").items())),
+        "by_status": sorted_counts(rows, "status"),
         "pass_bp_of_concluded": ratio_bp_or_none(len(passed), len(passed) + len(failed)),
         "target_days": distribution(_num(r, "target_days") for r in rows),
         "packs_tested": sum(_num(r, "packs_tested") for r in rows),
@@ -172,7 +173,7 @@ def _label_proofs(store: Store, rows: list[Record], end: date) -> dict[str, obje
         latest_version[name] = max(latest_version.get(name, 0), _num(row, "label_version"))
     return {
         "proofs": len(rows),
-        "by_status": dict(sorted(count_by(rows, "status").items())),
+        "by_status": sorted_counts(rows, "status"),
         "approval_bp_of_decided": ratio_bp_or_none(
             sum(1 for r in decided if r["status"] == "approved"), len(decided)
         ),
@@ -224,7 +225,7 @@ def _sensory(store: Store, panels: list[Record]) -> dict[str, object]:
     per_panel = count_by(scores, "panel")
     return {
         "panels": len(panels),
-        "by_status": dict(sorted(count_by(panels, "status").items())),
+        "by_status": sorted_counts(panels, "status"),
         "cancelled_bp": ratio_bp_or_none(
             sum(1 for r in panels if r["status"] == "cancelled"), len(panels)
         ),
@@ -257,7 +258,7 @@ def _competition(rows: list[Record]) -> dict[str, object]:
         }
     return {
         "entries": len(rows),
-        "by_status": dict(sorted(count_by(rows, "status").items())),
+        "by_status": sorted_counts(rows, "status"),
         "withdrawn_bp": ratio_bp_or_none(
             sum(1 for r in rows if r["status"] == "withdrawn"), len(rows)
         ),
