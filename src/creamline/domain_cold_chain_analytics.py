@@ -22,8 +22,15 @@ from collections.abc import Iterable, Mapping
 from creamline.declarations import Record
 from creamline.domain_distribution import EXCURSION_LIMIT_MDEG
 from creamline.store_api import Store
-from creamline.summaries import distribution, grouped_by, period_report, period_rows, pick
-from creamline.units import date_of, minutes_of_day, ratio_bp
+from creamline.summaries import (
+    distribution,
+    grouped_by,
+    period_report,
+    period_rows,
+    pick,
+    ratio_bp_or_none,
+)
+from creamline.units import date_of, minutes_of_day
 from creamline.units import int_value as _n
 
 THRESHOLD_MDEG = EXCURSION_LIMIT_MDEG
@@ -32,10 +39,6 @@ DRIFT_TOLERANCE_MDEG = 500
 # Bands by whole degree-minutes, lower bound inclusive.
 SEVERITY_BANDS = (("minor", 0), ("moderate", 60), ("major", 240), ("severe", 720))
 _Read = tuple[str, str, str, int]  # day, clock, code, temperature_mdeg
-
-
-def _bp(part: int, whole: int) -> int | None:
-    return ratio_bp(part, whole) if whole else None
 
 
 def excursion_duration_minutes(record: Mapping[str, object]) -> int | None:
@@ -169,7 +172,7 @@ def excursion_severity_report(store: Store, period: str) -> dict[str, object]:
         assessment_coverage={
             "assessed_excursions": assessed,
             "total_excursions": len(severity),
-            "coverage_bp": _bp(assessed, len(severity)),
+            "coverage_bp": ratio_bp_or_none(assessed, len(severity)),
             "unassessed_excursions": unassessed,
             "lag_days": distribution(lags),
         },
@@ -190,7 +193,7 @@ def _stability_row(row: Record, readings: list[_Read], src: dict[str, int]) -> d
         **{f"{key}_mdeg": stats[key] for key in ("mean", "median", "min", "max")},
         "spread_mdeg": _n(stats["max"]) - _n(stats["min"]) if temperatures else None,
         "in_band_readings": in_band,
-        "in_band_bp": _bp(in_band, len(ordered)),
+        "in_band_bp": ratio_bp_or_none(in_band, len(ordered)),
         "warm_readings": warm,
         "longest_warm_run": longest_warm_run(temperatures),
     }

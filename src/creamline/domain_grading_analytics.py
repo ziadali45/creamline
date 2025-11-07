@@ -24,6 +24,7 @@ from creamline.summaries import (
     period_rows,
     ratio_bp_or_none,
     records_by_code,
+    sorted_counts,
 )
 from creamline.units import date_of, period_bounds, ratio_bp
 
@@ -164,7 +165,7 @@ def _unassessed(store: Store, period: str) -> dict[str, object]:
     waiting.sort(key=lambda item: (-item[1], item[0]))
     return {
         "count": len(waiting),
-        "by_status": dict(sorted(count_by([{"s": w[2]} for w in waiting], "s").items())),
+        "by_status": sorted_counts([{"s": w[2]} for w in waiting], "s"),
         "age_at_period_end_days": distribution(age for _code, age, _status in waiting),
         "oldest_first": [code for code, _age, _status in waiting],
     }

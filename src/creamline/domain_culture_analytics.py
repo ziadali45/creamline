@@ -35,6 +35,7 @@ from creamline.summaries import (
     period_report,
     period_rows,
     ratio_bp_or_none,
+    sorted_counts,
     sum_by,
 )
 from creamline.units import date_of, delta_bp, period_bounds, previous_period
@@ -211,7 +212,7 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
             "missing": sorted(
                 str(row["child_code"]) for row in cohort if str(row["child_code"]) not in cultures
             ),
-            "by_status_now": dict(sorted(count_by(children, "status").items())),
+            "by_status_now": sorted_counts(children, "status"),
             "doses_remaining_now": child_remaining,
             "consumption_bp": ratio_bp_or_none(produced - child_remaining, produced),
             "expiring_within_30d_after_period_end": _named_expiring(

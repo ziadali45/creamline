@@ -25,12 +25,13 @@ from creamline.domain_finance_close import explained_cents, unexplained_cents
 from creamline.errors import conflict
 from creamline.store_api import Store
 from creamline.summaries import (
-    count_by,
     distribution,
     grouped_by,
+    in_period,
     period_report,
     ratio_bp_or_none,
     records_by_code,
+    sorted_counts,
     sum_by,
 )
 from creamline.units import date_of, delta_bp, period_bounds, previous_period
@@ -41,11 +42,6 @@ _BASIS = {
     "vat": "return naming the period beside returns filed inside it; net output minus input",
     "close": "close record naming the period; lag is closed_on minus period end",
 }
-
-
-def _tally(rows: list[Record], field: str) -> dict[str, int]:
-    counts = count_by(rows, field)
-    return {key: counts[key] for key in sorted(counts)}
 
 
 def _largest(totals: dict[str, int], whole: int) -> dict[str, object] | None:
@@ -118,8 +114,8 @@ def _reconciliation_figures(store: Store, period: str, end: date) -> dict[str, o
     return {
         "reconciliations": live_count,
         "void": len(cohort) - live_count,
-        "by_status": _tally(live, "status"),
-        "by_account": _tally(live, "account_name"),
+        "by_status": sorted_counts(live, "status"),
+        "by_account": sorted_counts(live, "account_name"),
         "completion_share_bp": ratio_bp_or_none(done_count, live_count),
         "explained_cents": explained_total,
         "unexplained_abs_cents": sum(abs(value) for value in unexplained.values()),
@@ -131,8 +127,8 @@ def _reconciliation_figures(store: Store, period: str, end: date) -> dict[str, o
         ),
         "items": {
             "entries": len(live_items),
-            "by_kind": _tally(live_items, "kind"),
-            "by_status": _tally(live_items, "status"),
+            "by_kind": sorted_counts(live_items, "kind"),
+            "by_status": sorted_counts(live_items, "status"),
             "signed_by_kind": dict(sorted(sum_by(live_items, "kind", "amount_cents").items())),
             "gross_abs_cents": gross,
             "top_kind_by_abs": _largest(gross_by_kind, gross),
@@ -148,7 +144,7 @@ def _reconciliation_figures(store: Store, period: str, end: date) -> dict[str, o
 
 def _bank_figures(store: Store, period: str, end: date) -> dict[str, object]:
     lines = store.all_records("bank_transaction")
-    cohort = [row for row in lines if str(row["booked_on"]).startswith(period)]
+    cohort = in_period(lines, "booked_on", period)
     amounts = {str(row["code"]): int(row["amount_cents"] or 0) for row in cohort}
     matched = [row for row in cohort if row["status"] == "matched"]
     payments = records_by_code(store, "payment")
@@ -170,7 +166,7 @@ def _bank_figures(store: Store, period: str, end: date) -> dict[str, object]:
     oldest = max(sorted(ageing), key=lambda code: ageing[code], default=None)
     return {
         "lines": len(cohort),
-        "by_status": _tally(cohort, "status"),
+        "by_status": sorted_counts(cohort, "status"),
         "inflow_cents": distribution(value for value in amounts.values() if value > 0),
         "outflow_abs_cents": distribution(-value for value in amounts.values() if value < 0),
         "net_cents": sum(amounts.values()),

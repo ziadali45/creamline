@@ -30,6 +30,7 @@ from creamline.summaries import (
     period_rows,
     ratio_bp_or_none,
     records_by_code,
+    sorted_counts,
     sum_by,
 )
 from creamline.units import date_of, period_bounds, previous_period, ratio_bp
@@ -227,7 +228,7 @@ def _churn(store: Store, period: str) -> dict[str, object]:
         "discarded_butter_grams": sum(
             num(r, "butter_grams") for r in cohort if r["status"] == "discarded"
         ),
-        "by_status": dict(sorted(count_by(live, "status").items())),
+        "by_status": sorted_counts(live, "status"),
         "butter_grams": butter,
         "buttermilk_ml": buttermilk,
         "buttermilk_ml_per_kg_butter": buttermilk * 1000 // butter if butter else None,

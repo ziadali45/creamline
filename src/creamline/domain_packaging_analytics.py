@@ -27,7 +27,6 @@ from creamline.store_api import Store
 from creamline.summaries import (
     codes_of,
     cohort_head,
-    count_by,
     distribution,
     grouped_by,
     missing_codes,
@@ -35,6 +34,7 @@ from creamline.summaries import (
     period_rows,
     ratio_bp_or_none,
     records_by_code,
+    sorted_counts,
     sum_by,
 )
 from creamline.units import period_bounds
@@ -214,7 +214,7 @@ def _pallets(
         ),
         "movements_in_period": len(movements),
         "pallets_moved_in_period": len({str(row["pallet"]) for row in movements}),
-        "movements_by_destination": dict(sorted(count_by(movements, "to_location").items())),
+        "movements_by_destination": sorted_counts(movements, "to_location"),
     }
 
 

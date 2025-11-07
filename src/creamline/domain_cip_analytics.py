@@ -78,7 +78,7 @@ def validation_trend_report(store: Store, period: str) -> dict[str, object]:
     _start, end = period_bounds(period)
     recipes = _s.records_by_code(store, "cip_recipe")
     all_runs = [r for r in store.all_records("cip_validation_run") if r["status"] != "void"]
-    runs = [r for r in all_runs if str(r["run_on"]).startswith(period)]
+    runs = _s.in_period(all_runs, "run_on", period)
     previous = [r for r in all_runs if str(r["run_on"]).startswith(previous_period(period))]
     failed = [r for r in runs if not r["passed"]]
     modes = {mode: 0 for mode in FAILURE_MODES}

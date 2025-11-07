@@ -33,6 +33,7 @@ from creamline.summaries import (
     count_by,
     distribution,
     grouped_by,
+    in_period,
     period_report,
     ratio_bp_or_none,
 )
@@ -56,10 +57,6 @@ _BASIS = {
 Judged = tuple[Record, tuple[int, int]]
 Rows = list[Record]
 ByCode = dict[str, Record]
-
-
-def _in(rows: Rows, field: str, period: str) -> Rows:
-    return [row for row in rows if str(row[field]).startswith(period)]
 
 
 def _judged(readings: Rows, rooms: ByCode) -> tuple[list[Judged], Rows]:
@@ -248,7 +245,7 @@ def cave_climate_report(store: Store, period: str) -> dict[str, object]:
     held = [r for r in store.all_records("cheese_wheel") if r["status"] in ("aging", "ready")]
     readings_all = store.all_records("cave_reading")
     readings = sorted(
-        (r for r in _in(readings_all, "recorded_on", period) if r["status"] == "recorded"),
+        (r for r in in_period(readings_all, "recorded_on", period) if r["status"] == "recorded"),
         key=lambda r: (str(r["recorded_on"]), str(r["code"])),
     )
     judged, unjudged = _judged(readings, rooms)
@@ -264,18 +261,20 @@ def cave_climate_report(store: Store, period: str) -> dict[str, object]:
     ]
     previous = previous_period(period)
     prev_readings = [
-        r for r in _in(readings_all, "recorded_on", previous) if r["status"] == "recorded"
+        r for r in in_period(readings_all, "recorded_on", previous) if r["status"] == "recorded"
     ]
     prev_judged, _prev_unjudged = _judged(prev_readings, rooms)
     out_bp = bp(len(_out(judged)), len(judged))
     prev_out_bp = bp(len(_out(prev_judged)), len(prev_judged))
-    void_readings = sum(r["status"] == "void" for r in _in(readings_all, "recorded_on", period))
+    void_readings = sum(
+        r["status"] == "void" for r in in_period(readings_all, "recorded_on", period)
+    )
     return period_report(
         period,
         basis=_BASIS,
         climate=_climate(readings, judged, unjudged, void_readings, rooms, start, end),
         excursions=_excursions(
-            _in(excursions, "started_on", period),
+            in_period(excursions, "started_on", period),
             intersecting,
             rooms,
             out_dates,
@@ -291,9 +290,9 @@ def cave_climate_report(store: Store, period: str) -> dict[str, object]:
             "out_of_band_bp_delta": (
                 out_bp - prev_out_bp if out_bp is not None and prev_out_bp is not None else None
             ),
-            "excursions_started": len(_in(excursions, "started_on", previous)),
-            "excursions_delta": len(_in(excursions, "started_on", period))
-            - len(_in(excursions, "started_on", previous)),
+            "excursions_started": len(in_period(excursions, "started_on", previous)),
+            "excursions_delta": len(in_period(excursions, "started_on", period))
+            - len(in_period(excursions, "started_on", previous)),
         },
         sensor_calibration_drift=None,
         hourly_temperature_profile=None,

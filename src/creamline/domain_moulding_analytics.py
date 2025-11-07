@@ -22,14 +22,15 @@ from creamline.store_api import Store
 from creamline.summaries import (
     codes_of,
     cohort_head,
-    count_by,
     distribution,
     grouped_by,
+    in_period,
     missing_codes,
     period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
+    sorted_counts,
 )
 from creamline.units import date_of, period_bounds
 from creamline.units import stored_int_field as _n
@@ -106,7 +107,7 @@ def _press(runs: list[Record], cycles: list[Record]) -> dict[str, object]:
     grams = _total(runs, "total_grams")
     return {
         "cycles": len(cycles),
-        "by_status": dict(sorted(count_by(cycles, "status").items())),
+        "by_status": sorted_counts(cycles, "status"),
         "planned_minutes": planned,
         "actual_minutes_recorded": _total(recorded, "actual_minutes"),
         "actual_coverage_bp": ratio_bp_or_none(
@@ -139,7 +140,7 @@ def _brine(
     live = [row for row in immersions if row["status"] != "void"]
     run_codes = codes_of(runs)
     cohort = [row for row in live if str(row["run"]) in run_codes]
-    in_period = [row for row in live if str(row["immersed_on"]).startswith(period)]
+    period_live = in_period(live, "immersed_on", period)
     by_run = grouped_by(live, "run")
     removed = [row for row in cohort if row["status"] == "removed" and row["removed_on"]]
     durations = [
@@ -172,8 +173,8 @@ def _brine(
     }
     wheels = _total(runs, "mould_count")
     return {
-        "immersions_in_period": len(in_period),
-        "wheels_immersed_in_period": _total(in_period, "wheel_count"),
+        "immersions_in_period": len(period_live),
+        "wheels_immersed_in_period": _total(period_live, "wheel_count"),
         "cohort_immersions": len(cohort),
         "cohort_wheels_immersed": _total(cohort, "wheel_count"),
         "cohort_coverage_bp": ratio_bp_or_none(_total(cohort, "wheel_count"), wheels),
@@ -190,7 +191,7 @@ def _brine(
         "still_immersed": sum(1 for row in cohort if row["status"] == "immersed"),
         "overdue_at_period_end": sorted(overdue, key=lambda row: str(row["code"])),
         "by_brine": _cells(
-            grouped_by(in_period, "brine"),
+            grouped_by(period_live, "brine"),
             {
                 "immersions": len,
                 "wheels": lambda rows: _total(rows, "wheel_count"),
@@ -206,7 +207,7 @@ def _brine(
         ),
         "concentration_bp": distribution([_n(row, "concentration_bp") for row in tests]),
         "salt_added_grams": _total(tests, "salt_added_grams"),
-        "test_actions": dict(sorted(count_by(tests, "action").items())),
+        "test_actions": sorted_counts(tests, "action"),
         "concentration_drift_bp_by_brine": drift,
     }
 
@@ -225,7 +226,7 @@ def _wheels(runs: list[Record], wheels: list[Record]) -> dict[str, object]:
         "weight_capture_bp": ratio_bp_or_none(
             _total(cohort, "weight_grams"), _total(runs, "total_grams")
         ),
-        "by_status": dict(sorted(count_by(cohort, "status").items())),
+        "by_status": sorted_counts(cohort, "status"),
         "discarded": discarded,
         "discarded_bp": ratio_bp_or_none(discarded, len(cohort)),
         "deviation_from_target_grams": distribution(deviations),
