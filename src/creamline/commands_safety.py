@@ -21,6 +21,7 @@ from creamline.domain_haccp_reports import (
     monitoring_compliance,
     notification_coverage,
 )
+from creamline.domain_hygiene_analytics import hygiene_analytics_report
 from creamline.domain_recall_readiness import recall_readiness_report
 from creamline.domain_safety import safety_summary, swab_report, trace_scope
 from creamline.domain_safety_actions import corrective_register, drill_report
@@ -111,4 +112,10 @@ safety.on(
     "recall-readiness",
     "open recall coverage, readiness score, practice recency",
     recall_readiness_report,
+)
+
+safety.period(
+    "hygiene-analytics",
+    "swab pass and margin, changeover verification, pest coverage",
+    hygiene_analytics_report,
 )
