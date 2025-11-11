@@ -1,16 +1,15 @@
 """Hygiene verification analytics for one period.
 
-The registers list failing swabs and unverified changeovers in a
-recent window and the latest pest visit per area; this is the
-period computation behind them. Swab pass reads the flag the
-validator ties to reading against limit, margin in basis points
-so a pass at 99% of limit is not read like one at 10%.
-Changeover verification stands as recorded, unverified work aged
-to the period end, self-verification cross-checked (the
-transition refuses it, so any such row arrived another way). A
-pest area whose latest visit by the period end scheduled the
-next round before that end lapsed inside the period. Gaps as
-``None``: operator, duration, downtime, species, treatment.
+Registers list failing swabs, unverified changeovers, and the
+latest pest visit per area; this is the period computation
+behind them. Swab margin is basis points of limit, so a pass at
+99% is not read like one at 10%. Changeover verification stands
+as recorded, unverified work aged to the period end and
+self-verification cross-checked (the transition refuses it, so
+any such row arrived another way). A pest area whose latest
+visit by the period end scheduled the next round before that
+end lapsed in the period. Gaps ``None``: operator, duration,
+downtime, species, and treatment are unrecorded.
 """
 
 from __future__ import annotations
@@ -45,9 +44,9 @@ _BASIS = {
 _ALLERGENS = ("milk", "egg", "soy", "nut", "gluten", "sesame")
 _METHODS = ("wet_clean", "dry_clean", "flush", "full_cip")
 _NEAR_LIMIT_BP, _UNVERIFIED_STALE_DAYS = 8000, 7
-_GAPS = dict.fromkeys(
-    ("swab_operator", "cleaning_duration_minutes", "changeover_downtime_minutes",
-     "pest_species", "treatment_applied"))  # fmt: skip
+_GAPS = dict.fromkeys(("swab_operator", "cleaning_duration_minutes",
+                       "changeover_downtime_minutes", "pest_species",
+                       "treatment_applied"))  # fmt: skip
 
 
 def _int(row: Record, field: str) -> int:
@@ -74,6 +73,15 @@ def _top(counts: dict[str, int], whole: int, unit: str) -> dict[str, object] | N
     return {"name": name, unit: value, "share_bp": ratio_bp_or_none(value, whole)}
 
 
+def _live(rows: list[Record]) -> list[Record]:
+    """Rows with void excluded; void is counted beside, never figured."""
+    return [row for row in rows if row["status"] != "void"]
+
+
+def _previous(store: Store, entity: str, field: str, period: str) -> list[Record]:
+    return _live(in_period(store.all_records(entity), field, previous_period(period)))
+
+
 def _swab_cell(group: list[Record]) -> dict[str, object]:
     passed = sum(1 for row in group if row["passed"])
     return {
@@ -93,18 +101,14 @@ def _cells(groups: dict[str, list[Record]], cell: Cell) -> dict[str, dict[str, o
 
 def _swab_figures(store: Store, period: str) -> dict[str, object]:
     dated = period_rows(store, "atp_swab", "swabbed_on", period)
-    live = [row for row in dated if row["status"] != "void"]
+    live = _live(dated)
     passed = [row for row in live if row["passed"]]
     failures = [row for row in live if not row["passed"]]
     by_equipment, by_surface = grouped_by(live, "equipment"), grouped_by(live, "surface")
     cells = _cells(by_equipment, _swab_cell)
     days = sorted({str(row["swabbed_on"]) for row in live})
     gaps = [(date.fromisoformat(b) - date.fromisoformat(a)).days for a, b in pairwise(days)]
-    previous = [
-        row for row in in_period(store.all_records("atp_swab"), "swabbed_on",
-                                 previous_period(period))
-        if row["status"] != "void"
-    ]  # fmt: skip
+    previous = _previous(store, "atp_swab", "swabbed_on", period)
     previous_pass = ratio_bp_or_none(sum(1 for r in previous if r["passed"]), len(previous))
     pass_bp = ratio_bp_or_none(len(passed), len(live))
     figures: dict[str, object] = {
@@ -154,18 +158,14 @@ def _changeover_cell(group: list[Record]) -> dict[str, object]:
 
 def _changeover_figures(store: Store, period: str, end: date) -> dict[str, object]:
     dated = period_rows(store, "allergen_changeover", "cleaned_on", period)
-    live = [row for row in dated if row["status"] != "void"]
+    live = _live(dated)
     verified = [row for row in live if row["status"] == "verified"]
     unverified = [row for row in live if row["status"] == "recorded"]
     pairs = sorted_counts(live, lambda row: f"{row['from_product']}->{row['to_product']}")
     verifiers = sorted_counts(verified, "verified_by", missing="unstated")
     by_allergen, by_method = sorted_counts(live, "allergen"), sorted_counts(live, "method")
     ages = [age for row in unverified if (age := _age_days(end, row, "cleaned_on")) is not None]
-    previous = [
-        row for row in in_period(store.all_records("allergen_changeover"), "cleaned_on",
-                                 previous_period(period))
-        if row["status"] != "void"
-    ]  # fmt: skip
+    previous = _previous(store, "allergen_changeover", "cleaned_on", period)
     previous_bp = ratio_bp_or_none(
         sum(1 for row in previous if row["status"] == "verified"), len(previous)
     )
@@ -216,8 +216,8 @@ def _pest_cell(group: list[Record]) -> dict[str, object]:
 
 def _pest_figures(store: Store, period: str, end: date) -> dict[str, object]:
     dated = period_rows(store, "pest_control_visit", "visited_on", period)
-    live = [row for row in dated if row["status"] != "void"]
-    every = [row for row in store.all_records("pest_control_visit") if row["status"] != "void"]
+    live = _live(dated)
+    every = _live(store.all_records("pest_control_visit"))
     coverage = [
         bp for row in live
         if (bp := ratio_bp_or_none(_int(row, "bait_stations_checked"),
@@ -248,10 +248,10 @@ def _pest_figures(store: Store, period: str, end: date) -> dict[str, object]:
         "count": len(live), "void": len(dated) - len(live),
         "by_area": sorted_counts(live, "area"), "by_provider": providers,
         "area_cells": _cells(grouped_by(live, "area"), _pest_cell),
+        "provider_cells": _cells(
+            grouped_by(live, lambda r: str(r.get("provider") or "unstated")), _pest_cell
+        ),
         "findings_by_area": dict(sorted(sum_by(live, "area", "findings").items())),
-        "findings_by_provider": dict(sorted(
-            sum_by(live, lambda r: str(r.get("provider") or "unstated"), "findings").items()
-        )),
         "top_provider": _top(providers, len(live), "visits"),
         "stations_installed": installed, "stations_checked": checked,
         "stations_unchecked": installed - checked,

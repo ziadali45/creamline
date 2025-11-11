@@ -10,8 +10,8 @@ from creamline.domain_hygiene_analytics import hygiene_analytics_report
 
 seed_changeover = seeder(
     "allergen_changeover",
-    {"equipment": "filler-1", "from_product": "Nut Yoghurt",
-     "to_product": "Plain Yoghurt", "allergen": "nut",
+    {"equipment": "filler-1", "from_product": "Nut Yog",
+     "to_product": "Plain Yog", "allergen": "nut",
      "cleaned_on": "2026-09-04", "method": "wet_clean"},
     code="c1",
 )  # fmt: skip
@@ -33,23 +33,15 @@ _SWABS = (
 # code, equipment, from, to, allergen, cleaned_on, method, end status
 _CHANGEOVERS = (
     ("c0", "past-1", "Milk Drink", "Soy Drink", "soy", "2026-08-10", "flush", "verified"),
-    ("c0b", "filler-1", "Nut Yoghurt", "Plain Yoghurt", "nut", "2026-08-20",
-     "wet_clean", "recorded"),
-    ("c1", "filler-1", "Nut Yoghurt", "Plain Yoghurt", "nut", "2026-09-04",
-     "wet_clean", "verified"),
-    ("c2", "filler-1", "Plain Yoghurt", "Nut Yoghurt", "nut", "2026-09-11",
-     "wet_clean", "verified"),
-    ("c3", "filler-1", "Nut Yoghurt", "Plain Yoghurt", "nut", "2026-09-18",
-     "full_cip", "recorded"),
+    ("c0b", "filler-1", "Nut Yog", "Plain Yog", "nut", "2026-08-20", "wet_clean", "recorded"),
+    ("c1", "filler-1", "Nut Yog", "Plain Yog", "nut", "2026-09-04", "wet_clean", "verified"),
+    ("c2", "filler-1", "Plain Yog", "Nut Yog", "nut", "2026-09-11", "wet_clean", "verified"),
+    ("c3", "filler-1", "Nut Yog", "Plain Yog", "nut", "2026-09-18", "full_cip", "recorded"),
     ("c4", "past-1", "Milk Drink", "Soy Drink", "soy", "2026-09-06", "flush", "verified"),
-    ("c5", "past-1", "Soy Drink", "Milk Drink", "milk", "2026-09-13",
-     "dry_clean", "recorded"),
-    ("c6", "press-1", "Egg Custard", "Plain Custard", "egg", "2026-09-21",
-     "wet_clean", "verified"),
-    ("c7", "press-1", "Plain Custard", "Egg Custard", "egg", "2026-09-28",
-     "wet_clean", "recorded"),
-    ("c8", "filler-1", "Nut Yoghurt", "Berry Yoghurt", "nut", "2026-09-25",
-     "flush", "void"),
+    ("c5", "past-1", "Soy Drink", "Milk Drink", "milk", "2026-09-13", "dry_clean", "recorded"),
+    ("c6", "press-1", "Egg Cup", "Plain Cup", "egg", "2026-09-21", "wet_clean", "verified"),
+    ("c7", "press-1", "Plain Cup", "Egg Cup", "egg", "2026-09-28", "wet_clean", "recorded"),
+    ("c8", "filler-1", "Nut Yog", "Berry Yog", "nut", "2026-09-25", "flush", "void"),
 )  # fmt: skip
 # code, area, visited_on, provider, total, checked, findings, next_due, end status
 _PEST = (
@@ -102,6 +94,11 @@ def _section(report: dict[str, object], name: str) -> dict[str, object]:
     return found
 
 
+def _dist(count: int, total: int, mean: int, median: int, low: int, high: int) -> dict:
+    return {"count": count, "total": total, "mean": mean, "median": median,
+            "min": low, "max": high}  # fmt: skip
+
+
 def test_swab_cohort_margin_and_repeat_failures(seeded: SeedStore) -> None:
     seed_hygiene(seeded)
     swabs = _section(hygiene_analytics_report(seeded, "2026-09"), "swabs")
@@ -111,41 +108,27 @@ def test_swab_cohort_margin_and_repeat_failures(seeded: SeedStore) -> None:
     assert swabs["by_surface"] == {"bed": 2, "gasket": 1, "nozzle": 3, "outlet": 2}
     cells = swabs["equipment_cells"]
     assert isinstance(cells, dict)
-    assert cells["filler-1"] == {
-        "swabs": 3, "passed": 1, "failures": 2, "pass_bp": 3333,
-        "max_rlu": 130, "repeat_failure": True,
-    }  # fmt: skip
-    assert cells["past-1"] == {
-        "swabs": 3, "passed": 2, "failures": 1, "pass_bp": 6667,
-        "max_rlu": 210, "repeat_failure": False,
-    }  # fmt: skip
-    assert cells["press-1"] == {
-        "swabs": 2, "passed": 2, "failures": 0, "pass_bp": 10000,
-        "max_rlu": 80, "repeat_failure": False,
-    }  # fmt: skip
+    assert cells["filler-1"] == dict(
+        swabs=3, passed=1, failures=2, pass_bp=3333, max_rlu=130, repeat_failure=True
+    )
+    assert cells["past-1"] == dict(
+        swabs=3, passed=2, failures=1, pass_bp=6667, max_rlu=210, repeat_failure=False
+    )
+    assert cells["press-1"] == dict(
+        swabs=2, passed=2, failures=0, pass_bp=10000, max_rlu=80, repeat_failure=False
+    )
     surfaces = swabs["surface_cells"]
     assert isinstance(surfaces, dict)
-    assert surfaces["nozzle"] == {
-        "swabs": 3, "passed": 1, "failures": 2, "pass_bp": 3333,
-        "max_rlu": 130, "repeat_failure": True,
-    }  # fmt: skip
+    assert surfaces["nozzle"] == dict(
+        swabs=3, passed=1, failures=2, pass_bp=3333, max_rlu=130, repeat_failure=True
+    )
     assert surfaces["outlet"]["max_rlu"] == 135  # type: ignore[index]
     assert surfaces["gasket"]["pass_bp"] == 0  # type: ignore[index]
     assert surfaces["bed"]["passed"] == 2  # type: ignore[index]
     assert swabs["repeat_failure_equipment"] == ["filler-1"]
     assert swabs["repeat_failure_surfaces"] == ["nozzle"]
-    assert swabs["rlu"] == {
-        "count": 8,
-        "total": 760,
-        "mean": 95,
-        "median": 100,
-        "min": 10,
-        "max": 210,
-    }
-    assert swabs["margin_to_limit_bp"] == {
-        "count": 8, "total": 63500, "mean": 7937, "median": 8500,
-        "min": 1000, "max": 14000,
-    }  # fmt: skip
+    assert swabs["rlu"] == _dist(8, 760, 95, 100, 10, 210)
+    assert swabs["margin_to_limit_bp"] == _dist(8, 63500, 7937, 8500, 1000, 14000)
     assert swabs["near_limit_passes"] == ["s2", "s7"]
     failures = swabs["failures"]
     assert isinstance(failures, list)
@@ -162,14 +145,7 @@ def test_swab_cohort_margin_and_repeat_failures(seeded: SeedStore) -> None:
     assert swabs["failures_without_action"] == []
     assert swabs["equipment_without_swabs"] == ["churn-1"]
     assert swabs["swab_days"] == 8
-    assert swabs["gap_days"] == {
-        "count": 7,
-        "total": 25,
-        "mean": 3,
-        "median": 3,
-        "min": 1,
-        "max": 7,
-    }
+    assert swabs["gap_days"] == _dist(7, 25, 3, 3, 1, 7)
     assert (swabs["previous_count"], swabs["previous_pass_bp"]) == (2, 10000)
     assert swabs["pass_bp_delta_bp"] == -3750
 
@@ -191,18 +167,16 @@ def test_changeover_verification_ageing_and_pairs(seeded: SeedStore) -> None:
     assert found["by_equipment"] == {"filler-1": 3, "past-1": 2, "press-1": 2}
     equipment_cells = found["equipment_cells"]
     assert isinstance(equipment_cells, dict)
-    assert equipment_cells["filler-1"] == {
-        "changeovers": 3, "verified": 2, "unverified": 1,
-        "verification_bp": 6667,
-    }  # fmt: skip
+    assert equipment_cells["filler-1"] == dict(
+        changeovers=3, verified=2, unverified=1, verification_bp=6667
+    )
     assert equipment_cells["past-1"]["verification_bp"] == 5000  # type: ignore[index]
     assert equipment_cells["press-1"]["unverified"] == 1  # type: ignore[index]
     allergen_cells = found["allergen_cells"]
     assert isinstance(allergen_cells, dict)
-    assert allergen_cells["nut"] == {
-        "changeovers": 3, "verified": 2, "unverified": 1,
-        "verification_bp": 6667,
-    }  # fmt: skip
+    assert allergen_cells["nut"] == dict(
+        changeovers=3, verified=2, unverified=1, verification_bp=6667
+    )
     assert allergen_cells["milk"]["verification_bp"] == 0  # type: ignore[index]
     assert allergen_cells["soy"]["verified"] == 1  # type: ignore[index]
     assert allergen_cells["egg"]["changeovers"] == 2  # type: ignore[index]
@@ -213,14 +187,7 @@ def test_changeover_verification_ageing_and_pairs(seeded: SeedStore) -> None:
         ("c3", 12),
         ("c7", 2),
     ]
-    assert found["unverified_age_days"] == {
-        "count": 3,
-        "total": 31,
-        "mean": 10,
-        "median": 12,
-        "min": 2,
-        "max": 17,
-    }
+    assert found["unverified_age_days"] == _dist(3, 31, 10, 12, 2, 17)
     assert unverified[0] == {
         "code": "c5", "equipment": "past-1", "allergen": "milk",
         "cleaned_on": "2026-09-13", "age_days": 17,
@@ -230,7 +197,7 @@ def test_changeover_verification_ageing_and_pairs(seeded: SeedStore) -> None:
     assert found["top_verifier"] == {"name": QA, "verified": 4, "share_bp": 10000}
     assert found["verified_without_verifier"] == []
     assert found["self_verified"] == []
-    assert found["repeat_pairs"] == {"Nut Yoghurt->Plain Yoghurt": 2}
+    assert found["repeat_pairs"] == {"Nut Yog->Plain Yog": 2}
     assert (found["previous_count"], found["previous_verification_bp"]) == (2, 5000)
     assert found["verification_bp_delta_bp"] == 1428
 
@@ -244,51 +211,58 @@ def test_pest_coverage_findings_and_lapse(seeded: SeedStore) -> None:
     assert pest["top_provider"] == {"name": "PestCo", "visits": 3, "share_bp": 6000}
     area_cells = pest["area_cells"]
     assert isinstance(area_cells, dict)
-    assert area_cells["aging"] == {
-        "visits": 2, "findings": 3, "stations_checked": 38,
-        "stations_installed": 40, "coverage_bp": 9500,
-        "last_visited_on": "2026-09-15", "next_due_on": "2026-09-29",
-    }  # fmt: skip
-    assert area_cells["packaging"] == {
-        "visits": 2, "findings": 4, "stations_checked": 17,
-        "stations_installed": 20, "coverage_bp": 8500,
-        "last_visited_on": "2026-09-22", "next_due_on": "2026-10-22",
-    }  # fmt: skip
-    assert area_cells["make room"]["coverage_bp"] == 7500  # type: ignore[index]
+    assert area_cells["aging"] == dict(
+        visits=2,
+        findings=3,
+        stations_checked=38,
+        stations_installed=40,
+        coverage_bp=9500,
+        last_visited_on="2026-09-15",
+        next_due_on="2026-09-29",
+    )
+    assert area_cells["packaging"] == dict(
+        visits=2,
+        findings=4,
+        stations_checked=17,
+        stations_installed=20,
+        coverage_bp=8500,
+        last_visited_on="2026-09-22",
+        next_due_on="2026-10-22",
+    )
+    assert area_cells["make room"] == dict(
+        visits=1,
+        findings=3,
+        stations_checked=9,
+        stations_installed=12,
+        coverage_bp=7500,
+        last_visited_on="2026-09-08",
+        next_due_on="2026-10-08",
+    )
     assert pest["findings_by_area"] == {"aging": 3, "make room": 3, "packaging": 4}
-    assert pest["findings_by_provider"] == {
-        "OtherCo": 4,
-        "PestCo": 3,
-        "unstated": 3,
-    }
+    provider_cells = pest["provider_cells"]
+    assert isinstance(provider_cells, dict)
+    assert provider_cells["PestCo"] == dict(
+        visits=3,
+        findings=3,
+        stations_checked=48,
+        stations_installed=50,
+        coverage_bp=9600,
+        last_visited_on="2026-09-15",
+        next_due_on="2026-09-29",
+    )
+    assert provider_cells["OtherCo"]["coverage_bp"] == 7000  # type: ignore[index]
+    assert provider_cells["unstated"]["findings"] == 3  # type: ignore[index]
     assert (pest["stations_installed"], pest["stations_checked"]) == (72, 64)
     assert pest["stations_unchecked"] == 8
     assert pest["coverage_bp"] == 8889
-    assert pest["visit_coverage_bp"] == {
-        "count": 5, "total": 43500, "mean": 8700, "median": 9000,
-        "min": 7000, "max": 10000,
-    }  # fmt: skip
+    assert pest["visit_coverage_bp"] == _dist(5, 43500, 8700, 9000, 7000, 10000)
     assert pest["full_coverage_visits"] == 2
     assert pest["partial_coverage"] == ["p1", "p4", "p5"]
     assert pest["findings"] == 10
-    assert pest["findings_per_visit"] == {
-        "count": 5,
-        "total": 10,
-        "mean": 2,
-        "median": 2,
-        "min": 0,
-        "max": 4,
-    }
+    assert pest["findings_per_visit"] == _dist(5, 10, 2, 2, 0, 4)
     assert pest["visits_with_findings"] == 4
     assert pest["findings_per_100_checked"] == 15
-    assert pest["interval_days"] == {
-        "count": 5,
-        "total": 134,
-        "mean": 26,
-        "median": 30,
-        "min": 14,
-        "max": 30,
-    }
+    assert pest["interval_days"] == _dist(5, 134, 26, 30, 14, 30)
     lapsed = pest["lapsed_in_period"]
     assert isinstance(lapsed, list)
     assert [(row["code"], row["area"], row["days_lapsed"]) for row in lapsed] == [
@@ -307,9 +281,7 @@ def test_pest_coverage_findings_and_lapse(seeded: SeedStore) -> None:
 
 def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
     report = hygiene_analytics_report(seeded, "2026-09")
-    swabs = _section(report, "swabs")
-    changeovers = _section(report, "changeovers")
-    pest = _section(report, "pest")
+    swabs, changeovers, pest = (_section(report, name) for name in ("swabs", "changeovers", "pest"))
     assert (swabs["count"], swabs["pass_bp"], swabs["previous_pass_bp"]) == (0, None, None)
     assert swabs["pass_bp_delta_bp"] is None
     assert swabs["equipment_without_swabs"] == []
@@ -338,9 +310,7 @@ def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
 def test_august_period_reads_the_previous_cohort(seeded: SeedStore) -> None:
     seed_hygiene(seeded)
     report = hygiene_analytics_report(seeded, "2026-08")
-    swabs = _section(report, "swabs")
-    changeovers = _section(report, "changeovers")
-    pest = _section(report, "pest")
+    swabs, changeovers, pest = (_section(report, name) for name in ("swabs", "changeovers", "pest"))
     assert (swabs["count"], swabs["passed"], swabs["pass_bp"]) == (2, 2, 10000)
     assert swabs["by_equipment"] == {"filler-1": 1, "past-1": 1}
     assert swabs["equipment_without_swabs"] == ["churn-1", "press-1"]
