@@ -20,15 +20,12 @@ from creamline.summaries import (
     period_report,
     period_rows,
     sum_by,
+    total_of,
 )
 from creamline.units import apply_bp, period_bounds, ratio_bp, weighted_average_bp
 from creamline.units import required_int_field as _n
 
 _BASIS = "1 ml counted as 1 g; solids apply_bp per record, half up, then summed"
-
-
-def _total(rows: list[Record], field: str) -> int:
-    return sum(_n(row, field) for row in rows)
 
 
 def _solids(rows: list[Record], volume: str, component_bp: str) -> int:
@@ -41,12 +38,12 @@ def _bp(part: int, whole: int) -> int:
 
 def _expected_bp(batches: list[Record]) -> int:
     pairs = [(_n(row, "milk_volume_ml"), _n(row, "expected_yield_bp")) for row in batches]
-    return weighted_average_bp(pairs) if _total(batches, "milk_volume_ml") else 0
+    return weighted_average_bp(pairs) if total_of(batches, "milk_volume_ml") else 0
 
 
 def _weighted_bp(rows: list[Record], volume: str, component_bp: str) -> int:
     pairs = [(_n(row, volume), _n(row, component_bp)) for row in rows]
-    return weighted_average_bp(pairs) if _total(rows, volume) else 0
+    return weighted_average_bp(pairs) if total_of(rows, volume) else 0
 
 
 def _completed(store: Store, period: str) -> tuple[list[Record], set[str]]:
@@ -55,14 +52,14 @@ def _completed(store: Store, period: str) -> tuple[list[Record], set[str]]:
 
 
 def _style_row(style: str, rows: list[Record], curd_by_batch: dict[str, int]) -> dict[str, object]:
-    milk, cheese = _total(rows, "milk_volume_ml"), _total(rows, "actual_cheese_grams")
+    milk, cheese = total_of(rows, "milk_volume_ml"), total_of(rows, "actual_cheese_grams")
     actual, expected = _bp(cheese, milk), _expected_bp(rows)
     return {
         "cheese_style": style,
         "batches": len(rows),
         "milk_ml": milk,
         "cheese_grams": cheese,
-        "whey_ml": _total(rows, "whey_ml"),
+        "whey_ml": total_of(rows, "whey_ml"),
         "curd_loss_net_grams": sum(curd_by_batch.get(str(row["code"]), 0) for row in rows),
         "actual_yield_bp": actual,
         "expected_yield_bp": expected,
@@ -101,16 +98,16 @@ def mass_balance_report(store: Store, period: str) -> dict[str, object]:
     curd_by_batch = sum_by(
         curd, "batch", lambda row: _n(row, "lost_grams") - _n(row, "recovered_grams")
     )
-    milk_in, milk_vats = _total(intake, "volume_ml"), _total(batches, "milk_volume_ml")
-    cheese, whey = _total(batches, "actual_cheese_grams"), _total(batches, "whey_ml")
+    milk_in, milk_vats = total_of(intake, "volume_ml"), total_of(batches, "milk_volume_ml")
+    cheese, whey = total_of(batches, "actual_cheese_grams"), total_of(batches, "whey_ml")
     curd_net = sum(curd_by_batch.values())
     actual, expected = _bp(cheese, milk_vats), _expected_bp(batches)
     suppliers = [
         {
             "supplier": code,
             "loads": len(rows),
-            "volume_ml": _total(rows, "volume_ml"),
-            "share_bp": _bp(_total(rows, "volume_ml"), milk_in),
+            "volume_ml": total_of(rows, "volume_ml"),
+            "share_bp": _bp(total_of(rows, "volume_ml"), milk_in),
             "weighted_fat_bp": _weighted_bp(rows, "volume_ml", "fat_bp"),
             "weighted_protein_bp": _weighted_bp(rows, "volume_ml", "protein_bp"),
         }
@@ -227,14 +224,14 @@ def fat_recovery_report(store: Store, period: str) -> dict[str, object]:
                 "protein_loss_to_whey_bp": loss["protein"],
             }
         )
-    whey_ml, sampled_whey = _total(batches, "whey_ml"), _total(sampled, "whey_ml")
+    whey_ml, sampled_whey = total_of(batches, "whey_ml"), total_of(sampled, "whey_ml")
     return period_report(
         period,
         basis=_BASIS,
         completed_batches=len(batches),
         sampled_batches=len(sampled),
         unsampled_batches=len(unsampled),
-        unsampled_whey_ml=_total(unsampled, "whey_ml"),
+        unsampled_whey_ml=total_of(unsampled, "whey_ml"),
         whey_ml=whey_ml,
         sampled_whey_ml=sampled_whey,
         sample_coverage_bp=_bp(sampled_whey, whey_ml),

@@ -1,14 +1,13 @@
 """Capacity and forecast analytics: plan against make, vat load, risk.
 
-Plans are confirmed/completed plans whose week starts in the period (draft and
-abandoned excluded); actuals are batches started in the period, completed
-judging a style, any past planned loading its vat. Packed units join lots by
-exact product name; forecasts are monthly (MAPE/bias over actual packed,
-zero-actual named/excluded), weekly view is plan budget vs completed-batch
-milk by ISO week. Vat utilisation is batch milk over capacity x calendar
-days; ingredient risk is required vs available grams, expiring lots
-name-matched but doses/ml cannot offset grams; bottleneck is closed downtime
-over period minutes, open stoppages named, turnaround alongside.
+Plans are confirmed/completed plans whose week starts in the period;
+actuals are batches started in the period, completed judging a style,
+any past planned loading its vat. Packed units join lots by exact
+product name; forecasts are monthly (MAPE/bias over actual packed,
+zero-actual named/excluded), weekly view is plan budget vs completed-
+batch milk by ISO week. Vat utilisation is batch milk over capacity x
+calendar days; ingredient risk required vs available grams; bottleneck
+is closed downtime over period minutes, open stoppages named.
 """
 
 from __future__ import annotations
@@ -19,14 +18,10 @@ from creamline.declarations import Record
 from creamline.domain_operations_plant import downtime_minutes
 from creamline.domain_planning_depth import packed_units_by_style, shortage_grams
 from creamline.store_api import Store
-from creamline.summaries import grouped_by, period_report, period_rows, ratio_bp_or_none
+from creamline.summaries import grouped_by, period_report, period_rows, ratio_bp_or_none, total_of
 from creamline.units import date_of, period_bounds, ratio_bp
 
 LOAD_STATUSES = ("filling", "ripening", "cutting", "cooking", "draining", "completed")
-
-
-def _total(rows: list[Record], field: str) -> int:
-    return sum(int(str(row[field] or 0)) for row in rows)
 
 
 def _only(rows: list[Record], *statuses: str) -> list[Record]:
@@ -42,7 +37,7 @@ def _style_rows(
     plan_style = {str(plan["code"]): str(plan["style"]).lower() for plan in plans}
     known = [a for a in allocations if str(a["plan"]) in plan_style]
     allocated = {
-        style: _total(rows, "milk_ml")
+        style: total_of(rows, "milk_ml")
         for style, rows in grouped_by(known, lambda a: plan_style[str(a["plan"])]).items()
     }
     plans_by_style = grouped_by(plans, lambda plan: str(plan["style"]).lower())
@@ -66,9 +61,9 @@ def _style_row(
     allocated_ml: int,
     packed_units: int,
 ) -> dict[str, object]:
-    budget = _total(style_plans, "milk_budget_ml")
-    actual_milk = _total(style_batches, "milk_volume_ml")
-    target = _total(style_plans, "target_wheels")
+    budget = total_of(style_plans, "milk_budget_ml")
+    actual_milk = total_of(style_batches, "milk_volume_ml")
+    target = total_of(style_plans, "target_wheels")
     return {
         "style": style,
         "target_wheels": target,
@@ -79,7 +74,7 @@ def _style_row(
         "actual_milk_ml": actual_milk,
         "milk_variance_ml": actual_milk - budget,
         "milk_variance_bp": ratio_bp_or_none(actual_milk - budget, budget),
-        "actual_cheese_grams": _total(style_batches, "actual_cheese_grams"),
+        "actual_cheese_grams": total_of(style_batches, "actual_cheese_grams"),
         "packed_units": packed_units,
         "packed_vs_target_bp": ratio_bp_or_none(packed_units, target),
     }
@@ -118,7 +113,7 @@ def _vat_row(
     vat: Record, vat_batches: list[Record], reserved_ml: int, days: int
 ) -> dict[str, object]:
     capacity = int(str(vat["capacity_ml"] or 0))
-    batch_milk = _total(vat_batches, "milk_volume_ml")
+    batch_milk = total_of(vat_batches, "milk_volume_ml")
     return {
         "vat": vat["code"],
         "batches": len(vat_batches),
@@ -138,7 +133,7 @@ def _vat_rows(
         _vat_row(
             vat,
             batches_by_vat.get(str(vat["code"]), []),
-            _total(reservations_by_vat.get(str(vat["code"]), []), "milk_ml"),
+            total_of(reservations_by_vat.get(str(vat["code"]), []), "milk_ml"),
             days,
         )
         for vat in sorted(vats, key=lambda row: str(row["code"]))
@@ -146,8 +141,8 @@ def _vat_rows(
 
 
 def _ingredient_row(ingredient: str, lines: list[Record]) -> dict[str, object]:
-    required = _total(lines, "required_grams")
-    available = _total(lines, "available_grams")
+    required = total_of(lines, "required_grams")
+    available = total_of(lines, "available_grams")
     return {
         "ingredient": ingredient,
         "required_grams": required,
@@ -228,7 +223,7 @@ def _bottleneck_cell(
         "bottleneck_equipment": rows[0]["equipment"] if rows else None,
         "open_downtime": [row["code"] for row in downtimes if row["status"] == "open"],
         "turnaround_minutes_by_vat": {
-            vat: _total(events, "downtime_minutes") for vat, events in sorted(by_vat.items())
+            vat: total_of(events, "downtime_minutes") for vat, events in sorted(by_vat.items())
         },
         "equipment_without_downtime": len(equipment)
         - len({str(r["equipment"]) for r in downtimes}),
@@ -273,12 +268,12 @@ def capacity_forecast_report(store: Store, period: str) -> dict[str, object]:
         by_week=[
             {
                 "week_start": week,
-                "planned_budget_ml": _total(plans_by_week.get(week, []), "milk_budget_ml"),
-                "actual_milk_ml": _total(batches_by_week.get(week, []), "milk_volume_ml"),
+                "planned_budget_ml": total_of(plans_by_week.get(week, []), "milk_budget_ml"),
+                "actual_milk_ml": total_of(batches_by_week.get(week, []), "milk_volume_ml"),
                 "variance_bp": ratio_bp_or_none(
-                    _total(batches_by_week.get(week, []), "milk_volume_ml")
-                    - _total(plans_by_week.get(week, []), "milk_budget_ml"),
-                    _total(plans_by_week.get(week, []), "milk_budget_ml"),
+                    total_of(batches_by_week.get(week, []), "milk_volume_ml")
+                    - total_of(plans_by_week.get(week, []), "milk_budget_ml"),
+                    total_of(plans_by_week.get(week, []), "milk_budget_ml"),
                 ),
             }
             for week in sorted(set(plans_by_week) | set(batches_by_week))

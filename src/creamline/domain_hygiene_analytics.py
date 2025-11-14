@@ -14,13 +14,13 @@ downtime, species, and treatment are unrecorded.
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from datetime import date
 from itertools import pairwise
 
 from creamline.declarations import Record
 from creamline.store_api import Store
 from creamline.summaries import (
+    cells_of,
     codes_where,
     distribution,
     grouped_by,
@@ -32,6 +32,7 @@ from creamline.summaries import (
     records_by_code,
     sorted_counts,
     sum_by,
+    top_of,
 )
 from creamline.units import date_of, delta_bp, period_bounds, previous_period
 
@@ -66,13 +67,6 @@ def _delta(current: int | None, previous: int | None) -> int | None:
     return None if current is None or previous is None else delta_bp(current, previous)
 
 
-def _top(counts: dict[str, int], whole: int, unit: str) -> dict[str, object] | None:
-    if not counts:
-        return None
-    name, value = sorted(counts.items(), key=lambda item: (-item[1], item[0]))[0]
-    return {"name": name, unit: value, "share_bp": ratio_bp_or_none(value, whole)}
-
-
 def _live(rows: list[Record]) -> list[Record]:
     """Rows with void excluded; void is counted beside, never figured."""
     return [row for row in rows if row["status"] != "void"]
@@ -92,20 +86,13 @@ def _swab_cell(group: list[Record]) -> dict[str, object]:
     }  # fmt: skip
 
 
-Cell = Callable[[list[Record]], dict[str, object]]
-
-
-def _cells(groups: dict[str, list[Record]], cell: Cell) -> dict[str, dict[str, object]]:
-    return {name: cell(groups[name]) for name in sorted(groups)}
-
-
 def _swab_figures(store: Store, period: str) -> dict[str, object]:
     dated = period_rows(store, "atp_swab", "swabbed_on", period)
     live = _live(dated)
     passed = [row for row in live if row["passed"]]
     failures = [row for row in live if not row["passed"]]
     by_equipment, by_surface = grouped_by(live, "equipment"), grouped_by(live, "surface")
-    cells = _cells(by_equipment, _swab_cell)
+    cells = cells_of(by_equipment, _swab_cell)
     days = sorted({str(row["swabbed_on"]) for row in live})
     gaps = [(date.fromisoformat(b) - date.fromisoformat(a)).days for a, b in pairwise(days)]
     previous = _previous(store, "atp_swab", "swabbed_on", period)
@@ -117,7 +104,7 @@ def _swab_figures(store: Store, period: str) -> dict[str, object]:
         "by_equipment": sorted_counts(live, "equipment"),
         "by_surface": sorted_counts(live, "surface"),
         "equipment_cells": cells,
-        "surface_cells": _cells(by_surface, _swab_cell),
+        "surface_cells": cells_of(by_surface, _swab_cell),
         "repeat_failure_equipment": sorted(
             name for name, cell in cells.items() if cell["repeat_failure"]
         ),
@@ -175,8 +162,8 @@ def _changeover_figures(store: Store, period: str, end: date) -> dict[str, objec
         "verification_bp": verification_bp,
         "by_allergen": by_allergen, "by_method": by_method,
         "by_equipment": sorted_counts(live, "equipment"),
-        "equipment_cells": _cells(grouped_by(live, "equipment"), _changeover_cell),
-        "allergen_cells": _cells(grouped_by(live, "allergen"), _changeover_cell),
+        "equipment_cells": cells_of(grouped_by(live, "equipment"), _changeover_cell),
+        "allergen_cells": cells_of(grouped_by(live, "allergen"), _changeover_cell),
         "allergens_not_seen": [name for name in _ALLERGENS if name not in by_allergen],
         "methods_not_seen": [name for name in _METHODS if name not in by_method],
         "unverified": [
@@ -187,7 +174,7 @@ def _changeover_figures(store: Store, period: str, end: date) -> dict[str, objec
         "unverified_age_days": distribution(ages),
         "unverified_over_stale": sum(1 for age in ages if age > _UNVERIFIED_STALE_DAYS),
         "verifiers": verifiers,
-        "top_verifier": _top(verifiers, len(verified), "verified"),
+        "top_verifier": top_of(verifiers, len(verified), "verified"),
         "verified_without_verifier": codes_where(
             verified, lambda row: not str(row.get("verified_by") or "").strip()
         ),
@@ -247,12 +234,12 @@ def _pest_figures(store: Store, period: str, end: date) -> dict[str, object]:
     figures: dict[str, object] = {
         "count": len(live), "void": len(dated) - len(live),
         "by_area": sorted_counts(live, "area"), "by_provider": providers,
-        "area_cells": _cells(grouped_by(live, "area"), _pest_cell),
-        "provider_cells": _cells(
+        "area_cells": cells_of(grouped_by(live, "area"), _pest_cell),
+        "provider_cells": cells_of(
             grouped_by(live, lambda r: str(r.get("provider") or "unstated")), _pest_cell
         ),
         "findings_by_area": dict(sorted(sum_by(live, "area", "findings").items())),
-        "top_provider": _top(providers, len(live), "visits"),
+        "top_provider": top_of(providers, len(live), "visits"),
         "stations_installed": installed, "stations_checked": checked,
         "stations_unchecked": installed - checked,
         "coverage_bp": coverage_bp,

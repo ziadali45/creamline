@@ -10,7 +10,7 @@ from typing import TypeVar
 
 from creamline.declarations import Record
 from creamline.store_api import Store
-from creamline.units import period_bounds, ratio_bp
+from creamline.units import period_bounds, ratio_bp, required_int_field
 
 
 def by_status(store: Store, **entities: str) -> dict[str, dict[str, int]]:
@@ -27,9 +27,7 @@ _T = TypeVar("_T")
 
 
 def pick(row: Mapping[str, _T], *fields: str) -> dict[str, _T]:
-    """Copy named fields from a record row; the field list is the
-    information, the per-entry spelling is copied shape.
-    """
+    """Copy named fields from a record row; the list is the information."""
     return {field: row[field] for field in fields}
 
 
@@ -53,11 +51,9 @@ def due_within(
     *,
     include_overdue: bool = False,
 ) -> list[Record]:
-    """Records due in the window from today, horizon day included.
+    """Records due from today, horizon included; missing is not due.
 
-    A missing date is not due; ``include_overdue`` keeps expired
-    rows (lots past expiry are the point of those reports). Input
-    order is preserved; callers sort when they promise an order.
+    ``include_overdue`` keeps expired rows. Input order preserved.
     """
     horizon = (today + timedelta(days=within_days)).isoformat()
     return [
@@ -70,12 +66,7 @@ def due_within(
 
 
 def period_report(period: str, **figures: object) -> dict[str, object]:
-    """A period report envelope: the period stated once, figures after.
-
-    Every period report returns the same envelope shape; naming it
-    here keeps ``"period": period`` from being restated per report
-    and guarantees the key order consumers read.
-    """
+    """Period report envelope: period first, figures after, one shape."""
     return {"period": period, **figures}
 
 
@@ -101,12 +92,10 @@ def sorted_counts(
     *,
     missing: str | None = None,
 ) -> dict[str, int]:
-    """Counts keyed by field, in sorted key order, one home.
+    """Counts keyed by field in sorted key order, one home.
 
-    Reports state count maps in sorted order so output cannot drift
-    with scan order. ``missing`` names rows whose field is absent or
-    empty -- an unstated owner is a bucket, not a crash or a silent
-    drop; without it the field reads exactly as count_by reads it.
+    ``missing`` buckets absent/empty values instead of dropping them;
+    without it the field reads exactly as count_by reads it.
     """
     key_field: str | Callable[[Mapping[str, object]], str]
     if missing is not None and isinstance(field, str):
@@ -121,12 +110,7 @@ def sorted_counts(
 
 
 def cohort_head(dated: list[Record], kept: list[Record]) -> dict[str, object]:
-    """Head of a period cohort: kept count, abandoned, by status.
-
-    Period analytics that exclude abandoned runs state the same
-    three figures; the exclusion stays visible instead of the
-    abandoned silently vanishing from the denominator.
-    """
+    """Cohort head: kept, abandoned beside (never silently dropped), status."""
     return {
         "count": len(kept),
         "abandoned": len(dated) - len(kept),
@@ -145,12 +129,7 @@ def codes_where(rows: Iterable[Record], keep: Callable[[Record], bool]) -> list[
 
 
 def missing_codes(rows: Iterable[Record], present: Mapping[str, object]) -> list[str]:
-    """Sorted codes of rows with no entry in a grouped join.
-
-    Reports name the runs a join left behind -- never immersed,
-    without cycles, without lots -- so absence is stated rather
-    than read as a zero in the grouped figures.
-    """
+    """Sorted codes of rows a grouped join left behind, named not zeroed."""
     return codes_where(rows, lambda row: str(row["code"]) not in present)
 
 
@@ -159,10 +138,9 @@ def sum_by(
     key_field: str | Callable[[Mapping[str, object]], str],
     value: str | Callable[[Mapping[str, object]], int],
 ) -> dict[str, int]:
-    """Integer totals by field or derived key, summing a field/derivation.
+    """Integer totals by field or derived key; missing value is zero.
 
-    A missing value counts as zero; callable key/value carry the
-    grouping (invoice channel via customer) and amount derivations.
+    Callable key/value carry grouping and amount derivations.
     """
     totals: dict[str, int] = {}
     for row in rows:
@@ -185,9 +163,7 @@ def line_totals(rows: Iterable[Record], parent_field: str) -> dict[str, int]:
 def latest_by(rows: Iterable[Record], key_field: str, *stamp_fields: str) -> dict[str, Record]:
     """Latest record per key value, ordered by the stamp fields.
 
-    Registers repeatedly reduce a scan to the newest record per
-    logger, limit, or recipe; ISO date/time text sorts correctly,
-    so the stamp is the field list and the reduction lives here.
+    ISO date/time text sorts correctly; the field list is the stamp.
     """
     latest: dict[str, Record] = {}
     for row in rows:
@@ -205,11 +181,10 @@ def grouped_by(
     *,
     where: Callable[[Record], bool] | None = None,
 ) -> dict[str, list[Record]]:
-    """Records grouped by one field's text value, order preserved.
+    """Records grouped by field text value, order preserved.
 
-    The defaultdict loop is copied shape; the field (or callable
-    derived key, e.g. an invoice's channel) and any status filter
-    are the information. Missing keys read as absent via ``.get``.
+    The field (or callable derived key) and status filter are the
+    information; missing keys read as absent via ``.get``.
     """
     groups: dict[str, list[Record]] = {}
     for row in rows:
@@ -220,10 +195,9 @@ def grouped_by(
 
 
 def in_period(rows: Iterable[Record], field: str, period: str) -> list[Record]:
-    """Rows from a held scan whose date field falls in the period.
+    """Rows from a held scan dated in the period (ISO prefix match).
 
-    ISO dates make the YYYY-MM period a prefix; an absent or empty
-    date is in no period. Order is preserved. This is the in-memory
+    Absent/empty date is in no period; order preserved. The in-memory
     form; period_rows scans the store and validates the shape.
     """
     return [row for row in rows if str(row.get(field) or "").startswith(period)]
@@ -240,10 +214,8 @@ def period_rows(
 ) -> list[Record]:
     """Records of one entity dated inside a YYYY-MM period.
 
-    Validates the period shape first, so a malformed period refuses
-    instead of silently matching nothing. ``exclude_statuses``
-    (void, cancelled) never reach the report; ``only_statuses``
-    keeps just the named lifecycle states.
+    Validates the shape first (malformed refuses, never silently
+    empty); exclude/only statuses filter the lifecycle states kept.
     """
     period_bounds(period)
     return [
@@ -261,9 +233,7 @@ def records_by_code(store: Store, entity: str) -> dict[str, Record]:
 
 
 def median_of(values: Iterable[int]) -> int | None:
-    """Median of integers; an even count floors the middle pair
-    (``(lower + upper) // 2``, never a float). Empty is ``None``.
-    """
+    """Median of integers, even count floored; empty is ``None``."""
     ordered = sorted(values)
     if not ordered:
         return None
@@ -276,8 +246,7 @@ def median_of(values: Iterable[int]) -> int | None:
 def distribution(values: Iterable[int]) -> dict[str, object]:
     """Count/total/mean/median/min/max of integers, one shape.
 
-    Mean is floor-divided, ``total`` rides along so the exact mean
-    is recoverable, and empty states zeros with ``None`` centre.
+    Mean floored, ``total`` kept exact, empty is zeros/``None`` centre.
     """
     ordered = sorted(values)
     total = sum(ordered)
@@ -294,7 +263,36 @@ def distribution(values: Iterable[int]) -> dict[str, object]:
 
 
 def ratio_bp_or_none(part: int, whole: int) -> int | None:
-    """Basis points, or None when the denominator does not exist:
-    an absent denominator is stated, not read as total failure.
-    """
+    """Basis points, or None when the denominator does not exist."""
     return ratio_bp(part, whole) if whole else None
+
+
+def total_of(rows: Iterable[Mapping[str, object]], field: str) -> int:
+    """Sum of one integer field over rows, one home.
+
+    Required-field semantics: key present, ``None`` zero, text parsed
+    -- the reading every local ``_total`` copy wanted.
+    """
+    return sum(required_int_field(row, field) for row in rows)
+
+
+def cells_of(
+    groups: dict[str, list[Record]], cell: Callable[[list[Record]], dict[str, object]]
+) -> dict[str, dict[str, object]]:
+    """Per-group report cells in sorted group order, one home.
+
+    Grouping and cell derivation are the information; sorted order
+    keeps output from drifting with scan order.
+    """
+    return {name: cell(groups[name]) for name in sorted(groups)}
+
+
+def top_of(counts: dict[str, int], whole: int, unit: str) -> dict[str, object] | None:
+    """Largest entry of a totals map with its share, or None.
+
+    Ties break on name; ``unit`` names the figure counted.
+    """
+    if not counts:
+        return None
+    name, value = sorted(counts.items(), key=lambda item: (-item[1], item[0]))[0]
+    return {"name": name, unit: value, "share_bp": ratio_bp_or_none(value, whole)}

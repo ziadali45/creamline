@@ -35,6 +35,7 @@ from creamline.summaries import (
     records_by_code,
     sorted_counts,
     sum_by,
+    top_of,
 )
 from creamline.units import date_of, delta_bp, int_field, period_bounds, previous_period
 
@@ -54,13 +55,6 @@ _SOURCES = ("gas", "electricity", "diesel", "refrigerant", "milk_supply",
 
 def _per_kg(cost_cents: int, grams: int) -> int | None:
     return cost_cents * 1000 // grams if grams else None
-
-
-def _top(totals: dict[str, int], whole: int, unit: str) -> dict[str, object] | None:
-    if not totals:
-        return None
-    name, value = sorted(totals.items(), key=lambda item: (-item[1], item[0]))[0]
-    return {"name": name, unit: value, "share_bp": ratio_bp_or_none(value, whole)}
 
 
 def _waste_cells(
@@ -150,7 +144,7 @@ def _waste_figures(store: Store, period: str, end: date) -> dict[str, object]:
         "by_stream": _stream_cells(streams, grouped, end),
         "streams_without_collections": missing_codes(list(streams.values()), grouped),
         "by_contractor": _waste_cells(contractor_groups, total_grams, total_cost),
-        "top_contractor": _top(contractor_grams, total_grams, "grams"),
+        "top_contractor": top_of(contractor_grams, total_grams, "grams"),
         "missing_transfer_notes": {
             "collections": sorted(str(row["code"]) for row in note_missing),
             "grams_share_bp": ratio_bp_or_none(
@@ -206,7 +200,7 @@ def _carbon_figures(store: Store, period: str) -> dict[str, object]:
         "scope_1_and_2_share_bp": ratio_bp_or_none(
             by_scope.get("scope_1", 0) + by_scope.get("scope_2", 0), total
         ),
-        "top_source": _top(by_source, total, "kg_co2e"),
+        "top_source": top_of(by_source, total, "kg_co2e"),
         "largest_record_share_bp": ratio_bp_or_none(ranked[0] if ranked else 0, total),
         "zero_kg_records": codes_where(kept, lambda row: not int_field(row, "kg_co2e")),
         "duplicate_cells": {

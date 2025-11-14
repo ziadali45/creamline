@@ -28,6 +28,7 @@ from creamline.summaries import (
     period_rows,
     ratio_bp_or_none,
     sorted_counts,
+    top_of,
 )
 from creamline.units import date_of, delta_bp, period_bounds, previous_period
 
@@ -39,13 +40,6 @@ _BASIS = {
     "gaps": "approval/posting time, approver, account type None, unrecorded",
 }
 _HAND_SOURCES = ("manual", "correction")
-
-
-def _top(pairs: dict[str, int], whole: int) -> dict[str, object] | None:
-    if not pairs:
-        return None
-    name, cents = sorted(pairs.items(), key=lambda item: (-item[1], item[0]))[0]
-    return {"name": name, "cents": cents, "share_bp": ratio_bp_or_none(cents, whole)}
 
 
 def _values(entries: list[Record], grouped: dict[str, list[Record]]) -> dict[str, int]:
@@ -82,7 +76,7 @@ def _posted_figures(entries: list[Record], grouped: dict[str, list[Record]]) -> 
             "value_cents": hand_value,
             "value_share_bp": ratio_bp_or_none(hand_value, total),
         },
-        "top_entry": _top(values, total),
+        "top_entry": top_of(values, total, "cents"),
         "top_two_share_bp": ratio_bp_or_none(sum(ranked[:2]), total),
         "posting_days": {
             "active_days": len(days),
@@ -119,8 +113,8 @@ def _account_figures(posted: list[Record], grouped: dict[str, list[Record]]) -> 
         "debit_cents": sum(debit.values()),
         "credit_cents": sum(credit.values()),
         "balanced": sum(debit.values()) == sum(credit.values()),
-        "top_debit": _top({k: v for k, v in debit.items() if v}, sum(debit.values())),
-        "top_credit": _top({k: v for k, v in credit.items() if v}, sum(credit.values())),
+        "top_debit": top_of({k: v for k, v in debit.items() if v}, sum(debit.values()), "cents"),
+        "top_credit": top_of({k: v for k, v in credit.items() if v}, sum(credit.values()), "cents"),
         "debit_only": sum(1 for name in accounts if debit[name] and not credit[name]),
         "credit_only": sum(1 for name in accounts if credit[name] and not debit[name]),
         "both_sides": sum(1 for name in accounts if debit[name] and credit[name]),

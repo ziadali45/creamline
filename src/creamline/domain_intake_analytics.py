@@ -28,6 +28,7 @@ from creamline.domain_intake import (
 from creamline.domain_suppliers import load_volume_ml, paid_loads
 from creamline.store_api import Store
 from creamline.summaries import (
+    cells_of,
     codes_where,
     count_by,
     distribution,
@@ -54,10 +55,6 @@ def _cell(rows: list[Record], total: int) -> dict[str, object]:
     volume = load_volume_ml(rows)
     return {"loads": len(rows), "volume_ml": volume,
             "volume_share_bp": ratio_bp_or_none(volume, total)}  # fmt: skip
-
-
-def _cells(groups: dict[str, list[Record]], total: int) -> dict[str, object]:
-    return {key: _cell(groups[key], total) for key in sorted(groups)}
 
 
 def _codes(parts: dict[str, list[str]], loads: dict[str, Record], *status: str) -> list[str]:
@@ -146,7 +143,10 @@ def _failures(store: Store, loads: list[Record]) -> dict[str, object]:
         "failing_received_loads": _codes(parts, by_code, "received"),
         "failing_paid_loads": _codes(parts, by_code, "accepted", "processed"),
         "limits": {name: _limit_cell(loads, field, limit) for name, field, limit in _LIMITS},
-        "antibiotic": _cells(grouped_by(loads, "antibiotic"), load_volume_ml(loads)),
+        "antibiotic": cells_of(
+            grouped_by(loads, "antibiotic"),
+            lambda rows: _cell(rows, load_volume_ml(loads)),
+        ),
         "fat_missing_loads": codes_where(loads, lambda r: not int(r["fat_bp"] or 0)),
         "protein_missing_loads": codes_where(loads, lambda r: not int(r["protein_bp"] or 0)),
     }
@@ -273,7 +273,7 @@ def intake_dock_report(store: Store, period: str) -> dict[str, object]:
         period,
         loads=len(loads),
         volume_ml=total,
-        by_status=_cells(grouped_by(loads, "status"), total),
+        by_status=cells_of(grouped_by(loads, "status"), lambda rows: _cell(rows, total)),
         paid=_cell(paid, total),
         load_size_ml=distribution(int(r["volume_ml"] or 0) for r in loads),
         paid_load_size_ml=distribution(int(r["volume_ml"] or 0) for r in paid),

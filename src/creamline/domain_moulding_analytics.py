@@ -20,6 +20,7 @@ from creamline.declarations import Record
 from creamline.domain_moulding import immersion_due_on, in_brine_band
 from creamline.store_api import Store
 from creamline.summaries import (
+    cells_of,
     codes_of,
     cohort_head,
     distribution,
@@ -31,6 +32,7 @@ from creamline.summaries import (
     ratio_bp_or_none,
     records_by_code,
     sorted_counts,
+    total_of,
 )
 from creamline.units import date_of, period_bounds
 from creamline.units import stored_int_field as _n
@@ -42,44 +44,29 @@ _BASIS = {
 }
 
 
-def _total(rows: list[Record], field: str) -> int:
-    return sum(_n(row, field) for row in rows)
-
-
-def _cells(
-    groups: dict[str, list[Record]], measures: dict[str, Callable[[list[Record]], object]]
-) -> dict[str, dict[str, object]]:
-    return {
-        key: {name: measure(rows) for name, measure in measures.items()}
-        for key, rows in sorted(groups.items())
-    }
-
-
 def _nominal(rows: list[Record]) -> int:
     return sum(_n(row, "mould_count") * _n(row, "wheel_weight_grams") for row in rows)
 
 
 def _run_cells(groups: dict[str, list[Record]]) -> dict[str, dict[str, object]]:
-    return _cells(
-        groups,
-        {
-            "runs": len,
-            "wheels": lambda rows: _total(rows, "mould_count"),
-            "total_grams": lambda rows: _total(rows, "total_grams"),
-            "mean_wheel_grams": lambda rows: (
-                _total(rows, "total_grams") // max(1, _total(rows, "mould_count"))
-            ),
-            "trim_delta_bp": lambda rows: ratio_bp_or_none(
-                _total(rows, "total_grams") - _nominal(rows), _nominal(rows)
-            ),
-        },
-    )
+    measures: dict[str, Callable[[list[Record]], object]] = {
+        "runs": len,
+        "wheels": lambda rows: total_of(rows, "mould_count"),
+        "total_grams": lambda rows: total_of(rows, "total_grams"),
+        "mean_wheel_grams": lambda rows: (
+            total_of(rows, "total_grams") // max(1, total_of(rows, "mould_count"))
+        ),
+        "trim_delta_bp": lambda rows: ratio_bp_or_none(
+            total_of(rows, "total_grams") - _nominal(rows), _nominal(rows)
+        ),
+    }
+    return cells_of(groups, lambda rows: {n: m(rows) for n, m in measures.items()})
 
 
 def _capture(runs: list[Record], batches: dict[str, Record]) -> dict[str, object]:
     by_batch = grouped_by(runs, "batch")
     known = {c: r for c, r in by_batch.items() if _n(batches[c], "actual_cheese_grams")}
-    moulded = sum(_total(rows, "total_grams") for rows in known.values())
+    moulded = sum(total_of(rows, "total_grams") for rows in known.values())
     actual = sum(_n(batches[code], "actual_cheese_grams") for code in known)
     return {
         "batches": len(by_batch),
@@ -94,7 +81,7 @@ def _capture(runs: list[Record], batches: dict[str, Record]) -> dict[str, object
         "over_captured_batches": sorted(
             code
             for code, rows in known.items()
-            if _total(rows, "total_grams") > _n(batches[code], "actual_cheese_grams")
+            if total_of(rows, "total_grams") > _n(batches[code], "actual_cheese_grams")
         ),
     }
 
@@ -102,21 +89,21 @@ def _capture(runs: list[Record], batches: dict[str, Record]) -> dict[str, object
 def _press(runs: list[Record], cycles: list[Record]) -> dict[str, object]:
     by_run = grouped_by(cycles, "run")
     recorded = [row for row in cycles if row["status"] == "done" and _n(row, "actual_minutes")]
-    planned = _total(cycles, "minutes")
-    wheels = _total(runs, "mould_count")
-    grams = _total(runs, "total_grams")
+    planned = total_of(cycles, "minutes")
+    wheels = total_of(runs, "mould_count")
+    grams = total_of(runs, "total_grams")
     return {
         "cycles": len(cycles),
         "by_status": sorted_counts(cycles, "status"),
         "planned_minutes": planned,
-        "actual_minutes_recorded": _total(recorded, "actual_minutes"),
+        "actual_minutes_recorded": total_of(recorded, "actual_minutes"),
         "actual_coverage_bp": ratio_bp_or_none(
             len(recorded), sum(1 for row in cycles if row["status"] == "done")
         ),
         "overrun_minutes": sum(_n(row, "actual_minutes") - _n(row, "minutes") for row in recorded),
         "overrun_bp": ratio_bp_or_none(
             sum(_n(row, "actual_minutes") - _n(row, "minutes") for row in recorded),
-            _total(recorded, "minutes"),
+            total_of(recorded, "minutes"),
         ),
         "skipped_bp": ratio_bp_or_none(
             sum(1 for row in cycles if row["status"] == "skipped"), len(cycles)
@@ -171,18 +158,18 @@ def _brine(
         for brine, rows in sorted(by_brine_tests.items())
         for ordered in [sorted(rows, key=lambda row: (str(row["tested_on"]), str(row["code"])))]
     }
-    wheels = _total(runs, "mould_count")
+    wheels = total_of(runs, "mould_count")
     return {
         "immersions_in_period": len(period_live),
-        "wheels_immersed_in_period": _total(period_live, "wheel_count"),
+        "wheels_immersed_in_period": total_of(period_live, "wheel_count"),
         "cohort_immersions": len(cohort),
-        "cohort_wheels_immersed": _total(cohort, "wheel_count"),
-        "cohort_coverage_bp": ratio_bp_or_none(_total(cohort, "wheel_count"), wheels),
+        "cohort_wheels_immersed": total_of(cohort, "wheel_count"),
+        "cohort_coverage_bp": ratio_bp_or_none(total_of(cohort, "wheel_count"), wheels),
         "runs_never_immersed": missing_codes(runs, by_run),
         "over_immersed_runs": sorted(
             str(run["code"])
             for run in runs
-            if _total(by_run.get(str(run["code"]), []), "wheel_count") > _n(run, "mould_count")
+            if total_of(by_run.get(str(run["code"]), []), "wheel_count") > _n(run, "mould_count")
         ),
         "planned_hours": distribution([_n(row, "planned_hours") for row in cohort]),
         "removed_days": distribution(durations),
@@ -190,12 +177,12 @@ def _brine(
         "late_excess_hours_proxy": distribution(late),
         "still_immersed": sum(1 for row in cohort if row["status"] == "immersed"),
         "overdue_at_period_end": sorted(overdue, key=lambda row: str(row["code"])),
-        "by_brine": _cells(
+        "by_brine": cells_of(
             grouped_by(period_live, "brine"),
-            {
-                "immersions": len,
-                "wheels": lambda rows: _total(rows, "wheel_count"),
-                "planned_wheel_hours": lambda rows: sum(
+            lambda rows: {
+                "immersions": len(rows),
+                "wheels": total_of(rows, "wheel_count"),
+                "planned_wheel_hours": sum(
                     _n(row, "wheel_count") * _n(row, "planned_hours") for row in rows
                 ),
             },
@@ -206,7 +193,7 @@ def _brine(
             len(tests),
         ),
         "concentration_bp": distribution([_n(row, "concentration_bp") for row in tests]),
-        "salt_added_grams": _total(tests, "salt_added_grams"),
+        "salt_added_grams": total_of(tests, "salt_added_grams"),
         "test_actions": sorted_counts(tests, "action"),
         "concentration_drift_bp_by_brine": drift,
     }
@@ -221,10 +208,10 @@ def _wheels(runs: list[Record], wheels: list[Record]) -> dict[str, object]:
     discarded = sum(1 for row in cohort if row["status"] == "discarded")
     return {
         "recorded": len(cohort),
-        "coverage_bp": ratio_bp_or_none(len(cohort), _total(runs, "mould_count")),
-        "weight_grams": _total(cohort, "weight_grams"),
+        "coverage_bp": ratio_bp_or_none(len(cohort), total_of(runs, "mould_count")),
+        "weight_grams": total_of(cohort, "weight_grams"),
         "weight_capture_bp": ratio_bp_or_none(
-            _total(cohort, "weight_grams"), _total(runs, "total_grams")
+            total_of(cohort, "weight_grams"), total_of(runs, "total_grams")
         ),
         "by_status": sorted_counts(cohort, "status"),
         "discarded": discarded,
@@ -252,14 +239,14 @@ def moulding_yield_report(store: Store, period: str) -> dict[str, object]:
     run_codes = codes_of(runs)
     cycles = [row for row in store.all_records("press_cycle") if str(row["run"]) in run_codes]
     nominal = _nominal(runs)
-    trim = _total(runs, "total_grams") - nominal
+    trim = total_of(runs, "total_grams") - nominal
     return period_report(
         period,
         basis=_BASIS,
         runs={
             **cohort_head(dated, runs),
-            "moulded_wheels": _total(runs, "mould_count"),
-            "total_grams": _total(runs, "total_grams"),
+            "moulded_wheels": total_of(runs, "mould_count"),
+            "total_grams": total_of(runs, "total_grams"),
             "nominal_grams": nominal,
             "trim_delta_grams": trim,
             "trim_delta_bp": ratio_bp_or_none(trim, nominal),
@@ -271,7 +258,7 @@ def moulding_yield_report(store: Store, period: str) -> dict[str, object]:
                     )
                     for row in runs
                 )
-                // _total(runs, "mould_count")
+                // total_of(runs, "mould_count")
                 if runs
                 else None
             ),

@@ -14,6 +14,7 @@ from creamline.summaries import (
     pick,
     records_by_code,
     sum_by,
+    total_of,
 )
 from creamline.units import date_of, ratio_bp
 
@@ -131,8 +132,8 @@ def gift_liability(store: Store, today: date) -> dict[str, object]:
     return as_of_report(
         today,
         open_gifts=len(rows),
-        unclaimed_boxes=_total(rows, "unclaimed_boxes"),
-        liability_cents=_total(rows, "liability_cents"),
+        unclaimed_boxes=total_of(rows, "unclaimed_boxes"),
+        liability_cents=total_of(rows, "liability_cents"),
         expiring_within_30d_cents=sum(
             int(str(row["liability_cents"]))
             for row in rows
@@ -142,10 +143,6 @@ def gift_liability(store: Store, today: date) -> dict[str, object]:
         lapsed_gifts=len(lapsed),
         gifts=rows,
     )
-
-
-def _total(rows: list[dict[str, object]], field: str) -> int:
-    return sum(int(str(row[field])) for row in rows)
 
 
 def _gift_row(gift: Record, plans: dict[str, Record], today: date) -> dict[str, object]:
