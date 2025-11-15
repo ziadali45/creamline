@@ -37,6 +37,7 @@ from creamline.summaries import (
     period_rows,
     ratio_bp_or_none,
     records_by_code,
+    sorted_codes,
 )
 from creamline.units import WEEKDAYS, minutes_of_day, period_bounds, previous_period, ratio_bp
 
@@ -117,7 +118,7 @@ def _identity(loads: list[Record]) -> dict[str, object]:
         "sealed_loads": sealed,
         "seal_coverage_bp": ratio_bp_or_none(sealed, len(loads)),
         "duplicate_seals": [
-            {"seal_number": seal, "loads": sorted(str(r["code"]) for r in group)}
+            {"seal_number": seal, "loads": sorted_codes(group)}
             for seal, group in sorted(seals.items())
             if len(group) > 1
         ],

@@ -31,6 +31,7 @@ from creamline.summaries import (
     period_rows,
     ratio_bp_or_none,
     records_by_code,
+    sorted_codes,
 )
 from creamline.units import date_of, period_bounds, ratio_bp
 from creamline.units import int_field as _n
@@ -156,7 +157,7 @@ def consent_headroom_report(store: Store, period: str) -> dict[str, object]:
         store, "consent_result", "sampled_on", period, only_statuses=("recorded",)
     )
     joined = [row for row in results if str(row["consent"]) in consents]
-    orphans = sorted(str(row["code"]) for row in results if str(row["consent"]) not in consents)
+    orphans = sorted_codes(results, lambda row: str(row["consent"]) not in consents)
     by_consent = grouped_by(joined, "consent")
     parameters = [
         _parameter_row(consents[code], sorted(rows, key=lambda r: str(r["sampled_on"])), start, end)

@@ -37,6 +37,7 @@ from creamline.summaries import (
     period_report,
     period_rows,
     ratio_bp_or_none,
+    sorted_codes,
     sum_by,
 )
 from creamline.units import date_of, period_bounds, ratio_bp, weighted_average_bp
@@ -117,7 +118,7 @@ def _boiler_row(code: str, rows: list[Record]) -> dict[str, object]:
         "mean_water_level_bp": level["mean"],
         "blowdown_minutes": sum(_n(row, "blowdown_minutes") for row in rows),
         "treatment_ml": sum(_n(row, "treatment_ml") for row in rows),
-        "flagged_logs": sorted(str(row["code"]) for row in rows if boiler_flags(row)),
+        "flagged_logs": sorted_codes(rows, lambda row: bool(boiler_flags(row))),
     }
 
 

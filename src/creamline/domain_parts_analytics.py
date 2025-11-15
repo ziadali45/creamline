@@ -25,6 +25,7 @@ from creamline.summaries import (
     period_rows,
     ratio_bp_or_none,
     records_by_code,
+    sorted_codes,
     sum_by,
 )
 from creamline.units import period_bounds
@@ -160,7 +161,7 @@ def spare_parts_economics_report(store: Store, period: str) -> dict[str, object]
         receipt_spend_by_supplier=dict(
             sorted(sum_by(receipts, "supplier_name", receipt_spend).items())
         ),
-        receipts_above_current_cost=sorted(str(row["code"]) for row in dearer),
+        receipts_above_current_cost=sorted_codes(dearer),
         active_stock_value_cents=stock_value,
         obsolete_stock_value_cents=sum(
             int(str(row["stock_value_cents"])) for row in part_rows if row["status"] != "active"

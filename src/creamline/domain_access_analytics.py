@@ -27,6 +27,7 @@ from creamline.summaries import (
     period_report,
     ranked_by,
     ratio_bp_or_none,
+    sorted_codes,
     sorted_counts,
     sum_by,
 )
@@ -116,7 +117,7 @@ def _actor_section(actors: list[Record], period: str, end: date) -> dict[str, ob
         ),
         "without_email": codes_where(active, lambda row: not row["email"]),
         "shared_emails": [
-            {"email": email, "actors": sorted(str(row["code"]) for row in rows)}
+            {"email": email, "actors": sorted_codes(rows)}
             for email, rows in sorted(emails.items())
             if len(rows) > 1
         ],

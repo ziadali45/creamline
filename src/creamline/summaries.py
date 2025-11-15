@@ -24,6 +24,7 @@ def merged_summary(store: Store, extra: dict[str, object], **entities: str) -> d
 
 
 _T = TypeVar("_T")
+_Row = TypeVar("_Row", bound=Mapping[str, object])
 
 
 def pick(row: Mapping[str, _T], *fields: str) -> dict[str, _T]:
@@ -51,10 +52,7 @@ def due_within(
     *,
     include_overdue: bool = False,
 ) -> list[Record]:
-    """Records due from today, horizon included; missing is not due.
-
-    ``include_overdue`` keeps expired rows. Input order preserved.
-    """
+    """Records due from today, horizon included; missing is not due."""
     horizon = (today + timedelta(days=within_days)).isoformat()
     return [
         row
@@ -94,8 +92,7 @@ def sorted_counts(
 ) -> dict[str, int]:
     """Counts keyed by field in sorted key order, one home.
 
-    ``missing`` buckets absent/empty values instead of dropping them;
-    without it the field reads exactly as count_by reads it.
+    ``missing`` buckets absent/empty values instead of dropping them.
     """
     key_field: str | Callable[[Mapping[str, object]], str]
     if missing is not None and isinstance(field, str):
@@ -123,9 +120,19 @@ def codes_of(rows: Iterable[Record]) -> set[str]:
     return {str(row["code"]) for row in rows}
 
 
+def sorted_codes(rows: Iterable[_Row], keep: Callable[[_Row], bool] | None = None) -> list[str]:
+    """Sorted codes of rows, optionally only those a predicate keeps.
+
+    The inline ``sorted(str(row["code"]) for row in ...)`` spelling
+    was restated per report; the rows and the predicate are the
+    information, the code extraction and order live here.
+    """
+    return sorted(str(row["code"]) for row in rows if keep is None or keep(row))
+
+
 def codes_where(rows: Iterable[Record], keep: Callable[[Record], bool]) -> list[str]:
     """Sorted codes of rows a report names for a missing piece."""
-    return sorted(str(row["code"]) for row in rows if keep(row))
+    return sorted_codes(rows, keep)
 
 
 def missing_codes(rows: Iterable[Record], present: Mapping[str, object]) -> list[str]:
@@ -138,10 +145,7 @@ def sum_by(
     key_field: str | Callable[[Mapping[str, object]], str],
     value: str | Callable[[Mapping[str, object]], int],
 ) -> dict[str, int]:
-    """Integer totals by field or derived key; missing value is zero.
-
-    Callable key/value carry grouping and amount derivations.
-    """
+    """Integer totals by field or derived key; missing value is zero."""
     totals: dict[str, int] = {}
     for row in rows:
         key = key_field(row) if callable(key_field) else str(row[key_field])
@@ -161,10 +165,7 @@ def line_totals(rows: Iterable[Record], parent_field: str) -> dict[str, int]:
 
 
 def latest_by(rows: Iterable[Record], key_field: str, *stamp_fields: str) -> dict[str, Record]:
-    """Latest record per key value, ordered by the stamp fields.
-
-    ISO date/time text sorts correctly; the field list is the stamp.
-    """
+    """Latest record per key value, ordered by the stamp fields."""
     latest: dict[str, Record] = {}
     for row in rows:
         key = str(row[key_field])

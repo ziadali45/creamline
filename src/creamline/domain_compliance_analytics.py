@@ -29,6 +29,7 @@ from creamline.summaries import (
     in_period,
     period_report,
     ratio_bp_or_none,
+    sorted_codes,
     sorted_counts,
 )
 from creamline.units import date_of, delta_bp, period_bounds, previous_period
@@ -180,7 +181,7 @@ def _action_figures(actions: list[Record], period: str, end: date) -> dict[str, 
             "delta_bp": delta_bp(len(done_in_period), len(previous_done)),
         },
         "open_backlog_at_period_end": {
-            "actions": sorted(str(row["code"]) for row in backlog),
+            "actions": sorted_codes(backlog),
             "age_days": distribution(ages),
             "over_30_days": sorted(
                 str(row["code"])
@@ -238,7 +239,7 @@ def _certificate_figures(certificates: list[Record], period: str, end: date) -> 
         },
         "register_by_status": sorted_counts(certificates, "status", missing="unstated"),
         "active_cover_at_period_end": {
-            "certificates": sorted(str(row["code"]) for row in covering),
+            "certificates": sorted_codes(covering),
             "by_kind": sorted_counts(covering, "kind", missing="unstated"),
             "kinds_without_cover": [kind for kind in _KINDS if kind not in covered_kinds],
             "expiry_buckets": {

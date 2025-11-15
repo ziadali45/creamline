@@ -29,6 +29,7 @@ from creamline.summaries import (
     period_rows,
     pick,
     ratio_bp_or_none,
+    sorted_codes,
 )
 from creamline.units import date_of, minutes_of_day
 from creamline.units import int_value as _n
@@ -148,8 +149,8 @@ def excursion_severity_report(store: Store, period: str) -> dict[str, object]:
     for row in severity:
         by_store_groups.setdefault(str(row["cold_store"]), []).append(row)
     assessed = sum(1 for row in severity if row["assessment_code"] is not None)
-    open_codes = sorted(str(r["code"]) for r in severity if r["duration_minutes"] is None)
-    unassessed = sorted(str(r["code"]) for r in severity if r["assessment_code"] is None)
+    open_codes = sorted_codes(severity, lambda r: r["duration_minutes"] is None)
+    unassessed = sorted_codes(severity, lambda r: r["assessment_code"] is None)
     lags = [_n(r["assessment_lag_days"]) for r in severity if r["assessment_lag_days"] is not None]
     return period_report(
         period,

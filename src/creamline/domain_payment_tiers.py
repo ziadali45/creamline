@@ -43,6 +43,7 @@ from creamline.summaries import (
     period_report,
     period_rows,
     ratio_bp_or_none,
+    sorted_codes,
 )
 from creamline.units import period_bounds, previous_period, ratio_bp
 
@@ -250,7 +251,7 @@ def payment_tier_report(store: Store, period: str) -> dict[str, object]:
         priced_loads=len(entries),
         priced_volume_ml=sum(e.volume for e in entries),
         priced_coverage_bp=ratio_bp_or_none(len(entries), len(paid)),
-        unpriced_loads=sorted(str(r["code"]) for r in unpriced),
+        unpriced_loads=sorted_codes(unpriced),
         unpriced_volume_ml=load_volume_ml(unpriced),
         unpriced_suppliers=sorted({str(r["supplier"]) for r in unpriced}),
         **head,
