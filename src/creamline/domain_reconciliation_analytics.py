@@ -31,6 +31,7 @@ from creamline.summaries import (
     period_report,
     ratio_bp_or_none,
     records_by_code,
+    sorted_codes,
     sorted_counts,
     sum_by,
 )
@@ -183,7 +184,7 @@ def _bank_figures(store: Store, period: str, end: date) -> dict[str, object]:
         "unmatched_over_30_days": sorted(code for code, age in ageing.items() if age > 30),
         "oldest_unmatched": {"code": oldest, "days": ageing[oldest]} if oldest else None,
         "duplicate_amounts": [
-            {"amount_cents": int(amount), "codes": sorted(str(r["code"]) for r in rows)}
+            {"amount_cents": int(amount), "codes": sorted_codes(rows)}
             for amount, rows in sorted(by_amount.items(), key=lambda item: int(item[0]))
             if len(rows) >= 2
         ],
@@ -193,7 +194,7 @@ def _bank_figures(store: Store, period: str, end: date) -> dict[str, object]:
 def _return_for_period(rows: list[Record], period: str) -> Record | None:
     live = [r for r in rows if str(r["period"]) == period and r["status"] != "void"]
     if len(live) > 1:
-        codes = ", ".join(sorted(str(row["code"]) for row in live))
+        codes = ", ".join(sorted_codes(live))
         raise conflict("vat_period_multiple", f"period {period} has live returns {codes}")
     return live[0] if live else None
 

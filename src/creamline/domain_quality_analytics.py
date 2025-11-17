@@ -28,6 +28,7 @@ from creamline.summaries import (
     period_report,
     period_rows,
     ratio_bp_or_none,
+    sorted_codes,
     sorted_counts,
 )
 from creamline.units import date_of, period_bounds
@@ -109,7 +110,7 @@ def _retained(store: Store, rows: list[Record], period: str, end: date) -> dict[
         "retention_days": distribution(
             _days(r, "sampled_on", date_of(r["retain_until"]) or end) for r in rows
         ),
-        "overdue_at_period_end_codes": sorted(str(r["code"]) for r in overdue),
+        "overdue_at_period_end_codes": sorted_codes(overdue),
         "overdue_grams": sum(_num(r, "quantity_grams") for r in overdue),
         "expiring_within_30d_after_end_codes": sorted(
             str(r["code"])
@@ -147,7 +148,7 @@ def _shelf_life(rows: list[Record], end: date) -> dict[str, object]:
         "packs_tested": sum(_num(r, "packs_tested") for r in rows),
         "storage_mdeg": distribution(_num(r, "storage_mdeg") for r in rows if r["storage_mdeg"]),
         "storage_unstated": sum(1 for r in rows if not r["storage_mdeg"]),
-        "running_overdue_to_conclude_codes": sorted(str(r["code"]) for r in overdue),
+        "running_overdue_to_conclude_codes": sorted_codes(overdue),
         "max_overdue_days": max(
             (
                 (end - (date_of(r["started_on"]) or end)).days - _num(r, "target_days")

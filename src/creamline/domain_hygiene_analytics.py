@@ -35,6 +35,7 @@ from creamline.summaries import (
     top_of,
 )
 from creamline.units import date_of, delta_bp, period_bounds, previous_period
+from creamline.units import int_field as _int
 
 _BASIS = {
     "swabs": "swabbed in period, void beside; pass flag tied to limit by validator",
@@ -48,10 +49,6 @@ _NEAR_LIMIT_BP, _UNVERIFIED_STALE_DAYS = 8000, 7
 _GAPS = dict.fromkeys(("swab_operator", "cleaning_duration_minutes",
                        "changeover_downtime_minutes", "pest_species",
                        "treatment_applied"))  # fmt: skip
-
-
-def _int(row: Record, field: str) -> int:
-    return int(str(row.get(field) or 0))
 
 
 def _margin_bp(row: Record) -> int:

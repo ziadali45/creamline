@@ -38,6 +38,7 @@ from creamline.summaries import (
     period_report,
     period_rows,
     ratio_bp_or_none,
+    sorted_codes,
     sorted_counts,
 )
 from creamline.units import period_bounds
@@ -200,7 +201,7 @@ def quotation_economics_report(store: Store, period: str) -> dict[str, object]:
             str(row["code"]) for row in quotes if not live.get(str(row["code"]))
         ),
         **margin_totals(rows),
-        unpriced_lines=sorted(str(row["code"]) for row in rows if row["list_cents"] is None),
+        unpriced_lines=sorted_codes(rows, lambda row: row["list_cents"] is None),
         by_status=margin_cells(rows, "status", "status"),
         by_product=margin_cells(rows, "product_name", "product_name"),
         by_channel=margin_cells(rows, "channel", "channel"),

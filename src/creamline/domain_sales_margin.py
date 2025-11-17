@@ -41,6 +41,7 @@ from creamline.summaries import (
     period_report,
     period_rows,
     ratio_bp_or_none,
+    sorted_codes,
     sorted_counts,
     sum_by,
 )
@@ -133,8 +134,8 @@ def sales_margin_report(store: Store, period: str) -> dict[str, object]:
             order_totals.get(str(row["code"]), 0) for row in by_status.get("cancelled", [])
         ),
         **totals,
-        unpriced_lines=sorted(str(row["code"]) for row in rows if row["list_cents"] is None),
-        zero_price_lines=sorted(str(row["code"]) for row in rows if not row["unit_price_cents"]),
+        unpriced_lines=sorted_codes(rows, lambda row: row["list_cents"] is None),
+        zero_price_lines=sorted_codes(rows, lambda row: not row["unit_price_cents"]),
         line_categories={
             name: categories.get(name, 0)
             for name in (
@@ -181,7 +182,7 @@ def sales_margin_report(store: Store, period: str) -> dict[str, object]:
         invoices_exact=sum(1 for value in invoice_variances if value == 0),
         invoices_over_order=sum(1 for value in invoice_variances if value > 0),
         invoices_under_order=sum(1 for value in invoice_variances if value < 0),
-        unlinked_invoices=sorted(str(row["code"]) for row in invoices if not row["order"]),
+        unlinked_invoices=sorted_codes(invoices, lambda row: not row["order"]),
         unlinked_invoice_cents=sum(
             int(str(row["amount_cents"] or 0)) for row in invoices if not row["order"]
         ),

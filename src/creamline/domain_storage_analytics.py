@@ -32,6 +32,7 @@ from creamline.summaries import (
     period_report,
     period_rows,
     ratio_bp_or_none,
+    sorted_codes,
     sorted_counts,
     sum_by,
 )
@@ -82,7 +83,7 @@ def _snapshot(silos: list[Record]) -> dict[str, object]:
             for r in silos
             if (ratio_bp_or_none(_ml(r, "current_ml"), _ml(r, "capacity_ml")) or 0) >= 9500
         ),
-        "empty_codes": sorted(str(r["code"]) for r in silos if _ml(r, "current_ml") == 0),
+        "empty_codes": sorted_codes(silos, lambda r: _ml(r, "current_ml") == 0),
         "contents_empty_but_holding": sorted(
             str(r["code"]) for r in silos if r["contents"] == "empty" and _ml(r, "current_ml") > 0
         ),
@@ -233,7 +234,7 @@ def _inputs(store: Store, period: str) -> dict[str, object]:
             str(row["code"]) for row in expiring
         ),
         "doses_at_risk_within_30d": sum(_ml(row, "doses") for row in expiring),
-        "active_but_overdue_at_period_end": sorted(str(row["code"]) for row in overdue),
+        "active_but_overdue_at_period_end": sorted_codes(overdue),
         "culture_shelf_life_days": distribution(shelf),
         "active_culture_remaining_days": distribution(
             ((date_of(row["expires_on"]) or end) - end).days for row in active_cultures

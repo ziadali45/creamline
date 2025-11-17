@@ -33,6 +33,7 @@ from creamline.summaries import (
     period_rows,
     ratio_bp_or_none,
     records_by_code,
+    sorted_codes,
     sorted_counts,
     sum_by,
     top_of,
@@ -146,7 +147,7 @@ def _waste_figures(store: Store, period: str, end: date) -> dict[str, object]:
         "by_contractor": _waste_cells(contractor_groups, total_grams, total_cost),
         "top_contractor": top_of(contractor_grams, total_grams, "grams"),
         "missing_transfer_notes": {
-            "collections": sorted(str(row["code"]) for row in note_missing),
+            "collections": sorted_codes(note_missing),
             "grams_share_bp": ratio_bp_or_none(
                 sum(int_field(row, "weight_grams") for row in note_missing), total_grams
             ),
@@ -204,9 +205,7 @@ def _carbon_figures(store: Store, period: str) -> dict[str, object]:
         "largest_record_share_bp": ratio_bp_or_none(ranked[0] if ranked else 0, total),
         "zero_kg_records": codes_where(kept, lambda row: not int_field(row, "kg_co2e")),
         "duplicate_cells": {
-            name: sorted(str(row["code"]) for row in rows)
-            for name, rows in sorted(cells.items())
-            if len(rows) > 1
+            name: sorted_codes(rows) for name, rows in sorted(cells.items()) if len(rows) > 1
         },
         "scopes_without_records": [name for name in _SCOPES if name not in by_scope],
         "sources_without_records": [name for name in _SOURCES if name not in by_source],
@@ -264,7 +263,7 @@ def _spill_figures(store: Store, period: str, end: date) -> dict[str, object]:
             lambda row: row["status"] == "closed" and not int_field(row, "cleanup_cost_cents"),
         ),
         "open_at_period_end": {
-            "spills": sorted(str(row["code"]) for row in open_at_end),
+            "spills": sorted_codes(open_at_end),
             "age_days": distribution(ages),
             "over_30_days": sorted(
                 str(row["code"])
