@@ -14,6 +14,7 @@ from creamline.commands import (
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_deviation_closure import deviation_closure_report
+from creamline.domain_haccp_lab_analytics import haccp_lab_report
 from creamline.domain_haccp_reports import (
     exercise_report,
     incident_register,
@@ -118,4 +119,10 @@ safety.period(
     "hygiene-analytics",
     "swab pass and margin, changeover verification, pest coverage",
     hygiene_analytics_report,
+)
+
+safety.period(
+    "haccp-lab-analytics",
+    "HACCP due cohort lateness and recurrence, lab limits and failures",
+    haccp_lab_report,
 )
