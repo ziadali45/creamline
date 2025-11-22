@@ -25,6 +25,7 @@ from creamline.domain_market import (
     subscription_retention,
     subscriptions_due,
 )
+from creamline.domain_market_analytics import market_analytics_report
 from creamline.domain_market_reports import (
     credit_ledger,
     gift_liability,
@@ -108,3 +109,8 @@ market.on(
     cohort_retention_report,
 )
 market.period("box-margin", "box margin by plan, substitutions, credit, waves", box_margin_report)
+market.period(
+    "market-analytics",
+    "stall sales fee cover, product and payment mix, off-day lines",
+    market_analytics_report,
+)
