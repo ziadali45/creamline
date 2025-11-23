@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 from calendar import monthrange
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
 
@@ -180,6 +180,12 @@ def days_between(start: date, end: date) -> int:
     return (end - start).days
 
 
+def span_days(first: object, last: object) -> int | None:
+    """Whole days last minus first; a missing end states None."""
+    start, end = date_of(first), date_of(last)
+    return (end - start).days if start and end else None
+
+
 def ratio_bp(part: int, whole: int) -> int:
     """Basis-point ratio, rounded half up; a zero whole is refused.
 
@@ -208,6 +214,27 @@ def delta_bp(current: int, previous: int) -> int | None:
         return None
     delta = current - previous
     return delta * 10_000 // previous if delta >= 0 else -((-delta) * 10_000 // previous)
+
+
+def per_of(total: int, denominator: int, scale: int = 1) -> int | None:
+    """``total * scale // denominator``, floored; zero base is None.
+
+    The per-unit spelling restated per report (per kg, per visitor,
+    tenths, per 1000L); numerator, denominator and scale are the
+    information, the floor and the empty-base None live here.
+    """
+    return total * scale // denominator if denominator else None
+
+
+def mean_of(values: Iterable[int]) -> int | None:
+    """Floor-divided signed mean; empty is None, never a silent zero."""
+    held = list(values)
+    return sum(held) // len(held) if held else None
+
+
+def delta_or_none(current: int | None, previous: int | None) -> int | None:
+    """Delta bp, or None when either side does not exist."""
+    return None if current is None or previous is None else delta_bp(current, previous)
 
 
 def apply_bp(amount: int, basis_points: int) -> int:

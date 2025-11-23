@@ -35,7 +35,7 @@ from creamline.summaries import (
     sorted_counts,
     sum_by,
 )
-from creamline.units import date_of, period_bounds
+from creamline.units import date_of, period_bounds, span_days
 
 _RELIABILITY_BASIS = {
     "cohort": "start-dated in period per section; status read as it stands now",
@@ -54,11 +54,6 @@ def _day(row: Record, field: str) -> date | None:
     return date_of(row.get(field))
 
 
-def _gap(row: Record, start: str, end: str) -> int | None:
-    first, last = _day(row, start), _day(row, end)
-    return (last - first).days if first and last else None
-
-
 def _ints(row: Record, *fields: str) -> tuple[int, ...]:
     return tuple(int(str(row[field] or 0)) for field in fields)
 
@@ -68,7 +63,9 @@ def _done_cells(rows: list[Record], field: str) -> list[dict[str, object]]:
     for key, group in sorted(grouped_by(rows, field).items()):
         done = [row for row in group if row["status"] == "done"]
         cycles = [
-            gap for row in done if (gap := _gap(row, "opened_on", "completed_on")) is not None
+            gap
+            for row in done
+            if (gap := span_days(row.get("opened_on"), row.get("completed_on"))) is not None
         ]
         cells.append(
             {
@@ -85,9 +82,17 @@ def _done_cells(rows: list[Record], field: str) -> list[dict[str, object]]:
 def _order_section(store: Store, period: str, end: date) -> dict[str, object]:
     orders = period_rows(store, "work_order", "opened_on", period)
     done = [row for row in orders if row["status"] == "done"]
-    cycles = [gap for row in done if (gap := _gap(row, "opened_on", "completed_on")) is not None]
+    cycles = [
+        gap
+        for row in done
+        if (gap := span_days(row.get("opened_on"), row.get("completed_on"))) is not None
+    ]
     judged = [row for row in done if _day(row, "due_on") and _day(row, "completed_on")]
-    late = [gap for row in judged if (gap := _gap(row, "due_on", "completed_on")) and gap > 0]
+    late = [
+        gap
+        for row in judged
+        if (gap := span_days(row.get("due_on"), row.get("completed_on"))) and gap > 0
+    ]
     open_rows = [row for row in orders if row["status"] in ("open", "in_progress")]
     ages = [(end - opened).days for row in open_rows if (opened := _day(row, "opened_on"))]
     by_equipment = _done_cells(orders, "equipment")
@@ -135,7 +140,11 @@ def _task_section(store: Store, period: str) -> dict[str, object]:
     tasks = period_rows(store, "maintenance_task", "due_on", period)
     done = [row for row in tasks if row["status"] == "done"]
     judged = [row for row in done if _day(row, "done_on")]
-    late = [gap for row in judged if (gap := _gap(row, "due_on", "done_on")) and gap > 0]
+    late = [
+        gap
+        for row in judged
+        if (gap := span_days(row.get("due_on"), row.get("done_on"))) and gap > 0
+    ]
     keys = {
         (str(row["equipment"]), str(row["task_type"]), str(row["due_on"]))
         for row in store.all_records("maintenance_task")

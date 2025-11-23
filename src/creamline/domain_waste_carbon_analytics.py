@@ -38,7 +38,7 @@ from creamline.summaries import (
     sum_by,
     top_of,
 )
-from creamline.units import date_of, delta_bp, int_field, period_bounds, previous_period
+from creamline.units import date_of, delta_bp, int_field, per_of, period_bounds, previous_period
 
 _BASIS = {
     "waste": "recorded collections dated in period; void counted beside, never in grams",
@@ -52,10 +52,6 @@ _DESTINATIONS = ("recycling", "composting", "animal_feed", "landfill", "hazardou
 _SCOPES = ("scope_1", "scope_2", "scope_3")
 _SOURCES = ("gas", "electricity", "diesel", "refrigerant", "milk_supply",
             "packaging", "transport", "other")  # fmt: skip
-
-
-def _per_kg(cost_cents: int, grams: int) -> int | None:
-    return cost_cents * 1000 // grams if grams else None
 
 
 def _waste_cells(
@@ -72,7 +68,7 @@ def _waste_cells(
             "grams_share_bp": ratio_bp_or_none(grams, total_grams),
             "cost_cents": cost,
             "cost_share_bp": ratio_bp_or_none(cost, total_cost),
-            "cents_per_kg": _per_kg(cost, grams),
+            "cents_per_kg": per_of(cost, grams, 1000),
         }
     return cells
 
@@ -130,7 +126,7 @@ def _waste_figures(store: Store, period: str, end: date) -> dict[str, object]:
         "void": len(dated) - len(kept),
         "weight_grams": distribution(int_field(row, "weight_grams") for row in kept),
         "cost_cents": distribution(int_field(row, "cost_cents") for row in kept),
-        "cents_per_kg": _per_kg(total_cost, total_grams),
+        "cents_per_kg": per_of(total_cost, total_grams, 1000),
         "diversion_bp": diversion_bp(by_destination) if total_grams else None,
         "landfill_share_bp": ratio_bp_or_none(by_destination.get("landfill", 0), total_grams),
         "hazardous_share_bp": ratio_bp_or_none(by_destination.get("hazardous", 0), total_grams),

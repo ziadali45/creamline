@@ -20,15 +20,10 @@ from creamline.declarations import Record
 from creamline.domain_cip_reports import failure_modes, grouped_pass_rates, pass_cell, reuse_cell
 from creamline.domain_operations_plant import achieved_concentration_bp
 from creamline.store_api import Store
-from creamline.units import date_of, period_bounds, previous_period, ratio_bp
+from creamline.units import date_of, mean_of, period_bounds, previous_period, ratio_bp
 from creamline.units import stored_int_field as _n
 
 FAILURE_MODES = ("concentration", "temperature", "contact", "rinse_ph")
-
-
-def _mean(values: list[int]) -> int | None:
-    """Floor-divided signed mean; empty is None, never a silent zero."""
-    return sum(values) // len(values) if values else None
 
 
 def _streak_row(equipment: str, group: list[Record]) -> dict[str, object]:
@@ -54,10 +49,10 @@ def _deviations(runs: list[Record], recipes: dict[str, Record]) -> dict[str, obj
         for recipe, run in joined
     ]
     out: dict[str, object] = {"measured_runs": len(joined)}
-    out["mean_concentration_deviation_bp"] = _mean(conc)
-    out["mean_abs_concentration_deviation_bp"] = _mean([abs(d) for d in conc])
-    out["mean_temperature_above_min_mdeg"] = _mean(temp)
-    out["mean_abs_temperature_deviation_mdeg"] = _mean([abs(d) for d in temp])
+    out["mean_concentration_deviation_bp"] = mean_of(conc)
+    out["mean_abs_concentration_deviation_bp"] = mean_of([abs(d) for d in conc])
+    out["mean_temperature_above_min_mdeg"] = mean_of(temp)
+    out["mean_abs_temperature_deviation_mdeg"] = mean_of([abs(d) for d in temp])
     return out
 
 
@@ -151,7 +146,7 @@ def _dose_cell(pairs: list[Pair]) -> dict[str, object]:
     ]
     cell: dict[str, object] = {"doses": len(pairs), "cycles": len(cycles), "dosed_ml": dosed}
     cell.update(active_chemical_ml=active, cost_cents_per_cycle=None)
-    cell["mean_achieved_deviation_bp"] = _mean(deviation)
+    cell["mean_achieved_deviation_bp"] = mean_of(deviation)
     cell.update(
         dose_ml_per_cycle=dosed // len(cycles) if cycles else None,
         active_ml_per_cycle=active // len(cycles) if cycles else None,
@@ -203,7 +198,7 @@ def _alarms(alarms: list[Record], cycles: int) -> dict[str, object]:
     by_type = _s.count_by(alarms, "alarm_type")
     out: dict[str, object] = {"alarms_raised": len(alarms), "alarms_cleared": len(closed)}
     out["alarms_open"] = sum(1 for r in alarms if r["status"] != "cleared")
-    out["mean_days_to_close"] = _mean(closed)
+    out["mean_days_to_close"] = mean_of(closed)
     out["median_days_to_close"] = _s.median_of(closed)
     out["alarms_per_100_cycles_bp"] = _s.ratio_bp_or_none(len(alarms), cycles)
     out["by_alarm_type"] = dict(sorted(by_type.items()))

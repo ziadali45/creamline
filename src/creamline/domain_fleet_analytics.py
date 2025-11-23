@@ -36,7 +36,7 @@ from creamline.summaries import (
     ratio_bp_or_none,
     sorted_counts,
 )
-from creamline.units import date_of
+from creamline.units import date_of, per_of
 
 PRECHECK_ITEMS = ("tyres_ok", "lights_ok", "refrigeration_ok")
 REPEAT_FAILURE_MINIMUM = 2
@@ -145,18 +145,14 @@ def _handover_timing(
     }
 
 
-def _per_completed_run(amount: object, runs_done: int) -> int | None:
-    return int(str(amount)) // runs_done if runs_done else None
-
-
 def _fuel_run_row(vehicle: str, group: list[Record], runs_done: int) -> dict[str, object]:
     cell = fuel_cell(group)
     return {
         "vehicle": vehicle,
         **cell,
         "completed_runs": runs_done,
-        "cost_cents_per_completed_run": _per_completed_run(cell["cost_cents"], runs_done),
-        "litres_ml_per_completed_run": _per_completed_run(cell["litres_ml"], runs_done),
+        "cost_cents_per_completed_run": per_of(int(str(cell["cost_cents"])), runs_done),
+        "litres_ml_per_completed_run": per_of(int(str(cell["litres_ml"])), runs_done),
     }
 
 

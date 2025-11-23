@@ -32,7 +32,15 @@ from creamline.summaries import (
     sorted_counts,
     top_of,
 )  # fmt: skip
-from creamline.units import WEEKDAYS, date_of, delta_bp, int_field, period_bounds, previous_period
+from creamline.units import (
+    WEEKDAYS,
+    date_of,
+    delta_or_none,
+    int_field,
+    period_bounds,
+    previous_period,
+    span_days,
+)
 
 _BASIS = {
     "checks": "due in period, status as stands; lateness checked_on minus due_on",
@@ -48,15 +56,6 @@ _ANALYTES = ("listeria", "salmonella", "ecoli", "somatic_cell",
 _NEAR_LIMIT_BP, _OPEN_STALE_DAYS = 8000, 7
 _GAPS = dict.fromkeys(("checker", "check_duration_minutes", "sample_turnaround_hours",
                        "lab_method", "retest_of"))  # fmt: skip
-
-
-def _delta(current: int | None, previous: int | None) -> int | None:
-    return None if current is None or previous is None else delta_bp(current, previous)
-
-
-def _span_days(row: Record, start: str, end: str) -> int | None:
-    first, last = date_of(row.get(start)), date_of(row.get(end))
-    return (last - first).days if first and last else None
 
 
 def _utilisation_bp(row: Record) -> int | None:
@@ -88,7 +87,9 @@ def _check_figures(store: Store, period: str, end: date) -> dict[str, object]:
     done = [row for row in cohort if row["status"] == "done"]
     passed = [row for row in done if row["result"] == "pass"]
     failed = [row for row in done if row["result"] == "fail"]
-    lateness = [d for r in done if (d := _span_days(r, "due_on", "checked_on")) is not None]
+    lateness = [
+        d for r in done if (d := span_days(r.get("due_on"), r.get("checked_on"))) is not None
+    ]
     open_rows = [r for r in cohort if r["status"] in ("pending", "overdue")
                  and str(r["due_on"]) <= end.isoformat()]  # fmt: skip
     ages = [(end - due).days for row in open_rows if (due := date_of(row["due_on"]))]
@@ -120,9 +121,9 @@ def _check_figures(store: Store, period: str, end: date) -> dict[str, object]:
         "lateness_days": distribution(lateness),
         "on_time_bp": ratio_bp_or_none(sum(1 for d in lateness if d <= 0), len(lateness)),
         "done_late": sorted_codes(
-            [r for r in done if (_span_days(r, "due_on", "checked_on") or 0) > 0]),
+            [r for r in done if (span_days(r.get("due_on"), r.get("checked_on")) or 0) > 0]),
         "done_early": sorted_codes(
-            [r for r in done if (_span_days(r, "due_on", "checked_on") or 0) < 0]),
+            [r for r in done if (span_days(r.get("due_on"), r.get("checked_on")) or 0) < 0]),
         "done_without_checked_on": codes_where(done, lambda r: not r.get("checked_on")),
         "checked_on_without_done": codes_where(
             cohort, lambda r: bool(r.get("checked_on")) and r["status"] != "done"),
@@ -148,7 +149,7 @@ def _check_figures(store: Store, period: str, end: date) -> dict[str, object]:
             cohort, lambda r: WEEKDAYS[day.weekday()] if (day := date_of(r["due_on"])) else ""),
         "active_due_days": len(due_days), "due_day_gaps": distribution(gaps),
         "previous_count": len(previous), "previous_pass_bp": previous_pass,
-        "pass_bp_delta_bp": _delta(pass_bp, previous_pass),
+        "pass_bp_delta_bp": delta_or_none(pass_bp, previous_pass),
     }  # fmt: skip
     return figures
 
@@ -273,7 +274,7 @@ def _lab_figures(store: Store, period: str) -> dict[str, object]:
         "active_sample_days": len(sampled_days), "sample_day_gaps": distribution(gaps),
         "previous_samples": len(previous_samples),
         "previous_failure_bp": previous_failure,
-        "failure_bp_delta_bp": _delta(failure_bp, previous_failure),
+        "failure_bp_delta_bp": delta_or_none(failure_bp, previous_failure),
     }  # fmt: skip
     return figures
 

@@ -26,23 +26,13 @@ from creamline.summaries import (
     ratio_bp_or_none,
     records_by_code,
 )
-from creamline.units import date_of, period_bounds
+from creamline.units import date_of, per_of, period_bounds, span_days
 from creamline.units import int_field as _num
-
-
-def _gap_days(start: object, end: object) -> int | None:
-    first, last = date_of(start), date_of(end)
-    return (last - first).days if first and last else None
-
-
-def _per_kg(cents: int, manifest_grams: int) -> int | None:
-    """Cents per manifest kilogram; no manifest weight states None."""
-    return cents * 1000 // manifest_grams if manifest_grams else None
 
 
 def _lead(rows: list[Record], start: str, end: str) -> dict[str, object]:
     """Booked/departed/arrived lead days; missing ends excluded."""
-    gaps = [gap for row in rows if (gap := _gap_days(row.get(start), row.get(end))) is not None]
+    gaps = [gap for row in rows if (gap := span_days(row.get(start), row.get(end))) is not None]
     return {**distribution(gaps), "missing_end": len(rows) - len(gaps)}
 
 
@@ -104,7 +94,7 @@ def _document_state(
             "shipped_on": shipped_on[str(doc["consignment"])],
         }
         for doc in documents
-        if (gap := _gap_days(shipped_on[str(doc["consignment"])], doc.get("issued_on"))) is not None
+        if (gap := span_days(shipped_on[str(doc["consignment"])], doc.get("issued_on"))) is not None
         and gap > 0
     ]
     return [row for row in incomplete if row["missing_kinds"]], late
@@ -149,10 +139,10 @@ def _lane_row(
         "freight_bookings": len(freight),
         "freight_cents": freight_cents,
         "insurance_cents": insurance,
-        "freight_cents_per_kg": _per_kg(freight_cents, manifest),
+        "freight_cents_per_kg": per_of(freight_cents, manifest, 1000),
         "freight_by_mode": count_by(freight, "mode"),
         "freight_by_status": count_by(freight, "status"),
-        "insurance_cents_per_kg": _per_kg(insurance, manifest),
+        "insurance_cents_per_kg": per_of(insurance, manifest, 1000),
         "carriers": sorted({str(row["carrier"]) for row in freight}),
         "without_freight": sorted(
             str(r["code"]) for r in consignments if str(r["code"]) not in freighted
@@ -163,7 +153,7 @@ def _lane_row(
         "booked_to_shipped_days": distribution(
             gap
             for row in freight
-            if (gap := _gap_days(row.get("booked_on"), shipped[str(row["consignment"])]))
+            if (gap := span_days(row.get("booked_on"), shipped[str(row["consignment"])]))
             is not None
         ),
         "documents_complete": len(consignments) - len(incomplete),

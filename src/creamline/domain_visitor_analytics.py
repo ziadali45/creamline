@@ -23,19 +23,10 @@ from creamline.summaries import (
     records_by_code,
 )
 from creamline.units import int_field as _num
-from creamline.units import period_bounds
+from creamline.units import per_of, period_bounds
 
 ATTENDED_TOUR = ("checked_in", "completed")
 RECORDED = ("recorded",)
-
-
-def _per(total: int, count: int) -> int | None:
-    """Floor-divided per-unit figure; no denominator states None."""
-    return total // count if count else None
-
-
-def _tenths(total: int, count: int) -> int | None:
-    return total * 10 // count if count else None
 
 
 def _key(name: object, on: object) -> tuple[str, str]:
@@ -52,7 +43,7 @@ def _feedback_cell(rows: list[Record]) -> dict[str, object]:
     return {
         "responses": len(rows),
         "rating_counts": {str(star): ratings.count(star) for star in range(1, 6)},
-        "mean_rating_tenths": _tenths(sum(ratings), len(ratings)),
+        "mean_rating_tenths": per_of(sum(ratings), len(ratings), 10),
         "median_rating": median_of(ratings),
         "would_return": sum(1 for r in rows if _num(r, "would_return")),
         "would_return_bp": ratio_bp_or_none(
@@ -177,7 +168,7 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
                 for r in tours
                 if r["status"] != "cancelled"
             ),
-            "mean_party_tenths": _tenths(tour_visitors, len(attended_tours)),
+            "mean_party_tenths": per_of(tour_visitors, len(attended_tours), 10),
         },
         tastings={
             "sessions": len(sessions),
@@ -191,7 +182,7 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
             "seat_utilisation_bp": ratio_bp_or_none(seats_booked, seats_offered),
             "revenue_cents": tasting_revenue,
             "sessions_held": sum(1 for r in sessions if r["status"] == "held"),
-            "mean_seats_attended_tenths": _tenths(tasting_visitors, len(sessions)),
+            "mean_seats_attended_tenths": per_of(tasting_visitors, len(sessions), 10),
         },
         tasting_conversion={
             "matched_tour_parties": matched,
@@ -210,10 +201,10 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
         revenue={
             "experience_revenue_cents": revenue,
             "experience_visitors": experience_visitors,
-            "revenue_per_visitor_cents": _per(revenue, experience_visitors),
-            "tour_cents_per_tour_visitor": _per(tour_revenue, tour_visitors),
-            "tasting_cents_per_seat": _per(tasting_revenue, tasting_visitors),
-            "event_cents_per_guest": _per(event_revenue, event_guests),
+            "revenue_per_visitor_cents": per_of(revenue, experience_visitors),
+            "tour_cents_per_tour_visitor": per_of(tour_revenue, tour_visitors),
+            "tasting_cents_per_seat": per_of(tasting_revenue, tasting_visitors),
+            "event_cents_per_guest": per_of(event_revenue, event_guests),
             "pass_sales_proxy_cents": sum(
                 _num(row, "price_cents")
                 for row in passes
@@ -225,8 +216,8 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
             "assignments": len(assignments),
             "guides_with_assignments": len(guide_rows),
             "total_visitors_led": sum(int(str(r["visitors_led"])) for r in guide_rows),
-            "mean_tours_per_guide_tenths": _tenths(
-                sum(int(str(r["tours_assigned"])) for r in guide_rows), len(guide_rows)
+            "mean_tours_per_guide_tenths": per_of(
+                sum(int(str(r["tours_assigned"])) for r in guide_rows), len(guide_rows), 10
             ),
             "cancelled_assignments": sum(1 for row in assignments if row["status"] == "cancelled"),
             "assigned_minutes": sum(int(str(row["assigned_minutes"])) for row in guide_rows),
@@ -271,7 +262,7 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
                 1 for row in incidents if row["severity"] in ("major", "critical")
             ),
             "visitor_denominator": denominator,
-            "per_1000_visitors_x100": _per(len(incidents) * 100_000, denominator),
+            "per_1000_visitors_x100": per_of(len(incidents) * 100_000, denominator),
             "bp_of_visitors": ratio_bp_or_none(len(incidents), denominator),
         },
         basis={

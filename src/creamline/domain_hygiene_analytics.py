@@ -34,7 +34,7 @@ from creamline.summaries import (
     sum_by,
     top_of,
 )
-from creamline.units import date_of, delta_bp, period_bounds, previous_period
+from creamline.units import date_of, delta_or_none, period_bounds, previous_period
 from creamline.units import int_field as _int
 
 _BASIS = {
@@ -58,10 +58,6 @@ def _margin_bp(row: Record) -> int:
 
 def _age_days(end: date, row: Record, field: str) -> int | None:
     return (end - day).days if (day := date_of(row.get(field))) is not None else None
-
-
-def _delta(current: int | None, previous: int | None) -> int | None:
-    return None if current is None or previous is None else delta_bp(current, previous)
 
 
 def _live(rows: list[Record]) -> list[Record]:
@@ -126,7 +122,7 @@ def _swab_figures(store: Store, period: str) -> dict[str, object]:
         "swab_days": len(days), "gap_days": distribution(gaps),
         "previous_count": len(previous),
         "previous_pass_bp": previous_pass,
-        "pass_bp_delta_bp": _delta(pass_bp, previous_pass),
+        "pass_bp_delta_bp": delta_or_none(pass_bp, previous_pass),
     }  # fmt: skip
     return figures
 
@@ -181,7 +177,7 @@ def _changeover_figures(store: Store, period: str, end: date) -> dict[str, objec
         "repeat_pairs": {pair: n for pair, n in pairs.items() if n >= 2},
         "previous_count": len(previous),
         "previous_verification_bp": previous_bp,
-        "verification_bp_delta_bp": _delta(verification_bp, previous_bp),
+        "verification_bp_delta_bp": delta_or_none(verification_bp, previous_bp),
     }  # fmt: skip
     return figures
 
@@ -265,7 +261,7 @@ def _pest_figures(store: Store, period: str, end: date) -> dict[str, object]:
         "previous_count": len(previous), "previous_findings": previous_findings,
         "findings_delta": findings - previous_findings,
         "previous_coverage_bp": previous_coverage,
-        "coverage_bp_delta_bp": _delta(coverage_bp, previous_coverage),
+        "coverage_bp_delta_bp": delta_or_none(coverage_bp, previous_coverage),
     }  # fmt: skip
     return figures
 
