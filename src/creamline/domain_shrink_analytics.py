@@ -42,7 +42,7 @@ from creamline.summaries import (
     ranked_by,
     ratio_bp_or_none,
 )
-from creamline.units import date_of, period_bounds
+from creamline.units import date_of, per_of, period_bounds
 from creamline.units import int_field as _num
 
 
@@ -82,7 +82,7 @@ def _wastage_section(rows: list[Record], expected: int, counted: int) -> dict[st
         "repeat_products": [
             row["product_name"] for row in by_product if int(str(row["lines"])) >= 2
         ],
-        "mean_line_cents": cents // len(rows) if rows else None,
+        "mean_line_cents": per_of(cents, len(rows)),
         "largest_line_cents": max((wastage_value_cents(r) for r in rows), default=None),
     }
 
@@ -183,7 +183,7 @@ def _till_section(rows: list[Record]) -> dict[str, object]:
         "abs_variance_cents": abs_total,
         "shortage_cents": -sum(min(v, 0) for v in variances),
         "variance_bp_of_expected": ratio_bp_or_none(abs_total, expected),
-        "abs_variance_cents_per_1000_expected": abs_total * 1000 // expected if expected else None,
+        "abs_variance_cents_per_1000_expected": per_of(abs_total, expected, 1000),
         "variance_distribution_cents": distribution(variances),
         "abs_variance_distribution_cents": distribution([abs(v) for v in variances]),
         "tolerance_cents": TILL_TOLERANCE_CENTS,
@@ -219,7 +219,7 @@ def _markdown_section(promos: list[Record], period: str) -> dict[str, object]:
         "whole_shop": sum(1 for p, _ in overlapping if not p["product_name"]),
         "promo_days_in_period": promo_days,
         "promo_days_per_period_day_bp": ratio_bp_or_none(promo_days, period_days),
-        "days_weighted_discount_bp": weighted // promo_days if promo_days else None,
+        "days_weighted_discount_bp": per_of(weighted, promo_days),
         "discount_bp_distribution": distribution([_num(p, "discount_bp") for p, _ in overlapping]),
         "deepest_discount_bp": max((_num(p, "discount_bp") for p, _ in overlapping), default=None),
         "discount_share_of_sales_bp": None,
@@ -234,7 +234,7 @@ def _refund_section(rows: list[Record], expected: int) -> dict[str, object]:
         "units": sum(_num(r, "units") for r in rows),
         "refund_cents": cents,
         "refund_rate_bp_of_expected_takings": ratio_bp_or_none(cents, expected),
-        "mean_refund_cents": cents // len(rows) if rows else None,
+        "mean_refund_cents": per_of(cents, len(rows)),
         "by_reason": _share_rows(rows, "reason", lambda r: _num(r, "refund_cents")),
         "by_condition": count_by(rows, "condition"),
         "resalable_share_bp": ratio_bp_or_none(resalable, len(rows)),

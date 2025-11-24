@@ -34,7 +34,7 @@ from creamline.summaries import (
     period_rows,
     ratio_bp_or_none,
 )
-from creamline.units import date_of, minutes_of_day, period_bounds
+from creamline.units import date_of, minutes_of_day, per_of, period_bounds
 
 NIGHT_WINDOWS = ((0, 360), (1320, 1440))
 
@@ -251,9 +251,9 @@ def labour_cost_report(store: Store, period: str) -> dict[str, object]:
             "milk_ml": milk_ml,
             "cheese_grams": cheese_g,
             "labour_cost_cents": total_cost,
-            "cents_per_batch": total_cost // batches if batches else None,
-            "cents_per_1000l_milk": total_cost * 1_000_000 // milk_ml if milk_ml else None,
-            "cents_per_kg_cheese": total_cost * 1000 // cheese_g if cheese_g else None,
+            "cents_per_batch": per_of(total_cost, batches),
+            "cents_per_1000l_milk": per_of(total_cost, milk_ml, 1_000_000),
+            "cents_per_kg_cheese": per_of(total_cost, cheese_g, 1000),
             "basis": "priced shift cost + approved overtime; batches by "
             "started_on in period (no completed_on field exists)",
         },

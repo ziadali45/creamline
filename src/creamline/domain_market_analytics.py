@@ -35,7 +35,15 @@ from creamline.summaries import (
     top_of,
     total_of,
 )
-from creamline.units import WEEKDAYS, date_of, delta_bp, int_field, period_bounds, previous_period
+from creamline.units import (
+    WEEKDAYS,
+    date_of,
+    delta_bp,
+    int_field,
+    per_of,
+    period_bounds,
+    previous_period,
+)
 
 _BASIS = {
     "sales": "sold in period, recorded; void counted beside, never in revenue",
@@ -94,8 +102,8 @@ def _stall_cell(
         "traded_bp": ratio_bp_or_none(len(on_day), days),
         "pitch_fees_cents": fees,
         "fee_cover_bp": ratio_bp_or_none(held, fees),
-        "revenue_per_market_day_cents": held // days if days else None,
-        "units_per_market_day": total_of(group, "units") // days if days else None,
+        "revenue_per_market_day_cents": per_of(held, days),
+        "units_per_market_day": per_of(total_of(group, "units"), days),
         "off_day_lines": codes_where(group, lambda r: _weekday(r) != str(stall["market_day"])),
     }  # fmt: skip
 
@@ -139,7 +147,7 @@ def market_analytics_report(store: Store, period: str) -> dict[str, object]:
         "void_lines": len(dated) - len(sales),
         "units": units,
         "revenue_cents": revenue,
-        "average_unit_price_cents": revenue // units if units else None,
+        "average_unit_price_cents": per_of(revenue, units),
         "line_value_cents": distribution(
             int_field(r, "units") * int_field(r, "unit_price_cents") for r in sales
         ),

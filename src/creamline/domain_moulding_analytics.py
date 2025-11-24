@@ -34,7 +34,7 @@ from creamline.summaries import (
     sorted_counts,
     total_of,
 )
-from creamline.units import date_of, period_bounds
+from creamline.units import date_of, mean_of, per_of, period_bounds
 from creamline.units import stored_int_field as _n
 
 _BASIS = {
@@ -112,8 +112,8 @@ def _press(runs: list[Record], cycles: list[Record]) -> dict[str, object]:
         "pressure_kpa_minutes_planned": sum(
             _n(row, "pressure_kpa") * _n(row, "minutes") for row in cycles
         ),
-        "planned_minutes_per_wheel_x100": planned * 100 // wheels if wheels else None,
-        "planned_minutes_per_kg_x100": planned * 100_000 // grams if grams else None,
+        "planned_minutes_per_wheel_x100": per_of(planned, wheels, 100),
+        "planned_minutes_per_kg_x100": per_of(planned, grams, 100_000),
         "cycles_per_run": distribution([len(by_run.get(str(run["code"]), [])) for run in runs]),
         "runs_without_cycles": missing_codes(runs, by_run),
         "labour_minutes": None,
@@ -217,9 +217,7 @@ def _wheels(runs: list[Record], wheels: list[Record]) -> dict[str, object]:
         "discarded": discarded,
         "discarded_bp": ratio_bp_or_none(discarded, len(cohort)),
         "deviation_from_target_grams": distribution(deviations),
-        "mean_abs_deviation_grams": (
-            sum(abs(value) for value in deviations) // len(deviations) if deviations else None
-        ),
+        "mean_abs_deviation_grams": (mean_of(abs(value) for value in deviations)),
         "runs_without_wheels": missing_codes(runs, by_run),
         "over_recorded_runs": sorted(
             str(run["code"])

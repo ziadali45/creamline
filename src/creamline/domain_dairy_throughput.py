@@ -33,7 +33,7 @@ from creamline.summaries import (
     sorted_counts,
     sum_by,
 )
-from creamline.units import date_of, period_bounds, previous_period, ratio_bp
+from creamline.units import date_of, per_of, period_bounds, previous_period, ratio_bp
 from creamline.units import int_field as num
 
 _BASIS = {
@@ -132,9 +132,9 @@ def _separator(store: Store, period: str) -> dict[str, object]:
         "calendar_days": calendar,
         "active_days": len(active),
         "active_day_share_bp": ratio_bp(len(active), calendar),
-        "runs_per_active_day_x100": len(runs) * 100 // len(active) if active else None,
+        "runs_per_active_day_x100": per_of(len(runs), len(active), 100),
         **totals,
-        "input_per_active_day_ml": totals["input_ml"] // len(active) if active else None,
+        "input_per_active_day_ml": per_of(totals["input_ml"], len(active)),
         "daily_input_ml": distribution(daily.values()),
         "cream_share_bp": ratio_bp_or_none(totals["cream_ml"], totals["input_ml"]),
         "skim_share_bp": ratio_bp_or_none(totals["skim_ml"], totals["input_ml"]),
@@ -231,7 +231,7 @@ def _churn(store: Store, period: str) -> dict[str, object]:
         "by_status": sorted_counts(live, "status"),
         "butter_grams": butter,
         "buttermilk_ml": buttermilk,
-        "buttermilk_ml_per_kg_butter": buttermilk * 1000 // butter if butter else None,
+        "buttermilk_ml_per_kg_butter": per_of(buttermilk, butter, 1000),
         "salt_bp_distribution": distribution(num(row, "salt_bp") for row in live),
         "salted_share_bp": ratio_bp_or_none(
             sum(1 for row in live if num(row, "salt_bp") > 0), len(live)
@@ -242,9 +242,7 @@ def _churn(store: Store, period: str) -> dict[str, object]:
         "recovery_weighted_bp": ratio_bp_or_none(
             judged_butter, sum(max_butter_grams(cream) for _, cream in judged)
         ),
-        "butter_grams_per_1000l_cream": (
-            judged_butter * 1_000_000 // cream_ml if cream_ml else None
-        ),
+        "butter_grams_per_1000l_cream": (per_of(judged_butter, cream_ml, 1_000_000)),
         "unjudged": sorted(unjudged),
     }
 

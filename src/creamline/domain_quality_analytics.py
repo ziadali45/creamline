@@ -31,7 +31,7 @@ from creamline.summaries import (
     sorted_codes,
     sorted_counts,
 )
-from creamline.units import date_of, period_bounds
+from creamline.units import date_of, mean_of, per_of, period_bounds
 from creamline.units import int_field as _num
 
 _BASIS = {
@@ -62,7 +62,7 @@ def _complaints(store: Store, rows: list[Record], end: date) -> dict[str, object
         by_severity[name] = {
             "complaints": len(group),
             "resolved": len(done),
-            "mean_resolution_days": sum(days) // len(days) if days else None,
+            "mean_resolution_days": mean_of(days),
             "unresolved": sum(1 for r in group if r["status"] in ("open", "investigating")),
         }
     lot_rows = [r for r in rows if r["lot_reference"]]
@@ -207,11 +207,11 @@ def _sensory(store: Store, panels: list[Record]) -> dict[str, object]:
         values = [_num(r, "score") for r in scores if r["attribute"] == name]
         by_attribute[name] = {
             "scores": len(values),
-            "mean_tenths": sum(values) * 10 // len(values) if values else None,
+            "mean_tenths": per_of(sum(values), len(values), 10),
             "spread": distribution(values),
             "low_scores_at_most_40": sum(1 for value in values if value <= 40),
         }
-    overall_tenths = sum(_num(r, "score") for r in scores) * 10 // len(scores) if scores else None
+    overall_tenths = per_of(sum(_num(r, "score") for r in scores), len(scores), 10)
     panellists: dict[str, dict[str, object]] = {}
     for name, group in sorted(grouped_by(scores, "panellist").items()):
         mean_tenths = sum(_num(r, "score") for r in group) * 10 // len(group)

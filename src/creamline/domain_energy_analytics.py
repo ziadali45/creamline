@@ -40,7 +40,7 @@ from creamline.summaries import (
     sorted_codes,
     sum_by,
 )
-from creamline.units import date_of, period_bounds, ratio_bp, weighted_average_bp
+from creamline.units import date_of, per_of, period_bounds, ratio_bp, weighted_average_bp
 from creamline.units import int_field as _n
 
 NATIVE_UNITS = {
@@ -50,14 +50,6 @@ NATIVE_UNITS = {
     "gas_m3": "m3_gas",
     "refrigerant_kg": "kg_refrigerant",
 }
-
-
-def _per(amount: int, milk_ml: int, cheese_grams: int) -> tuple[int | None, int | None]:
-    """Amount per 1000L milk and per kg cheese, integer floor, None if no base."""
-    return (
-        amount * 1_000_000 // milk_ml if milk_ml else None,
-        amount * 1000 // cheese_grams if cheese_grams else None,
-    )
 
 
 def _utility_row(
@@ -80,8 +72,10 @@ def _utility_row(
         if (day := date_of(row["reading_on"])) is not None and day.weekday() >= 5
     )
     total_cost = bucket.usage_cost_cents + standing_cents
-    qty_milk, qty_cheese = _per(bucket.quantity, milk_ml, cheese_grams)
-    cost_milk, cost_cheese = _per(total_cost, milk_ml, cheese_grams)
+    qty_milk = per_of(bucket.quantity, milk_ml, 1_000_000)
+    qty_cheese = per_of(bucket.quantity, cheese_grams, 1000)
+    cost_milk = per_of(total_cost, milk_ml, 1_000_000)
+    cost_cheese = per_of(total_cost, cheese_grams, 1000)
     row: dict[str, object] = {"utility": utility, "native_unit": NATIVE_UNITS.get(utility, utility)}
     row.update(readings=len(rows), quantity=bucket.quantity)
     row.update(priced_quantity=bucket.priced_quantity, unpriced_quantity=bucket.unpriced_quantity)
@@ -97,9 +91,9 @@ def _utility_row(
     )
     row.update(reading_days=len(daily), peak_day=peak_day or None, peak_day_quantity=peak_quantity)
     row.update(weekend_quantity=weekend, weekday_quantity=bucket.quantity - weekend)
-    row["weekend_mean_per_calendar_day"] = weekend // weekend_days if weekend_days else None
+    row["weekend_mean_per_calendar_day"] = per_of(weekend, weekend_days)
     weekday = bucket.quantity - weekend
-    row["weekday_mean_per_calendar_day"] = weekday // weekday_days if weekday_days else None
+    row["weekday_mean_per_calendar_day"] = per_of(weekday, weekday_days)
     row["weekend_share_bp"] = ratio_bp_or_none(weekend, bucket.quantity)
     row.update(quantity_per_1000l_milk=qty_milk, quantity_per_kg_cheese=qty_cheese)
     row.update(cost_cents_per_1000l_milk=cost_milk, cost_cents_per_kg_cheese=cost_cheese)
@@ -134,7 +128,7 @@ def _boiler_section(
         "equipment": equipment,
         "steam_kg": steam,
         "gas_m3": gas,
-        "steam_kg_per_gas_m3_x1000": steam * 1000 // gas if gas else None,
+        "steam_kg_per_gas_m3_x1000": per_of(steam, gas, 1000),
         "efficiency_basis": "site steam_kg per gas_m3 from utility readings; boiler_log has "
         "no fuel or steam-output field and utility_reading names no equipment, so a "
         "per-boiler efficiency cannot be derived and is not stated",

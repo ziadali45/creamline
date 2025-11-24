@@ -45,7 +45,7 @@ from creamline.summaries import (
     ratio_bp_or_none,
     sorted_codes,
 )
-from creamline.units import period_bounds, previous_period, ratio_bp
+from creamline.units import per_of, period_bounds, previous_period, ratio_bp
 
 _BANDS = ((0, 0, "base_only"), (1, 99, "premium_1_99bp"), (100, 299, "premium_100_299bp"),
           (300, None, "premium_300bp_plus"))  # fmt: skip
@@ -102,7 +102,7 @@ def _cell(entries: list[_Entry], total_value: int) -> dict[str, object]:
     return {"loads": len(entries), "volume_ml": volume, "value_cents": value,
             "premium_cents": sum(e.premium for e in entries),
             "value_share_bp": ratio_bp_or_none(value, total_value),
-            "effective_cents_per_litre": value * 1000 // volume if volume else None}  # fmt: skip
+            "effective_cents_per_litre": per_of(value, volume, 1000)}  # fmt: skip
 
 
 def _grouped(entries: list[_Entry], key: str, total: int) -> list[dict[str, object]]:
@@ -229,8 +229,8 @@ def _head(entries: list[_Entry]) -> dict[str, object]:
         "base_value_cents": sum(e.base_value for e in entries),
         "premium_cents": premium,
         "premium_share_bp": ratio_bp_or_none(premium, value),
-        "premium_cents_per_1000l": premium * 1_000_000 // volume if volume else None,
-        "effective_cents_per_litre": value * 1000 // volume if volume else None,
+        "premium_cents_per_1000l": per_of(premium, volume, 1_000_000),
+        "effective_cents_per_litre": per_of(value, volume, 1000),
         "price_cents_per_litre": distribution(e.price for e in entries),
     }
 

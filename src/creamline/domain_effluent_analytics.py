@@ -33,7 +33,7 @@ from creamline.summaries import (
     records_by_code,
     sorted_codes,
 )
-from creamline.units import date_of, period_bounds, ratio_bp
+from creamline.units import date_of, mean_of, per_of, period_bounds, ratio_bp
 from creamline.units import int_field as _n
 
 LOAD_FIELDS = {
@@ -100,7 +100,7 @@ def _parameter_row(
             if str(row["sampled_on"]) >= midpoint.isoformat()
         ],
     ]
-    means = [sum(half) // len(half) if half else None for half in halves]
+    means = [mean_of(half) for half in halves]
     delta = means[1] - means[0] if means[0] is not None and means[1] is not None else None
     sampled = {day for row in rows if (day := date_of(row["sampled_on"])) is not None}
     stats = distribution(values)
@@ -134,7 +134,7 @@ def _load_row(parameter: str, field: str, days: list[Record]) -> dict[str, objec
     row.update(unmeasured_days=len(days) - len(measured), measured_volume_ml=volume)
     row.update(load_grams=micrograms // 1_000_000, load_kg_x1000=micrograms // 1_000_000)
     row["load_kg"] = micrograms // 1_000_000_000
-    row["volume_weighted_mean_mg_per_litre"] = micrograms // volume if volume else None
+    row["volume_weighted_mean_mg_per_litre"] = per_of(micrograms, volume)
     return row
 
 
@@ -189,7 +189,7 @@ def consent_headroom_report(store: Store, period: str) -> dict[str, object]:
         store, "effluent_sample", "sampled_on", period, only_statuses=("recorded",)
     )
     discharge: dict[str, object] = {"discharge_days": len(days), "total_volume_ml": volume}
-    discharge.update(mean_daily_ml=volume // len(days) if days else None)
+    discharge.update(mean_daily_ml=per_of(volume, len(days)))
     discharge["peak_day"] = (
         {
             "discharge": peak["code"],
@@ -203,8 +203,8 @@ def consent_headroom_report(store: Store, period: str) -> dict[str, object]:
         day.isoformat() for day in _days(start, end) if day not in discharge_days
     ]
     discharge.update(milk_processed_ml=milk_ml, milk_intake_accepted_ml=intake_ml)
-    discharge["ml_per_1000l_milk_processed"] = volume * 1_000_000 // milk_ml if milk_ml else None
-    discharge["ml_per_1000l_milk_intake"] = volume * 1_000_000 // intake_ml if intake_ml else None
+    discharge["ml_per_1000l_milk_processed"] = per_of(volume, milk_ml, 1_000_000)
+    discharge["ml_per_1000l_milk_intake"] = per_of(volume, intake_ml, 1_000_000)
     discharge["production"] = production
     figures: dict[str, object] = {"parameters": parameters, "results": len(results)}
     figures.update(orphan_results=orphans, active_consents_without_samples=unsampled)
