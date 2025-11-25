@@ -88,8 +88,8 @@ def _pass_row(row: Record, reference_ticket: int | None) -> dict[str, object]:
         "visits_unused": allowed - used,
         "break_even_visits": break_even,
         "below_break_even": used < break_even if break_even is not None else None,
-        "unused_value_cents": price * (allowed - used) // allowed if allowed else None,
-        "cost_per_used_visit_cents": price // used if used else None,
+        "unused_value_cents": per_of(price * (allowed - used), allowed),
+        "cost_per_used_visit_cents": per_of(price, used),
     }
 
 

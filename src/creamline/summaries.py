@@ -10,7 +10,7 @@ from typing import TypeVar
 
 from creamline.declarations import Record
 from creamline.store_api import Store
-from creamline.units import period_bounds, ratio_bp, required_int_field
+from creamline.units import date_of, period_bounds, ratio_bp, required_int_field
 
 
 def by_status(store: Store, **entities: str) -> dict[str, dict[str, int]]:
@@ -63,6 +63,24 @@ def due_within(
     ]
 
 
+def aged_codes(
+    rows: Iterable[Record], field: str, end: date, label: str = "age_days"
+) -> list[dict[str, object]]:
+    """Codes aged whole days at ``end``, oldest first, one home.
+
+    Datetime stamps age by their date part, undated rows are apart
+    (never aged zero), ties keep scan order.
+    """
+    return ranked_by(
+        [
+            {"code": str(row["code"]), label: (end - day).days}
+            for row in rows
+            if (day := date_of(str(row.get(field))[:10]) if row.get(field) else None) is not None
+        ],
+        label,
+    )
+
+
 def period_report(period: str, **figures: object) -> dict[str, object]:
     """Period report envelope: period first, figures after, one shape."""
     return {"period": period, **figures}
@@ -90,10 +108,7 @@ def sorted_counts(
     *,
     missing: str | None = None,
 ) -> dict[str, int]:
-    """Counts keyed by field in sorted key order, one home.
-
-    ``missing`` buckets absent/empty values instead of dropping them.
-    """
+    """Counts in sorted key order; ``missing`` buckets absent values."""
     key_field: str | Callable[[Mapping[str, object]], str]
     if missing is not None and isinstance(field, str):
         name = field
@@ -121,12 +136,7 @@ def codes_of(rows: Iterable[Record]) -> set[str]:
 
 
 def sorted_codes(rows: Iterable[_Row], keep: Callable[[_Row], bool] | None = None) -> list[str]:
-    """Sorted codes of rows, optionally only those a predicate keeps.
-
-    The inline ``sorted(str(row["code"]) for row in ...)`` spelling
-    was restated per report; the rows and the predicate are the
-    information, the code extraction and order live here.
-    """
+    """Sorted codes of rows, optionally only those a predicate keeps."""
     return sorted(str(row["code"]) for row in rows if keep is None or keep(row))
 
 
@@ -182,11 +192,7 @@ def grouped_by(
     *,
     where: Callable[[Record], bool] | None = None,
 ) -> dict[str, list[Record]]:
-    """Records grouped by field text value, order preserved.
-
-    The field (or callable derived key) and status filter are the
-    information; missing keys read as absent via ``.get``.
-    """
+    """Records grouped by field text value, order preserved."""
     groups: dict[str, list[Record]] = {}
     for row in rows:
         if where is None or where(row):
@@ -196,11 +202,7 @@ def grouped_by(
 
 
 def in_period(rows: Iterable[Record], field: str, period: str) -> list[Record]:
-    """Rows from a held scan dated in the period (ISO prefix match).
-
-    Absent/empty date is in no period; order preserved. The in-memory
-    form; period_rows scans the store and validates the shape.
-    """
+    """Rows from a held scan dated in the period (ISO prefix match)."""
     return [row for row in rows if str(row.get(field) or "").startswith(period)]
 
 
@@ -280,11 +282,7 @@ def total_of(rows: Iterable[Mapping[str, object]], field: str) -> int:
 def cells_of(
     groups: dict[str, list[Record]], cell: Callable[[list[Record]], dict[str, object]]
 ) -> dict[str, dict[str, object]]:
-    """Per-group report cells in sorted group order, one home.
-
-    Grouping and cell derivation are the information; sorted order
-    keeps output from drifting with scan order.
-    """
+    """Per-group report cells in sorted group order, one home."""
     return {name: cell(groups[name]) for name in sorted(groups)}
 
 

@@ -35,7 +35,7 @@ from creamline.summaries import (
     ratio_bp_or_none,
     sorted_counts,
 )
-from creamline.units import date_of, delta_bp, period_bounds, previous_period
+from creamline.units import date_of, delta_bp, per_of, period_bounds, previous_period
 from creamline.units import stored_int_field as _n
 
 _BASIS = {
@@ -49,10 +49,6 @@ _ACTIONS = ("salt_added", "water_added", "replaced")
 
 def _conc(row: Record) -> int:
     return _n(row, "concentration_bp")
-
-
-def _per_1000l_x100(value: int, volume_ml: int) -> int | None:
-    return value * 100_000_000 // volume_ml if volume_ml else None
 
 
 def _corrections(
@@ -108,7 +104,7 @@ def _forecast_row(tank: Record, period_by_tank: dict[str, int]) -> dict[str, obj
         "brine": str(tank["code"]),
         "reuses_remaining": remaining,
         "period_immersions": rate,
-        "periods_of_life_x100": remaining * 100 // rate if rate else None,
+        "periods_of_life_x100": per_of(remaining, rate, 100),
     }
 
 
@@ -223,9 +219,11 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
     still_ages = distribution(
         (end - d).days for r in still if (d := date_of(r["immersed_on"])) is not None
     )
-    wheels = _per_1000l_x100(sum(_n(r, "wheel_count") for r in period_live), active_volume)
-    wheel_hours = _per_1000l_x100(
-        sum(_n(r, "wheel_count") * _n(r, "planned_hours") for r in period_live), active_volume
+    wheels = per_of(sum(_n(r, "wheel_count") for r in period_live), active_volume, 100_000_000)
+    wheel_hours = per_of(
+        sum(_n(r, "wheel_count") * _n(r, "planned_hours") for r in period_live),
+        active_volume,
+        100_000_000,
     )
     repeat_runs = {run: n for run, n in sorted(count_by(period_live, "run").items()) if n >= 2}
     previous = previous_period(period)

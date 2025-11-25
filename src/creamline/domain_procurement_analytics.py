@@ -39,7 +39,7 @@ from creamline.summaries import (
     ratio_bp_or_none,
 )
 from creamline.units import int_field as _int
-from creamline.units import period_bounds, ratio_bp
+from creamline.units import mean_of, period_bounds, ratio_bp
 
 QUALITY_KINDS = ("quality", "damaged")
 
@@ -84,12 +84,8 @@ def _tender_cell(bids: list[Record]) -> dict[str, object]:
         "tender_bids": len(bids),
         "tender_wins": wins,
         "tender_win_bp": ratio_bp_or_none(wins, len(bids)),
-        "mean_bid_cents": (
-            sum(_int(b, "unit_price_cents") for b in bids) // len(bids) if bids else None
-        ),
-        "mean_promised_lead_days": (
-            sum(_int(b, "lead_days") for b in bids) // len(bids) if bids else None
-        ),
+        "mean_bid_cents": mean_of(_int(b, "unit_price_cents") for b in bids),
+        "mean_promised_lead_days": mean_of(_int(b, "lead_days") for b in bids),
     }
 
 

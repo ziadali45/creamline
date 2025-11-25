@@ -20,7 +20,7 @@ from creamline.declarations import Record
 from creamline.domain_cip_reports import failure_modes, grouped_pass_rates, pass_cell, reuse_cell
 from creamline.domain_operations_plant import achieved_concentration_bp
 from creamline.store_api import Store
-from creamline.units import date_of, mean_of, period_bounds, previous_period, ratio_bp
+from creamline.units import date_of, mean_of, per_of, period_bounds, previous_period, ratio_bp
 from creamline.units import stored_int_field as _n
 
 FAILURE_MODES = ("concentration", "temperature", "contact", "rinse_ph")
@@ -148,8 +148,8 @@ def _dose_cell(pairs: list[Pair]) -> dict[str, object]:
     cell.update(active_chemical_ml=active, cost_cents_per_cycle=None)
     cell["mean_achieved_deviation_bp"] = mean_of(deviation)
     cell.update(
-        dose_ml_per_cycle=dosed // len(cycles) if cycles else None,
-        active_ml_per_cycle=active // len(cycles) if cycles else None,
+        dose_ml_per_cycle=per_of(dosed, len(cycles)),
+        active_ml_per_cycle=per_of(active, len(cycles)),
     )
     return cell
 

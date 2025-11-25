@@ -20,6 +20,7 @@ from creamline.declarations import Record
 from creamline.domain_access import active_rows, status_cells
 from creamline.store_api import Store
 from creamline.summaries import (
+    aged_codes,
     codes_where,
     distribution,
     grouped_by,
@@ -53,22 +54,11 @@ def _day(value: object) -> date | None:
     return date_of(str(value)[:10]) if value else None
 
 
-def _aged(rows: list[Record], field: str, end: date, label: str) -> list[dict[str, object]]:
-    return ranked_by(
-        [
-            {"code": row["code"], label: (end - day).days}
-            for row in rows
-            if (day := _day(row[field])) is not None
-        ],
-        label,
-    )
-
-
 def _actor_section(actors: list[Record], period: str, end: date) -> dict[str, object]:
     active = active_rows(actors)
     admins = [row for row in active if row["role"] == "admin"]
     credentialed = [row for row in active if row["credential_hash"]]
-    ages = _aged(credentialed, "credential_set_on", end, "age_days")
+    ages = aged_codes(credentialed, "credential_set_on", end, "age_days")
     emails = grouped_by(
         [row for row in active if row["email"]], lambda row: str(row["email"]).lower()
     )
@@ -170,7 +160,7 @@ def _token_section(
         str(row["code"]): ratio_bp_or_none(_num(row, "use_count"), _num(row, "allowance"))
         for row in finite
     }
-    last_used = _aged(active, "last_used_on", end, "days_since_use")
+    last_used = aged_codes(active, "last_used_on", end, "days_since_use")
     created = in_period(tokens, "created_at", period)
     horizon = end + timedelta(days=30)
     risk: dict[str, list[str]] = {

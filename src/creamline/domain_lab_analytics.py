@@ -33,7 +33,7 @@ from creamline.summaries import (
     period_rows,
     ratio_bp_or_none,
 )
-from creamline.units import date_of, period_bounds, previous_period
+from creamline.units import date_of, mean_of, period_bounds, previous_period
 from creamline.units import int_field as _num
 
 _BASIS = {
@@ -63,7 +63,7 @@ def _composition(rows: list[Record]) -> dict[str, object]:
     by_type = bench_cells(rows, lambda row: str(row["test_type"]), failed)
     for name, group in grouped_by(rows, "test_type").items():
         known = [head for _, head in _known_heads(group)]
-        by_type[name]["mean_headroom_bp"] = sum(known) // len(known) if known else None
+        by_type[name]["mean_headroom_bp"] = mean_of(known)
         by_type[name]["min_headroom_bp"] = min(known) if known else None
     per_sample = count_by(rows, "sample_reference")
     return {
@@ -133,7 +133,7 @@ def _proficiency(rows: list[Record]) -> dict[str, object]:
         by_analyte[name]["mean_z_milli"] = sum(_num(r, "z_score_milli") for r in group) // len(
             group
         )
-        by_analyte[name]["mean_relative_bias_bp"] = sum(biases) // len(biases) if biases else None
+        by_analyte[name]["mean_relative_bias_bp"] = mean_of(biases)
     questionable = sum(
         1 for r in rows if Z_QUESTIONABLE_MILLI < abs(_num(r, "z_score_milli")) <= Z_ACTION_MILLI
     )

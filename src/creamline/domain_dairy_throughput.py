@@ -22,6 +22,7 @@ from creamline.domain_dairy_lines import (
 )
 from creamline.store_api import Store
 from creamline.summaries import (
+    aged_codes,
     codes_where,
     count_by,
     distribution,
@@ -65,15 +66,6 @@ def _fat(rows: list[Record]) -> tuple[int, int, int]:
 def _share(rows: list[Record], part: str, whole: str) -> int | None:
     totals = _totals(rows, (part, whole))
     return ratio_bp_or_none(totals[part], totals[whole])
-
-
-def _aged(rows: list[Record], field: str, end: date) -> list[dict[str, object]]:
-    """Codes with whole-day age at period end, oldest first."""
-    aged = [
-        {"code": str(row["code"]), "age_days": (end - date_of(row[field])).days}  # type: ignore[operator]
-        for row in rows
-    ]
-    return sorted(aged, key=lambda row: -int(str(row["age_days"])))
 
 
 def _head(cohort: list[Record]) -> tuple[dict[str, int], dict[str, object]]:
@@ -203,7 +195,7 @@ def _cream(store: Store, period: str, end: date) -> dict[str, object]:
         "same_day_churns": sum(1 for lag in lags if lag == 0),
         "churned_before_separated": sorted(before),
         "still_separated_register": len(register),
-        "oldest_still_separated": _aged(register, "separated_on", end)[:5],
+        "oldest_still_separated": aged_codes(register, "separated_on", end)[:5],
     }
 
 
@@ -260,7 +252,9 @@ def _yoghurt(store: Store, period: str, end: date) -> dict[str, object]:
         "set_rate_bp": ratio_bp_or_none(
             statuses.get("set", 0) + statuses.get("packed", 0), concluded
         ),
-        "incubating": _aged([r for r in cohort if r["status"] == "incubating"], "cultured_on", end),
+        "incubating": aged_codes(
+            [r for r in cohort if r["status"] == "incubating"], "cultured_on", end
+        ),
         "final_ph_milli_distribution": distribution(ph),
         "ph_in_band_bp": ratio_bp_or_none(in_band, len(ph)),
         "ph_below_band": sum(1 for v in ph if v < YOGHURT_PH_MIN_MILLI),

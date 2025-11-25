@@ -28,7 +28,7 @@ from creamline.declarations import Record
 from creamline.domain_retail_depth import POINT_VALUE_CENTS
 from creamline.store_api import Store
 from creamline.summaries import as_of_report, distribution, grouped_by, ratio_bp_or_none
-from creamline.units import date_of
+from creamline.units import date_of, per_of
 
 POINTS_EXPIRY_DAYS = 365
 DORMANT_DAYS = 180
@@ -68,7 +68,7 @@ def _flow(txns: list[Record], today: date, days: int) -> dict[str, object]:
         "net_change": earned - redeemed - expired + total("adjust"),
         "burn_ratio_bp": ratio_bp_or_none(redeemed, earned),
         "earn_spend_cents": spend,
-        "points_per_1000_spend_cents": earned * 1000 // spend if spend else None,
+        "points_per_1000_spend_cents": per_of(earned, spend, 1000),
     }
 
 
@@ -243,7 +243,7 @@ def _card_section(cards: list[Record], redemptions: list[Record], today: date) -
         "active_past_expiry_cards": len(past_expiry),
         "active_past_expiry_cents": past_expiry_cents,
         "fully_redeemed_cards": sum(1 for c in live if c["status"] == "redeemed"),
-        "mean_active_balance_cents": liability // len(active) if active else None,
+        "mean_active_balance_cents": per_of(liability, len(active)),
     }
 
 
