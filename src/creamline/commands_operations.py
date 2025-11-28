@@ -12,6 +12,7 @@ from creamline.commands import (
 )
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
+from creamline.domain_calibration_analytics import calibration_analytics_report
 from creamline.domain_cip_analytics import chemical_efficiency_report, validation_trend_report
 from creamline.domain_cip_reports import (
     alarm_register,
@@ -116,6 +117,12 @@ operations.dated(
     "calibration-status",
     "equipment with overdue, failed, or missing calibration",
     calibration_status,
+)
+
+operations.period(
+    "calibration-analytics",
+    "calibration results, providers, cover and lateness for a period",
+    calibration_analytics_report,
 )
 
 
