@@ -36,7 +36,7 @@ EQUIPMENT = area.declare(
         "other",
         required=True,
     ),
-    text("location", help="location of this equipment"),
+    text("location"),
     date_field("installed_on"),
     count("service_interval_days", minimum=0, default=90),
     date_field("last_serviced_on"),
@@ -48,7 +48,7 @@ EQUIPMENT = area.declare(
 
 CIP_CYCLE = area.declare(
     "cip_cycle",
-    ref("equipment", "equipment", required=True, help="equipment for this cip cycle"),
+    ref("equipment", "equipment", required=True),
     date_field("cycle_on", required=True),
     bp("caustic_bp", minimum=0, maximum=10000),
     mdeg("temperature_mdeg", minimum=0, maximum=120000),
@@ -62,12 +62,12 @@ CIP_CYCLE = area.declare(
 
 MAINTENANCE_TASK = area.declare(
     "maintenance_task",
-    ref("equipment", "equipment", required=True, help="equipment for this maintenance task"),
+    ref("equipment", "equipment", required=True),
     choice("task_type", "inspect", "lubricate", "calibrate", "repair", "replace", required=True),
-    date_field("due_on", required=True, help="date this maintenance task was due"),
-    count("interval_days", minimum=0, default=0, help="interval days of this maintenance task"),
+    date_field("due_on", required=True),
+    count("interval_days", minimum=0, default=0),
     date_field("done_on", help="done on of this maintenance task"),
-    integer("cost_cents", minimum=0, default=0, help="cost cents of this maintenance task"),
+    integer("cost_cents", minimum=0, default=0),
     flow="pending>done|skipped",
     summary="Scheduled maintenance for one item of equipment. "
     "Completing a task with an interval schedules the next "
@@ -79,8 +79,7 @@ UTILITY_READING = area.declare(
     choice("utility", *UTILITIES, required=True),
     date_field("reading_on", required=True),
     count("quantity", required=True, minimum=0),
-    integer("cost_cents", required=True, minimum=0, help="cost cents of this utility reading"),
-    flow="recorded>void",
+    integer("cost_cents", required=True, minimum=0),
     summary="One metered utility consumption record with its exact "
     "cost in cents, for cost-per-litre and energy reporting.",
 )
@@ -90,7 +89,7 @@ SHIFT = area.declare(
     text("staff_name", required=True),
     choice("role", "maker", "qa", "packer", "driver", "cleaner", "manager", required=True),
     date_field("shift_on", required=True),
-    text("starts_at", required=True, help="starts at of this shift"),
+    text("starts_at", required=True),
     text("ends_at", required=True),
     flow="scheduled>worked|absent|cancelled",
     summary="One staff shift. Windows are HH:MM on one day; the same "
@@ -99,13 +98,12 @@ SHIFT = area.declare(
 
 CALIBRATION_RECORD = area.declare(
     "calibration_record",
-    ref("equipment", "equipment", required=True, help="equipment for this calibration record"),
+    ref("equipment", "equipment", required=True),
     date_field("calibrated_on", required=True),
-    date_field("due_on", required=True, help="date this calibration record was due"),
+    date_field("due_on", required=True),
     choice("result", "pass", "adjusted", "fail", required=True),
     text("certificate_reference"),
-    text("provider", help="provider of this calibration record"),
-    flow="recorded>void",
+    text("provider"),
     summary="One instrument calibration: thermometers, scales, "
     "pH meters, flow meters. Due date follows calibration; "
     "reports surface equipment whose latest calibration is "
@@ -137,7 +135,7 @@ CIP_CHEMICAL_LOT = area.declare(
     "cip_chemical_lot",
     choice("chemical", *CIP_CHEMICALS, required=True),
     text("supplier"),
-    date_field("received_on", required=True, help="date this cip chemical lot was received"),
+    date_field("received_on", required=True),
     ml("quantity_ml", required=True, minimum=1),
     bp("concentration_bp", required=True, minimum=1, maximum=10000),
     date_field("expires_on", required=True, help="expires on of this cip chemical lot"),
@@ -155,7 +153,6 @@ CHEMICAL_DOSE = area.declare(
     ml("dosed_ml", required=True, minimum=1),
     ml("solution_volume_ml", required=True, minimum=1),
     bp("target_concentration_bp", required=True, minimum=1, maximum=10000),
-    flow="recorded>void",
     summary="Chemical dosed into one CIP cycle solution. Achieved "
     "concentration is lot strength times dosed volume over "
     "solution volume and must land within ten percent of target; "
@@ -164,11 +161,11 @@ CHEMICAL_DOSE = area.declare(
 
 EQUIPMENT_DOWNTIME = area.declare(
     "equipment_downtime",
-    ref("equipment", "equipment", required=True, help="equipment for this equipment downtime"),
-    date_field("started_on", required=True, help="date this equipment downtime was started"),
-    text("started_at", required=True, help="started at of this equipment downtime"),
+    ref("equipment", "equipment", required=True),
+    date_field("started_on", required=True),
+    text("started_at", required=True),
     date_field("ended_on", help="ended on of this equipment downtime"),
-    text("ended_at", help="ended at of this equipment downtime"),
+    text("ended_at"),
     choice(
         "cause",
         "breakdown",
@@ -180,7 +177,7 @@ EQUIPMENT_DOWNTIME = area.declare(
         required=True,
     ),
     ml("production_lost_ml", minimum=0, default=0),
-    text("notes", help="notes of this equipment downtime"),
+    text("notes"),
     flow="open>closed|void",
     summary="One equipment stoppage from start to end date-time. "
     "An item may hold only one open stoppage, closing requires "
@@ -190,14 +187,13 @@ EQUIPMENT_DOWNTIME = area.declare(
 
 BOILER_LOG = area.declare(
     "boiler_log",
-    ref("equipment", "equipment", required=True, help="equipment for this boiler log"),
-    date_field("logged_on", required=True, help="date this boiler log was logged"),
-    count("pressure_kpa", required=True, minimum=0, help="pressure kpa of this boiler log"),
+    ref("equipment", "equipment", required=True),
+    date_field("logged_on", required=True),
+    count("pressure_kpa", required=True, minimum=0),
     bp("water_level_bp", required=True, minimum=0, maximum=10000),
     count("blowdown_minutes", minimum=0, default=0),
     ml("treatment_ml", minimum=0, default=0),
     text("operator"),
-    flow="recorded>void",
     summary="One boiler house log entry: steam pressure, water "
     "level, blowdown, and treatment chemical. Only boiler "
     "equipment accepts boiler logs; reports flag pressure and "

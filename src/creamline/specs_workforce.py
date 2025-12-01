@@ -20,7 +20,7 @@ STAFF_MEMBER = area.declare(
     choice(
         "role", "maker", "qa", "packer", "driver", "cleaner", "manager", "office", required=True
     ),
-    date_field("started_on", required=True, help="date this staff member was started"),
+    date_field("started_on", required=True),
     integer("hourly_rate_cents", minimum=0, default=0),
     text("food_hygiene_level"),
     flow="active>on_leave|left; on_leave>active|left",
@@ -30,12 +30,11 @@ STAFF_MEMBER = area.declare(
 
 TRAINING_RECORD = area.declare(
     "training_record",
-    ref("staff", "staff_member", required=True, help="staff member for this training record"),
+    ref("staff", "staff_member", required=True),
     text("course", required=True),
     date_field("completed_on", required=True),
     date_field("expires_on", help="expires on of this training record"),
-    text("provider", help="provider of this training record"),
-    flow="recorded>void",
+    text("provider"),
     summary="One completed training course. Expiry must follow "
     "completion; summaries surface records expiring inside a "
     "window so refresher training is booked in time.",
@@ -43,7 +42,7 @@ TRAINING_RECORD = area.declare(
 
 ABSENCE = area.declare(
     "absence",
-    ref("staff", "staff_member", required=True, help="staff member for this absence"),
+    ref("staff", "staff_member", required=True),
     choice("kind", "holiday", "sick", "unpaid", "training", required=True),
     date_field("starts_on", required=True, help="starts on of this absence"),
     date_field("ends_on", required=True, help="ends on of this absence"),
@@ -159,7 +158,6 @@ ASSESSMENT_ATTEMPT = area.declare(
     bp("score_bp", required=True, minimum=0, maximum=10000, help="score in basis points"),
     bp("pass_mark_bp", minimum=1, maximum=10000, default=7000, help="pass threshold"),
     choice("result", "pass", "fail", required=True),
-    flow="recorded>void",
     summary="One scored assessment attempt. The verdict must match "
     "the score against the pass mark, one attempt per person, "
     "skill, and day, and pass rates report by skill so weak "

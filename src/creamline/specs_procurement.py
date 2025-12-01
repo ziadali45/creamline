@@ -18,8 +18,9 @@ VENDOR = area.declare(
         "services",
         required=True,
     ),
-    text("contact_email", help="contact email of this vendor"),
+    text("contact_email"),
     count("payment_terms_days", minimum=0, maximum=365, default=30),
+    flow="",
     summary="A supplier of cultures, rennet, packaging, ingredients, "
     "equipment, or services to the creamery.",
 )
@@ -27,7 +28,7 @@ VENDOR = area.declare(
 PURCHASE_ORDER = area.declare(
     "purchase_order",
     ref("vendor", "vendor", required=True),
-    date_field("ordered_on", required=True, help="date this purchase order was ordered"),
+    date_field("ordered_on", required=True),
     date_field("expected_on"),
     flow="draft>approved|cancelled; approved>received|cancelled",
     summary="One purchase order. Approval needs a second actor; "
@@ -37,7 +38,7 @@ PURCHASE_ORDER = area.declare(
 PURCHASE_LINE = area.declare(
     "purchase_line",
     ref("purchase_order", "purchase_order", required=True),
-    text("description", required=True, help="description of this purchase line"),
+    text("description", required=True),
     count("units", required=True, minimum=1, help="units covered by this purchase line"),
     integer("unit_price_cents", required=True, minimum=0, help="purchase line unit price cents"),
     count("received_units", minimum=0, default=0),
@@ -49,10 +50,9 @@ PURCHASE_LINE = area.declare(
 GOODS_RECEIPT = area.declare(
     "goods_receipt",
     ref("purchase_line", "purchase_line", required=True),
-    date_field("received_on", required=True, help="date this goods receipt was received"),
+    date_field("received_on", required=True),
     count("units", required=True, minimum=1, help="units covered by this goods receipt"),
     text("lot_reference"),
-    flow="recorded>void",
     summary="One delivery against a purchase line. Cumulative "
     "receipts may not exceed the ordered quantity.",
 )
@@ -149,7 +149,6 @@ VENDOR_AUDIT = area.declare(
     text("auditor", required=True, help="who carried out the audit"),
     bp("score_bp", required=True, minimum=0, maximum=10000, help="audit score"),
     count("findings_count", minimum=0, default=0, help="findings raised"),
-    flow="recorded>void",
     summary="One vendor quality audit. Scores below seventy "
     "percent halve the re-audit interval; reporting names "
     "vendors whose latest audit is overdue or weak.",

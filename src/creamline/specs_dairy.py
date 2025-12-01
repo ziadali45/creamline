@@ -18,11 +18,11 @@ area = REGISTRY.area("dairy", "cream separation, butter churning, yoghurt, whey"
 
 CREAM_BATCH = area.declare(
     "cream_batch",
-    ref("silo", "silo", required=True, help="silo for this cream batch"),
+    ref("silo", "silo", required=True),
     date_field("separated_on", required=True),
-    ml("input_ml", required=True, minimum=1, help="input ml of this cream batch"),
-    ml("cream_ml", required=True, minimum=0, help="cream ml of this cream batch"),
-    ml("skim_ml", required=True, minimum=0, help="skim ml of this cream batch"),
+    ml("input_ml", required=True, minimum=1),
+    ml("cream_ml", required=True, minimum=0),
+    ml("skim_ml", required=True, minimum=0),
     bp("fat_bp", minimum=0, maximum=10000),
     flow="separated>churned|used|discarded",
     summary="Cream separated from one silo draw. Cream plus skim "
@@ -43,10 +43,10 @@ BUTTER_CHURN = area.declare(
 
 YOGHURT_BATCH = area.declare(
     "yoghurt_batch",
-    ref("silo", "silo", required=True, help="silo for this yoghurt batch"),
+    ref("silo", "silo", required=True),
     ref("culture", "starter_culture"),
     date_field("cultured_on", required=True),
-    ml("milk_ml", required=True, minimum=1, help="milk ml of this yoghurt batch"),
+    ml("milk_ml", required=True, minimum=1),
     count("incubation_minutes", minimum=0, default=0),
     mdeg("incubation_mdeg", minimum=0, maximum=60000),
     count("final_ph_milli", minimum=0, maximum=14000),
@@ -58,9 +58,9 @@ YOGHURT_BATCH = area.declare(
 
 WHEY_BATCH = area.declare(
     "whey_batch",
-    ref("batch", "vat_batch", required=True, help="vat batch for this whey batch"),
-    date_field("collected_on", required=True, help="date this whey batch was collected"),
-    ml("volume_ml", required=True, minimum=1, help="volume ml of this whey batch"),
+    ref("batch", "vat_batch", required=True),
+    date_field("collected_on", required=True),
+    ml("volume_ml", required=True, minimum=1),
     bp("protein_bp", minimum=0, maximum=10000),
     choice("disposition", "animal_feed", "ricotta", "fertiliser", "disposal", required=True),
     flow="collected>used|disposed",
@@ -85,16 +85,15 @@ WHEY_CONTRACT = area.declare(
 
 SEPARATOR_RUN = area.declare(
     "separator_run",
-    ref("silo", "silo", required=True, help="silo for this separator run"),
+    ref("silo", "silo", required=True),
     date_field("run_on", required=True, help="run on of this separator run"),
-    ml("input_ml", required=True, minimum=1, help="input ml of this separator run"),
-    ml("cream_ml", required=True, minimum=0, help="cream ml of this separator run"),
-    ml("skim_ml", required=True, minimum=0, help="skim ml of this separator run"),
+    ml("input_ml", required=True, minimum=1),
+    ml("cream_ml", required=True, minimum=0),
+    ml("skim_ml", required=True, minimum=0),
     ml("sludge_ml", minimum=0, default=0),
     bp("fat_in_bp", required=True, minimum=0, maximum=10000),
     bp("fat_cream_bp", required=True, minimum=0, maximum=10000),
     bp("fat_skim_bp", required=True, minimum=0, maximum=10000),
-    flow="recorded>void",
     summary="One separator pass over a silo draw. Cream, skim, and "
     "sludge must reconcile exactly with input, skim may not carry "
     "more fat than the incoming milk, and cream must be richer "
@@ -104,12 +103,11 @@ SEPARATOR_RUN = area.declare(
 BUTTER_PACKING_RUN = area.declare(
     "butter_packing_run",
     ref("churn", "butter_churn", required=True),
-    date_field("packed_on", required=True, help="date this butter packing run was packed"),
+    date_field("packed_on", required=True),
     grams("pack_size_grams", required=True, minimum=1),
     count("packs", required=True, minimum=1),
-    grams("waste_grams", minimum=0, default=0, help="waste grams of this butter packing run"),
+    grams("waste_grams", minimum=0, default=0),
     text("line"),
-    flow="recorded>void",
     summary="One packing run over a churn: packs of a stated size "
     "plus trim waste. Cumulative packed plus waste across runs "
     "may not exceed the churn butter mass.",
@@ -118,12 +116,11 @@ BUTTER_PACKING_RUN = area.declare(
 YOGHURT_PACKING_RUN = area.declare(
     "yoghurt_packing_run",
     ref("batch", "yoghurt_batch", required=True),
-    date_field("packed_on", required=True, help="date this yoghurt packing run was packed"),
+    date_field("packed_on", required=True),
     ml("pot_ml", required=True, minimum=1),
     count("pots", required=True, minimum=1),
     ml("waste_ml", minimum=0, default=0),
     choice("flavour", "plain", "fruit", "honey", "vanilla", required=True, default="plain"),
-    flow="recorded>void",
     summary="One pot-filling run over a set yoghurt batch. "
     "Cumulative filled volume plus waste may not exceed the "
     "batch milk volume.",
@@ -141,10 +138,9 @@ SKIM_DISPOSITION = area.declare(
         "disposal",
         required=True,
     ),
-    ml("volume_ml", required=True, minimum=1, help="volume ml of this skim disposition"),
+    ml("volume_ml", required=True, minimum=1),
     date_field("dispatched_on", required=True),
     text("destination"),
-    flow="recorded>void",
     summary="Skim milk from one separator run sent to a stated "
     "disposition. Cumulative dispositions may not exceed the "
     "skim volume the run produced, so skim is accounted like "

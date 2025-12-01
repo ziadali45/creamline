@@ -51,6 +51,23 @@ UTILITIES = ("electricity_kwh", "water_litres", "steam_kg", "gas_m3", "refrigera
 APPROVAL_STATES = frozenset({"approved", "released", "published", "verified", "accepted"})
 
 
+def derived_help(entity_name: str, field: Field) -> str:
+    """Formulaic field help, stated once instead of per declaration.
+
+    A ref reads ``"<target> for this <entity>"``, a ``*_on`` date
+    ``"date this <entity> was <stem>"``, anything else ``"<field>
+    of this <entity>"``. Declarations state help only where it
+    says more than the formula; choice fields stay empty so the
+    CLI can list the choices instead.
+    """
+    entity = entity_name.replace("_", " ")
+    if field.kind == "ref" and field.ref:
+        return f"{field.ref.replace('_', ' ')} for this {entity}"
+    if field.kind == "date" and field.name.endswith("_on"):
+        return f"date this {entity} was {field.name[:-3].replace('_', ' ')}"
+    return f"{field.name.replace('_', ' ')} of this {entity}"
+
+
 def plural_name(name: str) -> str:
     """Table name for an entity: one rule shared by DDL and summaries."""
     if name.endswith(("s", "x", "z", "ch", "sh")):

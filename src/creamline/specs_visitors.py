@@ -17,10 +17,10 @@ area = REGISTRY.area("visitors", "creamery tours and tastings, export consignmen
 
 TOUR_BOOKING = area.declare(
     "tour_booking",
-    text("visitor_name", required=True, help="visitor name of this tour booking"),
-    text("contact_email", help="contact email of this tour booking"),
+    text("visitor_name", required=True),
+    text("contact_email"),
     date_field("tour_on", required=True),
-    text("starts_at", required=True, help="starts at of this tour booking"),
+    text("starts_at", required=True),
     count("party_size", required=True, minimum=1, maximum=40),
     integer("price_cents_per_person", minimum=0, default=0),
     flow="booked>checked_in|cancelled|no_show; checked_in>completed",
@@ -45,7 +45,7 @@ TASTING_SESSION = area.declare(
 TASTING_BOOKING = area.declare(
     "tasting_booking",
     ref("session", "tasting_session", required=True),
-    text("visitor_name", required=True, help="visitor name of this tasting booking"),
+    text("visitor_name", required=True),
     count("seats", required=True, minimum=1),
     flow="booked>attended|cancelled|no_show",
     summary="Seats reserved at one tasting session. Creating the "
@@ -54,7 +54,7 @@ TASTING_BOOKING = area.declare(
 
 EXPORT_CONSIGNMENT = area.declare(
     "export_consignment",
-    ref("customer", "customer", required=True, help="customer for this export consignment"),
+    ref("customer", "customer", required=True),
     text("destination_country", required=True),
     date_field("shipped_on"),
     text("carrier"),
@@ -119,7 +119,6 @@ VISITOR_FEEDBACK = area.declare(
     count("rating", required=True, minimum=1, maximum=5, help="overall rating out of five"),
     boolean("would_return", default=0, help="whether they would visit again"),
     text("comment", help="what the visitor said, in their words"),
-    flow="recorded>void",
     summary="One visitor's verdict. Reporting averages ratings by "
     "source, counts would-return share, and names low ratings "
     "with comments so a bad day is followed up, not averaged away.",
@@ -207,7 +206,6 @@ PACK_INSPECTION = area.declare(
     choice("result", "pass", "fail", required=True, help="inspection verdict"),
     count("defect_count", minimum=0, default=0, help="defects found"),
     text("notes", help="what the inspector saw"),
-    flow="recorded>void",
     summary="One inspection of an export pack. A pass finds no "
     "defects and a fail names at least one; the latest inspection "
     "decides whether a sealed pack may ship.",

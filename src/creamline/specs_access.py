@@ -16,7 +16,7 @@ ACTOR = area.declare(
     "actor",
     text("display_name", required=True),
     choice("role", "admin", "manager", "maker", "qa", "viewer", required=True),
-    text("email", help="email of this actor"),
+    text("email"),
     text("credential_hash", secret=True),
     date_field("credential_set_on"),
     count("failed_attempts", minimum=0, default=0),

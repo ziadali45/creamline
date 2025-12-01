@@ -18,7 +18,7 @@ CUSTOMER = area.declare(
     "customer",
     text("name", required=True, help="display name of the customer"),
     choice("channel", *SALES_CHANNELS, default="wholesale"),
-    text("email", help="email of this customer"),
+    text("email"),
     count("payment_terms_days", minimum=0, maximum=365, default=14),
     integer("credit_limit_cents", minimum=0, default=0),
     flow="active>suspended|archived; suspended>active|archived",
@@ -29,10 +29,10 @@ CUSTOMER = area.declare(
 
 SALES_ORDER = area.declare(
     "sales_order",
-    ref("customer", "customer", required=True, help="customer for this sales order"),
-    date_field("ordered_on", required=True, help="date this sales order was ordered"),
-    date_field("due_on", help="date this sales order was due"),
-    text("notes", help="notes of this sales order"),
+    ref("customer", "customer", required=True),
+    date_field("ordered_on", required=True),
+    date_field("due_on"),
+    text("notes"),
     flow="draft>confirmed|cancelled; confirmed>fulfilled|cancelled",
     summary="A customer order. Fulfilment allocates finished lots "
     "first-expired-first-out, all-or-nothing, in one transaction.",
@@ -41,7 +41,7 @@ SALES_ORDER = area.declare(
 ORDER_LINE = area.declare(
     "order_line",
     ref("order", "sales_order", required=True),
-    text("product_name", required=True, help="product name of this order line"),
+    text("product_name", required=True),
     count("units", required=True, minimum=1, help="units covered by this order line"),
     integer("unit_price_cents", required=True, minimum=0, help="order line unit price cents"),
     flow="pending>allocated|cancelled; allocated>shipped|cancelled",
@@ -51,12 +51,12 @@ ORDER_LINE = area.declare(
 
 INVOICE = area.declare(
     "invoice",
-    ref("customer", "customer", required=True, help="customer for this invoice"),
+    ref("customer", "customer", required=True),
     ref("order", "sales_order"),
-    date_field("issued_on", required=True, help="date this invoice was issued"),
-    date_field("due_on", required=True, help="date this invoice was due"),
-    integer("amount_cents", required=True, minimum=1, help="amount cents of this invoice"),
-    integer("paid_cents", minimum=0, default=0, help="paid cents of this invoice"),
+    date_field("issued_on", required=True),
+    date_field("due_on", required=True),
+    integer("amount_cents", required=True, minimum=1),
+    integer("paid_cents", minimum=0, default=0),
     flow="issued>part_paid|paid|overdue|void; part_paid>paid|overdue|void; "
     "overdue>part_paid|paid|void",
     summary="An invoice against a customer, optionally from an "
@@ -66,11 +66,10 @@ INVOICE = area.declare(
 
 PAYMENT = area.declare(
     "payment",
-    ref("invoice", "invoice", required=True, help="invoice for this payment"),
+    ref("invoice", "invoice", required=True),
     date_field("paid_on", required=True),
-    integer("amount_cents", required=True, minimum=1, help="amount cents of this payment"),
+    integer("amount_cents", required=True, minimum=1),
     choice("method", "bank", "card", "cash", default="bank"),
-    flow="recorded>void",
     summary="A payment against an invoice. Recording a payment "
     "updates the invoice balance and status in the same transaction; "
     "overpayment is refused.",
@@ -90,9 +89,9 @@ EXPENSE = area.declare(
         required=True,
     ),
     date_field("incurred_on", required=True),
-    integer("amount_cents", required=True, minimum=1, help="amount cents of this expense"),
-    text("supplier_name", help="supplier name of this expense"),
-    text("notes", help="notes of this expense"),
+    integer("amount_cents", required=True, minimum=1),
+    text("supplier_name"),
+    text("notes"),
     flow="recorded>approved|void; approved>void",
     summary="An operating expense by category. Approval is a "
     "segregation state: a second actor approves.",
@@ -100,8 +99,8 @@ EXPENSE = area.declare(
 
 STANDING_ORDER = area.declare(
     "standing_order",
-    ref("customer", "customer", required=True, help="customer for this standing order"),
-    text("product_name", required=True, help="product name of this standing order"),
+    ref("customer", "customer", required=True),
+    text("product_name", required=True),
     count("units", required=True, minimum=1, help="units covered by this standing order"),
     integer("unit_price_cents", required=True, minimum=0, help="standing order unit price cents"),
     choice("weekday", *WEEKDAYS, required=True),

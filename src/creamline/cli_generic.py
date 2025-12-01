@@ -57,10 +57,11 @@ def flag_name(field_name: str) -> str:
 def _add_field_flags(parser: argparse.ArgumentParser, entity: Entity) -> None:
     for item in entity.public_fields():
         help_text = item.help or item.kind
-        if not item.help and item.kind == "ref":
-            help_text = f"code of {item.ref}"
-        if not item.help and item.choices:
-            help_text = "one of " + ", ".join(item.choices)
+        if item.kind == "ref":
+            help_text += f" (code of {item.ref})"
+        if item.choices:
+            listed = "one of " + ", ".join(item.choices)
+            help_text = f"{item.help} ({listed})" if item.help else listed
         parser.add_argument(
             flag_name(item.name),
             dest=item.name,

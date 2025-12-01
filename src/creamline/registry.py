@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from creamline.declarations import Entity, Field
+from creamline.declarations import Entity, Field, derived_help
 from creamline.errors import ValidationError
 
 
@@ -107,11 +107,17 @@ def entity(
     """Declare an entity compactly; the area registrar fills the group.
 
     Without a flow the default active/archived lifecycle applies.
+    Fields without stated help take the derived formula (see
+    ``derived_help``), choice fields excepted.
     """
     if flow:
         states, initial, transitions = parse_flow(flow)
     else:
         states, initial, transitions = ("active", "archived"), "active", ()
+    fields = tuple(
+        item if item.help or item.kind == "choice" else replace(item, help=derived_help(name, item))
+        for item in fields
+    )
     return Entity(
         name=name,
         group="",
@@ -135,12 +141,20 @@ class AreaRegistrar:
         return self._registry.add(replace(declared, group=self._group))
 
     def declare(
-        self, name: str, *fields: Field, flow: str = "", summary: str = "", table: str = ""
+        self,
+        name: str,
+        *fields: Field,
+        flow: str = "recorded>void",
+        summary: str = "",
+        table: str = "",
     ) -> Entity:
         """Declare one entity: name, its fields, lifecycle, summary.
 
         Spec modules read as a table of declarations through this one
         call; ``entity()`` plus ``add()`` remains for programmatic use.
+        The common record lifecycle ``recorded>void`` is the default,
+        stated here once; register-style entities pass ``flow=""``
+        for active/archived, everything else states its flow.
         """
         return self.add(entity(name, fields, flow=flow, summary=summary, table=table))
 
