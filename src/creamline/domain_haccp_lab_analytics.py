@@ -22,12 +22,15 @@ from creamline.store_api import Store
 from creamline.summaries import (
     cells_of,
     codes_where,
+    count_where,
+    distinct_of,
     distribution,
     grouped_by,
     in_period,
     period_report,
     period_rows,
     ratio_bp_or_none,
+    share_of,
     sorted_codes,
     sorted_counts,
     top_of,
@@ -69,7 +72,7 @@ def _has_action(row: Record) -> bool:
 
 def _cohort_cell(group: list[Record], end: date) -> dict[str, object]:
     done = [row for row in group if row["status"] == "done"]
-    passed = sum(1 for row in done if row["result"] == "pass")
+    passed = count_where(done, "result", "pass")
     return {
         "due": len(group), "done": len(done),
         "pass_bp": ratio_bp_or_none(passed, len(done)),
@@ -77,7 +80,7 @@ def _cohort_cell(group: list[Record], end: date) -> dict[str, object]:
             1 for row in group
             if row["status"] in ("pending", "overdue") and str(row["due_on"]) <= end.isoformat()
         ),
-        "skipped": sum(1 for row in group if row["status"] == "skipped"),
+        "skipped": count_where(group, "status", "skipped"),
     }  # fmt: skip
 
 
@@ -102,9 +105,9 @@ def _check_figures(store: Store, period: str, end: date) -> dict[str, object]:
     previous = in_period(every, "due_on", previous_period(period))
     previous_done = [row for row in previous if row["status"] == "done"]
     previous_pass = ratio_bp_or_none(
-        sum(1 for r in previous_done if r["result"] == "pass"), len(previous_done)
+        count_where(previous_done, "result", "pass"), len(previous_done)
     )
-    pass_bp = ratio_bp_or_none(len(passed), len(done))
+    pass_bp = share_of(passed, done)
     due_days = sorted({str(row["due_on"]) for row in cohort})
     gaps = [(date.fromisoformat(b) - date.fromisoformat(a)).days for a, b in pairwise(due_days)]
     figures: dict[str, object] = {
@@ -114,7 +117,7 @@ def _check_figures(store: Store, period: str, end: date) -> dict[str, object]:
         "area_cells": cells_of(grouped_by(cohort, "area"), lambda g: _cohort_cell(g, end)),
         "areas_without_due_checks": sorted(set(_AREAS) - {str(r["area"]) for r in cohort}),
         "done": len(done), "passed": len(passed), "failed": len(failed),
-        "pass_bp": pass_bp, "fail_bp_of_done": ratio_bp_or_none(len(failed), len(done)),
+        "pass_bp": pass_bp, "fail_bp_of_done": share_of(failed, done),
         "failed_checks": sorted_codes(failed),
         "fail_without_corrective_action": codes_where(failed, lambda r: not _has_action(r)),
         "pass_with_corrective_action": codes_where(passed, _has_action),
@@ -142,7 +145,7 @@ def _check_figures(store: Store, period: str, end: date) -> dict[str, object]:
             int_field(r, "interval_days") for r in cohort if int_field(r, "interval_days")),
         "one_off_checks": sum(1 for r in cohort if not int_field(r, "interval_days")),
         "recurring_done": len(recurring),
-        "recurrence_cover_bp": ratio_bp_or_none(len(covered), len(recurring)),
+        "recurrence_cover_bp": share_of(covered, recurring),
         "recurring_without_successor": sorted_codes(
             [r for r in recurring if str(r["code"]) not in {str(c["code"]) for c in covered}]),
         "by_due_weekday": sorted_counts(
@@ -160,7 +163,7 @@ def _source_cell(group: list[Record], results: dict[str, list[Record]]) -> dict[
     failures = sum(1 for row in live if not row["passed"])
     return {
         "samples": len(group),
-        "reported": sum(1 for row in group if row["status"] == "reported"),
+        "reported": count_where(group, "status", "reported"),
         "results": len(live), "failures": failures,
         "failure_bp": ratio_bp_or_none(failures, len(live)),
     }  # fmt: skip
@@ -173,7 +176,7 @@ def _analyte_cell(group: list[Record]) -> dict[str, object]:
         "results": len(group), "failures": failures,
         "failure_bp": ratio_bp_or_none(failures, len(group)),
         "verified_bp": ratio_bp_or_none(
-            sum(1 for row in group if row["status"] == "verified"), len(group)),
+            count_where(group, "status", "verified"), len(group)),
         "max_utilisation_bp": max(utils, default=None),
         "zero_limit_results": len(group) - len(utils),
     }  # fmt: skip
@@ -198,8 +201,7 @@ def _lab_figures(store: Store, period: str) -> dict[str, object]:
     duplicates = sorted(
         str(s["code"])
         for s in live
-        if len({str(r["analyte"]) for r in _live_results(by_sample, s)})
-        < len(_live_results(by_sample, s))
+        if distinct_of(_live_results(by_sample, s), "analyte") < len(_live_results(by_sample, s))
     )
     previous_samples = [r for r in in_period(
         store.all_records("lab_sample"), "sampled_on", previous_period(period))
@@ -208,7 +210,7 @@ def _lab_figures(store: Store, period: str) -> dict[str, object]:
     previous_failure = ratio_bp_or_none(
         sum(1 for r in previous_results if not r["passed"]), len(previous_results)
     )
-    failure_bp = ratio_bp_or_none(len(failures), len(results))
+    failure_bp = share_of(failures, results)
     sampled_days = sorted({str(row["sampled_on"]) for row in live})
     gaps = [(date.fromisoformat(b) - date.fromisoformat(a)).days
             for a, b in pairwise(sampled_days)]  # fmt: skip
@@ -250,7 +252,7 @@ def _lab_figures(store: Store, period: str) -> dict[str, object]:
             len(_live_results(by_sample, s)) for s in dated if s["status"] == "void"),
         "by_result_status": sorted_counts(results, "status"),
         "verified_bp": ratio_bp_or_none(
-            sum(1 for r in results if r["status"] == "verified"), len(results)),
+            count_where(results, "status", "verified"), len(results)),
         "failures": len(failures), "failure_bp": failure_bp,
         "analyte_cells": cells_of(grouped_by(results, "analyte"), _analyte_cell),
         "analytes_not_seen": sorted(set(_ANALYTES) - {str(r["analyte"]) for r in results}),
@@ -270,7 +272,7 @@ def _lab_figures(store: Store, period: str) -> dict[str, object]:
         "samples_with_results": len(with_results),
         "samples_with_failures": sorted({str(r["sample"]) for r in failures}),
         "sample_failure_bp": ratio_bp_or_none(
-            len({str(r["sample"]) for r in failures}), len(with_results)),
+            distinct_of(failures, "sample"), len(with_results)),
         "active_sample_days": len(sampled_days), "sample_day_gaps": distribution(gaps),
         "previous_samples": len(previous_samples),
         "previous_failure_bp": previous_failure,

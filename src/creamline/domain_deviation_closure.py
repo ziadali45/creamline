@@ -1,18 +1,15 @@
 """Deviation closure analytics: how fast breaches close, what repeats.
 
-Read side over deviation incidents detected in a period, deepening
-the incident register with closure time, SLA pressure, repeat limits
-and causes, corrective-action linkage, and monitoring coverage.
-Definitions stated once: closure days are ``closed_on - detected_on``
-(a closed incident without ``closed_on`` is named, never dated by
-guesswork); the severity SLA is critical 7, major 30, minor 90 days,
-and an open incident is overdue when its age at period end exceeds
-its SLA, a closed one late when its closure days do. Open age
-buckets are 0-7, 8-30, 31-90, and 91+ days at period end. Means
-floor-divide and medians floor the middle pair (summaries).
+Read side over deviation incidents detected in a period: closure
+time, SLA pressure, repeat limits and causes, corrective-action
+linkage, monitoring coverage. Closure days are ``closed_on -
+detected_on`` (a closed incident without ``closed_on`` is named,
+never dated by guesswork); severity SLA critical 7, major 30, minor
+90 days; open overdue when age at period end exceeds SLA, closed
+late when closure days do. Open age buckets 0-7, 8-30, 31-90, 91+.
 Corrective actions carry no deviation source type, so linkage is by
-``source_code`` naming the incident or its monitoring record, a basis
-stated in the report. Each entity is scanned once, grouped in memory.
+``source_code`` naming the incident or its monitoring record, stated
+in the report. Each entity scanned once, grouped in memory.
 """
 
 from __future__ import annotations
@@ -23,12 +20,15 @@ from creamline.declarations import SEVERITIES, Record
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
+    count_where,
     distribution,
     grouped_by,
+    ordered_by,
     period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
+    share_of,
     sum_by,
 )
 from creamline.units import date_of, period_bounds
@@ -47,7 +47,7 @@ def _age_bucket(age_days: int) -> str:
 
 
 def _limit_row(code: str, group: list[Record], limit: Record | None, total: int) -> _Row:
-    closed = sum(1 for row in group if row["status"] == "closed")
+    closed = count_where(group, "status", "closed")
     return {
         "limit": code,
         "checkpoint": limit["checkpoint"] if limit else "unknown",
@@ -146,7 +146,7 @@ def _open_pressure(
         "age_buckets": buckets,
         "age_days": distribution(ages.values()),
         "overdue": overdue,
-        "escalated": sum(1 for row in open_rows if row["status"] == "escalated"),
+        "escalated": count_where(open_rows, "status", "escalated"),
         "held_grams_by_severity": sum_by(open_rows, "severity", "product_held_grams"),
         "held_grams": sum(int(row["product_held_grams"] or 0) for row in open_rows),
     }
@@ -181,7 +181,7 @@ def _linkage(store: Store, incidents: list[Record], period_end: date) -> dict[st
             }
             for action in actions
         ]
-        return sorted(rows, key=lambda row: (str(row["due_on"]), str(row["code"])))
+        return ordered_by(rows, "due_on")
 
     actions = list(linked.values())
     return {
@@ -190,7 +190,7 @@ def _linkage(store: Store, incidents: list[Record], period_end: date) -> dict[st
         "incidents_without_action": sorted(
             str(row["code"]) for row in incidents if str(row["code"]) not in covered
         ),
-        "coverage_bp": ratio_bp_or_none(len(covered), len(incidents)),
+        "coverage_bp": share_of(covered, incidents),
         "linked_actions": len(actions),
         "actions_by_status": count_by(actions, "status"),
         "actions_overdue": named(
@@ -199,7 +199,7 @@ def _linkage(store: Store, incidents: list[Record], period_end: date) -> dict[st
         "verification_pending_past_due": named(
             [a for a in actions if a["status"] == "completed" and due_before_end(a)]
         ),
-        "verified_actions": sum(1 for a in actions if a["status"] == "verified"),
+        "verified_actions": count_where(actions, "status", "verified"),
     }
 
 

@@ -16,7 +16,16 @@ from creamline.domain_quality_lab import bench_cells
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, due_within, period_report, period_rows, pick
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    count_where,
+    distinct_of,
+    due_within,
+    period_report,
+    period_rows,
+    pick,
+)
 from creamline.units import date_of, period_bounds, ratio_bp
 
 
@@ -151,9 +160,9 @@ def retained_samples(store: Store, today: date) -> dict[str, object]:
             pick(s, "code", "finished_lot", "retain_until")
             for s in due_within(stored, "retain_until", today, 30)
         ],
-        tested_count=sum(1 for s in samples if s["status"] == "tested"),
-        disposed_count=sum(1 for s in samples if s["status"] == "disposed"),
-        lots_covered=len({str(s["finished_lot"]) for s in stored}),
+        tested_count=count_where(samples, "status", "tested"),
+        disposed_count=count_where(samples, "status", "disposed"),
+        lots_covered=distinct_of(stored, "finished_lot"),
     )
 
 
@@ -180,7 +189,7 @@ def shelf_life_report(store: Store, today: date) -> dict[str, object]:
         running=sorted(running, key=lambda row: str(row["completes_on"])),
         running_count=len(running),
         passed_count=len(passed),
-        failed_count=sum(1 for t in tests if t["status"] == "failed"),
+        failed_count=count_where(tests, "status", "failed"),
         longest_proven_days=max((int(t["target_days"] or 0) for t in passed), default=0),
         products_proven=sorted({str(t["product_name"]) for t in passed}),
     )

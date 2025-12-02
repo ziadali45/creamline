@@ -29,10 +29,12 @@ from creamline.domain_safety_actions import drill_passed
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
+    count_where,
     distribution,
     grouped_by,
     ratio_bp_or_none,
     records_by_code,
+    share_of,
 )
 from creamline.units import date_of
 
@@ -63,7 +65,7 @@ def _case_row(
     acknowledged = {str(row["customer"]) for row in notices if row["status"] == "acknowledged"}
     opened = date_of(case["opened_on"]) or today
     days_open = max(0, (today - opened).days)
-    coverage = ratio_bp_or_none(len(notified & scope), len(scope))
+    coverage = share_of(notified & scope, scope)
     lot = lots.get(str(case["lot"]))
     return {
         "code": case["code"],
@@ -78,12 +80,12 @@ def _case_row(
         "notifications": len(notices),
         "notified_count": len(notified & scope),
         "acknowledged_count": len(acknowledged & scope),
-        "bounced_count": sum(1 for row in notices if row["status"] == "bounced"),
+        "bounced_count": count_where(notices, "status", "bounced"),
         "unnotified": sorted(scope - notified),
         "unnotified_count": len(scope - notified),
         "notified_outside_scope": sorted(notified - scope),
         "coverage_bp": coverage,
-        "acknowledgement_bp": ratio_bp_or_none(len(acknowledged & scope), len(scope)),
+        "acknowledgement_bp": share_of(acknowledged & scope, scope),
         "readiness_score_bp": max(0, (coverage or 0) - AGE_PENALTY_BP_PER_DAY * days_open),
     }
 

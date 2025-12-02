@@ -22,6 +22,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     cells_of,
     codes_where,
+    count_where,
     distribution,
     grouped_by,
     in_period,
@@ -30,6 +31,7 @@ from creamline.summaries import (
     pick,
     ratio_bp_or_none,
     records_by_code,
+    share_of,
     sorted_counts,
     sum_by,
     top_of,
@@ -90,7 +92,7 @@ def _swab_figures(store: Store, period: str) -> dict[str, object]:
     gaps = [(date.fromisoformat(b) - date.fromisoformat(a)).days for a, b in pairwise(days)]
     previous = _previous(store, "atp_swab", "swabbed_on", period)
     previous_pass = ratio_bp_or_none(sum(1 for r in previous if r["passed"]), len(previous))
-    pass_bp = ratio_bp_or_none(len(passed), len(live))
+    pass_bp = share_of(passed, live)
     figures: dict[str, object] = {
         "count": len(live), "void": len(dated) - len(live), "passed": len(passed),
         "pass_bp": pass_bp,
@@ -128,7 +130,7 @@ def _swab_figures(store: Store, period: str) -> dict[str, object]:
 
 
 def _changeover_cell(group: list[Record]) -> dict[str, object]:
-    verified = sum(1 for row in group if row["status"] == "verified")
+    verified = count_where(group, "status", "verified")
     return {
         "changeovers": len(group), "verified": verified,
         "unverified": len(group) - verified,
@@ -146,10 +148,8 @@ def _changeover_figures(store: Store, period: str, end: date) -> dict[str, objec
     by_allergen, by_method = sorted_counts(live, "allergen"), sorted_counts(live, "method")
     ages = [age for row in unverified if (age := _age_days(end, row, "cleaned_on")) is not None]
     previous = _previous(store, "allergen_changeover", "cleaned_on", period)
-    previous_bp = ratio_bp_or_none(
-        sum(1 for row in previous if row["status"] == "verified"), len(previous)
-    )
-    verification_bp = ratio_bp_or_none(len(verified), len(live))
+    previous_bp = ratio_bp_or_none(count_where(previous, "status", "verified"), len(previous))
+    verification_bp = share_of(verified, live)
     figures: dict[str, object] = {
         "count": len(live), "void": len(dated) - len(live), "verified": len(verified),
         "verification_bp": verification_bp,

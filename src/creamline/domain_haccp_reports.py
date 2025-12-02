@@ -15,6 +15,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    count_where,
     latest_by,
     period_report,
     period_rows,
@@ -67,7 +68,7 @@ def monitoring_compliance(store: Store, period: str) -> dict[str, object]:
             for name, cell in sorted(checkpoints.items())
         },
         breach_records=sorted_by(breaches, "recorded_on"),
-        active_limits=sum(1 for row in limits.values() if row["status"] == "active"),
+        active_limits=count_where(limits.values(), "status", "active"),
     )
 
 
@@ -117,7 +118,7 @@ def incident_register(store: Store, today: date) -> dict[str, object]:
         today,
         incidents=rows,
         open_count=len(open_rows),
-        critical_open=sum(1 for row in open_rows if row["severity"] == "critical"),
+        critical_open=count_where(open_rows, "severity", "critical"),
         held_grams=sum(int(str(row["product_held_grams"])) for row in open_rows),
         oldest_open_age_days=max((int(str(row["age_days"])) for row in open_rows), default=0),
     )

@@ -23,11 +23,14 @@ from creamline.domain_quality_lab import bench_cells, repeat_rows
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
+    count_where,
+    distinct_of,
     distribution,
     grouped_by,
     period_report,
     period_rows,
     ratio_bp_or_none,
+    share_of,
     sorted_codes,
     sorted_counts,
 )
@@ -63,7 +66,7 @@ def _complaints(store: Store, rows: list[Record], end: date) -> dict[str, object
             "complaints": len(group),
             "resolved": len(done),
             "mean_resolution_days": mean_of(days),
-            "unresolved": sum(1 for r in group if r["status"] in ("open", "investigating")),
+            "unresolved": count_where(group, "status", ("open", "investigating")),
         }
     lot_rows = [r for r in rows if r["lot_reference"]]
     return {
@@ -71,10 +74,8 @@ def _complaints(store: Store, rows: list[Record], end: date) -> dict[str, object
         "by_status": sorted_counts(rows, "status"),
         "by_category": sorted_counts(rows, "category"),
         "by_severity": by_severity,
-        "critical_bp": ratio_bp_or_none(
-            sum(1 for r in rows if r["severity"] == "critical"), len(rows)
-        ),
-        "lot_named_bp": ratio_bp_or_none(len(lot_rows), len(rows)),
+        "critical_bp": ratio_bp_or_none(count_where(rows, "severity", "critical"), len(rows)),
+        "lot_named_bp": share_of(lot_rows, rows),
         "resolution_days": distribution(spans),
         "resolved_within_days": {
             str(limit): {
@@ -119,7 +120,7 @@ def _retained(store: Store, rows: list[Record], period: str, end: date) -> dict[
         ),
         "lots_packed_in_period": len(lots),
         "lots_with_retained_sample": len(covered),
-        "lot_coverage_bp": ratio_bp_or_none(len(covered), len(lots)),
+        "lot_coverage_bp": share_of(covered, lots),
         "lots_without_retained_sample_codes": sorted(
             str(r["code"]) for r in lots if str(r["code"]) not in sampled_lots
         ),
@@ -176,7 +177,7 @@ def _label_proofs(store: Store, rows: list[Record], end: date) -> dict[str, obje
         "proofs": len(rows),
         "by_status": sorted_counts(rows, "status"),
         "approval_bp_of_decided": ratio_bp_or_none(
-            sum(1 for r in decided if r["status"] == "approved"), len(decided)
+            count_where(decided, "status", "approved"), len(decided)
         ),
         "draft_register_age_days": distribution(_days(r, "proofed_on", end) for r in drafts),
         "draft_register_over_30d_codes": sorted(
@@ -221,15 +222,13 @@ def _sensory(store: Store, panels: list[Record]) -> dict[str, object]:
             "deviation_from_overall_tenths": (
                 mean_tenths - overall_tenths if overall_tenths is not None else None
             ),
-            "panels": len({str(r["panel"]) for r in group}),
+            "panels": distinct_of(group, "panel"),
         }
     per_panel = count_by(scores, "panel")
     return {
         "panels": len(panels),
         "by_status": sorted_counts(panels, "status"),
-        "cancelled_bp": ratio_bp_or_none(
-            sum(1 for r in panels if r["status"] == "cancelled"), len(panels)
-        ),
+        "cancelled_bp": ratio_bp_or_none(count_where(panels, "status", "cancelled"), len(panels)),
         "scores_recorded": len(scores),
         "scores_expected": expected,
         "completeness_bp": ratio_bp_or_none(len(scores), expected),
@@ -260,9 +259,7 @@ def _competition(rows: list[Record]) -> dict[str, object]:
     return {
         "entries": len(rows),
         "by_status": sorted_counts(rows, "status"),
-        "withdrawn_bp": ratio_bp_or_none(
-            sum(1 for r in rows if r["status"] == "withdrawn"), len(rows)
-        ),
+        "withdrawn_bp": ratio_bp_or_none(count_where(rows, "status", "withdrawn"), len(rows)),
         "judged": len(judged),
         "medals": {tier: medals.get(tier, 0) for tier in ("gold", "silver", "bronze", "none")},
         "medal_bp_of_judged": ratio_bp_or_none(

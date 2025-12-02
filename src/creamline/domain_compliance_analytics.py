@@ -24,11 +24,13 @@ from creamline.store_api import Store
 from creamline.summaries import (
     codes_where,
     count_by,
+    count_where,
     distribution,
     grouped_by,
     in_period,
     period_report,
     ratio_bp_or_none,
+    share_of,
     sorted_codes,
     sorted_counts,
 )
@@ -61,9 +63,7 @@ def _inspection_figures(
         sorted_counts(cohort, "scope", missing="unstated"),
     )
     previous = in_period(inspections, "inspected_on", previous_period(period))
-    previous_pass = ratio_bp_or_none(
-        sum(1 for row in previous if row["result"] == "pass"), len(previous)
-    )
+    previous_pass = ratio_bp_or_none(count_where(previous, "result", "pass"), len(previous))
     pass_share = ratio_bp_or_none(results.get("pass", 0), len(cohort))
     return {
         "inspections": len(cohort),
@@ -72,9 +72,7 @@ def _inspection_figures(
         "result_share_bp": {
             name: ratio_bp_or_none(results.get(name, 0), len(cohort)) for name in _RESULTS
         },
-        "closed_share_bp": ratio_bp_or_none(
-            sum(1 for row in cohort if row["status"] == "closed"), len(cohort)
-        ),
+        "closed_share_bp": ratio_bp_or_none(count_where(cohort, "status", "closed"), len(cohort)),
         "by_authority": by_authority,
         "by_scope": by_scope,
         "by_inspector": sorted_counts(cohort, "inspector", missing="unstated"),
@@ -159,9 +157,9 @@ def _action_figures(actions: list[Record], period: str, end: date) -> dict[str, 
         "due_in_period": {
             "actions": len(due_cohort),
             "by_status": sorted_counts(due_cohort, "status", missing="unstated"),
-            "done_share_bp": ratio_bp_or_none(len(done), len(due_cohort)),
+            "done_share_bp": share_of(done, due_cohort),
             "waived_share_bp": ratio_bp_or_none(
-                sum(1 for row in due_cohort if row["status"] == "waived"), len(due_cohort)
+                count_where(due_cohort, "status", "waived"), len(due_cohort)
             ),
             "completion_lag_days": distribution(lags),
             "on_time_share_bp": ratio_bp_or_none(sum(1 for lag in lags if lag <= 0), len(lags)),

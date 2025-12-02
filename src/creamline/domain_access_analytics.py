@@ -22,12 +22,14 @@ from creamline.store_api import Store
 from creamline.summaries import (
     aged_codes,
     codes_where,
+    count_where,
     distribution,
     grouped_by,
     in_period,
     period_report,
     ranked_by,
     ratio_bp_or_none,
+    share_of,
     sorted_codes,
     sorted_counts,
     sum_by,
@@ -67,9 +69,9 @@ def _actor_section(actors: list[Record], period: str, end: date) -> dict[str, ob
         "actors": len(actors),
         "by_role_status": status_cells(actors, "role"),
         "active": len(active),
-        "active_share_bp": ratio_bp_or_none(len(active), len(actors)),
+        "active_share_bp": share_of(active, actors),
         "active_admins": len(admins),
-        "admin_share_of_active_bp": ratio_bp_or_none(len(admins), len(active)),
+        "admin_share_of_active_bp": share_of(admins, active),
         "single_admin": len(admins) == 1,
         "admins_without_credential": codes_where(admins, lambda row: not row["credential_hash"]),
         "created_in_period": len(created),
@@ -77,7 +79,7 @@ def _actor_section(actors: list[Record], period: str, end: date) -> dict[str, ob
         "account_age_days": distribution(
             (end - day).days for row in active if (day := _day(row["created_at"])) is not None
         ),
-        "credential_coverage_bp": ratio_bp_or_none(len(credentialed), len(active)),
+        "credential_coverage_bp": share_of(credentialed, active),
         "without_credential": codes_where(active, lambda row: not row["credential_hash"]),
         "credential_age_days": distribution(int(str(row["age_days"])) for row in ages),
         "stale_credentials": [row for row in ages if int(str(row["age_days"])) > 180],
@@ -143,7 +145,7 @@ def _owner_rows(active: list[Record], owners: dict[str, Record]) -> list[dict[st
             "role": owners[owner]["role"] if owner in owners else None,
             "status": owners[owner]["status"] if owner in owners else None,
             "tokens": len(held),
-            "elevated": sum(1 for row in held if row["scope"] in ("write", "admin")),
+            "elevated": count_where(held, "scope", ("write", "admin")),
             "uses": sum(_num(row, "use_count") for row in held),
         }
         for owner, held in groups.items()
@@ -210,7 +212,7 @@ def _token_section(
             if (expiry := _day(row["expires_on"])) is not None
             and (made := _day(row["created_at"])) is not None
         ),
-        "without_expiry_share_bp": ratio_bp_or_none(len(risk["without_expiry"]), len(active)),
+        "without_expiry_share_bp": share_of(risk["without_expiry"], active),
         "expiring_within_30d": [
             {"code": row["code"], "days_left": (day - end).days, "scope": row["scope"]}
             for row in active
@@ -239,7 +241,7 @@ def _token_section(
         ],
         "use_count": distribution(_num(row, "use_count") for row in active),
         "total_uses": sum_by(active, "scope", lambda row: _num(row, "use_count")),
-        "never_used_share_bp": ratio_bp_or_none(len(risk["never_used"]), len(active)),
+        "never_used_share_bp": share_of(risk["never_used"], active),
         "days_since_last_use": distribution(int(str(row["days_since_use"])) for row in last_used),
         "last_used_in_period": sum(
             1 for row in active if str(row["last_used_on"] or "").startswith(period)
@@ -250,7 +252,7 @@ def _token_section(
         ),
         "risk": risk,
         "flagged_tokens": flagged,
-        "flagged_share_bp": ratio_bp_or_none(len(flagged), len(active)),
+        "flagged_share_bp": share_of(flagged, active),
         "uses_in_period": None,
     }
 

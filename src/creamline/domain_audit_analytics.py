@@ -21,6 +21,8 @@ from creamline.declarations import Record
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
+    count_where,
+    distinct_of,
     distribution,
     grouped_by,
     in_period,
@@ -28,6 +30,7 @@ from creamline.summaries import (
     ranked_by,
     ratio_bp_or_none,
     records_by_code,
+    share_of,
     sorted_counts,
 )
 from creamline.units import period_bounds, previous_period
@@ -90,9 +93,9 @@ def _actor_cells(rows: list[Record], actors: dict[str, Record]) -> list[dict[str
         {
             "actor": actor,
             "entries": len(held),
-            "share_bp": ratio_bp_or_none(len(held), len(rows)),
+            "share_bp": share_of(held, rows),
             "active_days": len({str(row["created_at"])[:10] for row in held}),
-            "entities": len({str(row["entity"]) for row in held}),
+            "entities": distinct_of(held, "entity"),
             "first_on": min(str(row["created_at"])[:10] for row in held),
             "last_on": max(str(row["created_at"])[:10] for row in held),
             "role": actors[actor]["role"] if actor in actors else None,
@@ -110,7 +113,7 @@ def _record_cells(rows: list[Record]) -> list[dict[str, object]]:
             "entity": key.split("\x1f")[0],
             "record_code": key.split("\x1f")[1],
             "entries": len(held),
-            "actors": len({str(row["actor"]) for row in held}),
+            "actors": distinct_of(held, "actor"),
             "actions": sorted_counts(held, "action"),
         }
         for key, held in groups.items()
@@ -132,8 +135,8 @@ def _security(rows: list[Record]) -> dict[str, object]:
             actor for actor, held in grouped_by(failures, "actor").items() if len(held) >= 3
         ),
         "token_uses_by_token": _cells(token_uses, "record_code"),
-        "actor_record_entries": sum(1 for row in rows if row["entity"] == "actor"),
-        "token_record_entries": sum(1 for row in rows if row["entity"] == "api_token"),
+        "actor_record_entries": count_where(rows, "entity", "actor"),
+        "token_record_entries": count_where(rows, "entity", "api_token"),
     }
 
 
@@ -195,7 +198,7 @@ def audit_activity_report(store: Store, period: str) -> dict[str, object]:
         daily=_daily(rows, period),
         by_action=_cells(rows, "action"),
         by_entity=_cells(rows, "entity", limit=10),
-        entities_touched=len({str(row["entity"]) for row in rows}),
+        entities_touched=distinct_of(rows, "entity"),
         records_touched=len({(str(row["entity"]), str(row["record_code"])) for row in rows}),
         busiest_records=_record_cells(rows),
         with_detail=with_detail,

@@ -26,9 +26,11 @@ from creamline.domain_quality_lab import (
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
+    distinct_of,
     distribution,
     grouped_by,
     latest_by,
+    ordered_by,
     period_report,
     period_rows,
     ratio_bp_or_none,
@@ -161,7 +163,7 @@ def _instruments(store: Store, rows: list[Record], end: date) -> dict[str, objec
 
     per_instrument: dict[str, dict[str, object]] = {}
     for name, group in sorted(grouped_by(rows, "instrument").items()):
-        ordered = sorted(group, key=lambda row: (str(row["checked_on"]), str(row["code"])))
+        ordered = ordered_by(group, "checked_on")
         deviations = [_deviation(row) for row in ordered]
         per_instrument[name] = {
             "checks": len(group),
@@ -209,7 +211,7 @@ def _swabs(rows: list[Record]) -> dict[str, object]:
 
     by_location = bench_cells(rows, lambda row: str(row["location"]), failed)
     for name, group in grouped_by(rows, "location").items():
-        by_location[name]["allergens_tested"] = len({str(row["allergen"]) for row in group})
+        by_location[name]["allergens_tested"] = distinct_of(group, "allergen")
     latest = latest_by(rows, "location", "swabbed_on", "code")
     return {
         **bench_cell(rows, failed),
