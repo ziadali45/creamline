@@ -22,7 +22,14 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, count_by, grouped_by, median_of, records_by_code
+from creamline.summaries import (
+    as_of_report,
+    count_by,
+    distinct_of,
+    grouped_by,
+    median_of,
+    records_by_code,
+)
 from creamline.units import date_of, ratio_bp
 from creamline.units import stored_int_field as _n
 
@@ -205,7 +212,7 @@ def affinage_forecast_report(store: Store, today: date) -> dict[str, object]:
             "room": room,
             "room_name": rooms.get(room, {}).get("name", ""),
             "overdue_tasks": len(rows),
-            "wheels_affected": len({str(row["wheel"]) for row in rows}),
+            "wheels_affected": distinct_of(rows, "wheel"),
             "oldest_days_overdue": max(
                 (today - (date_of(row["due_on"]) or today)).days for row in rows
             ),

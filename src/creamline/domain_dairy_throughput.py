@@ -25,6 +25,7 @@ from creamline.summaries import (
     aged_codes,
     codes_where,
     count_by,
+    distinct_of,
     distribution,
     grouped_by,
     period_report,
@@ -105,7 +106,7 @@ def _separator(store: Store, period: str) -> dict[str, object]:
             {
                 "silo": silo,
                 "runs": len(rows),
-                "active_days": len({str(row["run_on"]) for row in rows}),
+                "active_days": distinct_of(rows, "run_on"),
                 "input_ml": sum(num(row, "input_ml") for row in rows),
                 "cream_share_bp": _share(rows, "cream_ml", "input_ml"),
                 "fat_recovery_bp": ratio_bp_or_none(silo_cream, silo_in),

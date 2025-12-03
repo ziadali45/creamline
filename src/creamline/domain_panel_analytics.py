@@ -16,12 +16,14 @@ from creamline.summaries import (
     aged_codes,
     cells_of,
     codes_where,
+    count_where,
     distribution,
     grouped_by,
     period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
+    share_of,
     sorted_codes,
     sorted_counts,
     top_of,
@@ -62,8 +64,8 @@ def _distinct(rows: list[Record], field: str) -> set[str]:
 
 def _chair_cell(rows: list[Record], by_panel: dict[str, list[Record]]) -> dict[str, object]:
     own = [row for panel in rows for row in by_panel.get(str(panel["code"]), [])]
-    return {"panels": len(rows), "held": sum(1 for r in rows if r["status"] == "held"),
-            "scheduled": sum(1 for r in rows if r["status"] == "scheduled"),
+    return {"panels": len(rows), "held": count_where(rows, "status", "held"),
+            "scheduled": count_where(rows, "status", "scheduled"),
             "member_places": sum(_n(r, "member_count") for r in rows),
             "scores": len(own), "wheels": len(_distinct(own, "wheel")),
             "mean_score_tenths": _mean_tenths(own)}  # fmt: skip
@@ -156,7 +158,7 @@ def _scorer_figures(
                 "wheels": len(_distinct(rows, "wheel")), "mean_score_tenths": mean,
                 "deviation_tenths": mean - overall
                 if mean is not None and overall is not None else None,
-                "share_bp": ratio_bp_or_none(len(rows), len(scores))}  # fmt: skip
+                "share_bp": share_of(rows, scores)}  # fmt: skip
 
     own = [
         {"panel": str(p["code"]), "chair": str(p["chair"])}
@@ -235,7 +237,7 @@ def panel_analytics_report(store: Store, period: str) -> dict[str, object]:
     by_panel = grouped_by(scores, "panel")
     days = sorted({str(row["panel_on"]) for row in live})
     gaps = [(date.fromisoformat(b) - date.fromisoformat(a)).days for a, b in pairwise(days)]
-    held = sum(1 for row in live if row["status"] == "held")
+    held = count_where(live, "status", "held")
     held_bp = ratio_bp_or_none(held, len(live))
     prior = [
         row
@@ -247,7 +249,7 @@ def panel_analytics_report(store: Store, period: str) -> dict[str, object]:
         for row in all_scores
         if row["status"] == "recorded" and str(row["panel"]) in _distinct(prior, "code")
     ]
-    prior_held = ratio_bp_or_none(sum(1 for row in prior if row["status"] == "held"), len(prior))
+    prior_held = ratio_bp_or_none(count_where(prior, "status", "held"), len(prior))
     overall, prior_mean = _mean_tenths(scores), _mean_tenths(prior_scores)
     recorded_panels = {str(r["panel"]) for r in all_scores if r["status"] == "recorded"}
     panels = {"count": len(live), "cancelled": len(cancelled),

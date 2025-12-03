@@ -14,7 +14,7 @@ from creamline.declarations import Record
 from creamline.domain_recipes import cost_per_kg_cents, costing_total, expected_grams_per_100l
 from creamline.domain_recipes_depth import PARAMETERS
 from creamline.store_api import Store
-from creamline.summaries import pick
+from creamline.summaries import count_where, distinct_of, pick
 from creamline.units import ratio_bp
 
 
@@ -55,7 +55,7 @@ def trial_report(store: Store, recipe_code: str) -> dict[str, object]:
         "trials": rows,
         "trial_count": len(rows),
         "verified_trials": len(verified),
-        "adopted_trials": sum(1 for row in rows if row["outcome"] == "adopted"),
+        "adopted_trials": count_where(rows, "outcome", "adopted"),
         "mean_verified_yield_bp": mean_yield,
         "mean_verified_score": mean_score,
         "best_score": max((int(str(r["sensory_score"])) for r in rows), default=0),
@@ -79,7 +79,7 @@ def substitution_register(store: Store) -> dict[str, object]:
     return {
         "substitutions": rows,
         "approved_substitutions": len(rows),
-        "recipes_covered": len({str(row["recipe"]) for row in rows}),
+        "recipes_covered": distinct_of(rows, "recipe"),
         "proposed_awaiting": len(
             store.all_records("ingredient_substitution", filters={"status": "proposed"})
         ),
@@ -149,7 +149,7 @@ def costing_report(store: Store) -> dict[str, object]:
     return {
         "costings": rows,
         "published_costings": len(rows),
-        "styles_costed": len({str(row["style"]) for row in rows}),
+        "styles_costed": distinct_of(rows, "style"),
         "cheapest_recipe": cheapest["recipe"] if cheapest else None,
         "cheapest_cost_per_kg_cents": (cheapest["cost_per_kg_cents"] if cheapest else None),
         "draft_costings": len(store.all_records("recipe_costing", filters={"status": "draft"})),
@@ -187,7 +187,7 @@ def change_register(store: Store, today: date) -> dict[str, object]:
         "as_of": today.isoformat(),
         "pending": pending,
         **counts,
-        "high_risk_pending": sum(1 for row in pending if row["risk"] == "high"),
+        "high_risk_pending": count_where(pending, "risk", "high"),
         "blocked_on_trial": sum(1 for row in pending if row["needs_trial"]),
         "oldest_age_days": max((int(str(row["age_days"])) for row in pending), default=0),
     }

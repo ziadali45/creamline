@@ -30,11 +30,13 @@ from creamline.domain_storage import propagation_maps
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
+    distinct_of,
     distribution,
     grouped_by,
     period_report,
     period_rows,
     ratio_bp_or_none,
+    share_of,
     sorted_counts,
     sum_by,
 )
@@ -109,7 +111,7 @@ def _cells(
         remaining = _child_doses(rows, cultures)
         cells[name] = {
             "propagations": len(rows),
-            "parents": len({str(row["parent"]) for row in rows}),
+            "parents": distinct_of(rows, "parent"),
             "doses_produced": produced,
             "multiplication_x100": produced * 100 // len(rows),
             "child_consumption_bp": ratio_bp_or_none(produced - remaining, produced),
@@ -224,8 +226,8 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
             "recorded_dose_rows": len(recorded_doses),
             "void_dose_rows": len(doses) - len(recorded_doses),
             "doses_dosed": dosed,
-            "batches_dosed": len({str(row["batch"]) for row in recorded_doses}),
-            "cultures_dosed": len({str(row["culture"]) for row in recorded_doses}),
+            "batches_dosed": distinct_of(recorded_doses, "batch"),
+            "cultures_dosed": distinct_of(recorded_doses, "culture"),
             "doses_per_batch": distribution(sum_by(recorded_doses, "batch", "doses").values()),
             "doses_by_culture_generation": dict(
                 sorted(
@@ -240,7 +242,7 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
             "net_produced_minus_dosed": produced - dosed,
             "production_coverage_bp": ratio_bp_or_none(produced, dosed),
             "yoghurt_batches": len(yoghurt),
-            "yoghurt_with_culture_bp": ratio_bp_or_none(len(cultured), len(yoghurt)),
+            "yoghurt_with_culture_bp": share_of(cultured, yoghurt),
             "yoghurt_milk_cultured_bp": ratio_bp_or_none(
                 sum(_n(row, "milk_ml") for row in cultured),
                 sum(_n(row, "milk_ml") for row in yoghurt),

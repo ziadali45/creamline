@@ -1,14 +1,13 @@
 """Grading outcomes: score margins, grade migration, cuts, yield.
 
 Verified assessments dated in the period are the cohort; drafts and
-voids are counted apart. Score sums (0-300) carry every margin, so
-band distance stays exact: premium floors at 255, first 210, second
-150. Migration pairs each wheel's latest verified assessment before
-the period with its latest inside it; cuts, tastings and yields are
-period activity on their own dates. Gaps: no entity prices a grade,
-so price realisation is None; assessments name no assessor, so
-assessor consistency is None; current wheel weight may postdate a
-cut, so over-held gross is flagged rather than trusted.
+voids apart. Score sums (0-300) carry every margin, band distance
+exact: premium floors at 255, first 210, second 150. Migration pairs
+each wheel's latest verified assessment before the period with its
+latest inside it; cuts, tastings and yields are period activity on
+their own dates. Gaps: no entity prices a grade (price realisation
+None), assessments name no assessor (consistency None), current
+wheel weight may postdate a cut (over-held gross flagged).
 """
 
 from __future__ import annotations
@@ -17,6 +16,8 @@ from creamline.declarations import Record
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
+    count_where,
+    distinct_of,
     distribution,
     grouped_by,
     latest_by,
@@ -192,7 +193,7 @@ def _cuts(store: Store, period: str, wheels: dict[str, Record]) -> dict[str, obj
                 over_held.append(str(row["code"]))
     return {
         "cuts": len(rows),
-        "wheels_cut": len({str(row["wheel"]) for row in rows}),
+        "wheels_cut": distinct_of(rows, "wheel"),
         "pieces": pieces,
         "saleable_grams": saleable,
         "waste_grams": waste,
@@ -280,9 +281,9 @@ def grading_outcomes_report(store: Store, period: str) -> dict[str, object]:
         basis=_BASIS,
         assessments={
             "verified": len(rows),
-            "draft_in_period": sum(1 for row in dated if row["status"] == "draft"),
-            "void_in_period": sum(1 for row in dated if row["status"] == "void"),
-            "wheels_graded": len({str(row["wheel"]) for row in rows}),
+            "draft_in_period": count_where(dated, "status", "draft"),
+            "void_in_period": count_where(dated, "status", "void"),
+            "wheels_graded": distinct_of(rows, "wheel"),
             "by_grade": {grade: grades.get(grade, 0) for grade in _RANK},
             "grade_mix_bp": {
                 grade: ratio_bp_or_none(grades.get(grade, 0), len(rows)) for grade in _RANK

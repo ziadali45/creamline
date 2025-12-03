@@ -1,17 +1,14 @@
 """Cave climate analytics: reading deviation and excursion severity.
 
-The excursions list names single out-of-band readings and cave health
-registers excursion rows by room and cause; this is the period
-computation behind them. Readings are judged only where the room
-states both targets, so an unjudged room never inflates the in-band
-share, and severity bands are stated in multiples of the tolerance
-so a marginal drift is not read as a cooler failure. Excursion
-severity is degree-days (peak excess over target times inclusive
-duration), clipped room-days are unioned so overlapping excursions
-cannot double-count a day, and corroboration needs a judged
-out-of-band reading in the room inside the window. Gaps as ``None``:
-no sensor calibration record or reading clock is recorded, so drift
-of the instrument itself and within-day profiles are undeterminable.
+Readings are judged only where the room states both targets, so an
+unjudged room never inflates the in-band share; severity bands are
+multiples of the tolerance so marginal drift is not read as cooler
+failure. Excursion severity is degree-days (peak excess over target
+times inclusive duration), clipped room-days unioned so overlaps
+cannot double-count, corroboration needs a judged out-of-band
+reading in the room inside the window. Gaps ``None``: no sensor
+calibration record or reading clock, so instrument drift and
+within-day profiles are undeterminable.
 """
 
 from __future__ import annotations
@@ -34,8 +31,10 @@ from creamline.summaries import (
     distribution,
     grouped_by,
     in_period,
+    ordered_by,
     period_report,
     ratio_bp_or_none,
+    repeat_names,
 )
 from creamline.units import date_of, period_bounds, previous_period, stored_int_field
 
@@ -223,7 +222,7 @@ def _excursions(cohort: Rows, intersecting: Rows, rooms: ByCode, out_dates: dict
         "union_room_days_bp_of_room_period": bp(
             len(room_days), len(rooms) * ((end - start).days + 1)
         ),
-        "repeat_room_causes": sorted(k for k, n in room_cause.items() if n >= 2),
+        "repeat_room_causes": repeat_names(room_cause),
         "top_cause_degree_days_share_bp": bp(top_cause, degree_total),
         "wheels_affected_per_excursion": dist(_n(r, "wheels_affected") for r in cohort),
         "rooms_with_overlapping": sorted(overlap),
@@ -244,9 +243,9 @@ def cave_climate_report(store: Store, period: str) -> dict[str, object]:
     rooms = {str(r["code"]): r for r in store.all_records("aging_room")}
     held = [r for r in store.all_records("cheese_wheel") if r["status"] in ("aging", "ready")]
     readings_all = store.all_records("cave_reading")
-    readings = sorted(
+    readings = ordered_by(
         (r for r in in_period(readings_all, "recorded_on", period) if r["status"] == "recorded"),
-        key=lambda r: (str(r["recorded_on"]), str(r["code"])),
+        "recorded_on",
     )
     judged, unjudged = _judged(readings, rooms)
     out_dates: dict[str, list[date]] = {}

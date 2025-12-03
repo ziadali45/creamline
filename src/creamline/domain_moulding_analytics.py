@@ -23,10 +23,12 @@ from creamline.summaries import (
     cells_of,
     codes_of,
     cohort_head,
+    count_where,
     distribution,
     grouped_by,
     in_period,
     missing_codes,
+    ordered_by,
     period_report,
     period_rows,
     ratio_bp_or_none,
@@ -98,16 +100,14 @@ def _press(runs: list[Record], cycles: list[Record]) -> dict[str, object]:
         "planned_minutes": planned,
         "actual_minutes_recorded": total_of(recorded, "actual_minutes"),
         "actual_coverage_bp": ratio_bp_or_none(
-            len(recorded), sum(1 for row in cycles if row["status"] == "done")
+            len(recorded), count_where(cycles, "status", "done")
         ),
         "overrun_minutes": sum(_n(row, "actual_minutes") - _n(row, "minutes") for row in recorded),
         "overrun_bp": ratio_bp_or_none(
             sum(_n(row, "actual_minutes") - _n(row, "minutes") for row in recorded),
             total_of(recorded, "minutes"),
         ),
-        "skipped_bp": ratio_bp_or_none(
-            sum(1 for row in cycles if row["status"] == "skipped"), len(cycles)
-        ),
+        "skipped_bp": ratio_bp_or_none(count_where(cycles, "status", "skipped"), len(cycles)),
         "peak_pressure_kpa": max((_n(row, "pressure_kpa") for row in cycles), default=None),
         "pressure_kpa_minutes_planned": sum(
             _n(row, "pressure_kpa") * _n(row, "minutes") for row in cycles
@@ -156,7 +156,7 @@ def _brine(
     drift = {
         brine: _n(ordered[-1], "concentration_bp") - _n(ordered[0], "concentration_bp")
         for brine, rows in sorted(by_brine_tests.items())
-        for ordered in [sorted(rows, key=lambda row: (str(row["tested_on"]), str(row["code"])))]
+        for ordered in [ordered_by(rows, "tested_on")]
     }
     wheels = total_of(runs, "mould_count")
     return {
@@ -175,7 +175,7 @@ def _brine(
         "removed_days": distribution(durations),
         "removed_late": len(late),
         "late_excess_hours_proxy": distribution(late),
-        "still_immersed": sum(1 for row in cohort if row["status"] == "immersed"),
+        "still_immersed": count_where(cohort, "status", "immersed"),
         "overdue_at_period_end": sorted(overdue, key=lambda row: str(row["code"])),
         "by_brine": cells_of(
             grouped_by(period_live, "brine"),
@@ -205,7 +205,7 @@ def _wheels(runs: list[Record], wheels: list[Record]) -> dict[str, object]:
     targets = {str(run["code"]): _n(run, "wheel_weight_grams") for run in runs}
     deviations = [_n(row, "weight_grams") - targets[str(row["run"])] for row in cohort]
     by_run = grouped_by(cohort, "run")
-    discarded = sum(1 for row in cohort if row["status"] == "discarded")
+    discarded = count_where(cohort, "status", "discarded")
     return {
         "recorded": len(cohort),
         "coverage_bp": ratio_bp_or_none(len(cohort), total_of(runs, "mould_count")),

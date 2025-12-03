@@ -28,9 +28,11 @@ from creamline.declarations import Record
 from creamline.domain_recipes import COST_COMPONENTS, cost_per_kg_cents, costing_total
 from creamline.store_api import Store
 from creamline.summaries import (
+    count_where,
     distribution,
     grouped_by,
     median_of,
+    ordered_by,
     period_report,
     ratio_bp_or_none,
     records_by_code,
@@ -178,8 +180,8 @@ def _style_rows(rows: list[dict[str, object]]) -> list[dict[str, object]]:
                 "recipes_recosted": len(group),
                 "median_cost_per_kg_cents": median_of(per_kg),
                 "median_delta_bp": median_of(deltas),
-                "increases": sum(1 for row in group if row["direction"] == "up"),
-                "decreases": sum(1 for row in group if row["direction"] == "down"),
+                "increases": count_where(group, "direction", "up"),
+                "decreases": count_where(group, "direction", "down"),
             }
         )
     return styles
@@ -190,10 +192,7 @@ def costing_variance_report(store: Store, period: str) -> dict[str, object]:
     start, end = period_bounds(period)
     recipes = records_by_code(store, "cheese_recipe")
     costings = store.all_records("recipe_costing")
-    struck = sorted(
-        (row for row in costings if row["status"] in _STRUCK),
-        key=lambda row: (str(row["costed_on"]), str(row["code"])),
-    )
+    struck = ordered_by((row for row in costings if row["status"] in _STRUCK), "costed_on")
     struck_by_recipe = grouped_by(struck, "recipe")
     trials_by_recipe = grouped_by(store.all_records("recipe_trial"), "recipe")
     rows: list[dict[str, object]] = []
@@ -264,10 +263,10 @@ def costing_variance_report(store: Store, period: str) -> dict[str, object]:
         recipes=rows,
         recipes_recosted=len(rows),
         comparable_recipes=len(comparable),
-        first_costings=sum(1 for row in rows if row["direction"] == "first"),
-        increases=sum(1 for row in rows if row["direction"] == "up"),
-        decreases=sum(1 for row in rows if row["direction"] == "down"),
-        flat=sum(1 for row in rows if row["direction"] == "flat"),
+        first_costings=count_where(rows, "direction", "first"),
+        increases=count_where(rows, "direction", "up"),
+        decreases=count_where(rows, "direction", "down"),
+        flat=count_where(rows, "direction", "flat"),
         delta_bp_distribution=distribution(int(str(row["delta_bp"])) for row in comparable),
         component_totals=component_totals,
         previous_totals_cents_per_100l=previous_totals,

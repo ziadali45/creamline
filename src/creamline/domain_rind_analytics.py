@@ -23,13 +23,16 @@ from itertools import pairwise
 from creamline.declarations import Record
 from creamline.store_api import Store
 from creamline.summaries import (
+    code_list,
     codes_where,
     count_by,
     distribution,
     grouped_by,
     in_period,
+    ordered_by,
     period_report,
     ratio_bp_or_none,
+    repeat_names,
     sorted_counts,
 )
 from creamline.units import date_of, period_bounds, previous_period
@@ -49,7 +52,7 @@ ByCode = dict[str, Record]
 def _rind(defects: Rows, all_defects: Rows, treatments: Rows, all_treatments: Rows,
           held_wheels: Rows, wheels: ByCode, period: str,
           end: date) -> dict[str, object]:  # fmt: skip
-    held_codes = [str(row["code"]) for row in held_wheels]
+    held_codes = code_list(held_wheels)
     by_wheel = count_by(defects, "wheel")
     unresolved = [
         r
@@ -111,7 +114,7 @@ def _rind(defects: Rows, all_defects: Rows, treatments: Rows, all_treatments: Ro
         "critical_bp": bp(sum(r["severity"] == "critical" for r in defects), len(defects)),
         "condemned_bp": bp(sum(r["status"] == "condemned" for r in defects), len(defects)),
         "distinct_wheels": len(by_wheel),
-        "repeat_wheels": sorted(w for w, n in by_wheel.items() if n >= 2),
+        "repeat_wheels": repeat_names(by_wheel),
         "defects_per_100_held_wheels_x100": bp(len(defects), len(held_codes)),
         "cohort_resolution_lag_days": dist(
             v for r in defects if r["status"] == "resolved" and (v := lag(r)) is not None
@@ -149,7 +152,7 @@ def _movements(moves: Rows, all_moves: Rows, wheels: ByCode, rooms: ByCode,
     into = count_by(moves, "to_room")
     out_of, by_wheel = count_by(moves, "from_room"), count_by(moves, "wheel")
     latest: dict[str, Record] = {}
-    for move in sorted(all_moves, key=lambda r: (str(r["moved_on"]), str(r["code"]))):
+    for move in ordered_by(all_moves, "moved_on"):
         if str(move["moved_on"]) <= end.isoformat():
             latest[str(move["wheel"])] = move
     flow = count_by(moves, lambda r: f"{r['from_room']}->{r['to_room']}")
@@ -168,7 +171,7 @@ def _movements(moves: Rows, all_moves: Rows, wheels: ByCode, rooms: ByCode,
             for room in sorted(set(into) | set(out_of))
         },
         "distinct_wheels_moved": len(by_wheel),
-        "repeat_movers": sorted(w for w, n in by_wheel.items() if n >= 2),
+        "repeat_movers": repeat_names(by_wheel),
         "into_non_active_rooms": sorted(
             str(r["code"])
             for r in moves

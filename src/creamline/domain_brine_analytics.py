@@ -28,9 +28,11 @@ from creamline.store_api import Store
 from creamline.summaries import (
     codes_where,
     count_by,
+    count_where,
     distribution,
     grouped_by,
     in_period,
+    ordered_by,
     period_report,
     ratio_bp_or_none,
     sorted_counts,
@@ -153,13 +155,13 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
     tanks = store.all_records("brine_batch")
     by_code = {str(row["code"]): row for row in tanks}
     active = [row for row in tanks if row["status"] == "active"]
-    tests = sorted(
+    tests = ordered_by(
         (
             r
             for r in store.all_records("brine_test")
             if r["status"] == "recorded" and str(r["tested_on"]) <= end.isoformat()
         ),
-        key=lambda r: (str(r["tested_on"]), str(r["code"])),
+        "tested_on",
     )
     by_tank = grouped_by(tests, "brine")
     immersions = store.all_records("brine_immersion")
@@ -211,7 +213,7 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
     ph, ph_missing = _stated(period_tests, "ph_centi")
     temperature, temperature_missing = _stated(period_tests, "temperature_mdeg")
     dated = in_period(immersions, "immersed_on", period)
-    void_bp = ratio_bp_or_none(sum(1 for r in dated if r["status"] == "void"), len(dated))
+    void_bp = ratio_bp_or_none(count_where(dated, "status", "void"), len(dated))
     ages = distribution((end - d).days for r in active if (d := date_of(r["made_on"])) is not None)
     utilisation = distribution(
         ratio_bp_or_none(_n(r, "reuse_count"), _n(r, "max_reuses")) or 0 for r in active

@@ -27,6 +27,8 @@ from creamline.store_api import Store
 from creamline.summaries import (
     codes_where,
     count_by,
+    count_where,
+    distinct_of,
     distribution,
     grouped_by,
     period_report,
@@ -110,7 +112,7 @@ def _packing(
     section: dict[str, object] = {
         "runs": len(runs),
         "voided": voided,
-        "active_days": len({str(row["packed_on"]) for row in runs}),
+        "active_days": distinct_of(runs, "packed_on"),
         "packed_total": packed,
         "waste_total": wasted,
         "waste_bp_of_drawn": ratio_bp_or_none(wasted, packed + wasted),
@@ -199,7 +201,7 @@ def _skim(store: Store, period: str, end: date) -> dict[str, object]:
         "by_disposition": _cells(sent, "disposition", lambda r: num(r, "volume_ml")),
         "disposal_share_bp": ratio_bp_or_none(disposal, volume),
         "dispatch_lag_days": distribution(lags),
-        "separator_runs_touched": len({str(row["separator_run"]) for row in sent}),
+        "separator_runs_touched": distinct_of(sent, "separator_run"),
         "destination_missing_rows": sum(1 for row in sent if not row.get("destination")),
         "destination_missing_ml": sum(
             num(row, "volume_ml") for row in sent if not row.get("destination")
@@ -257,7 +259,7 @@ def _whey(store: Store, period: str, start: date, end: date) -> dict[str, object
             for row in overlapping
             if end.isoformat() < str(row["ends_on"]) <= horizon
         ),
-        "draft_contracts": sum(1 for row in contracts if row["status"] == "draft"),
+        "draft_contracts": count_where(contracts, "status", "draft"),
     }
 
 

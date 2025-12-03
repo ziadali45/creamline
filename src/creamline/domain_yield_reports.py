@@ -15,6 +15,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    count_where,
     grouped_by,
     period_report,
     period_rows,
@@ -50,7 +51,7 @@ def open_investigations(store: Store, today: date) -> dict[str, object]:
         today,
         investigations=rows,
         open_count=len(rows),
-        escalated_count=sum(1 for row in rows if row["status"] == "escalated"),
+        escalated_count=count_where(rows, "status", "escalated"),
         oldest_age_days=max((int(str(row["age_days"])) for row in rows), default=0),
     )
 
@@ -109,7 +110,7 @@ def whey_recovery(store: Store, period: str) -> dict[str, object]:
         batches=len(batches),
         samples=len(samples),
         by_disposition=by_disposition,
-        held=sum(1 for row in samples if row["status"] == "held"),
+        held=count_where(samples, "status", "held"),
         whey_ml=whey_ml,
         weighted_whey_fat_bp=fat_weighted // sampled_whey if sampled_whey else 0,
         fat_left_in_whey_grams=fat_weighted * whey_ml // (sampled_whey * 10000)
@@ -185,5 +186,5 @@ def turnaround_report(store: Store, period: str) -> dict[str, object]:
         by_vat=ranked_by(ranked, "downtime_minutes"),
         total_downtime_minutes=total_downtime,
         average_downtime_minutes=total_downtime // len(rows) if rows else 0,
-        unreviewed=sum(1 for row in rows if row["status"] == "logged"),
+        unreviewed=count_where(rows, "status", "logged"),
     )
