@@ -17,6 +17,8 @@ from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
+    count_where,
+    distinct_of,
     grouped_by,
     period_report,
     period_rows,
@@ -117,7 +119,7 @@ def refrigerant_report(store: Store, period: str) -> dict[str, object]:
         by_refrigerant=rows,
         total_net_grams=sum(int(str(row["net_grams"])) for row in rows),
         total_co2e_kg=sum(int(str(row["co2e_kg"])) for row in rows),
-        systems_serviced=len({str(event["system_name"]) for event in events}),
+        systems_serviced=distinct_of(events, "system_name"),
     )
 
 
@@ -252,7 +254,7 @@ def spill_register(store: Store, today: date) -> dict[str, object]:
         awaiting_authority_notification=sum(
             1 for s in open_spills if s["reached_drain"] and not s["authority_notified"]
         ),
-        closed_count=sum(1 for s in spills if s["status"] == "closed"),
+        closed_count=count_where(spills, "status", "closed"),
         total_volume_ml=sum(int(s["volume_ml"] or 0) for s in spills),
         volume_by_substance_ml=by_substance,
         cleanup_cost_cents=sum(int(s["cleanup_cost_cents"] or 0) for s in spills),

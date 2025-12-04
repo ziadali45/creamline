@@ -26,12 +26,15 @@ from creamline.store_api import Store
 from creamline.summaries import (
     codes_of,
     count_by,
+    count_where,
     distribution,
     grouped_by,
     in_period,
     period_report,
     period_rows,
     ratio_bp_or_none,
+    repeat_names,
+    share_of,
     sorted_counts,
     sum_by,
 )
@@ -72,7 +75,7 @@ def _done_cells(rows: list[Record], field: str) -> list[dict[str, object]]:
                 field: key,
                 "count": len(group),
                 "done": len(done),
-                "completion_bp": ratio_bp_or_none(len(done), len(group)),
+                "completion_bp": share_of(done, group),
                 "cycle_days": distribution(cycles),
             }
         )
@@ -99,10 +102,8 @@ def _order_section(store: Store, period: str, end: date) -> dict[str, object]:
     return {
         "count": len(orders),
         "by_status": sorted_counts(orders, "status"),
-        "completion_bp": ratio_bp_or_none(len(done), len(orders)),
-        "cancelled_bp": ratio_bp_or_none(
-            sum(1 for row in orders if row["status"] == "cancelled"), len(orders)
-        ),
+        "completion_bp": share_of(done, orders),
+        "cancelled_bp": ratio_bp_or_none(count_where(orders, "status", "cancelled"), len(orders)),
         "cycle_days": distribution(cycles),
         "done_without_completed_on": sorted(
             codes_of(row for row in done if not _day(row, "completed_on"))
@@ -164,7 +165,7 @@ def _task_section(store: Store, period: str) -> dict[str, object]:
         "count": len(tasks),
         "by_status": sorted_counts(tasks, "status"),
         "done_bp_of_concluded": ratio_bp_or_none(
-            len(done), len(done) + sum(1 for row in tasks if row["status"] == "skipped")
+            len(done), len(done) + count_where(tasks, "status", "skipped")
         ),
         "on_time_bp": ratio_bp_or_none(len(judged) - len(late), len(judged)),
         "late_days": distribution(late),
@@ -173,7 +174,7 @@ def _task_section(store: Store, period: str) -> dict[str, object]:
         "cost_by_type": dict(sorted(sum_by(done, "task_type", "cost_cents").items())),
         "cost_by_equipment": dict(sorted(sum_by(done, "equipment", "cost_cents").items())),
         "interval_done": len(interval),
-        "successor_scheduled_bp": ratio_bp_or_none(len(successors), len(interval)),
+        "successor_scheduled_bp": share_of(successors, interval),
         "successor_missing": sorted(codes_of(interval) - codes_of(successors)),
     }
 
@@ -186,18 +187,14 @@ def _inspection_section(store: Store, period: str) -> dict[str, object]:
     per_equipment = count_by(faulty, "equipment")
     return {
         "verified": len(verified),
-        "unverified": sum(1 for row in dated if row["status"] == "recorded"),
-        "void": sum(1 for row in dated if row["status"] == "void"),
+        "unverified": count_where(dated, "status", "recorded"),
+        "void": count_where(dated, "status", "void"),
         "by_result": sorted_counts(verified, "result"),
-        "pass_bp": ratio_bp_or_none(
-            sum(1 for row in verified if row["result"] == "pass"), len(verified)
-        ),
+        "pass_bp": ratio_bp_or_none(count_where(verified, "result", "pass"), len(verified)),
         "defects": distribution(defects),
         "defects_per_100_inspections": sum(defects) * 100 // len(verified) if verified else None,
         "unsafe": sorted(codes_of(row for row in verified if row["result"] == "unsafe")),
-        "repeat_faulty_equipment": sorted(
-            name for name, count in per_equipment.items() if count >= 2
-        ),
+        "repeat_faulty_equipment": repeat_names(per_equipment),
         "by_equipment": [
             {"equipment": name, "verified": len(group), "faulty": per_equipment.get(name, 0)}
             for name, group in sorted(grouped_by(verified, "equipment").items())
@@ -227,7 +224,7 @@ def _breakdown_section(store: Store, period: str) -> dict[str, object]:
         "repair_minutes": distribution(minutes),
         "production_lost_ml": sum(_ints(row, "production_lost_ml")[0] for row in cohort),
         "gap_days_since_previous": distribution(gaps),
-        "repeat_equipment": sorted(name for name, count in per_equipment.items() if count >= 2),
+        "repeat_equipment": repeat_names(per_equipment),
         "open_downtime": sorted(
             codes_of(store.all_records("equipment_downtime", filters={"status": "open"}))
         ),

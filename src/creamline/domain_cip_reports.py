@@ -16,6 +16,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    count_where,
     grouped_by,
     latest_by,
     period_report,
@@ -98,7 +99,7 @@ def validation_report(store: Store, period: str) -> dict[str, object]:
         pass_rate_bp=total["pass_rate_bp"],
         by_circuit=circuits,
         failed_runs=sorted_by(failed, "run_on"),
-        verified=sum(1 for row in runs if row["status"] == "verified"),
+        verified=count_where(runs, "status", "verified"),
     )
 
 

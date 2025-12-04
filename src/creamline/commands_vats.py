@@ -18,6 +18,7 @@ from creamline.domain_yield_reports import (
     turnaround_report,
     whey_recovery,
 )
+from creamline.summaries import count_where
 
 vats = area_commands("vats")
 
@@ -54,7 +55,7 @@ def steps(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
             }
             for row in rows
         ],
-        "done": sum(1 for row in rows if row["status"] == "done"),
+        "done": count_where(rows, "status", "done"),
         "total": len(rows),
     }
 

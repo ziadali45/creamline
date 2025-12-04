@@ -18,7 +18,14 @@ from creamline.domain_effluent import (
     expected_bill_cents,
 )
 from creamline.store_api import Store
-from creamline.summaries import count_by, grouped_by, period_report, period_rows, records_by_code
+from creamline.summaries import (
+    count_by,
+    count_where,
+    grouped_by,
+    period_report,
+    period_rows,
+    records_by_code,
+)
 from creamline.units import int_field as _int
 from creamline.units import ratio_bp
 
@@ -71,7 +78,7 @@ def consent_compliance(store: Store, period: str) -> dict[str, object]:
         breach_count=len(breaches),
         breaches=breaches,
         parameters=parameters,
-        active_consents=sum(1 for row in consents.values() if row["status"] == "active"),
+        active_consents=count_where(consents.values(), "status", "active"),
     )
 
 

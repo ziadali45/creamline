@@ -18,11 +18,16 @@ from creamline.store_api import Store
 from creamline.summaries import (
     cells_of,
     codes_where,
+    count_where,
+    distinct_of,
     distribution,
     grouped_by,
+    ordered_by,
     period_report,
     period_rows,
     ratio_bp_or_none,
+    repeat_names,
+    share_of,
     sorted_codes,
     sorted_counts,
     top_of,
@@ -64,20 +69,20 @@ def _provider_figures(rows: list[Record]) -> dict[str, object]:
 
     def cell(group: list[Record]) -> dict[str, object]:
         return {"records": len(group),
-                "pass": sum(1 for r in group if r["result"] == "pass"),
-                "adjusted": sum(1 for r in group if r["result"] == "adjusted"),
-                "fail": sum(1 for r in group if r["result"] == "fail"),
+                "pass": count_where(group, "result", "pass"),
+                "adjusted": count_where(group, "result", "adjusted"),
+                "fail": count_where(group, "result", "fail"),
                 "pass_bp": _result_bp(group, "pass"),
                 "mean_interval_days": mean_of(
                     d for r in group if (d := _interval(r)) is not None),
                 "missing_certificates": sum(
                     1 for r in group if not str(r.get("certificate_reference") or "").strip()),
-                "equipment": len({str(r["equipment"]) for r in group}),
-                "share_bp": ratio_bp_or_none(len(group), len(rows))}  # fmt: skip
+                "equipment": distinct_of(group, "equipment"),
+                "share_bp": share_of(group, rows)}  # fmt: skip
 
     counts = {name: len(group) for name, group in by_provider.items()}
     return {"providers": len(by_provider), "cells": cells_of(by_provider, cell),
-            "repeat_providers": sorted(n for n, c in counts.items() if c >= 2),
+            "repeat_providers": repeat_names(counts),
             "top_provider": top_of(counts, len(rows), "records"),
             "unstated_records": counts.get("unstated", 0),
             "unstated_share_bp": ratio_bp_or_none(counts.get("unstated", 0), len(rows)),
@@ -90,7 +95,7 @@ def _equipment_figures(
     by_equipment = grouped_by(rows, "equipment")
 
     def ordered(group: list[Record]) -> list[Record]:
-        return sorted(group, key=lambda r: (str(r["calibrated_on"]), str(r["code"])))
+        return ordered_by(group, "calibrated_on")
 
     def _past(group: list[Record]) -> list[Record]:
         code = str(group[0]["equipment"])
@@ -176,7 +181,7 @@ def _coverage(store: Store, history: dict[str, list[Record]], end: date) -> dict
             if history.get(code):
                 first_after_end.append(code)
             continue
-        latest = sorted(past, key=lambda r: (str(r["calibrated_on"]), str(r["code"])))[-1]
+        latest = ordered_by(past, "calibrated_on")[-1]
         due = date_of(latest.get("due_on")) or end
         entry: dict[str, object] = {"equipment": code, "result": str(latest["result"]),
                  "calibrated_on": str(latest["calibrated_on"]),
@@ -244,7 +249,7 @@ def calibration_analytics_report(store: Store, period: str) -> dict[str, object]
         if row["status"] == "recorded"
     ]
     pass_bp, prior_pass = _result_bp(rows, "pass"), _result_bp(prior, "pass")
-    usable = sum(1 for row in rows if row["result"] in ("pass", "adjusted"))
+    usable = count_where(rows, "result", ("pass", "adjusted"))
     records = {"count": len(rows), "void_records": len(dated) - len(rows),
                "by_result": sorted_counts(rows, "result"),
                "pass_bp": pass_bp, "adjusted_bp": _result_bp(rows, "adjusted"),

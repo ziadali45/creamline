@@ -14,7 +14,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import due_within, pick
+from creamline.summaries import code_list, due_within, pick
 from creamline.units import date_of, period_bounds, weighted_average_bp
 
 
@@ -190,12 +190,11 @@ def energy_cost(store: Store, period: str) -> dict[str, object]:
         "unpriced_readings": sorted(
             code for bucket in buckets.values() for code in bucket.unpriced_readings
         ),
-        "expiring_within_90_days": [
-            str(row["code"])
-            for row in due_within(
+        "expiring_within_90_days": code_list(
+            due_within(
                 [row for row in contracts if row["status"] == "active"], "ends_on", period_end, 90
             )
-        ],
+        ),
         "usage_cost_cents": usage_total,
         "standing_charge_cents": standing_total,
         "estimated_total_cents": usage_total + standing_total,

@@ -19,6 +19,7 @@ from creamline.domain_workshop import reorder_report
 from creamline.domain_workshop_depth import receipt_spend
 from creamline.store_api import Store
 from creamline.summaries import (
+    code_list,
     distribution,
     grouped_by,
     period_report,
@@ -182,7 +183,7 @@ def spare_parts_economics_report(store: Store, period: str) -> dict[str, object]
         no_consumption=sorted(
             str(row["part"]) for row in active if int(str(row["net_units"])) <= 0
         ),
-        reorder_parts=[str(row["code"]) for row in reorder],
+        reorder_parts=code_list(reorder),
         reorder_cost_cents=sum(
             max(0, int(str(row["shortfall"]))) * int(str(row["unit_cost_cents"])) for row in reorder
         ),

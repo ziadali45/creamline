@@ -20,6 +20,7 @@ from creamline.declarations import Record
 from creamline.domain_cip_reports import failure_modes, grouped_pass_rates, pass_cell, reuse_cell
 from creamline.domain_operations_plant import achieved_concentration_bp
 from creamline.store_api import Store
+from creamline.summaries import ordered_by
 from creamline.units import date_of, mean_of, per_of, period_bounds, previous_period, ratio_bp
 from creamline.units import stored_int_field as _n
 
@@ -27,7 +28,7 @@ FAILURE_MODES = ("concentration", "temperature", "contact", "rinse_ph")
 
 
 def _streak_row(equipment: str, group: list[Record]) -> dict[str, object]:
-    ordered = sorted(group, key=lambda row: (str(row["run_on"]), str(row["code"])))
+    ordered = ordered_by(group, "run_on")
     longest = trailing = 0
     for run in ordered:
         trailing = 0 if run["passed"] else trailing + 1

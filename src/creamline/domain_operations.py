@@ -20,9 +20,11 @@ from creamline.scheduling import schedule_next, stamp_completion
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
+    count_where,
     grouped_by,
     latest_by,
     merged_summary,
+    ordered_by,
     period_report,
     period_rows,
     pick,
@@ -146,7 +148,7 @@ def maintenance_due(store: Store, on: date) -> list[dict[str, object]]:
         for row in store.all_records("maintenance_task", filters={"status": "pending"})
         if str(row["due_on"]) <= on.isoformat()
     ]
-    return sorted(due, key=lambda row: (str(row["due_on"]), str(row["code"])))
+    return ordered_by(due, "due_on")
 
 
 def operations_summary(store: Store, today: date) -> dict[str, object]:
@@ -168,7 +170,7 @@ def operations_summary(store: Store, today: date) -> dict[str, object]:
             "maintenance_due": due,
             "maintenance_due_count": len(due),
             "cip_cycles": len(cycles),
-            "cip_verified": sum(1 for row in cycles if row["status"] == "verified"),
+            "cip_verified": count_where(cycles, "status", "verified"),
             "cip_compliant_bp": ratio_bp(compliant, len(cycles)) if cycles else 0,
             "utilities": utilities,
             "utility_cost_cents": sum(b["cost_cents"] for b in utilities.values()),
