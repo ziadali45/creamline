@@ -15,7 +15,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import merged_summary, pick, sorted_by
+from creamline.summaries import count_where, merged_summary, pick, sorted_by
 
 EXCURSION_LIMIT_MDEG = 8000
 
@@ -170,8 +170,8 @@ def route_sheet(store: Store, run_code: str) -> dict[str, object]:
         "delivered_units": sum(
             int(str(row["delivered_units"])) for row in stops if row["status"] == "delivered"
         ),
-        "stops_delivered": sum(1 for row in stops if row["status"] == "delivered"),
-        "stops_skipped": sum(1 for row in stops if row["status"] == "skipped"),
+        "stops_delivered": count_where(stops, "status", "delivered"),
+        "stops_skipped": count_where(stops, "status", "skipped"),
     }
 
 

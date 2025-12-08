@@ -16,6 +16,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    count_where,
     due_within,
     grouped_by,
     latest_by,
@@ -152,7 +153,7 @@ def assessment_register(store: Store, today: date) -> dict[str, object]:
             if row["product_disposition"] == "destroy"
         ),
         open_excursions_without_assessment=sorted(open_excursions),
-        awaiting_approval=sum(1 for row in rows if row["status"] == "draft"),
+        awaiting_approval=count_where(rows, "status", "draft"),
     )
 
 
@@ -199,7 +200,7 @@ def handover_report(store: Store, period: str) -> dict[str, object]:
         by_status=count_by(handovers, "status"),
         warm_handovers=len(warm),
         warmest_mdeg=max((int(row["temperature_mdeg"] or 0) for row in handovers), default=0),
-        disputed=sum(1 for row in handovers if row["status"] == "disputed"),
+        disputed=count_where(handovers, "status", "disputed"),
         unsealed=sum(1 for row in handovers if not str(row["seal_number"] or "").strip()),
         by_party=handover_party_counts(handovers),
         warm_shipments=sorted(str(row["shipment"]) for row in warm),

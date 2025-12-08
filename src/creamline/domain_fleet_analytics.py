@@ -31,9 +31,11 @@ from creamline.summaries import (
     distribution,
     grouped_by,
     in_period,
+    ordered_by,
     period_report,
     period_rows,
     ratio_bp_or_none,
+    share_of,
     sorted_counts,
 )
 from creamline.units import date_of, per_of
@@ -121,7 +123,7 @@ def _handover_timing(
     lags: list[int] = []
     unknown = 0
     for shipment, group in grouped_by(handovers, "shipment").items():
-        ordered = sorted(group, key=lambda r: (str(r["handed_over_on"]), str(r["code"])))
+        ordered = ordered_by(group, "handed_over_on")
         days = [date_of(row["handed_over_on"]) for row in ordered]
         gaps.extend(
             (later - earlier).days for earlier, later in pairwise(days) if earlier and later
@@ -222,9 +224,7 @@ def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
             "runs_in_period": len(period_runs),
             "runs_by_status": sorted_counts(period_runs, "status"),
             "completed_runs": len(completed),
-            "exception_rate_per_completed_run_bp": ratio_bp_or_none(
-                len(exceptions), len(completed)
-            ),
+            "exception_rate_per_completed_run_bp": share_of(exceptions, completed),
         },
         fuel={
             "by_vehicle": fuel_rows,

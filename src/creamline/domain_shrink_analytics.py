@@ -35,6 +35,7 @@ from creamline.domain_retail_ops import wastage_value_cents
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
+    count_where,
     distribution,
     grouped_by,
     period_report,
@@ -228,7 +229,7 @@ def _markdown_section(promos: list[Record], period: str) -> dict[str, object]:
 
 def _refund_section(rows: list[Record], expected: int) -> dict[str, object]:
     cents = sum(_num(r, "refund_cents") for r in rows)
-    resalable = sum(1 for r in rows if r["condition"] == "resalable")
+    resalable = count_where(rows, "condition", "resalable")
     return {
         "returns": len(rows),
         "units": sum(_num(r, "units") for r in rows),

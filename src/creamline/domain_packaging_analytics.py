@@ -27,6 +27,8 @@ from creamline.store_api import Store
 from creamline.summaries import (
     codes_of,
     cohort_head,
+    count_where,
+    distinct_of,
     distribution,
     grouped_by,
     missing_codes,
@@ -186,7 +188,7 @@ def _labels(
         "reprinted_units_in_period": _units(reprints),
         "reprint_bp_of_cohort_labels": ratio_bp_or_none(_units(reprints), labels),
         "reprints_by_reason": dict(sorted(sum_by(reprints, "reason", "units").items())),
-        "reprint_batches_touched": len({str(row["label_batch"]) for row in reprints}),
+        "reprint_batches_touched": distinct_of(reprints, "label_batch"),
     }
 
 
@@ -203,7 +205,7 @@ def _pallets(
         "stored_units": _units(stored),
         "palletised_bp": ratio_bp_or_none(_units(stored), _units(lots)),
         "unpalletised_units": _units(lots) - _units(stored),
-        "shipped_pallets": sum(1 for row in pallets if row["status"] == "shipped"),
+        "shipped_pallets": count_where(pallets, "status", "shipped"),
         "mean_units_per_stored_pallet": _units(stored) // len(stored) if stored else None,
         "by_location": {
             location: {"pallets": len(rows), "units": _units(rows)}
@@ -213,7 +215,7 @@ def _pallets(
             str(lot["code"]) for lot in lots if str(lot["code"]) not in by_lot
         ),
         "movements_in_period": len(movements),
-        "pallets_moved_in_period": len({str(row["pallet"]) for row in movements}),
+        "pallets_moved_in_period": distinct_of(movements, "pallet"),
         "movements_by_destination": sorted_counts(movements, "to_location"),
     }
 

@@ -20,11 +20,14 @@ from creamline.domain_visitors import REQUIRED_EXPORT_DOCUMENTS
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
+    count_where,
     distribution,
     grouped_by,
+    ordered_by,
     period_report,
     ratio_bp_or_none,
     records_by_code,
+    share_of,
 )
 from creamline.units import date_of, per_of, period_bounds, span_days
 from creamline.units import int_field as _num
@@ -58,7 +61,7 @@ def manifest_weights_by_consignment(store: Store) -> dict[str, int]:
 def _first_inspections(rows: list[Record]) -> list[Record]:
     """Earliest recorded inspection per pack, date then code order."""
     earliest: dict[str, Record] = {}
-    for row in sorted(rows, key=lambda r: (str(r["inspected_on"]), str(r["code"]))):
+    for row in ordered_by(rows, "inspected_on"):
         earliest.setdefault(str(row["pack"]), row)
     return list(earliest.values())
 
@@ -121,7 +124,7 @@ def _lane_row(
     read = [row for row in indicators if row["status"] == "read"]
     freighted = {str(f["consignment"]) for f in freight}
     pallet_codes = {str(pack["pallet"]) for pack in packs if pack.get("pallet")}
-    first_pass = sum(1 for row in first if row["result"] == "pass")
+    first_pass = count_where(first, "result", "pass")
     insurance = sum(_num(row, "insurance_cents") for row in freight)
     triggered = [row for row in read if _num(row, "triggered")]
     shipped = {str(row["code"]): row.get("shipped_on") for row in consignments}
@@ -157,15 +160,15 @@ def _lane_row(
             is not None
         ),
         "documents_complete": len(consignments) - len(incomplete),
-        "documents_verified": sum(1 for doc in documents if doc["status"] == "verified"),
+        "documents_verified": count_where(documents, "status", "verified"),
         "documents_incomplete": incomplete,
         "documents_by_status": count_by(documents, "status"),
         "documents_by_kind": count_by(documents, "kind"),
-        "documents_rejected": sum(1 for doc in documents if doc["status"] == "rejected"),
+        "documents_rejected": count_where(documents, "status", "rejected"),
         "documents_issued_after_ship": issued_late,
         "customs_declarations": len(customs),
         "customs_by_status": count_by(customs, "status"),
-        "customs_held_bp": ratio_bp_or_none(len(held), len(customs)),
+        "customs_held_bp": share_of(held, customs),
         "customs_rejected_bp": None,
         "customs_held_value_cents": sum(_num(row, "customs_value_cents") for row in held),
         "customs_held_age_days": distribution(
@@ -179,7 +182,7 @@ def _lane_row(
         "customs_duty_paid_cents": sum(_num(r, "duty_paid_cents") for r in customs),
         "packs": len(packs),
         "packs_by_status": count_by(packs, "status"),
-        "sealed_packs": sum(1 for pack in packs if pack["status"] in ("sealed", "shipped")),
+        "sealed_packs": count_where(packs, "status", ("sealed", "shipped")),
         "packs_without_pallet": sorted(str(p["code"]) for p in packs if not p.get("pallet")),
         "packs_first_inspected": len(first),
         "first_pass": first_pass,
@@ -195,7 +198,7 @@ def _lane_row(
         ),
         "indicators_read": len(read),
         "indicators_triggered": len(triggered),
-        "indicators_triggered_bp": ratio_bp_or_none(len(triggered), len(read)),
+        "indicators_triggered_bp": share_of(triggered, read),
         "triggered_packs": sorted({str(row["pack"]) for row in triggered}),
     }
 

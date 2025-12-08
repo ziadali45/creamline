@@ -19,6 +19,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    count_where,
     grouped_by,
     latest_by,
     period_report,
@@ -90,7 +91,7 @@ def pack_manifest(store: Store, consignment_code: str) -> dict[str, object]:
         "total_gross_grams": sum(int(str(row["gross_grams"])) for row in pack_rows),
         "total_net_grams": sum(int(str(row["net_grams"])) for row in pack_rows),
         "unaccounted_grams": sum(int(str(row["unaccounted_grams"])) for row in pack_rows),
-        "sealed_packs": sum(1 for row in pack_rows if row["status"] in ("sealed", "shipped")),
+        "sealed_packs": count_where(pack_rows, "status", ("sealed", "shipped")),
     }
 
 

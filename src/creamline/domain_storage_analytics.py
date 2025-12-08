@@ -27,6 +27,8 @@ from creamline.declarations import Record
 from creamline.domain_storage import PASTEURISATION_MINIMA
 from creamline.store_api import Store
 from creamline.summaries import (
+    count_where,
+    distinct_of,
     distribution,
     grouped_by,
     period_report,
@@ -139,11 +141,11 @@ def _transfers(store: Store, period: str, silos: list[Record]) -> dict[str, obje
         }
     return {
         "completed": len(done),
-        "planned_in_period": sum(1 for row in dated if row["status"] == "planned"),
-        "cancelled_in_period": sum(1 for row in dated if row["status"] == "cancelled"),
+        "planned_in_period": count_where(dated, "status", "planned"),
+        "cancelled_in_period": count_where(dated, "status", "cancelled"),
         "intake_fills": len(fills),
         "intake_fill_ml": sum(_ml(row, "volume_ml") for row in fills),
-        "distinct_intakes": len({str(row["intake"]) for row in fills}),
+        "distinct_intakes": distinct_of(fills, "intake"),
         "inter_silo_moves": len(moves),
         "inter_silo_ml": sum(_ml(row, "volume_ml") for row in moves),
         "transfer_size_ml": distribution(_ml(row, "volume_ml") for row in done),
@@ -196,7 +198,7 @@ def _pasteurisation(store: Store, period: str) -> dict[str, object]:
             for row, margin in zip(done, temp_margins, strict=True)
             if margin <= 500
         ),
-        "silos_used": len({str(row["silo"]) for row in rows}),
+        "silos_used": distinct_of(rows, "silo"),
         "completed_ml_by_silo": dict(sorted(sum_by(done, "silo", "volume_ml").items())),
     }
 
@@ -251,7 +253,7 @@ def _inputs(store: Store, period: str) -> dict[str, object]:
             if (expiry := date_of(row["expires_on"])) is not None and expiry <= horizon
         ),
         "propagations_in_period": len(propagations),
-        "propagation_parents": len({str(row["parent"]) for row in propagations}),
+        "propagation_parents": distinct_of(propagations, "parent"),
         "doses_produced_in_period": sum(_ml(row, "doses_produced") for row in propagations),
         "child_shelf_life_days": distribution(child_shelf),
     }

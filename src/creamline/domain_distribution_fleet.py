@@ -24,7 +24,15 @@ from creamline.domain_fleet_analytics import failed_precheck_items, fuel_cell
 from creamline.errors import conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import count_by, grouped_by, period_report, period_rows, pick, sum_by
+from creamline.summaries import (
+    count_by,
+    count_where,
+    grouped_by,
+    period_report,
+    period_rows,
+    pick,
+    sum_by,
+)
 from creamline.units import minutes_of_day
 
 
@@ -104,7 +112,7 @@ def excursion_report(store: Store, period: str) -> dict[str, object]:
         period,
         excursions=rows,
         excursion_count=len(rows),
-        open_count=sum(1 for row in rows if row["status"] == "open"),
+        open_count=count_where(rows, "status", "open"),
         by_disposition=count_by(excursions, "disposition"),
         units_affected=sum(int(row["units_affected"] or 0) for row in excursions),
     )
@@ -174,7 +182,7 @@ def exception_report(store: Store, period: str) -> dict[str, object]:
         period,
         exceptions=rows,
         exception_count=len(rows),
-        open_count=sum(1 for row in rows if row["status"] == "open"),
+        open_count=count_where(rows, "status", "open"),
         by_type=count_by(exceptions, "exception_type"),
         credit_by_customer_cents=credit_by_customer,
         total_credit_cents=sum(credit_by_customer.values()),

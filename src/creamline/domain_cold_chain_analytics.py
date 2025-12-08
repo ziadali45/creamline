@@ -25,6 +25,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     distribution,
     grouped_by,
+    ordered_by,
     period_report,
     period_rows,
     pick,
@@ -157,7 +158,7 @@ def excursion_severity_report(store: Store, period: str) -> dict[str, object]:
         threshold_mdeg=THRESHOLD_MDEG,
         basis="peak excess held for whole duration; no time series recorded or claimed",
         severity_band_lower_bounds=dict(SEVERITY_BANDS),
-        excursions=sorted(severity, key=lambda row: (str(row["started_on"]), str(row["code"]))),
+        excursions=ordered_by(severity, "started_on"),
         excursion_count=len(severity),
         closed_excursions=len(closed),
         open_ended_excursions=open_codes,
