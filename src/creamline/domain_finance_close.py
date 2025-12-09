@@ -16,7 +16,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import count_by, period_report, period_rows, pick
+from creamline.summaries import code_list, count_by, period_report, period_rows, pick
 from creamline.units import period_bounds
 
 
@@ -153,8 +153,8 @@ def _reconciliation_after(store: Store, record: Record, actor: str) -> None:
 
 
 def _close_blockers(store: Store, period: str) -> dict[str, list[str]]:
-    draft_journals = [str(e["code"]) for e in _period_entries(store, period, "draft")]
-    approved_unposted = [str(e["code"]) for e in _period_entries(store, period, "approved")]
+    draft_journals = code_list(_period_entries(store, period, "draft"))
+    approved_unposted = code_list(_period_entries(store, period, "approved"))
     draft_reconciliations = [
         str(row["code"])
         for row in store.all_records("bank_reconciliation", filters={"status": "draft"})
@@ -223,7 +223,7 @@ register(
 def trial_balance(store: Store, period: str) -> dict[str, object]:
     """Debit and credit totals per account from posted journals."""
     posted = _period_entries(store, period, "posted")
-    accounts = account_totals(lines_by_entry(store, [str(entry["code"]) for entry in posted]))
+    accounts = account_totals(lines_by_entry(store, code_list(posted)))
     rows = [
         {
             "account": account,
@@ -286,7 +286,7 @@ def _journal_row(entry: Record, lines: list[Record]) -> dict[str, object]:
 def journal_register(store: Store, period: str) -> dict[str, object]:
     """Journals in a period by status, with balance state per entry."""
     entries = _period_entries(store, period)
-    grouped = lines_by_entry(store, [str(entry["code"]) for entry in entries])
+    grouped = lines_by_entry(store, code_list(entries))
     rows = [_journal_row(entry, grouped[str(entry["code"])]) for entry in entries]
     by_status = count_by(entries, "status")
     return period_report(

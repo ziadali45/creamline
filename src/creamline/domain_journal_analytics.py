@@ -23,10 +23,14 @@ from creamline.declarations import Record
 from creamline.domain_finance_close import account_totals, line_totals, lines_by_entry
 from creamline.store_api import Store
 from creamline.summaries import (
+    code_list,
+    count_where,
     distribution,
     period_report,
     period_rows,
     ratio_bp_or_none,
+    repeat_names,
+    share_of,
     sorted_counts,
     top_of,
 )
@@ -72,7 +76,7 @@ def _posted_figures(entries: list[Record], grouped: dict[str, list[Record]]) -> 
         "by_source": sorted_counts(entries, "source"),
         "manual_or_correction": {
             "entries": len(hand),
-            "entry_share_bp": ratio_bp_or_none(len(hand), len(entries)),
+            "entry_share_bp": share_of(hand, entries),
             "value_cents": hand_value,
             "value_share_bp": ratio_bp_or_none(hand_value, total),
         },
@@ -121,7 +125,7 @@ def _account_figures(posted: list[Record], grouped: dict[str, list[Record]]) -> 
         "net_debit": sum(1 for net in nets.values() if net > 0),
         "net_credit": sum(1 for net in nets.values() if net < 0),
         "net_zero": sum(1 for net in nets.values() if net == 0),
-        "repeat_accounts": sorted(name for name, seen in incidence.items() if seen >= 2),
+        "repeat_accounts": repeat_names(incidence),
         "max_entries_per_account": max(incidence.values(), default=0),
         "same_account_both_sides_entries": sorted(both_sides),
     }
@@ -171,7 +175,7 @@ def _previous_figures(
     """Posted headline of the prior period and the movement from it."""
     prior = previous_period(period)
     entries = period_rows(store, "journal_entry", "posted_on", prior, only_statuses=("posted",))
-    grouped = lines_by_entry(store, [str(e["code"]) for e in entries])
+    grouped = lines_by_entry(store, code_list(entries))
     count, total, share = _headline(entries, grouped)
     now_count, now_total, now_share = current
     return {
@@ -192,7 +196,7 @@ def journal_analytics_report(store: Store, period: str) -> dict[str, object]:
     """Journal cohort, posted concentration, accounts, and backlog."""
     period_bounds(period)
     entries = period_rows(store, "journal_entry", "posted_on", period)
-    grouped = lines_by_entry(store, [str(e["code"]) for e in entries])
+    grouped = lines_by_entry(store, code_list(entries))
     posted = [e for e in entries if e["status"] == "posted"]
     backlog = [e for e in entries if e["status"] in ("draft", "approved")]
     posted_figures = _posted_figures(posted, grouped)
@@ -203,10 +207,8 @@ def journal_analytics_report(store: Store, period: str) -> dict[str, object]:
             "entries": len(entries),
             "by_status": sorted_counts(entries, "status"),
             "by_source": sorted_counts(entries, "source"),
-            "posted_share_bp": ratio_bp_or_none(len(posted), len(entries)),
-            "void_share_bp": ratio_bp_or_none(
-                sum(1 for e in entries if e["status"] == "void"), len(entries)
-            ),
+            "posted_share_bp": share_of(posted, entries),
+            "void_share_bp": ratio_bp_or_none(count_where(entries, "status", "void"), len(entries)),
         },
         posted=posted_figures,
         accounts=_account_figures(posted, grouped),

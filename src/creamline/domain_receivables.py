@@ -14,7 +14,7 @@ from datetime import date
 from creamline.declarations import Record
 from creamline.domain_sales import OPEN_INVOICE_STATES
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, merged_summary, pick
+from creamline.summaries import as_of_report, code_list, merged_summary, pick
 from creamline.units import date_of
 
 
@@ -101,7 +101,7 @@ def customer_statement(store: Store, customer_code: str, today: date) -> dict[st
         "payments_cents": sum(int(row["amount_cents"] or 0) for row in payments),
         "credits_issued_cents": sum(int(row["amount_cents"] or 0) for row in credits),
         "outstanding_cents": outstanding,
-        "overdue_invoices": [str(row["code"]) for row in overdue],
+        "overdue_invoices": code_list(overdue),
         "overdue_cents": sum(
             int(row["amount_cents"] or 0) - int(row["paid_cents"] or 0) for row in overdue
         ),

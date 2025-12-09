@@ -22,6 +22,8 @@ from creamline.domain_finance_ageing import (
 from creamline.domain_payment_plans import instalment_fulfilment_dates
 from creamline.store_api import Store
 from creamline.summaries import (
+    count_where,
+    distinct_of,
     distribution,
     grouped_by,
     period_report,
@@ -119,7 +121,7 @@ def _notice_row(
         if done is not None and sent is not None and done >= sent:
             lags.append((done - sent).days)
     result: dict[str, object] = {"level": level, "notices": len(rows)}
-    result.update(invoices=len({str(row["invoice"]) for row in rows}))
+    result.update(invoices=distinct_of(rows, "invoice"))
     result.update(fees_cents=sum(_cents(row, "fee_cents") for row in rows))
     result.update(
         settled_after_notice=len(lags), mean_days_to_settlement=distribution(lags)["mean"]
@@ -198,8 +200,8 @@ def _write_off_section(rows: list[Record], payments: dict[str, list[Record]]) ->
     section: dict[str, object] = {"proposed": len(rows), "approved": len(approved)}
     section.update(proposed_cents=sum(_cents(row, "amount_cents") for row in rows))
     section.update(approved_cents=approved_cents, recovery_cents=recovery)
-    section.update(recovered=sum(1 for row in rows if row["status"] == "recovered"))
-    section.update(rejected=sum(1 for row in rows if row["status"] == "rejected"))
+    section.update(recovered=count_where(rows, "status", "recovered"))
+    section.update(rejected=count_where(rows, "status", "rejected"))
     section["recovery_bp"] = ratio_bp_or_none(recovery, approved_cents)
     return section
 
@@ -266,10 +268,8 @@ def dunning_effectiveness_report(store: Store, period: str) -> dict[str, object]
     unfinanced = {code: cents for code, cents in outstanding_by.items() if code not in invoiced_by}
     invoiced_cents, outstanding_cents = sum(invoiced_by.values()), sum(outstanding_by.values())
     credit_holds: dict[str, object] = {"placed_in_period": len(placed), "held_customers": len(held)}
-    credit_holds.update(active=sum(1 for row in holds if row["status"] == "active"))
-    credit_holds.update(
-        placed_in_period_released=sum(1 for row in placed if row["status"] == "released")
-    )
+    credit_holds.update(active=count_where(holds, "status", "active"))
+    credit_holds.update(placed_in_period_released=count_where(placed, "status", "released"))
     credit_holds.update(held_outstanding_cents=sum(outstanding_by.get(code, 0) for code in held))
     credit_holds.update(held_overdue_cents=sum(overdue_by.get(code, 0) for code in held))
     dso: dict[str, object] = {"days_in_period": days, "invoiced_cents": invoiced_cents}

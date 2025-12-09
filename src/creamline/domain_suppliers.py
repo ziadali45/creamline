@@ -16,7 +16,7 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import due_within, grouped_by, merged_summary, pick, sorted_by
+from creamline.summaries import count_where, due_within, grouped_by, merged_summary, pick, sorted_by
 from creamline.units import apply_bp, date_of, minutes_of_day, period_bounds, weighted_average_bp
 
 
@@ -180,7 +180,7 @@ def _quality_row(supplier: str, own: list[Record]) -> dict[str, object]:
             (int(r["somatic_cell_count"] or 0) for r in own), default=0
         ),
         "worst_bacterial_count": max((int(r["bacterial_count"] or 0) for r in own), default=0),
-        "antibiotic_positives": sum(1 for r in own if r["antibiotic"] == "positive"),
+        "antibiotic_positives": count_where(own, "antibiotic", "positive"),
     }
 
 

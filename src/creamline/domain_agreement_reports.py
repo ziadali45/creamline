@@ -18,6 +18,7 @@ from creamline.domain_procurement_reports import spend_by_order
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
+    count_where,
     grouped_by,
     latest_by,
     period_report,
@@ -127,7 +128,7 @@ def tender_report(store: Store, period: str) -> dict[str, object]:
     return period_report(
         period,
         tenders=len(rows),
-        awarded=sum(1 for row in rows if row["status"] == "awarded"),
+        awarded=count_where(rows, "status", "awarded"),
         single_bid_open=sum(
             1 for row in rows if row["status"] == "open" and int(str(row["bids"])) < 2
         ),

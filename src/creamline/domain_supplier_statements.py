@@ -14,7 +14,7 @@ from creamline.errors import ValidationError
 from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, due_within, pick
+from creamline.summaries import as_of_report, code_list, due_within, pick
 from creamline.units import date_of, period_bounds, ratio_bp
 from creamline.units import int_field as _int
 
@@ -162,7 +162,7 @@ def price_schedule_report(store: Store, today: date) -> dict[str, object]:
     expiring.sort(key=lambda row: str(row["effective_to"]))
     seasonal = [_int(row, "seasonal_adjustment_bp") for row in current.values()]
     suppliers = store.all_records("supplier", filters={"status": "active"})
-    active = [str(row["code"]) for row in suppliers]
+    active = code_list(suppliers)
     return as_of_report(
         today,
         current=[

@@ -17,6 +17,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    distinct_of,
     grouped_by,
     period_report,
     period_rows,
@@ -57,7 +58,7 @@ def discount_register(store: Store, today: date) -> dict[str, object]:
         expiring_within_30d=sum(1 for row in rows if 0 <= int(str(row["days_left"])) <= 30),
         expired_but_active=sum(1 for row in rows if int(str(row["days_left"])) < 0),
         deepest_discount_bp=max((int(str(row["discount_bp"])) for row in rows), default=0),
-        customers_covered=len({str(row["customer"]) for row in rows}),
+        customers_covered=distinct_of(rows, "customer"),
     )
 
 

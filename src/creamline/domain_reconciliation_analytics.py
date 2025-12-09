@@ -1,18 +1,14 @@
 """Bank reconciliation, statement-line, VAT, and close analytics.
 
-The checklist names what blocks a close and the VAT position lists
-filed returns; this is the period computation behind them. The
-reconciliation cohort is the live records naming the period, void
-counted apart, and unexplained cents are recomputed from items as
-they stand now, so an item voided after completion surfaces instead
-of the completed status being taken on trust. Statement lines are
-the booked-in-period cohort, match rate over lines not ignored,
-while unmatched ageing covers every line still unmatched at the
-period end, carried-in lines included. VAT states the return
-naming the period beside returns filed inside it: a quarter return
-filed in June and the June return filed in July are different
-facts. Gaps as ``None``: no item cleared date, VAT taxable base,
-close reopening count, or reconciliation reviewer is recorded.
+The reconciliation cohort is live records naming the period, void
+apart; unexplained cents recomputed from items as they stand now, so
+an item voided after completion surfaces instead of the completed
+status being taken on trust. Statement lines are the booked-in-
+period cohort, match rate over lines not ignored; unmatched ageing
+covers every line still unmatched at period end, carried-in
+included. VAT states the return naming the period beside returns
+filed inside it. Gaps ``None``: no item cleared date, VAT taxable
+base, close reopening count, or reconciliation reviewer recorded.
 """
 
 from __future__ import annotations
@@ -25,12 +21,16 @@ from creamline.domain_finance_close import explained_cents, unexplained_cents
 from creamline.errors import conflict
 from creamline.store_api import Store
 from creamline.summaries import (
+    code_list,
+    count_where,
     distribution,
     grouped_by,
     in_period,
+    ordered_by,
     period_report,
     ratio_bp_or_none,
     records_by_code,
+    share_of,
     sorted_codes,
     sorted_counts,
     sum_by,
@@ -62,7 +62,7 @@ def _live_items(store: Store) -> dict[str, list[Record]]:
 
 def _rec_headline(recs: list[Record], items: dict[str, list[Record]]) -> tuple[int, int, int]:
     live = [row for row in recs if row["status"] != "void"]
-    completed = sum(1 for row in live if row["status"] == "completed")
+    completed = count_where(live, "status", "completed")
     explained = sum(explained_cents(items.get(str(row["code"]), [])) for row in live)
     return len(live), completed, explained
 
@@ -133,7 +133,7 @@ def _reconciliation_figures(store: Store, period: str, end: date) -> dict[str, o
             "signed_by_kind": dict(sorted(sum_by(live_items, "kind", "amount_cents").items())),
             "gross_abs_cents": gross,
             "top_kind_by_abs": _largest(gross_by_kind, gross),
-            "cleared_share_bp": ratio_bp_or_none(len(cleared), len(live_items)),
+            "cleared_share_bp": share_of(cleared, live_items),
             "cleared_abs_share_bp": ratio_bp_or_none(cleared_abs, gross),
             "stale_recorded": sorted(stale),
             "stale_days": distribution(stale.values()),
@@ -204,9 +204,9 @@ def _vat_figures(store: Store, period: str, end: date) -> dict[str, object]:
     current = _return_for_period(rows, period)
     prior = previous_period(period)
     previous = _return_for_period(rows, prior)
-    filed = sorted(
+    filed = ordered_by(
         [r for r in rows if r["status"] == "filed" and str(r["filed_on"] or "").startswith(period)],
-        key=lambda row: (str(row["filed_on"]), str(row["code"])),
+        "filed_on",
     )
 
     def share(row: Record | None) -> int | None:
@@ -243,7 +243,7 @@ def _vat_figures(store: Store, period: str, end: date) -> dict[str, object]:
         "for_period": for_period,
         "filed_in_period": {
             "returns": len(filed),
-            "codes": [str(row["code"]) for row in filed],
+            "codes": code_list(filed),
             "net_cents": sum(vat_net_cents(row) for row in filed),
         },
         "previous_for_period": previous_figures,

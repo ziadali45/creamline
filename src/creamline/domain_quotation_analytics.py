@@ -38,6 +38,7 @@ from creamline.summaries import (
     period_report,
     period_rows,
     ratio_bp_or_none,
+    share_of,
     sorted_codes,
     sorted_counts,
 )
@@ -106,7 +107,7 @@ def _customer_rows(quotes: list[Record], totals: dict[str, int]) -> list[dict[st
             "value_cents": sum(totals.get(str(row["code"]), 0) for row in group),
             "accepted": len(accepted),
             "decided": len(decided),
-            "win_bp": ratio_bp_or_none(len(accepted), len(decided)),
+            "win_bp": share_of(accepted, decided),
             "accepted_value_cents": sum(totals.get(str(row["code"]), 0) for row in accepted),
         }
 
@@ -179,7 +180,7 @@ def quotation_economics_report(store: Store, period: str) -> dict[str, object]:
         funnel=_funnel(quotes, totals, live),
         decided=len(decided),
         accepted=len(accepted),
-        win_bp=ratio_bp_or_none(len(accepted), len(decided)),
+        win_bp=share_of(accepted, decided),
         win_value_bp=ratio_bp_or_none(value(accepted), value(decided)),
         decided_value_cents=value(decided),
         accepted_value_cents=value(accepted),
