@@ -18,6 +18,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    count_where,
     distribution,
     median_of,
     period_report,
@@ -75,8 +76,8 @@ def _cohort_row(month: str, members: list[Record], sent: _Grouped, surveys: _Gro
     return {
         "cohort": month,
         "members": len(members),
-        "active": sum(1 for r in members if r["status"] == "active"),
-        "paused": sum(1 for r in members if r["status"] == "paused"),
+        "active": count_where(members, "status", "active"),
+        "paused": count_where(members, "status", "paused"),
         "cancelled": len(cancelled),
         "retention_bp": _bp(len(members) - len(cancelled), len(members)),
         "boxes_per_member_tenths": len(member_boxes) * 10 // len(members),
@@ -123,7 +124,7 @@ def cohort_retention_report(store: Store, today: date) -> _Row:
     cohorts = _by(members, start_month)
     months = sorted(cohorts)
     paused = [r for r in members if str(r["code"]) in held]
-    paused_gone = sum(1 for r in paused if r["status"] == "cancelled")
+    paused_gone = count_where(paused, "status", "cancelled")
     return as_of_report(
         today,
         cohorts=[_cohort_row(m, cohorts[m], sent, surveys) for m in months[-12:]],
@@ -245,7 +246,7 @@ def box_margin_report(store: Store, period: str) -> _Row:
     waves = period_rows(store, "fulfilment_wave", "wave_on", period)
     assigned = [r for r in scan("wave_assignment") if r["wave"] in {w["code"] for w in waves}]
     packed = sum(_n(w["packed_boxes"]) for w in waves)
-    completed = sum(1 for s in assigned if s["status"] in ("packed", "shipped"))
+    completed = count_where(assigned, "status", ("packed", "shipped"))
     worst = sorted(valued, key=lambda f: (_n(f["margin_cents"]), str(f["code"])))[:5]
     return period_report(
         period,
@@ -280,7 +281,7 @@ def box_margin_report(store: Store, period: str) -> _Row:
         packed_boxes_per_wave_tenths=packed * 10 // len(waves) if waves else 0,
         wave_assignments=len(assigned),
         wave_assignment_completion_bp=_bp(completed, len(assigned)),
-        wave_held_assignments=sum(1 for s in assigned if s["status"] == "held"),
+        wave_held_assignments=count_where(assigned, "status", "held"),
         wave_cost_per_box_cents=None,
         wave_cost_basis="fulfilment_wave carries no cost or labour fields",
         boxes_not_fully_valued=len(figures) - len(valued),

@@ -24,6 +24,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     cells_of,
     codes_where,
+    distinct_of,
     distribution,
     grouped_by,
     in_period,
@@ -97,7 +98,7 @@ def _stall_cell(
     return {
         **_line_cell(group, revenue),
         "market_day": str(stall["market_day"]), "market_days": days,
-        "active_days": len({str(row["sold_on"]) for row in group}),
+        "active_days": distinct_of(group, "sold_on"),
         "on_day_active_days": len(on_day),
         "traded_bp": ratio_bp_or_none(len(on_day), days),
         "pitch_fees_cents": fees,

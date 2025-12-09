@@ -18,6 +18,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    count_where,
     grouped_by,
     period_report,
     period_rows,
@@ -118,7 +119,7 @@ def returns_wastage_report(store: Store, period: str) -> dict[str, object]:
         refund_cents=sum(_int(row, "refund_cents") for row in returns),
         returns_by_reason=count_by(returns, "reason"),
         refund_by_reason=sum_by(returns, "reason", "refund_cents"),
-        quarantined=sum(1 for row in returns if row["condition"] == "quarantine"),
+        quarantined=count_where(returns, "condition", "quarantine"),
         wastage_lines=len(wastage),
         wastage_cents=wastage_value,
         wastage_by_reason=count_by(wastage, "reason"),

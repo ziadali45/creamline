@@ -29,7 +29,14 @@ from __future__ import annotations
 
 from creamline.declarations import Record
 from creamline.store_api import Store
-from creamline.summaries import count_by, distribution, grouped_by, median_of, records_by_code
+from creamline.summaries import (
+    count_by,
+    count_where,
+    distribution,
+    grouped_by,
+    median_of,
+    records_by_code,
+)
 from creamline.units import ratio_bp
 
 
@@ -139,9 +146,9 @@ def _by_original(swaps: list[Record], approved: list[Record]) -> list[dict[str, 
             {
                 "original": original,
                 "approved": len(live),
-                "proposed": sum(1 for row in grouped[original] if row["status"] == "proposed"),
-                "declined": sum(1 for row in grouped[original] if row["status"] == "declined"),
-                "retired": sum(1 for row in grouped[original] if row["status"] == "retired"),
+                "proposed": count_where(grouped[original], "status", "proposed"),
+                "declined": count_where(grouped[original], "status", "declined"),
+                "retired": count_where(grouped[original], "status", "retired"),
                 "median_approved_ratio_bp": median_of(ratios),
                 "heavier": sum(1 for ratio in ratios if ratio > 10_000),
                 "lighter": sum(1 for ratio in ratios if ratio < 10_000),
@@ -203,9 +210,9 @@ def substitution_economics_report(store: Store) -> dict[str, object]:
         "by_status": count_by(swaps, "status"),
         "by_original": _by_original(swaps, approved),
         "ratio_bp_distribution": distribution(ratios),
-        "heavier_swaps": sum(1 for row in rows if row["direction"] == "heavier"),
-        "lighter_swaps": sum(1 for row in rows if row["direction"] == "lighter"),
-        "equal_swaps": sum(1 for row in rows if row["direction"] == "equal"),
+        "heavier_swaps": count_where(rows, "direction", "heavier"),
+        "lighter_swaps": count_where(rows, "direction", "lighter"),
+        "equal_swaps": count_where(rows, "direction", "equal"),
         "median_breakeven_price_ratio_bp": median_of(
             [int(str(row["breakeven_price_ratio_bp"])) for row in rows]
         ),

@@ -17,6 +17,7 @@ from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
+    count_where,
     grouped_by,
     period_report,
     period_rows,
@@ -130,8 +131,8 @@ def events_report(store: Store, period: str) -> dict[str, object]:
         period,
         events=len(events),
         confirmed_or_completed=len(live),
-        enquiries=sum(1 for e in events if e["status"] == "enquiry"),
-        cancelled=sum(1 for e in events if e["status"] == "cancelled"),
+        enquiries=count_where(events, "status", "enquiry"),
+        cancelled=count_where(events, "status", "cancelled"),
         hire_revenue_cents=_field(live, "hire_fee_cents"),
         deposits_held_cents=_field(confirmed, "deposit_cents"),
         balance_due_cents=_field(confirmed, "hire_fee_cents") - _field(confirmed, "deposit_cents"),
@@ -213,8 +214,8 @@ def freight_report(store: Store, period: str) -> dict[str, object]:
         by_mode=[
             _mode_row(mode, rows) for mode, rows in sorted(grouped_by(bookings, "mode").items())
         ],
-        in_transit=sum(1 for b in bookings if b["status"] == "in_transit"),
-        delivered=sum(1 for b in bookings if b["status"] == "delivered"),
+        in_transit=count_where(bookings, "status", "in_transit"),
+        delivered=count_where(bookings, "status", "delivered"),
     )
 
 
@@ -244,7 +245,7 @@ def customs_register(store: Store, today: date) -> dict[str, object]:
         declarations=sorted_by(rows, "declared_on"),
         held_count=len(held),
         held_value_cents=total("customs_value_cents", held),
-        cleared_count=sum(1 for row in rows if row["status"] == "cleared"),
+        cleared_count=count_where(rows, "status", "cleared"),
         total_expected_duty_cents=total("expected_duty_cents"),
         total_duty_paid_cents=total("duty_paid_cents"),
         total_variance_cents=total("variance_cents"),

@@ -16,6 +16,7 @@ from creamline.domain_retail_depth import POINT_VALUE_CENTS, counted_cents, till
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
+    count_where,
     grouped_by,
     period_report,
     period_rows,
@@ -79,7 +80,7 @@ def promotion_report(store: Store, period: str) -> dict[str, object]:
     return period_report(
         period,
         promotions=ranked_by(rows, "discount_bp"),
-        active_count=sum(1 for p in promotions if p["status"] == "active"),
+        active_count=count_where(promotions, "status", "active"),
         whole_shop_count=sum(1 for p in promotions if not p["product_name"]),
         deepest_discount_bp=max((int(p["discount_bp"] or 0) for p in promotions), default=0),
     )
@@ -117,7 +118,7 @@ def till_report(store: Store, period: str) -> dict[str, object]:
         total_expected_cents=sum(int(r["expected_cents"] or 0) for r in rows),
         total_variance_cents=sum(till_variance_cents(r) for r in rows),
         largest_shortage_cents=min((till_variance_cents(r) for r in rows), default=0),
-        awaiting_approval=sum(1 for r in rows if r["status"] == "recorded"),
+        awaiting_approval=count_where(rows, "status", "recorded"),
         by_till=by_till,
         rows=sorted(detailed, key=lambda row: (str(row["business_on"]), str(row["till"]))),
     )
@@ -153,6 +154,6 @@ def gift_card_ageing(store: Store, today: date) -> dict[str, object]:
         liability_by_expiry_cents=buckets,
         cards_by_expiry=counts,
         breakage_cents=buckets["expired"],
-        redeemed_cards=sum(1 for c in sold if c["status"] == "redeemed"),
+        redeemed_cards=count_where(sold, "status", "redeemed"),
         average_balance_cents=(liability // len(cards) if cards else 0),
     )

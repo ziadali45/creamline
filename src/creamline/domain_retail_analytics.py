@@ -27,7 +27,14 @@ from datetime import date, timedelta
 from creamline.declarations import Record
 from creamline.domain_retail_depth import POINT_VALUE_CENTS
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, distribution, grouped_by, ratio_bp_or_none
+from creamline.summaries import (
+    as_of_report,
+    count_where,
+    distribution,
+    grouped_by,
+    ordered_by,
+    ratio_bp_or_none,
+)
 from creamline.units import date_of, per_of
 
 POINTS_EXPIRY_DAYS = 365
@@ -75,7 +82,7 @@ def _flow(txns: list[Record], today: date, days: int) -> dict[str, object]:
 def _fifo_lots(txns: list[Record]) -> list[tuple[date, int]]:
     """Surviving positive lots after oldest-first consumption."""
     lots: list[tuple[date, int]] = []
-    for txn in sorted(txns, key=lambda t: (str(t["transacted_on"]), str(t["code"]))):
+    for txn in ordered_by(txns, "transacted_on"):
         points, when = int(txn["points"] or 0), date_of(txn["transacted_on"])
         if when is None or points == 0:
             continue
@@ -242,7 +249,7 @@ def _card_section(cards: list[Record], redemptions: list[Record], today: date) -
         "forfeited_on_expired_cards_cents": forfeited,
         "active_past_expiry_cards": len(past_expiry),
         "active_past_expiry_cents": past_expiry_cents,
-        "fully_redeemed_cards": sum(1 for c in live if c["status"] == "redeemed"),
+        "fully_redeemed_cards": count_where(live, "status", "redeemed"),
         "mean_active_balance_cents": per_of(liability, len(active)),
     }
 

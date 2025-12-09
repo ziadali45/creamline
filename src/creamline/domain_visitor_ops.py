@@ -20,6 +20,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    count_where,
     grouped_by,
     period_report,
     period_rows,
@@ -175,7 +176,7 @@ def _roster_row(code: str, own: list[Record], guide: Record | None) -> dict[str,
         "guide": code,
         "name": guide["name"] if guide else code,
         "tours": len(own),
-        "completed": sum(1 for row in own if row["status"] == "completed"),
+        "completed": count_where(own, "status", "completed"),
         "visitors": sum(_int(row, "party_size") for row in own),
         "tour_minutes": minutes,
         "guide_cost_cents": minutes * _int(guide, "hourly_rate_cents") // 60 if guide else 0,
@@ -214,7 +215,7 @@ def incident_register(store: Store, period: str) -> dict[str, object]:
         incidents=len(incidents),
         by_kind=count_by(incidents, "kind"),
         by_severity=count_by(incidents, "severity"),
-        resolved=sum(1 for row in incidents if row["status"] == "resolved"),
+        resolved=count_where(incidents, "status", "resolved"),
         open_incidents=open_rows,
     )
 

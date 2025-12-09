@@ -14,13 +14,17 @@ from creamline.domain_visitors import TOUR_MINUTES
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
+    count_where,
+    distinct_of,
     grouped_by,
     median_of,
+    ordered_by,
     period_report,
     period_rows,
     pick,
     ratio_bp_or_none,
     records_by_code,
+    share_of,
 )
 from creamline.units import int_field as _num
 from creamline.units import per_of, period_bounds
@@ -62,14 +66,14 @@ def _guide_row(code: str, own: list[Record], guide: Record | None) -> dict[str, 
         "guide": code,
         "name": guide["name"] if guide else code,
         "tours_assigned": len(own),
-        "tours_completed": sum(1 for row in own if row["status"] == "completed"),
+        "tours_completed": count_where(own, "status", "completed"),
         "assigned_minutes": minutes,
         "assigned_hours_tenths": minutes * 10 // 60,
         "available_minutes": None,
         "utilisation_bp": None,
         "visitors_led": party,
         "mean_party_tenths": party * 10 // len(own),
-        "tour_days": len({str(row["tour_on"]) for row in own}),
+        "tour_days": distinct_of(own, "tour_on"),
         "languages": sorted({str(row["language"]) for row in own}),
         "guide_cost_cents": minutes * rate // 60 if guide else None,
     }
@@ -137,10 +141,7 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
     )
     tickets = [price for r in attended_tours if (price := _num(r, "price_cents_per_person")) > 0]
     reference_ticket = median_of(tickets)
-    pass_rows = [
-        _pass_row(row, reference_ticket)
-        for row in sorted(expired, key=lambda r: (str(r["valid_to"]), str(r["code"])))
-    ]
+    pass_rows = [_pass_row(row, reference_ticket) for row in ordered_by(expired, "valid_to")]
     below = [row for row in pass_rows if row["below_break_even"]]
     live_assignments = [row for row in assignments if row["status"] != "cancelled"]
     guide_rows = [
@@ -181,7 +182,7 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
             "seats_no_show": _people(tastings, "seats", ("no_show",)),
             "seat_utilisation_bp": ratio_bp_or_none(seats_booked, seats_offered),
             "revenue_cents": tasting_revenue,
-            "sessions_held": sum(1 for r in sessions if r["status"] == "held"),
+            "sessions_held": count_where(sessions, "status", "held"),
             "mean_seats_attended_tenths": per_of(tasting_visitors, len(sessions), 10),
         },
         tasting_conversion={
@@ -219,9 +220,9 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
             "mean_tours_per_guide_tenths": per_of(
                 sum(int(str(r["tours_assigned"])) for r in guide_rows), len(guide_rows), 10
             ),
-            "cancelled_assignments": sum(1 for row in assignments if row["status"] == "cancelled"),
+            "cancelled_assignments": count_where(assignments, "status", "cancelled"),
             "assigned_minutes": sum(int(str(row["assigned_minutes"])) for row in guide_rows),
-            "active_guides": sum(1 for row in guides.values() if row["status"] == "active"),
+            "active_guides": count_where(guides.values(), "status", "active"),
             "active_without_assignments": sorted(
                 code
                 for code, guide in guides.items()
@@ -240,7 +241,7 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
             "reference_ticket_cents": reference_ticket,
             "expired_in_period": len(pass_rows),
             "below_break_even": len(below),
-            "breakage_bp": ratio_bp_or_none(len(below), len(pass_rows)),
+            "breakage_bp": share_of(below, pass_rows),
             "unused_value_cents": sum(
                 int(str(row["unused_value_cents"] or 0)) for row in pass_rows
             ),
@@ -248,19 +249,17 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
             "rows": pass_rows,
             "period_visits": len(pass_visits),
             "period_party_admitted": sum(_num(row, "party_size") for row in pass_visits),
-            "active_passes": sum(1 for r in passes if r["status"] == "active"),
-            "period_distinct_passes": len({str(row["season_pass"]) for row in pass_visits}),
+            "active_passes": count_where(passes, "status", "active"),
+            "period_distinct_passes": distinct_of(pass_visits, "season_pass"),
         },
         incidents={
             "count": len(incidents),
             "by_kind": count_by(incidents, "kind"),
             "by_severity": count_by(incidents, "severity"),
             "open": sum(1 for row in incidents if row["status"] != "resolved"),
-            "resolved": sum(1 for row in incidents if row["status"] == "resolved"),
+            "resolved": count_where(incidents, "status", "resolved"),
             "locations": sorted({str(row["location"]) for row in incidents}),
-            "major_or_critical": sum(
-                1 for row in incidents if row["severity"] in ("major", "critical")
-            ),
+            "major_or_critical": count_where(incidents, "severity", ("major", "critical")),
             "visitor_denominator": denominator,
             "per_1000_visitors_x100": per_of(len(incidents) * 100_000, denominator),
             "bp_of_visitors": ratio_bp_or_none(len(incidents), denominator),

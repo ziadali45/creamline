@@ -15,6 +15,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    count_where,
     grouped_by,
     period_report,
     period_rows,
@@ -40,7 +41,7 @@ def _wave_row(wave: Record, slots: list[Record]) -> dict[str, object]:
         ),
         "assignments": len(slots),
         "assignments_by_status": count_by(slots, "status"),
-        "held": sum(1 for slot in slots if slot["status"] == "held"),
+        "held": count_where(slots, "status", "held"),
         "bench_utilisation_bp": ratio_bp(planned, int(wave["capacity_boxes"] or 1)),
         "packed_bp": ratio_bp(int(wave["packed_boxes"] or 0), planned) if planned else 10000,
     }
@@ -64,8 +65,8 @@ def wave_report(store: Store, period: str) -> dict[str, object]:
         planned_boxes=planned,
         packed_boxes=packed,
         packed_bp=ratio_bp(packed, planned) if planned else 0,
-        dispatched=sum(1 for row in rows if row["status"] == "dispatched"),
-        partially_dispatched=sum(1 for row in rows if row["status"] == "partially_dispatched"),
+        dispatched=count_where(rows, "status", "dispatched"),
+        partially_dispatched=count_where(rows, "status", "partially_dispatched"),
         held_assignments=sum(int(str(row["held"])) for row in rows),
     )
 
@@ -101,7 +102,7 @@ def box_content_report(store: Store, box_code: str) -> dict[str, object]:
         "total_weight_grams": sum(
             int(row["units"] or 0) * int(row["unit_weight_grams"] or 0) for row in lines
         ),
-        "verified_lines": sum(1 for row in lines if row["status"] == "verified"),
+        "verified_lines": count_where(lines, "status", "verified"),
         "complete": units == int(box["units"] or 0),
     }
 
@@ -125,8 +126,8 @@ def preference_register(store: Store, today: date) -> dict[str, object]:
         preferences=sorted_by(rows, "preference_type"),
         by_type=count_by(rows, "preference_type"),
         members_with_preferences=len(members),
-        active_subscriptions=sum(1 for row in subscriptions.values() if row["status"] == "active"),
-        preferences_on_paused=sum(1 for row in rows if row["subscription_status"] == "paused"),
+        active_subscriptions=count_where(subscriptions.values(), "status", "active"),
+        preferences_on_paused=count_where(rows, "subscription_status", "paused"),
     )
 
 
@@ -134,7 +135,7 @@ def churn_report(store: Store, period: str) -> dict[str, object]:
     """Churn surveys in a period: reasons, scores, return intent."""
     surveys = period_rows(store, "churn_survey", "surveyed_on", period, exclude_statuses=("void",))
     subscriptions = records_by_code(store, "subscription")
-    cancelled = sum(1 for row in subscriptions.values() if row["status"] == "cancelled")
+    cancelled = count_where(subscriptions.values(), "status", "cancelled")
     scores = [int(row["satisfaction_score"] or 0) for row in surveys]
     return period_report(
         period,
@@ -145,7 +146,7 @@ def churn_report(store: Store, period: str) -> dict[str, object]:
         would_return_bp=ratio_bp(sum(1 for row in surveys if row["would_return"]), len(surveys))
         if surveys
         else 0,
-        reviewed=sum(1 for row in surveys if row["status"] == "reviewed"),
+        reviewed=count_where(surveys, "status", "reviewed"),
         cancelled_subscriptions=cancelled,
         survey_coverage_bp=ratio_bp(len(surveys), cancelled) if cancelled else 0,
         rows=sorted_by(

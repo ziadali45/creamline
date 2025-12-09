@@ -22,6 +22,7 @@ from creamline.summaries import (
     count_by,
     grouped_by,
     merged_summary,
+    ordered_by,
     pick,
     records_by_code,
     sum_by,
@@ -36,7 +37,7 @@ def subscriptions_due(store: Store, on: date) -> list[dict[str, object]]:
         for row in store.all_records("subscription", filters={"status": "active"})
         if str(row["next_box_on"]) <= on.isoformat()
     ]
-    return sorted(due, key=lambda row: (str(row["next_box_on"]), str(row["code"])))
+    return ordered_by(due, "next_box_on")
 
 
 def send_box(store: Store, code: str, actor: str, on: date) -> Record:
