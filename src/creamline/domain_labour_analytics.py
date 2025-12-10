@@ -29,6 +29,7 @@ from creamline.domain_workforce_depth import overtime_pay_cents, paid_minutes
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
+    count_where,
     grouped_by,
     period_report,
     period_rows,
@@ -217,7 +218,7 @@ def labour_cost_report(store: Store, period: str) -> dict[str, object]:
         shift_span_minutes(r) for r in worked if (date_of(r["shift_on"]) or start).weekday() >= 5
     )
     night = sum(_night_minutes(r) for r in worked)
-    shift_days = sum(1 for r in shifts if r["status"] in ("scheduled", "worked", "absent"))
+    shift_days = count_where(shifts, "status", ("scheduled", "worked", "absent"))
     return period_report(
         period,
         shifts_by_status=count_by(shifts, "status"),

@@ -10,7 +10,9 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    count_where,
     grouped_by,
+    ordered_by,
     period_report,
     period_rows,
     pick,
@@ -55,7 +57,7 @@ def timesheet_report(store: Store, period: str) -> dict[str, object]:
         period,
         entries=len(entries),
         paid_minutes=sum(p["paid_minutes"] for p in per_person.values()),
-        approved_entries=sum(1 for e in entries if e["status"] == "approved"),
+        approved_entries=count_where(entries, "status", "approved"),
         by_staff=[
             {"staff": code, **totals, "paid_hours_tenths": totals["paid_minutes"] * 10 // 60}
             for code, totals in sorted(per_person.items())
@@ -67,10 +69,7 @@ def timesheet_report(store: Store, period: str) -> dict[str, object]:
 def swap_register(store: Store, today: date) -> dict[str, object]:
     """Open swap requests and recent outcomes, soonest shift first."""
     swaps = store.all_records("shift_swap")
-    open_swaps = sorted(
-        (s for s in swaps if s["status"] == "requested"),
-        key=lambda s: (str(s["shift_on"]), str(s["code"])),
-    )
+    open_swaps = ordered_by((s for s in swaps if s["status"] == "requested"), "shift_on")
     by_status = count_by(swaps, "status")
     decided = by_status.get("accepted", 0) + by_status.get("declined", 0)
     return as_of_report(

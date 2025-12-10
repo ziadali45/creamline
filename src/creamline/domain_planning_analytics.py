@@ -3,11 +3,10 @@
 Plans are confirmed/completed plans whose week starts in the period;
 actuals are batches started in the period, completed judging a style,
 any past planned loading its vat. Packed units join lots by exact
-product name; forecasts are monthly (MAPE/bias over actual packed,
-zero-actual named/excluded), weekly view is plan budget vs completed-
-batch milk by ISO week. Vat utilisation is batch milk over capacity x
-calendar days; ingredient risk required vs available grams; bottleneck
-is closed downtime over period minutes, open stoppages named.
+product name; forecasts monthly (MAPE/bias over actual packed,
+zero-actual named/excluded), weekly view plan budget vs completed-
+batch milk by ISO week. Vat utilisation is batch milk over capacity
+x calendar days; bottleneck closed downtime over period minutes.
 """
 
 from __future__ import annotations
@@ -18,7 +17,14 @@ from creamline.declarations import Record
 from creamline.domain_operations_plant import downtime_minutes
 from creamline.domain_planning_depth import packed_units_by_style, shortage_grams
 from creamline.store_api import Store
-from creamline.summaries import grouped_by, period_report, period_rows, ratio_bp_or_none, total_of
+from creamline.summaries import (
+    distinct_of,
+    grouped_by,
+    period_report,
+    period_rows,
+    ratio_bp_or_none,
+    total_of,
+)
 from creamline.units import date_of, period_bounds, ratio_bp
 
 LOAD_STATUSES = ("filling", "ripening", "cutting", "cooking", "draining", "completed")
@@ -225,8 +231,7 @@ def _bottleneck_cell(
         "turnaround_minutes_by_vat": {
             vat: total_of(events, "downtime_minutes") for vat, events in sorted(by_vat.items())
         },
-        "equipment_without_downtime": len(equipment)
-        - len({str(r["equipment"]) for r in downtimes}),
+        "equipment_without_downtime": len(equipment) - distinct_of(downtimes, "equipment"),
     }
 
 

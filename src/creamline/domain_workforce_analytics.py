@@ -27,10 +27,14 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    count_where,
+    distinct_of,
     distribution,
     grouped_by,
+    ordered_by,
     pick,
     ratio_bp_or_none,
+    share_of,
 )
 from creamline.units import date_of
 
@@ -83,7 +87,7 @@ def _role_skill_rows(
             "holders": sorted(str(r["staff"]) for r in held.get(f"{role}|{skill}", [])),
             "holder_count": len(held.get(f"{role}|{skill}", [])),
             "coverage_bp": ratio_bp_or_none(
-                len({str(r["staff"]) for r in held.get(f"{role}|{skill}", [])}),
+                distinct_of(held.get(f"{role}|{skill}", []), "staff"),
                 len(by_role.get(role, [])),
             ),
         }
@@ -101,11 +105,9 @@ def _skill_rows(
             "skill": skill,
             "holders": sorted(str(r["staff"]) for r in held.get(skill, [])),
             "holder_count": len(held.get(skill, [])),
-            "trainer_count": sum(1 for r in held.get(skill, []) if r["level"] == "trainer"),
-            "trainee_count": sum(1 for r in all_current.get(skill, []) if r["level"] == "trainee"),
-            "coverage_bp": ratio_bp_or_none(
-                len({str(r["staff"]) for r in held.get(skill, [])}), employed
-            ),
+            "trainer_count": count_where(held.get(skill, []), "level", "trainer"),
+            "trainee_count": count_where(all_current.get(skill, []), "level", "trainee"),
+            "coverage_bp": ratio_bp_or_none(distinct_of(held.get(skill, []), "staff"), employed),
             "single_point_of_failure": len(held.get(skill, [])) == 1,
         }
         for skill in SKILLS
@@ -131,7 +133,7 @@ def _training_pace(store: Store, today: date) -> dict[str, object]:
         "window_days": 90,
         "due": len(due),
         "completed": len(completed),
-        "completion_bp": ratio_bp_or_none(len(completed), len(due)),
+        "completion_bp": share_of(completed, due),
         "due_by_skill": count_by(due, "skill"),
         "completed_by_skill": count_by(completed, "skill"),
         "overdue_live_plans": len(overdue),
@@ -159,9 +161,9 @@ def _assessment_rows(store: Store, today: date) -> dict[str, object]:
         {
             "skill": skill,
             "attempts": len(by_skill.get(skill, [])),
-            "people": len({str(r["staff"]) for r in by_skill.get(skill, [])}),
+            "people": distinct_of(by_skill.get(skill, []), "staff"),
             "pass_bp": ratio_bp_or_none(
-                sum(1 for r in by_skill.get(skill, []) if r["result"] == "pass"),
+                count_where(by_skill.get(skill, []), "result", "pass"),
                 len(by_skill.get(skill, [])),
             ),
             "mean_score_bp": (
@@ -170,7 +172,7 @@ def _assessment_rows(store: Store, today: date) -> dict[str, object]:
                 else None
             ),
             "latest_attempt_pass_bp": ratio_bp_or_none(
-                sum(1 for r in latest_by_skill.get(skill, []) if r["result"] == "pass"),
+                count_where(latest_by_skill.get(skill, []), "result", "pass"),
                 len(latest_by_skill.get(skill, [])),
             ),
         }
@@ -204,12 +206,12 @@ def _interval_compliance(
     return {
         "judged": len(judged),
         "within_course_validity": len(within),
-        "compliance_bp": ratio_bp_or_none(len(within), len(judged)),
+        "compliance_bp": share_of(within, judged),
         "skills_without_active_course": sorted(set(SKILLS) - set(validity)),
         "validity_months_by_skill": validity,
         "expiring_within_90d": len(expiring_soon),
         "expiring_with_live_refresher_plan": len(planned),
-        "refresher_plan_coverage_bp": ratio_bp_or_none(len(planned), len(expiring_soon)),
+        "refresher_plan_coverage_bp": share_of(planned, expiring_soon),
     }
 
 
@@ -226,10 +228,7 @@ def competency_coverage_report(store: Store, today: date) -> dict[str, object]:
         ).items()
     }
     skills = _skill_rows(holders, current, len(staff))
-    expiring = sorted(
-        (_expiry_row(r, staff, today) for r in current),
-        key=lambda r: (str(r["expires_on"]), str(r["code"])),
-    )
+    expiring = ordered_by((_expiry_row(r, staff, today) for r in current), "expires_on")
     soon = [r for r in current if (date_of(r["expires_on"]) or today) <= today + timedelta(90)]
     lapsed = [
         {**row, "days_lapsed": -int(str(row["days_left"]))}

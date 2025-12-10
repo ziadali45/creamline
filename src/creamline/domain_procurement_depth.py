@@ -16,7 +16,14 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import as_of_report, grouped_by, period_report, period_rows, pick
+from creamline.summaries import (
+    as_of_report,
+    count_where,
+    grouped_by,
+    period_report,
+    period_rows,
+    pick,
+)
 from creamline.units import date_of, ratio_bp
 
 
@@ -104,16 +111,16 @@ def requisition_pipeline(store: Store, today: date) -> dict[str, object]:
     return as_of_report(
         today,
         open_count=len(open_rows),
-        awaiting_approval=sum(1 for r in open_rows if r["status"] == "submitted"),
-        approved_not_ordered=sum(1 for r in open_rows if r["status"] == "approved"),
+        awaiting_approval=count_where(open_rows, "status", "submitted"),
+        approved_not_ordered=count_where(open_rows, "status", "approved"),
         open_estimated_cost_cents=sum(int(r["estimated_cost_cents"] or 0) for r in open_rows),
         by_urgency=[
             {"urgency": urgency, **totals} for urgency, totals in sorted(by_urgency.items())
         ],
         overdue=sorted(overdue, key=lambda row: str(row["needed_on"])),
         stale_submitted_over_14d=stale,
-        ordered_count=sum(1 for r in requisitions if r["status"] == "ordered"),
-        declined_count=sum(1 for r in requisitions if r["status"] == "declined"),
+        ordered_count=count_where(requisitions, "status", "ordered"),
+        declined_count=count_where(requisitions, "status", "declined"),
     )
 
 
@@ -136,7 +143,7 @@ def claims_report(store: Store, period: str) -> dict[str, object]:
     return {
         "period": period,
         **totals(claims),
-        "open_claims": sum(1 for c in claims if c["status"] == "open"),
+        "open_claims": count_where(claims, "status", "open"),
         "open_claimed_cents": sum(
             int(c["claim_amount_cents"] or 0) for c in claims if c["status"] == "open"
         ),
@@ -179,7 +186,7 @@ def stock_variance(store: Store, period: str) -> dict[str, object]:
     return period_report(
         period,
         counts=len(counts),
-        exact_counts=sum(1 for row in rows if row["variance_units"] == 0),
+        exact_counts=count_where(rows, "variance_units", 0),
         shrinkage_value_cents=shrinkage,
         surplus_value_cents=sum(
             int(str(row["variance_value_cents"]))
@@ -187,6 +194,6 @@ def stock_variance(store: Store, period: str) -> dict[str, object]:
             if int(str(row["variance_value_cents"])) > 0
         ),
         shrinkage_bp_of_expected=ratio_bp(shrinkage, expected_value) if expected_value else 0,
-        awaiting_approval=sum(1 for r in counts if r["status"] == "recorded"),
+        awaiting_approval=count_where(counts, "status", "recorded"),
         rows=rows,
     )

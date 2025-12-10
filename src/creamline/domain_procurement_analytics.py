@@ -32,6 +32,7 @@ from creamline.domain_procurement_reports import (
 )
 from creamline.store_api import Store
 from creamline.summaries import (
+    count_where,
     distribution,
     grouped_by,
     period_report,
@@ -79,7 +80,7 @@ def _claims_cell(claims: list[Record], spend: int) -> dict[str, object]:
 
 
 def _tender_cell(bids: list[Record]) -> dict[str, object]:
-    wins = sum(1 for bid in bids if bid["status"] == "awarded")
+    wins = count_where(bids, "status", "awarded")
     return {
         "tender_bids": len(bids),
         "tender_wins": wins,

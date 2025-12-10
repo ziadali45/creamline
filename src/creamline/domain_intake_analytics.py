@@ -1,17 +1,13 @@
 """Intake dock analytics: flow, headroom, tests, notices, slots.
 
-Cohort: loads received in the period, status as it stands;
-archived apart (reached from rejected and processed alike).
-Failure kinds are ``acceptance_failure_parts`` -- the acceptance
-transition's own predicates, as records stand now, so a supplier
-suspended after acceptance shows on a paid load, named.
-Limit utilisation is value x 10000 // limit; near is 8000..10000.
-
-Gaps as ``None`` with basis: no arrival clock time (window
-adherence, unloading minutes undeterminable), no dock bay
-recorded (bay utilisation undeterminable). Slot capacity is the
-summed active capacity per supplier-weekday; a slot without
-capacity adds window minutes but no capacity denominator.
+Cohort: loads received in the period, status as it stands; archived
+apart. Failure kinds are ``acceptance_failure_parts`` as records stand
+now, so a supplier suspended after acceptance shows on a paid load,
+named. Limit utilisation is value x 10000 // limit; near 8000..10000.
+Gaps ``None`` with basis: no arrival clock time (window adherence,
+unloading minutes undeterminable), no dock bay recorded. Slot
+capacity is summed active capacity per supplier-weekday; a slot
+without capacity adds window minutes but no capacity denominator.
 """
 
 from __future__ import annotations
@@ -31,12 +27,15 @@ from creamline.summaries import (
     cells_of,
     codes_where,
     count_by,
+    count_where,
     distribution,
     grouped_by,
     period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
+    repeat_names,
+    share_of,
     sorted_codes,
 )
 from creamline.units import WEEKDAYS, minutes_of_day, period_bounds, previous_period, ratio_bp
@@ -155,7 +154,7 @@ def _failures(store: Store, loads: list[Record]) -> dict[str, object]:
 
 def _type_cell(group: list[Record]) -> dict[str, object]:
     passed = sum(1 for r in group if r["passed"])
-    verified = sum(1 for r in group if r["status"] == "verified")
+    verified = count_where(group, "status", "verified")
     return {"tests": len(group), "passed": passed,
             "pass_bp": ratio_bp_or_none(passed, len(group)),
             "verified_bp": ratio_bp_or_none(verified, len(group)),
@@ -173,7 +172,7 @@ def _tests(store: Store, loads: list[Record]) -> dict[str, object]:
         "void_tests": len(rows) - len(kept),
         "by_type": {n: _type_cell(g) for n, g in sorted(grouped_by(kept, "test_type").items())},
         "loads_tested": len(tested),
-        "test_coverage_bp": ratio_bp_or_none(len(tested), len(loads)),
+        "test_coverage_bp": share_of(tested, loads),
         "untested_loads": sorted(set(by_code) - tested),
         "failed_tests_on_paid_loads": sorted(
             {
@@ -183,7 +182,7 @@ def _tests(store: Store, loads: list[Record]) -> dict[str, object]:
                 and by_code[str(r["intake"])]["status"] in ("accepted", "processed")
             }
         ),
-        "repeat_load_type_pairs": sorted(pair for pair, n in pairs.items() if n > 1),
+        "repeat_load_type_pairs": repeat_names(pairs),
         **_lag(kept, by_code, "tested_on"),
     }
 
@@ -213,7 +212,7 @@ def _notices(store: Store, loads: list[Record]) -> dict[str, object]:
         "notices_on_unrejected_loads": sorted(
             c for c in noticed if by_code[c]["status"] not in ("rejected", "archived")
         ),
-        "multiple_notice_loads": sorted(c for c, n in per_load.items() if n > 1),
+        "multiple_notice_loads": repeat_names(per_load),
         **_lag(rows, by_code, "notified_on"),
     }
 

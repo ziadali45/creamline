@@ -18,7 +18,7 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status, require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.summaries import records_by_code
+from creamline.summaries import count_where, records_by_code
 from creamline.units import date_of
 
 REFRESHER_WINDOW_DAYS = 60
@@ -86,12 +86,10 @@ def _enrolment_validate(store: Store, values: Record, existing: Record | None) -
         where=lambda row: row["status"] in ("enrolled", "attended"),
     )
     if session is not None and existing is None:
-        seated = sum(
-            1
-            for row in store.all_records(
-                "session_enrolment", filters={"session": values.get("session")}
-            )
-            if row["status"] in ("enrolled", "attended")
+        seated = count_where(
+            store.all_records("session_enrolment", filters={"session": values.get("session")}),
+            "status",
+            ("enrolled", "attended"),
         )
         if seated >= int(str(session["capacity"] or 0)):
             raise conflict(

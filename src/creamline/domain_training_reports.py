@@ -17,6 +17,8 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    count_where,
+    distinct_of,
     due_within,
     grouped_by,
     period_report,
@@ -152,7 +154,7 @@ def session_register(store: Store, period: str) -> dict[str, object]:
 
 
 def _skill_row(skill: str, attempts: list[Record]) -> dict[str, object]:
-    passes = sum(1 for row in attempts if row["result"] == "pass")
+    passes = count_where(attempts, "result", "pass")
     return {
         "skill": skill,
         "attempts": len(attempts),
@@ -160,7 +162,7 @@ def _skill_row(skill: str, attempts: list[Record]) -> dict[str, object]:
         "pass_bp": ratio_bp(passes, len(attempts)),
         "average_score_bp": sum(int(str(row["score_bp"] or 0)) for row in attempts)
         // len(attempts),
-        "people": len({str(row["staff"]) for row in attempts}),
+        "people": distinct_of(attempts, "staff"),
     }
 
 
@@ -171,7 +173,7 @@ def assessment_report(store: Store, period: str) -> dict[str, object]:
     )
     by_skill = grouped_by(attempts, "skill")
     skill_rows = [_skill_row(skill, rows) for skill, rows in sorted(by_skill.items())]
-    total_passes = sum(1 for row in attempts if row["result"] == "pass")
+    total_passes = count_where(attempts, "result", "pass")
     return period_report(
         period,
         attempts=len(attempts),
@@ -204,6 +206,6 @@ def refresher_register(store: Store, today: date) -> dict[str, object]:
         today,
         live_plans=len(rows),
         overdue_plans=sum(1 for row in rows if row["overdue"]),
-        unbooked_plans=sum(1 for row in rows if row["status"] == "planned"),
+        unbooked_plans=count_where(rows, "status", "planned"),
         plans=rows,
     )

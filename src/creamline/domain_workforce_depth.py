@@ -21,6 +21,7 @@ from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
     count_by,
+    count_where,
     due_within,
     grouped_by,
     period_report,
@@ -213,8 +214,8 @@ def _skill_cover(skill: str, holders: list[Record], today: date) -> dict[str, ob
     return {
         "skill": skill,
         "competent_count": len(competent),
-        "trainer_count": sum(1 for r in holders if r["level"] == "trainer"),
-        "trainee_count": sum(1 for r in holders if r["level"] == "trainee"),
+        "trainer_count": count_where(holders, "level", "trainer"),
+        "trainee_count": count_where(holders, "level", "trainee"),
         "minimum_cover": MINIMUM_COVER,
         "covered": len(competent) >= MINIMUM_COVER,
         "holders": sorted(str(r["staff"]) for r in competent),

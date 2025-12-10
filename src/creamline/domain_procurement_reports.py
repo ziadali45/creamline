@@ -10,6 +10,7 @@ from creamline.declarations import Record
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
+    distinct_of,
     due_within,
     grouped_by,
     period_report,
@@ -218,5 +219,5 @@ def contract_prices(store: Store, today: date) -> dict[str, object]:
             pick(r, "code", "vendor", "item", "ends_on")
             for r in due_within(prices, "ends_on", today, 30)
         ],
-        vendors_covered=len({str(r["vendor"]) for r in prices}),
+        vendors_covered=distinct_of(prices, "vendor"),
     )

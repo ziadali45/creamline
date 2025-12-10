@@ -17,6 +17,7 @@ from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import (
     as_of_report,
+    distinct_of,
     due_within,
     grouped_by,
     period_report,
@@ -259,7 +260,7 @@ def _vat_row(code: str, reservations: list[Record], vat: Record | None) -> dict[
         "vat": code,
         "reservations": len(reservations),
         "reserved_ml": reserved_ml,
-        "days": len({str(r["reserved_on"]) for r in reservations}),
+        "days": distinct_of(reservations, "reserved_on"),
         "capacity_ml": capacity,
         "utilisation_bp": ratio_bp(reserved_ml, available) if available else 0,
     }
