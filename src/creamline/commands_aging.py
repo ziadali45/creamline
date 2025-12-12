@@ -20,6 +20,7 @@ from creamline.domain_affinage_panels import (
     panel_report,
     reservation_register,
 )
+from creamline.domain_affinage_task_analytics import affinage_task_analytics_report
 from creamline.domain_aging import (
     aging_inventory,
     aging_summary,
@@ -109,4 +110,10 @@ aging.period(
     "rind-care",
     "defect cohort, treatment cover and intervals, movement flow and drift",
     rind_care_report,
+)
+
+aging.period(
+    "affinage-task-analytics",
+    "task completion, lateness, recurrence cover and drift for a period",
+    affinage_task_analytics_report,
 )
