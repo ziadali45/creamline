@@ -87,7 +87,7 @@ def _headline(rows: list[Record], voided: list[Record]) -> dict[str, object]:
         "weak_without_findings": sorted_codes(weak, lambda row: _findings(row) == 0),
         "strong_with_many_findings": sorted_codes(strong, lambda row: _findings(row) >= 5),
         "vendors_audited": distinct_of(rows, "vendor"),
-        "auditors": distinct_of(rows, "auditor"),
+        "auditor_count": distinct_of(rows, "auditor"),
     }
 
 
