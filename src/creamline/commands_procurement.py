@@ -16,6 +16,7 @@ from creamline.domain_procurement_depth import (
     stock_variance,
 )
 from creamline.domain_procurement_reports import contract_prices, vendor_performance
+from creamline.domain_vendor_audit_analytics import vendor_audit_analytics_report
 
 procurement = area_commands("procurement")
 
@@ -49,4 +50,10 @@ procurement.period(
     "supplier-scorecard",
     "OTIF, lead time, price variance, concentration by vendor",
     supplier_scorecard_report,
+)
+
+procurement.period(
+    "vendor-audit-analytics",
+    "audit scores, movement, re-audit timeliness and cover for a period",
+    vendor_audit_analytics_report,
 )

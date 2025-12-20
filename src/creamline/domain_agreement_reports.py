@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from creamline.declarations import Record
-from creamline.domain_agreements import WEAK_SCORE_BP
+from creamline.domain_agreements import WEAK_SCORE_BP, reaudit_interval_days
 from creamline.domain_procurement_reports import spend_by_order
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -146,8 +146,7 @@ def _vendor_audit_row(code: str, audit: Record | None, today: date) -> dict[str,
             "next_due_on": None,
         }
     audited = date_of(audit["audited_on"]) or today
-    interval_days = 182 if _int(audit, "score_bp") < WEAK_SCORE_BP else 365
-    next_due = audited + timedelta(days=interval_days)
+    next_due = audited + timedelta(days=reaudit_interval_days(_int(audit, "score_bp")))
     return {
         "vendor": code,
         "audited": True,

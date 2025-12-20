@@ -17,6 +17,11 @@ from creamline.store_api import Store
 WEAK_SCORE_BP = 7000
 
 
+def reaudit_interval_days(score_bp: int) -> int:
+    """Days until the next audit is due; weak scores halve the wait."""
+    return 182 if score_bp < WEAK_SCORE_BP else 365
+
+
 def _agreement_validate(store: Store, values: Record, existing: Record | None) -> None:
     if str(values.get("ends_on")) <= str(values.get("starts_on")):
         raise ValidationError(
