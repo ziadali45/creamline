@@ -42,7 +42,7 @@ from creamline.units import WEEKDAYS, date_of, mean_of, period_bounds, previous_
 
 _TASK_TYPES = ("turn", "wash", "brush", "oil", "inspect")
 _TERMINAL_WHEELS = ("sold", "cut", "discarded")
-_BASIS = {
+_TASK_BASIS = {
     "cohort": "affinage_task due_on in period, status as it stands",
     "lateness": "done_on minus due_on for done tasks stating done_on",
     "recurrence": "successor is same wheel and type due one interval after",
@@ -50,7 +50,11 @@ _BASIS = {
     "open_at_end": "pending tasks due on or before period end, all history",
     "gaps": "performer, duration, outcome and notes are not recorded",
 }
-_GAPS = dict.fromkeys(("performer", "duration_minutes", "outcome", "notes"))
+_TASK_GAPS = dict.fromkeys(("performer", "duration_minutes", "outcome", "notes"))
+
+
+def _done(rows: list[Record]) -> list[Record]:
+    return [row for row in rows if row["status"] == "done"]
 
 
 def _interval(row: Record) -> int:
@@ -63,7 +67,7 @@ def _lateness(row: Record) -> int | None:
 
 
 def _completion(rows: list[Record]) -> dict[str, object]:
-    done = [row for row in rows if row["status"] == "done"]
+    done = _done(rows)
     judged = [row for row in done if _lateness(row) is not None]
     late_days = [days for row in judged if (days := _lateness(row)) is not None and days > 0]
     ranked_late = sorted(
@@ -100,7 +104,7 @@ def _type_cells(rows: list[Record]) -> dict[str, object]:
     by_type = grouped_by(rows, "task_type")
 
     def cell(group: list[Record]) -> dict[str, object]:
-        done = [row for row in group if row["status"] == "done"]
+        done = _done(group)
         return {
             "due": len(group),
             "done": len(done),
@@ -126,7 +130,7 @@ def _wheel_figures(rows: list[Record], wheels: dict[str, Record]) -> dict[str, o
     by_wheel = grouped_by(rows, "wheel")
 
     def wheel_cell(group: list[Record]) -> dict[str, object]:
-        done = [row for row in group if row["status"] == "done"]
+        done = _done(group)
         wheel = wheels.get(str(group[0]["wheel"]), {})
         return {
             "due": len(group),
@@ -144,7 +148,7 @@ def _wheel_figures(rows: list[Record], wheels: dict[str, Record]) -> dict[str, o
         )
 
     def group_cell(group: list[Record]) -> dict[str, object]:
-        done = [row for row in group if row["status"] == "done"]
+        done = _done(group)
         return {"due": len(group), "done": len(done),
                 "completion_bp": share_of(done, group),
                 "wheels": distinct_of(group, "wheel")}  # fmt: skip
@@ -261,7 +265,7 @@ def _cadence(rows: list[Record]) -> dict[str, object]:
 
 def affinage_task_analytics_report(store: Store, period: str) -> dict[str, object]:
     """Task completion, lateness, recurrence and drift for a period."""
-    _start, end = period_bounds(period)
+    end = period_bounds(period)[1]
     rows = period_rows(store, "affinage_task", "due_on", period)
     history = store.all_records("affinage_task")
     wheels = records_by_code(store, "cheese_wheel")
@@ -286,6 +290,6 @@ def affinage_task_analytics_report(store: Store, period: str) -> dict[str, objec
                 else None
             ),
         },
-        gaps=_GAPS,
-        basis=_BASIS,
+        gaps=_TASK_GAPS,
+        basis=_TASK_BASIS,
     )

@@ -42,7 +42,7 @@ _TASKS = [
 ]  # fmt: skip
 
 
-def _scenario(seeded: SeedStore) -> dict[str, object]:
+def _task_scenario(seeded: SeedStore) -> dict[str, object]:
     make(seeded, "aging_room", "cave-big", name="Cave Big", capacity_wheels=50,
          temperature_mdeg=12000, humidity_bp=9000)  # fmt: skip
     make(seeded, "aging_room", "cave-2", name="Cave Two", capacity_wheels=50,
@@ -66,7 +66,7 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
 
 
 def test_completion_and_lateness_exact(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _task_scenario(seeded)
     assert report["period"] == "2026-09"
     assert (report["due"], report["completion_bp"], report["skipped_bp"]) == (13, 6154, 769)
     assert report["by_status"] == {"done": 8, "pending": 4, "skipped": 1}
@@ -81,7 +81,7 @@ def test_completion_and_lateness_exact(seeded: SeedStore) -> None:
 
 
 def test_type_and_wheel_cells_exact(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _task_scenario(seeded)
     types = report["task_types"]
     assert types["types_not_seen"] == []
     assert types["busiest_type"] == {"name": "turn", "due": 6, "share_bp": 4615}
@@ -106,7 +106,7 @@ def test_type_and_wheel_cells_exact(seeded: SeedStore) -> None:
 
 
 def test_recurrence_drift_and_open_exact(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _task_scenario(seeded)
     recurrence = report["recurrence"]
     assert recurrence["interval_days"] == {"count": 13, "total": 100, "mean": 7,
                                            "median": 7, "min": 0, "max": 30}  # fmt: skip
@@ -129,7 +129,7 @@ def test_recurrence_drift_and_open_exact(seeded: SeedStore) -> None:
 
 
 def test_cadence_previous_and_gaps_exact(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _task_scenario(seeded)
     cadence = report["cadence"]
     assert cadence["due_weekdays"] == {"monday": 1, "tuesday": 3, "wednesday": 2,
                                         "thursday": 3, "friday": 1, "saturday": 2,

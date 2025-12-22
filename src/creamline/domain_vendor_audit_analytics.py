@@ -38,7 +38,7 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, mean_of, period_bounds, previous_period
 
-_BASIS = {
+_AUDIT_BASIS = {
     "cohort": "vendor_audit audited_on in period, recorded; void beside",
     "weak": f"score_bp below {WEAK_SCORE_BP}",
     "movement": "latest period audit vs latest earlier audit, per vendor",
@@ -46,7 +46,7 @@ _BASIS = {
     "coverage": "latest recorded audit on or before period end, per vendor",
     "gaps": "severity, corrective actions, cost, duration, scope unrecorded",
 }
-_GAPS = dict.fromkeys(
+_AUDIT_GAPS = dict.fromkeys(
     ("findings_severity", "corrective_actions", "audit_cost_cents",
      "duration_minutes", "scope")
 )  # fmt: skip
@@ -239,7 +239,7 @@ def _coverage(history: list[Record], vendors: dict[str, Record], end: date) -> d
 
 def vendor_audit_analytics_report(store: Store, period: str) -> dict[str, object]:
     """Audit scores, movement, re-audit timeliness and cover for a period."""
-    _start, end = period_bounds(period)
+    end = period_bounds(period)[1]
     dated = period_rows(store, "vendor_audit", "audited_on", period)
     rows = [row for row in dated if row["status"] == "recorded"]
     voided = [row for row in dated if row["status"] == "void"]
@@ -271,6 +271,6 @@ def vendor_audit_analytics_report(store: Store, period: str) -> dict[str, object
                 weak_now - weak_before if weak_now is not None and weak_before is not None else None
             ),
         },
-        gaps=_GAPS,
-        basis=_BASIS,
+        gaps=_AUDIT_GAPS,
+        basis=_AUDIT_BASIS,
     )

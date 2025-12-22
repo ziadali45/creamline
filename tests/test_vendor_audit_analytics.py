@@ -32,7 +32,7 @@ _AUDITS = [
 ]  # fmt: skip
 
 
-def _scenario(seeded: SeedStore) -> dict[str, object]:
+def _audit_scenario(seeded: SeedStore) -> dict[str, object]:
     for code, supplies in _VENDORS:
         seeded.make("vendor", code, name=code.title(), supplies=supplies)
     for code, vendor, audited_on, auditor, score, findings, status in _AUDITS:
@@ -44,7 +44,7 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
 
 
 def test_headline_scores_and_findings_exact(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _audit_scenario(seeded)
     assert (report["audits"], report["void_audits"]) == (6, 1)
     assert report["score_bp"] == {"count": 6, "total": 44300, "mean": 7383,
                                   "median": 7700, "min": 4800, "max": 9100}  # fmt: skip
@@ -61,7 +61,7 @@ def test_headline_scores_and_findings_exact(seeded: SeedStore) -> None:
 
 
 def test_auditor_cells_exact(seeded: SeedStore) -> None:
-    auditors = _scenario(seeded)["auditors"]
+    auditors = _audit_scenario(seeded)["auditors"]
     quinn = auditors["cells"]["quinn"]
     assert (quinn["audits"], quinn["mean_score_bp"], quinn["deviation_bp"]) == (3, 8433, 1050)
     assert (quinn["weak"], quinn["mean_findings"], quinn["vendors"]) == (0, 2, 3)
@@ -74,7 +74,7 @@ def test_auditor_cells_exact(seeded: SeedStore) -> None:
 
 
 def test_vendor_movement_and_timeliness_exact(seeded: SeedStore) -> None:
-    vendors = _scenario(seeded)["vendors"]
+    vendors = _audit_scenario(seeded)["vendors"]
     culture = vendors["cells"]["culture-co"]
     assert (culture["audits"], culture["latest_score_bp"],
             culture["mean_score_bp"], culture["weak"]) == (2, 6600, 7200, 1)  # fmt: skip
@@ -94,7 +94,7 @@ def test_vendor_movement_and_timeliness_exact(seeded: SeedStore) -> None:
 
 
 def test_coverage_previous_and_gaps_exact(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _audit_scenario(seeded)
     coverage = report["coverage"]
     assert (coverage["vendors"], coverage["covered"], coverage["cover_bp"]) == (6, 5, 8333)
     assert (coverage["never_audited"], coverage["overdue"]) == (["svc-co"], [])
