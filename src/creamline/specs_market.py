@@ -25,6 +25,7 @@ MARKET_SALE = area.declare(
     count("units", required=True, minimum=1, help="units covered by this market sale"),
     integer("unit_price_cents", required=True, minimum=0, help="market sale unit price cents"),
     choice("payment_method", "cash", "card", required=True),
+    flow="recorded>void",
     summary="One product line sold at a stall. Totals are exact "
     "units times unit price in cents; voided lines leave totals.",
 )
@@ -70,6 +71,7 @@ SUBSCRIPTION_PAUSE = area.declare(
     date_field("starts_on", required=True, help="first day boxes are held"),
     date_field("ends_on", help="last held day; blank for open-ended"),
     choice("reason", "holiday", "freezer_full", "budget", "moving", "other", required=True),
+    flow="recorded>void",
     summary="One held period for a subscription. Pauses for the same "
     "subscription may not overlap, and a cancelled subscription "
     "cannot be paused; deferred boxes are estimated from the plan "
@@ -97,6 +99,7 @@ BOX_SUBSTITUTION = area.declare(
     text("substitute_product", required=True, help="cheese packed instead"),
     choice("reason", "out_of_stock", "allergy", "preference", "quality_hold", required=True),
     count("units", required=True, minimum=1, help="substituted units in this box"),
+    flow="recorded>void",
     summary="One product swapped inside a subscription box. "
     "Cumulative substituted units may not exceed the box size, "
     "and the substitute must differ from the original.",

@@ -78,6 +78,7 @@ BRINE_TEST = area.declare(
     mdeg("temperature_mdeg", minimum=-5000, maximum=40000),
     choice("action", "none", "salt_added", "water_added", "replaced", default="none"),
     grams("salt_added_grams", minimum=0, default=0),
+    flow="recorded>void",
     summary="One brine strength check. Concentration drifts as "
     "wheels give up moisture; the report computes salt needed "
     "to restore the 2000 bp target from tank volume and the "

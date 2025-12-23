@@ -50,6 +50,7 @@ WHEEL_CUT = area.declare(
     count("pieces", required=True, minimum=1),
     grams("total_grams", required=True, minimum=1),
     grams("waste_grams", minimum=0, default=0),
+    flow="recorded>void",
     summary="A wheel cut into pieces: piece count, saleable mass, "
     "and waste. Saleable plus waste cannot exceed the wheel.",
 )
@@ -62,5 +63,6 @@ SAMPLE_TASTING = area.declare(
     count("score", required=True, minimum=0, maximum=100),
     text("defects"),
     text("notes"),
+    flow="recorded>void",
     summary="A tasting sample scored by a named taster, with defects recorded in plain terms.",
 )

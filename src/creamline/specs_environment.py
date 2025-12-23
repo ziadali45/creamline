@@ -41,6 +41,7 @@ WASTE_COLLECTION = area.declare(
     grams("weight_grams", required=True, minimum=1),
     integer("cost_cents", minimum=0, default=0),
     text("transfer_note"),
+    flow="recorded>void",
     summary="One weighed collection of a waste stream with its "
     "transfer note reference and disposal cost.",
 )
@@ -53,6 +54,7 @@ EFFLUENT_SAMPLE = area.declare(
     count("cod_mg_per_litre", minimum=0),
     count("ph_centi", minimum=0, maximum=1400),
     text("corrective_action"),
+    flow="recorded>void",
     summary="One effluent discharge sample. Breaching the consent "
     "bands for BOD, COD, or pH requires a corrective action on "
     "the sample itself.",
@@ -75,6 +77,7 @@ CARBON_RECORD = area.declare(
         required=True,
     ),
     count("kg_co2e", required=True, minimum=0),
+    flow="recorded>void",
     summary="One greenhouse-gas line for a YYYY-MM period by "
     "scope and source, whole kilograms CO2e. Intensity divides "
     "period emissions by cheese produced in the period from "
@@ -90,6 +93,7 @@ REFRIGERANT_EVENT = area.declare(
     grams("recovered_grams", minimum=0, default=0, help="refrigerant recovered from it"),
     boolean("leak_found", default=0, help="whether a leak was found and repaired"),
     text("engineer", help="who carried out the service"),
+    flow="recorded>void",
     summary="One refrigerant service visit. Net added gas is the "
     "leakage proxy, converted to CO2e with each gas's warming "
     "potential; a visit that moves no gas and finds no leak is "
@@ -102,6 +106,7 @@ WATER_METER_READING = area.declare(
     date_field("read_on", required=True, help="date the meter was read"),
     ml("reading_ml", required=True, minimum=0, help="cumulative meter reading"),
     boolean("estimated", default=0, help="whether the reading was estimated"),
+    flow="recorded>void",
     summary="One cumulative water meter reading. Readings for a "
     "meter never go backwards and never repeat a date; usage is "
     "the difference between readings, never a stated figure.",
@@ -131,6 +136,7 @@ EFFLUENT_DISCHARGE = area.declare(
     count("cod_mg_per_litre", minimum=0, help="chemical oxygen demand result"),
     count("suspended_solids_mg_per_litre", minimum=0, help="suspended solids result"),
     count("ph_centi", minimum=0, maximum=1400, help="pH in centi-units, 700 is neutral"),
+    flow="recorded>void",
     summary="One day's effluent discharge with lab results. Loads "
     "are volume times concentration in exact grams, and consent "
     "compliance reuses the sample bands plus a solids limit.",
@@ -168,6 +174,7 @@ CONSENT_RESULT = area.declare(
     date_field("sampled_on", required=True, help="date the sample was taken"),
     count("measured_value", required=True, minimum=0, help="lab result in consent units"),
     text("laboratory", help="lab that ran the sample"),
+    flow="recorded>void",
     summary="One lab result against one consent limit. Sampling "
     "must fall inside consent validity; compliance reporting "
     "names breaches and headroom against the limit, never a "
@@ -183,6 +190,7 @@ WATER_BALANCE = area.declare(
     ml("domestic_ml", required=True, minimum=0, help="domestic and amenities water"),
     ml("effluent_ml", required=True, minimum=0, help="discharged effluent volume"),
     ml("unaccounted_ml", required=True, help="intake less every accounted use"),
+    flow="recorded>void",
     summary="One month's water balance. Intake is process, CIP, "
     "domestic, and effluent plus the unaccounted remainder "
     "exactly; one live balance per period, and the unaccounted "
@@ -209,6 +217,7 @@ DEMAND_PEAK = area.declare(
     count("peak_units", required=True, minimum=1, help="peak demand in utility units"),
     count("duration_minutes", required=True, minimum=1, help="how long the peak held"),
     text("cause", help="what drove the peak"),
+    flow="recorded>void",
     summary="One day's peak demand for one utility. One peak per "
     "utility per day; reporting ranks peaks and totals peak "
     "minutes so capacity charges can be challenged with dates.",

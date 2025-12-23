@@ -38,6 +38,7 @@ TEMPERATURE_LOG = area.declare(
     mdeg("temperature_mdeg", required=True, minimum=-30000, maximum=40000),
     text("logger"),
     text("corrective_action"),
+    flow="recorded>void",
     summary="One cold-store temperature reading. A reading above "
     "8.000 C is an excursion and is refused without a corrective "
     "action, so the record can never silently hide a warm store.",
@@ -131,6 +132,7 @@ VEHICLE_PRECHECK = area.declare(
     boolean("refrigeration_ok", default=1),
     mdeg("load_space_mdeg", minimum=-30000, maximum=40000),
     text("defects"),
+    flow="recorded>void",
     summary="One pre-departure vehicle check. Any failed item "
     "requires the defects to be written down, so a failed check "
     "can never read as a clean one with a flag flipped.",
@@ -169,6 +171,7 @@ FUEL_PURCHASE = area.declare(
     integer("cost_cents", required=True, minimum=0),
     count("odometer_km", required=True, minimum=0),
     text("station"),
+    flow="recorded>void",
     summary="One fuel purchase with the odometer reading. Readings "
     "may not go backwards for a vehicle, so consumption per "
     "kilometre is computed from a trustworthy distance.",

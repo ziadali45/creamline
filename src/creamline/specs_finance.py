@@ -85,6 +85,7 @@ JOURNAL_LINE = area.declare(
     text("account", required=True, help="ledger account debited or credited"),
     integer("debit_cents", minimum=0, default=0, help="debit side of this journal line"),
     integer("credit_cents", minimum=0, default=0, help="credit side of this journal line"),
+    flow="recorded>void",
     summary="One side of a journal entry: exactly one of debit or "
     "credit is positive. Lines may only be added while the entry "
     "is still a draft, so an approved journal cannot drift.",
@@ -203,6 +204,7 @@ AGEING_SNAPSHOT = area.declare(
     integer("over_90_cents", minimum=0, default=0, help="over 90 days overdue"),
     integer("total_cents", required=True, minimum=0, help="total receivables"),
     count("open_invoices", minimum=0, default=0, help="open invoices counted"),
+    flow="recorded>void",
     summary="Receivables ageing struck at a date, in five buckets "
     "by days past due. Buckets sum to the total exactly and one "
     "live snapshot stands per date, so month-end ageing can be "

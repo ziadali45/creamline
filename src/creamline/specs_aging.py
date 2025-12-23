@@ -61,6 +61,7 @@ RIND_TREATMENT = area.declare(
     choice("treatment", "wash", "brine_wipe", "oil", "cloth", "wax", required=True),
     date_field("treated_on", required=True),
     text("notes"),
+    flow="recorded>void",
     summary="A recorded rind treatment applied to a wheel.",
 )
 
@@ -71,6 +72,7 @@ WHEEL_MOVEMENT = area.declare(
     ref("to_room", "aging_room", required=True),
     date_field("moved_on", required=True),
     text("reason"),
+    flow="recorded>void",
     summary="One wheel moved between aging rooms. Recording the "
     "movement moves the wheel, bounded by destination capacity; "
     "voiding moves it back while it still sits in the "
@@ -86,6 +88,7 @@ CAVE_READING = area.declare(
     bp("humidity_bp", required=True, minimum=0, maximum=10000),
     choice("source", "manual", "logger", "alarm", required=True, default="manual"),
     text("notes"),
+    flow="recorded>void",
     summary="One temperature and humidity observation in an aging "
     "room, from a manual check, a data logger, or an alarm event. "
     "Excursions are judged against the room targets in reports.",
@@ -121,6 +124,7 @@ WHEEL_WEIGHING = area.declare(
     date_field("weighed_on", required=True),
     grams("weight_grams", required=True, minimum=1),
     text("scale"),
+    flow="recorded>void",
     summary="One weighing of an aging wheel. Recording updates the "
     "wheel current weight; voiding restores the previous weighing "
     "or the moulding weight. Weighings may not be backdated before "
@@ -163,6 +167,7 @@ CAVE_EXCURSION = area.declare(
     mdeg("peak_temp_mdeg", required=True, minimum=-10000, maximum=40000),
     choice("cause", "door_left_open", "cooler_failure", "power_cut", "defrost", required=True),
     count("wheels_affected", minimum=0, default=0, help="wheels in the room"),
+    flow="recorded>void",
     summary="One cave temperature excursion with its cause. "
     "Duration and wheels affected are reported by room and "
     "cause, so repeat cooler failures cannot hide as weather.",
@@ -187,6 +192,7 @@ PANEL_SCORE = area.declare(
     count("appearance_score", required=True, minimum=0, maximum=100),
     count("texture_score", required=True, minimum=0, maximum=100),
     count("flavour_score", required=True, minimum=0, maximum=100),
+    flow="recorded>void",
     summary="One scorer's marks for one wheel at one panel. A "
     "scorer marks a wheel once per panel; the panel grade is "
     "the band of the mean across scorers and aspects.",
