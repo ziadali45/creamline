@@ -44,6 +44,7 @@ RECIPE_INGREDIENT = area.declare(
     ref("recipe", "cheese_recipe", required=True),
     choice("ingredient", *INGREDIENTS, required=True),
     count("grams_per_100l", required=True, minimum=1),
+    flow="recorded>void",
     summary="One ingredient dose per 100 litres of milk. A recipe "
     "states each ingredient once; void and re-record to change a "
     "dose while the recipe is still draft.",
@@ -92,6 +93,7 @@ MAKE_PARAMETER = area.declare(
     integer("minimum_value", required=True, help="lowest acceptable value"),
     integer("maximum_value", required=True, help="highest acceptable value"),
     text("unit", required=True, help="unit the values are stated in"),
+    flow="recorded>void",
     summary="One controlled make parameter with its tolerance "
     "band. Target must sit inside the band; a recipe states "
     "each parameter once, voiding to revise while draft.",

@@ -70,6 +70,7 @@ PAYMENT = area.declare(
     date_field("paid_on", required=True),
     integer("amount_cents", required=True, minimum=1),
     choice("method", "bank", "card", "cash", default="bank"),
+    flow="recorded>void",
     summary="A payment against an invoice. Recording a payment "
     "updates the invoice balance and status in the same transaction; "
     "overpayment is refused.",

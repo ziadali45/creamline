@@ -53,6 +53,7 @@ GOODS_RECEIPT = area.declare(
     date_field("received_on", required=True),
     count("units", required=True, minimum=1, help="units covered by this goods receipt"),
     text("lot_reference"),
+    flow="recorded>void",
     summary="One delivery against a purchase line. Cumulative "
     "receipts may not exceed the ordered quantity.",
 )
@@ -149,6 +150,7 @@ VENDOR_AUDIT = area.declare(
     text("auditor", required=True, help="who carried out the audit"),
     bp("score_bp", required=True, minimum=0, maximum=10000, help="audit score"),
     count("findings_count", minimum=0, default=0, help="findings raised"),
+    flow="recorded>void",
     summary="One vendor quality audit. Scores below seventy "
     "percent halve the re-audit interval; reporting names "
     "vendors whose latest audit is overdue or weak.",

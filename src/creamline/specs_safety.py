@@ -95,6 +95,7 @@ TRACE_LINK = area.declare(
         required=True,
     ),
     date_field("linked_on", required=True),
+    flow="recorded>void",
     summary="One traceability edge between records: supplier into "
     "intake, intake into silo, batch into wheel, wheel into lot, "
     "lot shipped to customer. Recall scope walks these edges.",
@@ -109,6 +110,7 @@ ATP_SWAB = area.declare(
     count("limit_rlu", minimum=1, default=150),
     boolean("passed", default=0),
     text("corrective_action"),
+    flow="recorded>void",
     summary="One ATP hygiene swab after cleaning. Passed must "
     "match the reading against its limit exactly; a failing "
     "swab requires a corrective action, normally a re-clean "
@@ -188,6 +190,7 @@ PEST_CONTROL_VISIT = area.declare(
     count("findings", minimum=0, default=0),
     date_field("next_due_on", required=True),
     text("notes"),
+    flow="recorded>void",
     summary="One pest-control contractor visit to an area. Checked "
     "stations may not exceed the stations installed, and the "
     "next visit must be scheduled after this one.",

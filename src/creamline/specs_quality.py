@@ -46,6 +46,7 @@ SENSORY_SCORE = area.declare(
     text("panellist", required=True),
     choice("attribute", "appearance", "aroma", "flavour", "texture", "overall", required=True),
     count("score", required=True, minimum=0, maximum=100),
+    flow="recorded>void",
     summary="One panellist's score for one attribute, 0 to 100. "
     "A panellist scores each attribute once per panel.",
 )
@@ -104,6 +105,7 @@ COMPOSITION_RESULT = area.declare(
     count("limit_milli", required=True, minimum=0, help="specification limit in milli-units"),
     boolean("within_spec", required=True, help="whether the result meets specification"),
     text("lab_name", help="laboratory that ran the test"),
+    flow="recorded>void",
     summary="One composition result against its specification "
     "limit. The within-spec flag must agree with result versus "
     "limit, so a failing result cannot be filed as a pass.",
@@ -119,6 +121,7 @@ LAB_PROFICIENCY = area.declare(
     count("measured_milli", required=True, minimum=0, help="laboratory measured value"),
     count("sd_milli", required=True, minimum=1, help="scheme standard deviation"),
     integer("z_score_milli", required=True, help="signed z-score in milli-units"),
+    flow="recorded>void",
     summary="One proficiency-testing result. The z-score must "
     "agree with measured minus assigned over the scheme "
     "deviation; beyond two is questionable, beyond three is "
@@ -133,6 +136,7 @@ INSTRUMENT_CHECK = area.declare(
     integer("reading_milli", required=True, help="instrument reading"),
     count("tolerance_milli", required=True, minimum=0, help="allowed deviation"),
     text("checked_by", help="who ran the check"),
+    flow="recorded>void",
     summary="One instrument verification against a reference. "
     "Deviation is reading minus reference, judged against "
     "tolerance; one check per instrument per day, and drift "
@@ -146,6 +150,7 @@ ALLERGEN_SWAB = area.declare(
     choice("allergen", "milk", "egg", "soy", "nut", "gluten", required=True),
     choice("result", "pass", "fail", required=True),
     text("corrective_action", help="action taken on a fail"),
+    flow="recorded>void",
     summary="One allergen verification swab after cleaning. A "
     "fail states its corrective action on the record; fail "
     "rate by location and allergen is reported monthly.",
@@ -174,6 +179,7 @@ MICRO_RESULT = area.declare(
     count("count_cfu", required=True, minimum=0, help="colony forming units"),
     count("limit_cfu", required=True, minimum=0, help="specification limit"),
     text("lab_name", help="laboratory that ran the test"),
+    flow="recorded>void",
     summary="One microbiology result against its limit. "
     "Exceedances are named by organism; listeria and "
     "salmonella limits are zero, so any count is an "

@@ -80,6 +80,7 @@ UTILITY_READING = area.declare(
     date_field("reading_on", required=True),
     count("quantity", required=True, minimum=0),
     integer("cost_cents", required=True, minimum=0),
+    flow="recorded>void",
     summary="One metered utility consumption record with its exact "
     "cost in cents, for cost-per-litre and energy reporting.",
 )
@@ -104,6 +105,7 @@ CALIBRATION_RECORD = area.declare(
     choice("result", "pass", "adjusted", "fail", required=True),
     text("certificate_reference"),
     text("provider"),
+    flow="recorded>void",
     summary="One instrument calibration: thermometers, scales, "
     "pH meters, flow meters. Due date follows calibration; "
     "reports surface equipment whose latest calibration is "
@@ -153,6 +155,7 @@ CHEMICAL_DOSE = area.declare(
     ml("dosed_ml", required=True, minimum=1),
     ml("solution_volume_ml", required=True, minimum=1),
     bp("target_concentration_bp", required=True, minimum=1, maximum=10000),
+    flow="recorded>void",
     summary="Chemical dosed into one CIP cycle solution. Achieved "
     "concentration is lot strength times dosed volume over "
     "solution volume and must land within ten percent of target; "
@@ -194,6 +197,7 @@ BOILER_LOG = area.declare(
     count("blowdown_minutes", minimum=0, default=0),
     ml("treatment_ml", minimum=0, default=0),
     text("operator"),
+    flow="recorded>void",
     summary="One boiler house log entry: steam pressure, water "
     "level, blowdown, and treatment chemical. Only boiler "
     "equipment accepts boiler logs; reports flag pressure and "

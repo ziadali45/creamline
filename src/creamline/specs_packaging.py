@@ -73,6 +73,7 @@ PALLET_MOVEMENT = area.declare(
     text("to_location", required=True),
     date_field("moved_on", required=True),
     text("reason"),
+    flow="recorded>void",
     summary="One pallet moved between storage locations. "
     "Recording the movement moves the pallet; the stated "
     "origin must match where the pallet actually sits, and "
@@ -87,6 +88,7 @@ LABEL_REPRINT = area.declare(
     choice("reason", "damaged", "misprinted", "lost", "template_change", required=True),
     date_field("reprinted_on", required=True),
     text("note"),
+    flow="recorded>void",
     summary="Labels reprinted against one original batch because "
     "the first printing was damaged, misprinted, or lost. "
     "Cumulative reprints cannot exceed the original print "

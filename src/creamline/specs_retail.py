@@ -25,6 +25,7 @@ GIFT_CARD_REDEMPTION = area.declare(
     date_field("redeemed_on", required=True),
     integer("amount_cents", required=True, minimum=1, help="gift card redemption amount cents"),
     text("till_reference"),
+    flow="recorded>void",
     summary="One spend against a gift card. Recording decrements "
     "the balance atomically and refuses beyond it; voiding "
     "restores the balance and reactivates a redeemed card.",
@@ -51,6 +52,7 @@ LOYALTY_TRANSACTION = area.declare(
     integer("points", required=True, help="signed points movement"),
     integer("spend_cents", minimum=0, default=0, help="till spend behind an earn"),
     text("note", help="why an adjustment was made"),
+    flow="recorded>void",
     summary="One points movement. Earns are one point per whole "
     "100 cents spent, redemptions and expiries cannot exceed the "
     "balance, and voiding reverses the movement exactly.",
@@ -118,6 +120,7 @@ CUSTOMER_RETURN = area.declare(
     integer("refund_cents", required=True, minimum=0, help="money refunded"),
     choice("reason", "quality", "damaged", "wrong_item", "changed_mind", required=True),
     choice("condition", "resalable", "quarantine", "disposed", required=True),
+    flow="recorded>void",
     summary="One customer return at the till. A quality return "
     "is never resalable; reporting values refunds by reason so "
     "a failing batch shows up as money, not anecdotes.",
@@ -130,6 +133,7 @@ SHOP_WASTAGE = area.declare(
     count("units", required=True, minimum=1, help="units wasted"),
     integer("unit_cost_cents", required=True, minimum=0, help="cost per unit"),
     choice("reason", "expired", "damaged", "spoiled", "shrinkage", required=True),
+    flow="recorded>void",
     summary="One shop wastage line. Value is units at cost, "
     "reported by reason and product; expiry wastage above "
     "damage points at ordering, not handling.",
