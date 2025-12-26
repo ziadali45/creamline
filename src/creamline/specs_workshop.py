@@ -79,6 +79,7 @@ PART_RECEIPT = area.declare(
     date_field("received_on", required=True, help="date the parts arrived"),
     integer("unit_cost_cents", minimum=0, default=0, help="cost per unit on this delivery"),
     text("supplier_name", help="who supplied the parts"),
+    flow="recorded>void",
     summary="Parts arriving into spare-part stock. Recording a "
     "receipt increments stock in the same transaction and "
     "voiding reverses it, mirroring part issues so stock "

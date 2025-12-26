@@ -70,6 +70,7 @@ PASS_VISIT = area.declare(
     ref("season_pass", "season_pass", required=True, help="pass presented"),
     date_field("visited_on", required=True, help="visit date"),
     count("party_size", required=True, minimum=1, help="people admitted"),
+    flow="recorded>void",
     summary="One season-pass visit. Recording consumes one visit "
     "from the allowance whatever the party size; voiding "
     "restores it exactly.",

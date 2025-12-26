@@ -35,6 +35,7 @@ TRAINING_RECORD = area.declare(
     date_field("completed_on", required=True),
     date_field("expires_on", help="expires on of this training record"),
     text("provider"),
+    flow="recorded>void",
     summary="One completed training course. Expiry must follow "
     "completion; summaries surface records expiring inside a "
     "window so refresher training is booked in time.",
@@ -158,6 +159,7 @@ ASSESSMENT_ATTEMPT = area.declare(
     bp("score_bp", required=True, minimum=0, maximum=10000, help="score in basis points"),
     bp("pass_mark_bp", minimum=1, maximum=10000, default=7000, help="pass threshold"),
     choice("result", "pass", "fail", required=True),
+    flow="recorded>void",
     summary="One scored assessment attempt. The verdict must match "
     "the score against the pass mark, one attempt per person, "
     "skill, and day, and pass rates report by skill so weak "

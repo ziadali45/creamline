@@ -119,6 +119,7 @@ VISITOR_FEEDBACK = area.declare(
     count("rating", required=True, minimum=1, maximum=5, help="overall rating out of five"),
     boolean("would_return", default=0, help="whether they would visit again"),
     text("comment", help="what the visitor said, in their words"),
+    flow="recorded>void",
     summary="One visitor's verdict. Reporting averages ratings by "
     "source, counts would-return share, and names low ratings "
     "with comments so a bad day is followed up, not averaged away.",
@@ -206,6 +207,7 @@ PACK_INSPECTION = area.declare(
     choice("result", "pass", "fail", required=True, help="inspection verdict"),
     count("defect_count", minimum=0, default=0, help="defects found"),
     text("notes", help="what the inspector saw"),
+    flow="recorded>void",
     summary="One inspection of an export pack. A pass finds no "
     "defects and a fail names at least one; the latest inspection "
     "decides whether a sealed pack may ship.",

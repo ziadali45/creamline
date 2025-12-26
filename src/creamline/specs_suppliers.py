@@ -86,6 +86,7 @@ SUPPLIER_PAYMENT_LINE = area.declare(
     integer("deductions_cents", minimum=0, default=0),
     integer("bonus_cents", minimum=0, default=0),
     integer("net_cents", minimum=0, default=0, help="gross plus bonus minus deductions"),
+    flow="recorded>void",
     summary="One supplier's line in a payment run: volume, composition, "
     "gross value at contract prices, deductions, volume bonus, and the "
     "net that must reconcile exactly or the line is refused.",
@@ -191,6 +192,7 @@ PAYMENT_FORECAST = area.declare(
     integer("price_cents_per_litre", required=True, minimum=1),
     integer("forecast_cents", minimum=0, default=0, help="volume priced per litre, exact"),
     choice("basis", "trailing_3m", "contract", "declared", default="trailing_3m"),
+    flow="recorded>void",
     summary="A forecast of one supplier's payment for a period on a "
     "stated basis. Forecast cents must price the forecast volume at "
     "the stated per-litre price exactly (half-up), and one live "

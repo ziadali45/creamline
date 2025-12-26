@@ -79,6 +79,7 @@ CULTURE_DOSE = area.declare(
     ref("culture", "starter_culture", required=True),
     count("doses", required=True, minimum=1),
     date_field("dosed_on", required=True),
+    flow="recorded>void",
     summary="Starter culture dosed into a batch. The culture must "
     "be active and in date, with enough doses left; dosing "
     "decrements the lot in the same transaction.",

@@ -144,7 +144,7 @@ class AreaRegistrar:
         self,
         name: str,
         *fields: Field,
-        flow: str = "recorded>void",
+        flow: str,
         summary: str = "",
         table: str = "",
     ) -> Entity:
@@ -152,9 +152,10 @@ class AreaRegistrar:
 
         Spec modules read as a table of declarations through this one
         call; ``entity()`` plus ``add()`` remains for programmatic use.
-        The common record lifecycle ``recorded>void`` is the default,
-        stated here once; register-style entities pass ``flow=""``
-        for active/archived, everything else states its flow.
+        Every declaration states its lifecycle explicitly: register
+        entities pass ``flow=""`` for active/archived, record entities
+        ``flow="recorded>void"``, everything else its own flow. There
+        is no default flow to hide behind.
         """
         return self.add(entity(name, fields, flow=flow, summary=summary, table=table))
 

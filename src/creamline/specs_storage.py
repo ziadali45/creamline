@@ -97,6 +97,7 @@ CULTURE_PROPAGATION = area.declare(
     date_field("propagated_on", required=True),
     count("doses_produced", required=True, minimum=1),
     date_field("child_expires_on", required=True),
+    flow="recorded>void",
     summary="One mother-culture propagation: a dose of an active, "
     "unexpired parent culture grows a child lot with its own "
     "doses and expiry, created in the same transaction. "
