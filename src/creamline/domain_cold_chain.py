@@ -14,7 +14,6 @@ import re
 from creamline.declarations import Record, Value
 from creamline.domain_distribution import EXCURSION_LIMIT_MDEG as HANDOVER_LIMIT_MDEG
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -98,11 +97,9 @@ def _assessment_validate(store: Store, values: dict[str, Value], existing: Recor
             f"exceed the excursion peak {excursion['peak_mdeg']}",
         )
     if existing is None:
-        require_unique(
-            store,
+        store.require_unique(
             "excursion_assessment",
             {"excursion": values.get("excursion")},
-            None,
             "assessment_already_open",
             f"an assessment covering excursion {excursion['code']!r}"
             " (reject it before drafting another)",

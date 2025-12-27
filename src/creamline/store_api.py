@@ -14,6 +14,7 @@ implementation; tests subclass it for seeding verbs.
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Callable
 from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import TYPE_CHECKING, Protocol
@@ -55,6 +56,24 @@ class Store(Protocol):
         exclude_statuses: tuple[str, ...] = (),
         existing_code: str | None = None,
     ) -> str | None: ...
+    def first_rival(
+        self,
+        entity: str,
+        filters: dict[str, Value],
+        *,
+        existing: Record | None = None,
+        where: Callable[[Record], bool] | None = None,
+    ) -> Record | None: ...
+    def require_unique(
+        self,
+        entity: str,
+        filters: dict[str, Value],
+        code: str,
+        subject: str,
+        *,
+        existing: Record | None = None,
+        where: Callable[[Record], bool] | None = None,
+    ) -> None: ...
     def count_by_status(self, entity: str) -> dict[str, int]: ...
     def sum_column(self, entity: str, column: str, filters: Filters = None) -> int: ...
     def group_sum(

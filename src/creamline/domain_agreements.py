@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival, require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 
@@ -31,8 +30,10 @@ def _agreement_validate(store: Store, values: Record, existing: Record | None) -
         )
     if values.get("status") != "active":
         return
-    rival = first_rival(
-        store, "supply_agreement", {"vendor": values.get("vendor"), "status": "active"}, existing
+    rival = store.first_rival(
+        "supply_agreement",
+        {"vendor": values.get("vendor"), "status": "active"},
+        existing=existing,
     )
     if rival is not None:
         raise conflict(
@@ -45,8 +46,10 @@ def _agreement_validate(store: Store, values: Record, existing: Record | None) -
 def _agreement_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
     if target != "active":
         return
-    rival = first_rival(
-        store, "supply_agreement", {"vendor": record["vendor"], "status": "active"}, record
+    rival = store.first_rival(
+        "supply_agreement",
+        {"vendor": record["vendor"], "status": "active"},
+        existing=record,
     )
     if rival is not None:
         raise conflict(
@@ -117,11 +120,9 @@ def _bid_validate(store: Store, values: Record) -> None:
                 f"bid submitted {values.get('submitted_on')} after tender "
                 f"{tender['code']!r} closed {tender['closes_on']}",
             )
-    require_unique(
-        store,
+    store.require_unique(
         "tender_bid",
         {"tender": values.get("tender"), "vendor": values.get("vendor")},
-        None,
         "tender_bid_duplicate",
         f"a bid from {values.get('vendor')!r} in tender {values.get('tender')!r}",
         where=lambda row: row["status"] in ("submitted", "shortlisted", "awarded"),
@@ -131,8 +132,10 @@ def _bid_validate(store: Store, values: Record) -> None:
 def _bid_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
     if target != "awarded":
         return
-    rival = first_rival(
-        store, "tender_bid", {"tender": record["tender"], "status": "awarded"}, record
+    rival = store.first_rival(
+        "tender_bid",
+        {"tender": record["tender"], "status": "awarded"},
+        existing=record,
     )
     if rival is not None:
         raise conflict(

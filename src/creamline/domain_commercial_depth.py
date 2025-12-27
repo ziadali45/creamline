@@ -13,7 +13,6 @@ from __future__ import annotations
 from creamline.declarations import Record, Value
 from creamline.domain_commercial import current_price
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import pick
@@ -104,13 +103,12 @@ def _target_validate(store: Store, values: dict[str, Value], existing: Record | 
     period_bounds(str(values.get("period") or ""))
     if values.get("status") != "confirmed":
         return
-    require_unique(
-        store,
+    store.require_unique(
         "sales_target",
         {"channel": values.get("channel"), "period": values.get("period"), "status": "confirmed"},
-        existing,
         "sales_target_already_confirmed",
         f"a confirmed {values.get('channel')} target for {values.get('period')}",
+        existing=existing,
     )
 
 
@@ -135,13 +133,12 @@ def _terms_validate(store: Store, values: dict[str, Value], existing: Record | N
         )
     if values.get("status") not in (None, "active"):
         return
-    require_unique(
-        store,
+    store.require_unique(
         "customer_terms",
         {"customer": values.get("customer"), "status": "active"},
-        existing,
         "customer_terms_already_active",
         f"active terms for customer {values.get('customer')!r}",
+        existing=existing,
     )
 
 

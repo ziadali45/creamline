@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -143,17 +142,16 @@ def _preference_validate(store: Store, values: dict[str, Value], existing: Recor
         )
     if values.get("status") not in (None, "active"):
         return
-    require_unique(
-        store,
+    store.require_unique(
         "member_preference",
         {
             "subscription": values.get("subscription"),
             "preference_type": values.get("preference_type"),
             "status": "active",
         },
-        existing,
         "preference_already_active",
         f"an active {values.get('preference_type')} preference for this member",
+        existing=existing,
     )
 
 
@@ -173,11 +171,9 @@ def _churn_validate(store: Store, values: dict[str, Value], existing: Record | N
             f"surveyed {surveyed} before the subscription started {started}",
         )
     if existing is None:
-        require_unique(
-            store,
+        store.require_unique(
             "churn_survey",
             {"subscription": values.get("subscription")},
-            None,
             "churn_survey_already_recorded",
             f"a churn survey for subscription {values.get('subscription')!r}",
             where=lambda row: row["status"] in ("recorded", "reviewed"),

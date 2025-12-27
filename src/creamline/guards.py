@@ -51,20 +51,8 @@ def first_rival(
     *,
     where: Callable[[Record], bool] | None = None,
 ) -> Record | None:
-    """First other record matching ``filters`` (and ``where``), or None.
-
-    Uniqueness validators across areas share this shape: scan the
-    filtered siblings, skip the record being edited, and name the
-    first rival in the refusal. The filters and predicate are the
-    rule; the scan is copied shape. ``where`` carries conditions
-    filters cannot state (case-insensitive matches, date overlap,
-    status sets).
-    """
-    own = str(existing["code"]) if existing else ""
-    for row in store.all_records(entity, filters=filters):
-        if str(row["code"]) != own and (where is None or where(row)):
-            return row
-    return None
+    """Delegate to ``Store.first_rival``; callers migrate area by area."""
+    return store.first_rival(entity, filters, existing=existing, where=where)
 
 
 def require_unique(
@@ -77,13 +65,5 @@ def require_unique(
     *,
     where: Callable[[Record], bool] | None = None,
 ) -> None:
-    """Refuse when a rival record already matches ``filters``.
-
-    Uniqueness validators state the rival scan and the subject in
-    words ("a live promise for invoice 'inv-1'"); the refusal
-    shape — stable code, subject, rival code — lives here so
-    messages cannot drift between areas.
-    """
-    rival = first_rival(store, entity, filters, existing, where=where)
-    if rival is not None:
-        raise conflict(code, f"{subject} already stands as {rival['code']!r}")
+    """Delegate to ``Store.require_unique``; callers migrate area by area."""
+    store.require_unique(entity, filters, code, subject, existing=existing, where=where)

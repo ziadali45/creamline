@@ -13,7 +13,6 @@ import re
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import apply_bp, date_of
@@ -33,14 +32,13 @@ def _recipe_validate(store: Store, values: dict[str, Value], existing: Record | 
         )
     if values.get("status") != "active":
         return
-    require_unique(
-        store,
+    store.require_unique(
         "cip_recipe",
         {"circuit": values.get("circuit"), "chemical": values.get("chemical"), "status": "active"},
-        existing,
         "cip_recipe_already_active",
         f"an active {values.get('chemical')} recipe on {values.get('circuit')!r}"
         " (supersede it first)",
+        existing=existing,
     )
 
 
@@ -174,13 +172,12 @@ def _reuse_validate(store: Store, values: dict[str, Value], existing: Record | N
 def _recipe_before_transition(store: Store, record: Record, target: str, actor: str) -> None:
     if target != "active":
         return
-    require_unique(
-        store,
+    store.require_unique(
         "cip_recipe",
         {"circuit": record["circuit"], "chemical": record["chemical"], "status": "active"},
-        record,
         "cip_recipe_already_active",
         f"an active {record['chemical']} recipe on {record['circuit']!r} (supersede it first)",
+        existing=record,
     )
 
 

@@ -15,7 +15,6 @@ import calendar
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import int_field as _int
@@ -81,13 +80,12 @@ def _consent_validate(store: Store, values: Record, existing: Record | None) -> 
         )
     if values.get("status") not in (None, "active"):
         return
-    require_unique(
-        store,
+    store.require_unique(
         "discharge_consent",
         {"parameter": values.get("parameter"), "status": "active"},
-        existing,
         "discharge_consent_already_active",
         f"an active {values.get('parameter')} discharge consent",
+        existing=existing,
     )
 
 
@@ -119,25 +117,23 @@ def _balance_validate(store: Store, values: Record, existing: Record | None) -> 
             f"intake {_int(values, 'intake_ml')}ml less accounted {accounted}ml "
             f"leaves {unaccounted}ml unaccounted, not {_int(values, 'unaccounted_ml')}ml",
         )
-    require_unique(
-        store,
+    store.require_unique(
         "water_balance",
         {"period": values.get("period"), "status": "recorded"},
-        existing,
         "water_balance_already_recorded",
         f"a water balance for {values.get('period')}",
+        existing=existing,
     )
 
 
 def _bill_validate(store: Store, values: Record, existing: Record | None) -> None:
     period_bounds(str(values.get("period") or ""))
-    require_unique(
-        store,
+    store.require_unique(
         "utility_bill",
         {"contract": values.get("contract"), "period": values.get("period")},
-        existing,
         "utility_bill_duplicate",
         f"a bill for contract {values.get('contract')!r} in {values.get('period')}",
+        existing=existing,
         where=lambda row: row["status"] in ("received", "verified", "disputed"),
     )
 
@@ -159,17 +155,16 @@ def _bill_before_transition(store: Store, record: Record, target: str, actor: st
 
 
 def _peak_validate(store: Store, values: Record, existing: Record | None) -> None:
-    require_unique(
-        store,
+    store.require_unique(
         "demand_peak",
         {
             "utility": values.get("utility"),
             "occurred_on": values.get("occurred_on"),
             "status": "recorded",
         },
-        existing,
         "demand_peak_duplicate",
         f"a {values.get('utility')} peak on {values.get('occurred_on')}",
+        existing=existing,
     )
 
 

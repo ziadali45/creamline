@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_status, require_unique
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import int_field as _int
@@ -30,13 +30,12 @@ def _pack_validate(store: Store, values: Record, existing: Record | None) -> Non
             f"gross {gross}g is not tare {tare}g plus net {net}g; "
             "reweigh the pack or correct the packaging weight",
         )
-    require_unique(
-        store,
+    store.require_unique(
         "export_pack",
         {"consignment": values.get("consignment"), "pack_number": values.get("pack_number")},
-        existing,
         "export_pack_number_live",
         f"pack number {values.get('pack_number')!r} live in this consignment",
+        existing=existing,
         where=lambda row: row["status"] in LIVE_PACK_STATUSES,
     )
     pallet_code = values.get("pallet")
@@ -131,13 +130,12 @@ def _line_validate(store: Store, values: Record, existing: Record | None) -> Non
 
 
 def _pallet_validate(store: Store, values: Record, existing: Record | None) -> None:
-    require_unique(
-        store,
+    store.require_unique(
         "export_pallet",
         {"consignment": values.get("consignment"), "position": values.get("position")},
-        existing,
         "export_pallet_position_live",
         f"pallet position {values.get('position')} live in this consignment",
+        existing=existing,
         where=lambda row: row["status"] in ("built", "wrapped"),
     )
 

@@ -15,7 +15,6 @@ from datetime import date
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import grouped_by
@@ -209,13 +208,12 @@ def _promise_validate(store: Store, values: Record, existing: Record | None) -> 
     if invoice is not None and str(values.get("promised_on")) < str(invoice["issued_on"]):
         message = f"promise {values.get('promised_on')} predates issue {invoice['issued_on']}"
         raise ValidationError("promise_before_issue", message)
-    require_unique(
-        store,
+    store.require_unique(
         "payment_promise",
         {"invoice": values.get("invoice"), "status": "promised"},
-        existing,
         "promise_already_live",
         f"a live promise for invoice {values.get('invoice')!r}",
+        existing=existing,
     )
 
 
@@ -227,24 +225,22 @@ def _write_off_validate(store: Store, values: Record, existing: Record | None) -
     if invoice is not None and amount > outstanding_cents(invoice):
         message = f"write-off {amount}c exceeds outstanding {outstanding_cents(invoice)}c"
         raise conflict("write_off_exceeds_outstanding", message)
-    require_unique(
-        store,
+    store.require_unique(
         "bad_debt_write_off",
         {"invoice": values.get("invoice"), "status": "proposed"},
-        existing,
         "write_off_already_proposed",
         f"a live write-off proposal for invoice {values.get('invoice')!r}",
+        existing=existing,
     )
 
 
 def _hold_validate(store: Store, values: Record, existing: Record | None) -> None:
-    require_unique(
-        store,
+    store.require_unique(
         "credit_hold",
         {"customer": values.get("customer"), "status": "active"},
-        existing,
         "credit_hold_already_active",
         f"an active credit hold for customer {values.get('customer')!r}",
+        existing=existing,
     )
 
 
@@ -264,13 +260,12 @@ def _snapshot_validate(store: Store, values: Record, existing: Record | None) ->
     if bucket_total != int(str(values.get("total_cents") or 0)):
         message = f"buckets sum to {bucket_total}c, not total {values.get('total_cents')}c"
         raise ValidationError("ageing_buckets_do_not_sum", message)
-    require_unique(
-        store,
+    store.require_unique(
         "ageing_snapshot",
         {"as_of": values.get("as_of"), "status": "recorded"},
-        existing,
         "ageing_snapshot_exists",
         f"ageing for {values.get('as_of')} (void it before striking a replacement)",
+        existing=existing,
     )
 
 

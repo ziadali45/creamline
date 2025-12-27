@@ -15,7 +15,6 @@ from creamline.declarations import Record
 from creamline.domain_affinage import excursion_degrees_above_target, excursion_duration_days
 from creamline.domain_grading import GRADE_BANDS
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -44,26 +43,24 @@ def _reservation_validate(store: Store, values: Record, existing: Record | None)
             "wheel_reservation_unavailable",
             f"wheel {wheel['code']!r} is {wheel['status']} and cannot be held",
         )
-    require_unique(
-        store,
+    store.require_unique(
         "wheel_reservation",
         {"wheel": values.get("wheel"), "status": "held"},
-        existing,
         "wheel_already_reserved",
         f"a held reservation for wheel {values.get('wheel')!r}",
+        existing=existing,
     )
 
 
 def _plan_validate(store: Store, values: Record, existing: Record | None) -> None:
     if values.get("status") not in (None, "active"):
         return
-    require_unique(
-        store,
+    store.require_unique(
         "affinage_plan",
         {"style": values.get("style"), "status": "active"},
-        existing,
         "affinage_plan_already_active",
         f"an active affinage plan for {values.get('style')!r}",
+        existing=existing,
     )
 
 
@@ -115,8 +112,7 @@ def _score_validate(store: Store, values: Record) -> None:
             "panel_score_cancelled_panel",
             f"panel {panel['code']!r} is cancelled; scores cannot be added",
         )
-    require_unique(
-        store,
+    store.require_unique(
         "panel_score",
         {
             "panel": values.get("panel"),
@@ -124,7 +120,6 @@ def _score_validate(store: Store, values: Record) -> None:
             "scorer": values.get("scorer"),
             "status": "recorded",
         },
-        None,
         "panel_score_duplicate",
         f"a score from {values.get('scorer')!r} for wheel {values.get('wheel')!r} at this panel",
     )
