@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError
-from creamline.guards import require_status, require_unique
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of, period_bounds
@@ -18,13 +18,12 @@ def _run_validate(store: Store, values: dict[str, Value], existing: Record | Non
     period_bounds(str(values.get("period") or ""))
     if values.get("status") == "void":
         return
-    require_unique(
-        store,
+    store.require_unique(
         "milk_payment_run",
         {"period": values.get("period")},
-        existing,
         "payment_run_already_exists",
         f"a payment run for period {values.get('period')}",
+        existing=existing,
         where=lambda row: row["status"] != "void",
     )
 
@@ -48,11 +47,9 @@ def _line_validate(store: Store, values: dict[str, Value], existing: Record | No
     if existing is None:
         run = store.get("milk_payment_run", str(values.get("run")))
         require_status(run, "draft", "payment_run_not_draft", "lines join a draft run only")
-        require_unique(
-            store,
+        store.require_unique(
             "supplier_payment_line",
             {"run": values.get("run"), "supplier": values.get("supplier")},
-            None,
             "payment_line_duplicate",
             f"a payment line for {values.get('supplier')!r} in this run",
             where=lambda row: row["status"] != "void",

@@ -15,7 +15,6 @@ from datetime import date
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -89,8 +88,7 @@ def _proficiency_validate(store: Store, values: Record, existing: Record | None)
             f"{_int(values, 'assigned_milli')} with sd {_int(values, 'sd_milli')} "
             f"is z {expected} milli, not {_int(values, 'z_score_milli')}",
         )
-    require_unique(
-        store,
+    store.require_unique(
         "lab_proficiency",
         {
             "scheme": values.get("scheme"),
@@ -98,25 +96,24 @@ def _proficiency_validate(store: Store, values: Record, existing: Record | None)
             "analyte": values.get("analyte"),
             "status": "recorded",
         },
-        existing,
         "lab_proficiency_duplicate",
         f"a {values.get('analyte')} result in scheme "
         f"{values.get('scheme')!r} round {values.get('round_on')}",
+        existing=existing,
     )
 
 
 def _instrument_validate(store: Store, values: Record, existing: Record | None) -> None:
-    require_unique(
-        store,
+    store.require_unique(
         "instrument_check",
         {
             "instrument": values.get("instrument"),
             "checked_on": values.get("checked_on"),
             "status": "recorded",
         },
-        existing,
         "instrument_check_duplicate",
         f"a check of {values.get('instrument')!r} on {values.get('checked_on')}",
+        existing=existing,
     )
 
 
@@ -130,16 +127,15 @@ def _swab_validate(store: Store, values: Record, existing: Record | None) -> Non
 
 
 def _proof_validate(store: Store, values: Record, existing: Record | None) -> None:
-    require_unique(
-        store,
+    store.require_unique(
         "label_proof",
         {
             "product_name": values.get("product_name"),
             "label_version": values.get("label_version"),
         },
-        existing,
         "label_proof_duplicate_version",
         f"a proof of {values.get('product_name')!r} version {values.get('label_version')}",
+        existing=existing,
         where=lambda row: row["status"] in ("draft", "approved"),
     )
 

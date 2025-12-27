@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -111,14 +110,13 @@ def _promotion_validate(store: Store, values: dict[str, Value], existing: Record
     if values.get("status") != "active":
         return
     product = str(values.get("product_name") or "").strip().lower()
-    require_unique(
-        store,
+    store.require_unique(
         "shop_promotion",
         {"status": "active"},
-        existing,
         "promotion_overlap",
         f"an active promotion discounting {values.get('product_name') or 'the whole shop'}"
         " in that window",
+        existing=existing,
         where=lambda promo: (
             str(promo["product_name"] or "").strip().lower() == product
             and str(promo["starts_on"]) <= str(values.get("ends_on"))
@@ -135,13 +133,12 @@ def _till_validate(store: Store, values: dict[str, Value], existing: Record | No
             f"till variance of {variance} cents exceeds the "
             f"{TILL_TOLERANCE_CENTS}-cent tolerance; explain it in notes",
         )
-    require_unique(
-        store,
+    store.require_unique(
         "till_reconciliation",
         {"till": values.get("till"), "business_on": values.get("business_on")},
-        existing,
         "till_already_reconciled",
         f"till {values.get('till')!r} already reconciled for {values.get('business_on')}",
+        existing=existing,
         where=lambda row: row["status"] != "void",
     )
 

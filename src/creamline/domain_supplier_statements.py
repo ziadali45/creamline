@@ -11,7 +11,6 @@ from datetime import date
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import as_of_report, code_list, due_within, pick
@@ -43,13 +42,12 @@ def _reconcile(code: str, label: str, actual: int, expected: int, detail: str) -
 
 def _schedule_overlap(store: Store, values: Record, existing: Record | None) -> None:
     start, end = str(values.get("effective_from")), str(values.get("effective_to"))
-    require_unique(
-        store,
+    store.require_unique(
         "price_schedule",
         {"supplier": values.get("supplier"), "status": "approved"},
-        existing,
         "price_schedule_overlap",
         f"an approved price schedule for {values.get('supplier')!r} overlapping {start} to {end}",
+        existing=existing,
         where=lambda row: str(row["effective_from"]) <= end and start <= str(row["effective_to"]),
     )
 
@@ -81,8 +79,7 @@ def _forecast_validate(store: Store, values: Record, existing: Record | None) ->
     detail = f"for {volume}ml at {price}c/litre"
     _reconcile("payment_forecast_unreconciled", "forecast", actual, expected, detail)
     if values.get("status") != "void":
-        require_unique(
-            store,
+        store.require_unique(
             "payment_forecast",
             {
                 "supplier": values.get("supplier"),
@@ -90,10 +87,10 @@ def _forecast_validate(store: Store, values: Record, existing: Record | None) ->
                 "basis": values.get("basis"),
                 "status": "recorded",
             },
-            existing,
             "payment_forecast_duplicate",
             f"a {values.get('basis')} forecast for {values.get('supplier')!r} "
             f"in {values.get('period')}",
+            existing=existing,
         )
 
 
@@ -107,13 +104,12 @@ def _statement_validate(store: Store, values: Record, existing: Record | None) -
     actual, detail = _int(values, "closing_cents"), f"from {parts}"
     _reconcile("supplier_statement_unreconciled", "closing", actual, closing, detail)
     if values.get("status") in (None, *LIVE_STATEMENT):
-        require_unique(
-            store,
+        store.require_unique(
             "supplier_statement",
             {"supplier": values.get("supplier"), "period": values.get("period")},
-            existing,
             "supplier_statement_duplicate",
             f"a live statement for {values.get('supplier')!r} in {values.get('period')}",
+            existing=existing,
             where=lambda row: row["status"] in LIVE_STATEMENT,
         )
 
@@ -139,13 +135,12 @@ def _renewal_validate(store: Store, values: Record, existing: Record | None) -> 
             f"renewal starts {starts} but contract {contract['code']!r} runs to {ends}",
         )
     if values.get("status") in (None, "proposed"):
-        require_unique(
-            store,
+        store.require_unique(
             "contract_renewal",
             {"contract": values.get("contract"), "status": "proposed"},
-            existing,
             "contract_renewal_duplicate",
             f"a live renewal proposal for contract {values.get('contract')!r}",
+            existing=existing,
         )
 
 

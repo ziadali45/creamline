@@ -13,7 +13,6 @@ from datetime import date
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -63,11 +62,9 @@ def _contract_price_validate(
         )
     if existing is not None or values.get("status") not in (None, "active"):
         return
-    require_unique(
-        store,
+    store.require_unique(
         "contract_price",
         {"vendor": values.get("vendor"), "status": "active"},
-        None,
         "contract_price_overlap",
         f"an active price for {values.get('item')!r} from {values.get('vendor')!r}"
         " in that window (supersede it first)",

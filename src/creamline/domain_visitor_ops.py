@@ -14,7 +14,6 @@ from datetime import date
 from creamline.declarations import Record
 from creamline.domain_visitors import TOUR_MINUTES
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -34,13 +33,12 @@ from creamline.units import int_field as _int
 def _guide_validate(store: Store, values: Record, existing: Record | None) -> None:
     if values.get("status") not in (None, "active"):
         return
-    require_unique(
-        store,
+    store.require_unique(
         "tour_guide",
         {"name": values.get("name"), "status": "active"},
-        existing,
         "tour_guide_already_active",
         f"an active tour guide named {values.get('name')!r}",
+        existing=existing,
     )
 
 
@@ -105,13 +103,12 @@ def _pass_validate(store: Store, values: Record, existing: Record | None) -> Non
         )
     if values.get("status") not in (None, "active"):
         return
-    require_unique(
-        store,
+    store.require_unique(
         "season_pass",
         {"holder_name": values.get("holder_name"), "status": "active"},
-        existing,
         "season_pass_already_active",
         f"an active season pass for {values.get('holder_name')!r}",
+        existing=existing,
     )
 
 

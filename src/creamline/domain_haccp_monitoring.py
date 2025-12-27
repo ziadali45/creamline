@@ -14,7 +14,6 @@ import re
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -33,18 +32,17 @@ def _limit_validate(store: Store, values: dict[str, Value], existing: Record | N
         )
     if values.get("status") not in (None, "active"):
         return
-    require_unique(
-        store,
+    store.require_unique(
         "critical_limit",
         {
             "checkpoint": values.get("checkpoint"),
             "parameter": values.get("parameter"),
             "status": "active",
         },
-        existing,
         "critical_limit_already_active",
         f"an active {values.get('parameter')} limit at {values.get('checkpoint')!r}"
         " (supersede it before stating a new band)",
+        existing=existing,
     )
 
 
@@ -95,11 +93,9 @@ def _incident_validate(store: Store, values: dict[str, Value], existing: Record 
                 "incident_closed_on_missing", "a closed incident states when it closed"
             )
     if existing is None:
-        require_unique(
-            store,
+        store.require_unique(
             "deviation_incident",
             {"monitoring": values.get("monitoring")},
-            None,
             "incident_already_open",
             f"an open incident covering breach {monitoring['code']!r}",
             where=lambda row: row["status"] in ("open", "contained", "escalated"),
@@ -177,11 +173,9 @@ def _notification_validate(store: Store, values: dict[str, Value], existing: Rec
             "an acknowledged notification states when the customer confirmed",
         )
     if existing is None:
-        require_unique(
-            store,
+        store.require_unique(
             "customer_notification",
             {"recall": values.get("recall"), "customer": values.get("customer")},
-            None,
             "notification_already_sent",
             f"a notification to {values.get('customer')!r} for this recall"
             " (resend that one if it bounced)",

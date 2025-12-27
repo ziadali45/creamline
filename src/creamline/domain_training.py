@@ -15,7 +15,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_status, require_unique
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import count_where, records_by_code
@@ -36,13 +36,12 @@ def add_months(day: date, months: int) -> date:
 def _course_validate(store: Store, values: Record, existing: Record | None) -> None:
     if values.get("status") not in (None, "active"):
         return
-    require_unique(
-        store,
+    store.require_unique(
         "training_course",
         {"skill": values.get("skill"), "title": values.get("title"), "status": "active"},
-        existing,
         "training_course_already_active",
         f"an active {values.get('title')!r} course for {values.get('skill')}",
+        existing=existing,
     )
 
 
@@ -76,13 +75,12 @@ def _enrolment_validate(store: Store, values: Record, existing: Record | None) -
         require_status(
             session, "scheduled", "course_session_not_scheduled", "enrol while scheduled"
         )
-    require_unique(
-        store,
+    store.require_unique(
         "session_enrolment",
         {"session": values.get("session"), "staff": values.get("staff")},
-        existing,
         "session_enrolment_duplicate",
         f"an enrolment for {values.get('staff')!r} on session {values.get('session')!r}",
+        existing=existing,
         where=lambda row: row["status"] in ("enrolled", "attended"),
     )
     if session is not None and existing is None:
@@ -141,8 +139,7 @@ def _attempt_validate(store: Store, values: Record, existing: Record | None) -> 
             f"score {score}bp against pass mark {mark}bp is a {expected}, "
             f"not {values.get('result')}",
         )
-    require_unique(
-        store,
+    store.require_unique(
         "assessment_attempt",
         {
             "staff": values.get("staff"),
@@ -150,21 +147,20 @@ def _attempt_validate(store: Store, values: Record, existing: Record | None) -> 
             "attempted_on": values.get("attempted_on"),
             "status": "recorded",
         },
-        existing,
         "assessment_attempt_duplicate",
         f"a {values.get('skill')} attempt for {values.get('staff')!r} "
         f"on {values.get('attempted_on')}",
+        existing=existing,
     )
 
 
 def _plan_validate(store: Store, values: Record, existing: Record | None) -> None:
-    require_unique(
-        store,
+    store.require_unique(
         "refresher_plan",
         {"staff": values.get("staff"), "skill": values.get("skill")},
-        existing,
         "refresher_plan_already_live",
         f"a live {values.get('skill')} refresher plan for {values.get('staff')!r}",
+        existing=existing,
         where=lambda row: row["status"] in ("planned", "booked"),
     )
     session_code = values.get("session")

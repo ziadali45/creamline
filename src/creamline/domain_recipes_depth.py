@@ -12,7 +12,7 @@ from __future__ import annotations
 from creamline.declarations import Record, Value
 from creamline.domain_recipes import costing_total
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_status, require_unique
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.specs_recipes import MAKE_PARAMETERS
 from creamline.store_api import Store
@@ -49,14 +49,13 @@ def _substitution_validate(store: Store, values: dict[str, Value], existing: Rec
         )
     if values.get("status") != "approved":
         return
-    require_unique(
-        store,
+    store.require_unique(
         "ingredient_substitution",
         {"recipe": values.get("recipe"), "original": values.get("original"), "status": "approved"},
-        existing,
         "substitution_already_approved",
         f"an approved substitution of {values.get('original')!r}"
         f" in recipe {values.get('recipe')!r}",
+        existing=existing,
     )
 
 
@@ -80,18 +79,17 @@ def _parameter_validate(store: Store, values: dict[str, Value], existing: Record
         )
     if values.get("status") not in (None, "recorded"):
         return
-    require_unique(
-        store,
+    store.require_unique(
         "make_parameter",
         {
             "recipe": values.get("recipe"),
             "parameter": values.get("parameter"),
             "status": "recorded",
         },
-        existing,
         "parameter_already_stated",
         f"a stated {values.get('parameter')} parameter for {values.get('recipe')!r}"
         " (void it to revise)",
+        existing=existing,
     )
 
 
@@ -104,13 +102,12 @@ def _costing_validate(store: Store, values: dict[str, Value], existing: Record |
         )
     if values.get("status") != "published":
         return
-    require_unique(
-        store,
+    store.require_unique(
         "recipe_costing",
         {"recipe": values.get("recipe"), "status": "published"},
-        existing,
         "costing_already_published",
         f"a published costing for recipe {values.get('recipe')!r}",
+        existing=existing,
     )
 
 

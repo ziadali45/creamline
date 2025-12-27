@@ -10,9 +10,8 @@ from __future__ import annotations
 
 from datetime import date
 
-from creamline.declarations import Record
+from creamline.declarations import Record, Value
 from creamline.errors import ValidationError
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -74,14 +73,13 @@ def _collect_validate(store: Store, values: Record, existing: Record | None) -> 
         )
 
 
-def _require_label_free(store: Store, product: object, existing: Record | None) -> None:
-    require_unique(
-        store,
+def _require_label_free(store: Store, product: Value, existing: Record | None) -> None:
+    store.require_unique(
         "price_label",
-        {"product_name": product, "status": "active"},  # type: ignore[dict-item]
-        existing,
+        {"product_name": product, "status": "active"},
         "price_label_already_active",
         f"an active price label for {product!r}",
+        existing=existing,
     )
 
 

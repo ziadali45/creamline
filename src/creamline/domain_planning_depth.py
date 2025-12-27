@@ -12,7 +12,6 @@ from datetime import date
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_unique
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -32,13 +31,12 @@ def _forecast_validate(store: Store, values: dict[str, Value], existing: Record 
     period_bounds(str(values.get("period") or ""))
     if values.get("status") != "published":
         return
-    require_unique(
-        store,
+    store.require_unique(
         "demand_forecast",
         {"style": values.get("style"), "period": values.get("period"), "status": "published"},
-        existing,
         "forecast_already_published",
         f"a published {values.get('style')!r} forecast for {values.get('period')}",
+        existing=existing,
     )
 
 
@@ -66,13 +64,12 @@ def _ingredient_validate(store: Store, values: dict[str, Value], existing: Recor
 def _seasonal_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
     if values.get("status") not in (None, "draft", "approved"):
         return
-    require_unique(
-        store,
+    store.require_unique(
         "seasonal_plan",
         {"season": values.get("season"), "year": values.get("year")},
-        existing,
         "seasonal_plan_duplicate",
         f"a {values.get('season')} {values.get('year')} plan for {values.get('style')!r}",
+        existing=existing,
         where=lambda row: (
             row["status"] in ("draft", "approved")
             and str(row["style"]).lower() == str(values.get("style")).lower()

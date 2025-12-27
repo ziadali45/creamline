@@ -13,7 +13,7 @@ from __future__ import annotations
 from creamline.declarations import Record, Value
 from creamline.domain_vats import batch_yield
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_status, require_unique
+from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -45,11 +45,9 @@ def _investigation_validate(
             "yield_finding_missing", "closing an investigation needs the root-cause finding"
         )
     if existing is None:
-        require_unique(
-            store,
+        store.require_unique(
             "yield_investigation",
             {"batch": values.get("batch")},
-            None,
             "yield_investigation_already_open",
             f"an open investigation covering batch {batch['code']!r}",
             where=lambda row: row["status"] in ("open", "investigating", "escalated"),
