@@ -14,7 +14,6 @@ from datetime import date
 from creamline.declarations import Record, Value
 from creamline.domain_workforce_analytics import competent_holders, current_competencies
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival
 from creamline.hooks import register
 from creamline.specs_workforce import SKILLS
 from creamline.store_api import Store
@@ -60,11 +59,10 @@ def _swap_validate(store: Store, values: dict[str, Value], existing: Record | No
             "swap_counterpart_absent",
             f"{counterpart!r} is on approved absence {absence['code']!r} on {day}",
         )
-    rival = first_rival(
-        store,
+    rival = store.first_rival(
         "shift_swap",
         {"requester": requester, "status": "requested"},
-        existing,
+        existing=existing,
         where=lambda swap: (
             str(swap["shift_on"]) == day
             and str(swap["shift_label"]) == str(values.get("shift_label"))
@@ -77,11 +75,10 @@ def _swap_validate(store: Store, values: dict[str, Value], existing: Record | No
 
 
 def _overtime_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
-    rival = first_rival(
-        store,
+    rival = store.first_rival(
         "overtime_claim",
         {"staff": values.get("staff")},
-        existing,
+        existing=existing,
         where=lambda claim: (
             str(claim["worked_on"]) == str(values.get("worked_on"))
             and claim["status"] in ("submitted", "approved")
@@ -117,8 +114,7 @@ def _competency_validate(store: Store, values: dict[str, Value], existing: Recor
         )
     if existing is not None:
         return
-    rival = first_rival(
-        store,
+    rival = store.first_rival(
         "competency",
         {"staff": values.get("staff"), "status": "current"},
         where=lambda row: str(row["skill"]) == str(values.get("skill")),
@@ -152,11 +148,10 @@ def _timesheet_validate(store: Store, values: dict[str, Value], existing: Record
         )
     if int(values.get("break_minutes") or 0) >= ends - starts:
         raise ValidationError("timesheet_break", "the unpaid break must fit inside the worked span")
-    rival = first_rival(
-        store,
+    rival = store.first_rival(
         "timesheet_entry",
         {"staff": values.get("staff"), "work_on": values.get("work_on")},
-        existing,
+        existing=existing,
         where=lambda other: (
             other["status"] != "void"
             and starts < minutes_of_day(other["ends_at"], "ends_at")

@@ -14,7 +14,6 @@ from datetime import date
 from creamline.declarations import Record
 from creamline.domain_labour_analytics import shift_span_minutes, staff_rates_by_name
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival
 from creamline.hooks import register
 from creamline.scheduling import schedule_next, stamp_completion
 from creamline.store_api import Store
@@ -119,15 +118,14 @@ def _shift_validate(store: Store, values: Record, existing: Record | None) -> No
             f"shift {values.get('starts_at')}-{values.get('ends_at')} ends "
             "before it starts; overnight shifts split at midnight",
         )
-    rival = first_rival(
-        store,
+    rival = store.first_rival(
         "shift",
-        existing=existing,
-        filters={
+        {
             "staff_name": values.get("staff_name"),
             "shift_on": values.get("shift_on"),
             "status": "scheduled",
         },
+        existing=existing,
         where=lambda row: (
             start < minutes_of_day(row["ends_at"], "ends_at")
             and minutes_of_day(row["starts_at"], "starts_at") < end

@@ -8,15 +8,14 @@ areas. Callers own which states are acceptable and what the remedy
 is; this module owns only the refusal itself. The label is derived
 from the error code (``quotation_not_draft`` reads "quotation"),
 which keeps every call site to the facts that actually vary.
+Uniqueness scans live on the store (``Store.first_rival`` and
+``Store.require_unique``) beside ``conflicting_code``.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable
-
-from creamline.declarations import Record, Value
+from creamline.declarations import Record
 from creamline.errors import conflict
-from creamline.store_api import Store
 
 
 def require_status(
@@ -41,29 +40,3 @@ def require_status(
     if hint:
         message = f"{message}; {hint}"
     raise conflict(code, message)
-
-
-def first_rival(
-    store: Store,
-    entity: str,
-    filters: dict[str, Value],
-    existing: Record | None = None,
-    *,
-    where: Callable[[Record], bool] | None = None,
-) -> Record | None:
-    """Delegate to ``Store.first_rival``; callers migrate area by area."""
-    return store.first_rival(entity, filters, existing=existing, where=where)
-
-
-def require_unique(
-    store: Store,
-    entity: str,
-    filters: dict[str, Value],
-    existing: Record | None,
-    code: str,
-    subject: str,
-    *,
-    where: Callable[[Record], bool] | None = None,
-) -> None:
-    """Delegate to ``Store.require_unique``; callers migrate area by area."""
-    store.require_unique(entity, filters, code, subject, existing=existing, where=where)

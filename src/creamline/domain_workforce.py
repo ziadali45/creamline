@@ -12,7 +12,6 @@ from datetime import date
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.guards import first_rival
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -39,11 +38,10 @@ def _absence_validate(store: Store, values: Record, existing: Record | None) -> 
     starts, ends = date_of(values.get("starts_on")), date_of(values.get("ends_on"))
     if starts and ends and ends < starts:
         raise ValidationError("absence_window", f"absence ends {ends} before it starts {starts}")
-    rival = first_rival(
-        store,
+    rival = store.first_rival(
         "absence",
         {"staff": values.get("staff")},
-        existing,
+        existing=existing,
         where=lambda row: (
             row["status"] in ("requested", "approved")
             and str(values.get("starts_on")) <= str(row["ends_on"])
