@@ -9,7 +9,7 @@ the same week.
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
@@ -17,6 +17,8 @@ from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import pick, sorted_by
 from creamline.units import WEEKDAYS, date_of
+
+GENERATED_NOTE = "generated from standing order "
 
 
 def _standing_order_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -41,18 +43,32 @@ def _due_row(row: Record) -> dict[str, object]:
     }
 
 
+def occurrence_dates(row: Record, start: date, end: date) -> list[date]:
+    """The order's weekday dates in [start, end] inside its window.
+
+    One home for the recurrence rule: the due listing asks for a
+    single date, period analytics ask for a month of them, and the
+    two cannot disagree about which weeks were promised.
+    """
+    first = max(start, date_of(row["starts_on"]) or start)
+    last = min(end, date_of(row["ends_on"]) or end)
+    wanted = WEEKDAYS.index(str(row["weekday"]))
+    day = first + timedelta(days=(wanted - first.weekday()) % 7)
+    dates = []
+    while day <= last:
+        dates.append(day)
+        day += timedelta(days=7)
+    return dates
+
+
 def standing_orders_due(store: Store, on: date) -> list[dict[str, object]]:
     """Active standing orders whose weekday and window cover a date."""
-    weekday = WEEKDAYS[on.weekday()]
     due = [
         row
         for row in store.all_records("standing_order", filters={"status": "active"})
-        if row["weekday"] == weekday
-        and (date_of(row["starts_on"]) is None or on >= date_of(row["starts_on"]))  # type: ignore[operator]
-        and (date_of(row["ends_on"]) is None or on <= date_of(row["ends_on"]))  # type: ignore[operator]
+        if occurrence_dates(row, on, on)
     ]
-    rows = [_due_row(row) for row in due]
-    return sorted_by(rows, "code")
+    return sorted_by([_due_row(row) for row in due], "code")
 
 
 def generate_standing_order(
@@ -77,7 +93,7 @@ def generate_standing_order(
             {
                 "customer": standing["customer"],
                 "ordered_on": on.isoformat(),
-                "notes": f"generated from standing order {standing_code}",
+                "notes": f"{GENERATED_NOTE}{standing_code}",
             },
             actor,
         )

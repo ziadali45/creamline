@@ -15,6 +15,7 @@ from creamline.commands import (
 )
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
+from creamline.domain_expense_analytics import expense_analytics_report
 from creamline.domain_receivables import (
     customer_statement,
     receivables,
@@ -26,6 +27,7 @@ from creamline.domain_sales import (
     order_total_cents,
 )
 from creamline.domain_sales_margin import sales_margin_report
+from creamline.domain_standing_order_analytics import standing_order_analytics_report
 from creamline.domain_standing_orders import (
     generate_standing_order,
     standing_orders_due,
@@ -129,4 +131,17 @@ sales.period(
     "sales-margin",
     "realised margin against list, agreement leakage, contribution",
     sales_margin_report,
+)
+
+
+sales.period(
+    "standing-order-analytics",
+    "expected standing-order weeks against generated orders",
+    standing_order_analytics_report,
+)
+
+sales.period(
+    "expense-analytics",
+    "expense category and supplier spend, approval and pending ageing",
+    expense_analytics_report,
 )
