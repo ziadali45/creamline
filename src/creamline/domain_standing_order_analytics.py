@@ -1,14 +1,13 @@
 """Standing-order period analytics: expected weeks against generation.
 
-The standing-due listing answers one date; this is the period cohort
-behind it. Expected occurrences are the weekday dates in the period
-inside each active order's window — status is read as it stands now,
-because no pause history is recorded, so paused and cancelled orders
-sit beside with the occurrences their window would have produced. A
-generated order carries the exact generation note; it matches an
-occurrence when its ordered date is that weekday date, and its lines
-are compared with the standing line for drift. Scans are batched and
-grouped in memory; no per-row store calls.
+The standing-due listing answers one date; this is the period cohort behind
+it. Expected occurrences are the weekday dates in the period inside each
+active order's window — status is read as it stands now, because no pause
+history is recorded, so paused and cancelled orders sit beside with the
+occurrences their window would have produced. A generated order carries the
+exact generation note; it matches an occurrence when its ordered date is
+that weekday date, and its lines are compared with the standing line for
+drift. Scans are batched and grouped in memory; no per-row store calls.
 """
 
 from __future__ import annotations
@@ -89,12 +88,13 @@ def _figures(
     matched: dict[str, list[Record]],
     totals: dict[str, int],
 ) -> dict[str, int | None]:
-    occurrences = sum(len(dates) for dates in expected.values())
-    generated = sum(len(orders) for orders in matched.values())
-    expected_value = sum(len(expected[str(row["code"])]) * line_value_cents(row) for row in active)
-    generated_value = sum(
-        totals.get(str(order["code"]), 0) for orders in matched.values() for order in orders
-    )
+    codes = [str(row["code"]) for row in active]
+    occurrences = sum(len(expected[code]) for code in codes)
+    generated = sum(len(matched.get(code, [])) for code in codes)
+    expected_value = sum(len(expected[code]) * line_value_cents(row)
+                         for code, row in zip(codes, active, strict=True))  # fmt: skip
+    generated_value = sum(totals.get(str(order["code"]), 0)
+                          for code in codes for order in matched.get(code, []))  # fmt: skip
     return {
         "expected_occurrences": occurrences,
         "matched_generated": generated,
