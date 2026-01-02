@@ -5,7 +5,18 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from conftest import MAKER, QA, Cli, SeedStore, ensure_equipment, refuses, seed_equipment, seeder
+from conftest import (
+    MAKER,
+    QA,
+    Cli,
+    SeedStore,
+    ensure_equipment,
+    refuses,
+    refuses_period,
+    refuses_segregation,
+    seed_equipment,
+    seeder,
+)
 
 from creamline.domain_operations import cip_failures, operations_summary
 
@@ -52,8 +63,7 @@ def test_compliant_cip_verifies_with_second_actor(seeded: SeedStore) -> None:
     seed_cycle(seeded)
     assert cip_failures(seeded.get("cip_cycle", "cip-1")) == []
     # Segregation: the creator may not verify their own cycle.
-    with refuses("segregation_of_duties"):
-        seeded.move("cip_cycle", "cip-1", "verified", actor=MAKER)
+    refuses_segregation(lambda: seeded.move("cip_cycle", "cip-1", "verified", actor=MAKER))
     verified = seeded.move("cip_cycle", "cip-1", "verified", actor=QA)
     assert verified["status"] == "verified"
 
@@ -218,8 +228,7 @@ def test_labour_cost_prices_named_staff_only(seeded: SeedStore) -> None:
     assert people["Agency Temp"]["cost_cents"] is None
     assert result["unpriced_names"] == ["Agency Temp"]
     assert result["total_cost_cents"] == 22500
-    with refuses("invalid_period"):
-        labour_cost(seeded, "June 2026")
+    refuses_period(lambda: labour_cost(seeded, "June 2026"))
 
 
 seed_calibration = seeder(
@@ -316,8 +325,7 @@ def test_energy_cost_prices_readings_and_standing_charge(seeded: SeedStore) -> N
     assert result["variance_cents"] == 49_000 - 31_000
     assert result["renewable_bp_priced"] == 8000
     assert result["expiring_within_90_days"] == ["elec-2026"]
-    with refuses("invalid_period"):
-        energy_cost(seeded, "2026-13")
+    refuses_period(lambda: energy_cost(seeded, "2026-13"))
 
 
 def test_energy_contract_overlap_and_ambiguity(seeded: SeedStore) -> None:

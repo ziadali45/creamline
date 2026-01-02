@@ -20,6 +20,7 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     codes_where,
@@ -28,7 +29,6 @@ from creamline.summaries import (
     distribution,
     grouped_by,
     in_period,
-    period_report,
     ratio_bp_or_none,
     share_of,
     sorted_codes,
@@ -276,9 +276,9 @@ def compliance_analytics_report(store: Store, period: str) -> dict[str, object]:
     inspections = store.all_records("inspection")
     actions = store.all_records("compliance_action")
     certificates = store.all_records("certificate")
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         inspections=_inspection_figures(inspections, actions, period, end),
         actions=_action_figures(actions, period, end),
         certificates=_certificate_figures(certificates, period, end),

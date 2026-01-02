@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses
+from conftest import Cli, SeedStore, refuses_period
 from test_finance import seed_credit, seed_payment
 from test_sales import seed_invoice
 
@@ -116,10 +116,8 @@ def test_ageing_migration_empty_and_invalid_period(seeded: SeedStore) -> None:
     assert report["opening_total_cents"] == report["closing_total_cents"] == 0
     assert all(not cells for cells in report["matrix"].values())  # type: ignore[union-attr]
     assert report["roll_rates"][0]["roll_bp"] is None  # type: ignore[index]
-    with refuses("invalid_period"):
-        ageing_migration_report(seeded, "2026-13")
-    with refuses("invalid_period"):
-        dunning_effectiveness_report(seeded, "June 2026")
+    refuses_period(lambda: ageing_migration_report(seeded, "2026-13"))
+    refuses_period(lambda: dunning_effectiveness_report(seeded, "June 2026"))
 
 
 def test_collection_analytics_cli(cli_admin: Cli) -> None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seeder
+from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, refuses_segregation, seeder
 from test_procurement import seed_line, seed_order, seed_receipt
 
 from creamline.domain_procurement_depth import (
@@ -77,8 +77,9 @@ def test_requisition_pipeline_ageing_and_overdue(seeded: SeedStore) -> None:
     )
     with refuses("requisition_dates"):
         seed_requisition(seeded, "req-bad", needed_on="2026-05-01")
-    with refuses("segregation_of_duties"):
-        seeded.move("purchase_requisition", "req-2", "approved", actor=MAKER)
+    refuses_segregation(
+        lambda: seeded.move("purchase_requisition", "req-2", "approved", actor=MAKER)
+    )
     seeded.move("purchase_requisition", "req-2", "approved", actor=ADMIN)
     pipeline = requisition_pipeline(seeded, date(2026, 6, 20))
     assert pipeline["open_count"] == 2
@@ -137,8 +138,7 @@ def test_stock_variance_shrinkage_valued(seeded: SeedStore) -> None:
             unit_cost_cents=unit_cost,
             location=location,
         )
-    with refuses("segregation_of_duties"):
-        seeded.move("stock_count", "count-1", "approved", actor=MAKER)
+    refuses_segregation(lambda: seeded.move("stock_count", "count-1", "approved", actor=MAKER))
     seeded.move("stock_count", "count-1", "approved", actor=ADMIN)
     report = stock_variance(seeded, "2026-06")
     assert report["counts"] == 3

@@ -25,6 +25,7 @@ from creamline.domain_affinage import (
     excursion_duration_days,
     reading_deviations,
 )
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
@@ -32,7 +33,6 @@ from creamline.summaries import (
     grouped_by,
     in_period,
     ordered_by,
-    period_report,
     ratio_bp_or_none,
     repeat_names,
 )
@@ -268,9 +268,9 @@ def cave_climate_report(store: Store, period: str) -> dict[str, object]:
     void_readings = sum(
         r["status"] == "void" for r in in_period(readings_all, "recorded_on", period)
     )
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         climate=_climate(readings, judged, unjudged, void_readings, rooms, start, end),
         excursions=_excursions(
             in_period(excursions, "started_on", period),

@@ -376,3 +376,15 @@ def refuses(code: str | None = None) -> Iterator[pytest.ExceptionInfo[CreamlineE
         yield caught
     if code is not None:
         assert caught.value.code == code
+
+
+def refuses_period(call: Callable[[], object]) -> None:
+    """A malformed period refuses typed; it never silently widens."""
+    with refuses("invalid_period"):
+        call()
+
+
+def refuses_segregation(call: Callable[[], object]) -> None:
+    """The maker may not approve their own record; a second actor must."""
+    with refuses("segregation_of_duties"):
+        call()

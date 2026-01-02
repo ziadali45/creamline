@@ -18,6 +18,7 @@ from datetime import date, timedelta
 
 from creamline import audit as audit_log
 from creamline.declarations import Record
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
@@ -26,7 +27,6 @@ from creamline.summaries import (
     distribution,
     grouped_by,
     in_period,
-    period_report,
     ranked_by,
     ratio_bp_or_none,
     records_by_code,
@@ -183,9 +183,9 @@ def audit_activity_report(store: Store, period: str) -> dict[str, object]:
     hours = [int(str(row["created_at"])[11:13]) for row in rows]
     legacy = sum(1 for row in entries if not row["entry_hash"])
     with_detail = sum(1 for row in rows if row["detail"])
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         entries=len(rows),
         previous_period=before,
         previous_entries=previous,

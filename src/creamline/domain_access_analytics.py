@@ -18,6 +18,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.domain_access import active_rows, status_cells
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     aged_codes,
@@ -26,7 +27,6 @@ from creamline.summaries import (
     distribution,
     grouped_by,
     in_period,
-    period_report,
     ranked_by,
     ratio_bp_or_none,
     share_of,
@@ -262,9 +262,9 @@ def access_governance_report(store: Store, period: str) -> dict[str, object]:
     _start, end = period_bounds(period)
     actors = store.all_records("actor")
     tokens = store.all_records("api_token")
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         actors=_actor_section(actors, period, end),
         tokens=_token_section(tokens, {str(r["code"]): r for r in actors}, period, end),
     )

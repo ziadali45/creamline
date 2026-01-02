@@ -11,6 +11,8 @@ from conftest import (
     add_active_supplier,
     add_load,
     refuses,
+    refuses_period,
+    refuses_segregation,
     seed_rejection_notice,
     seeder,
 )
@@ -90,8 +92,7 @@ def test_intake_test_verification_segregation(seeded: Store) -> None:
         unit="bp",
         passed=1,
     )
-    with refuses("segregation_of_duties"):
-        seeded.transition("intake_test", "t-fat", "verified", MAKER)
+    refuses_segregation(lambda: seeded.transition("intake_test", "t-fat", "verified", MAKER))
     verified = seeded.transition("intake_test", "t-fat", "verified", QA)
     assert verified["status"] == "verified"
 
@@ -130,8 +131,7 @@ def test_supplier_statement_prices_accepted_loads(seeded: Store) -> None:
     assert statement["weighted_fat_bp"] == 390
     july = supplier_statement(seeded, "hill-farm", "2026-07")
     assert july["accepted_loads"] == 1
-    with refuses("invalid_period"):
-        supplier_statement(seeded, "hill-farm", "2026/06")
+    refuses_period(lambda: supplier_statement(seeded, "hill-farm", "2026/06"))
 
 
 def test_quality_report_batches_supplier_reads(seeded: Store) -> None:

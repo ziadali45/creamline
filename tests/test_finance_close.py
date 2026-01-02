@@ -2,7 +2,16 @@
 
 from __future__ import annotations
 
-from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seeder
+from conftest import (
+    ADMIN,
+    MAKER,
+    Cli,
+    SeedStore,
+    refuses,
+    refuses_period,
+    refuses_segregation,
+    seeder,
+)
 
 from creamline.domain_finance_close import close_checklist, journal_register, trial_balance
 
@@ -41,8 +50,7 @@ def test_journal_line_sides_and_draft_only(seeded: SeedStore) -> None:
         seed_line(seeded, "neither")
     seed_line(seeded, "je-1-dr", account="rent_expense", debit_cents=9_500)
     seed_line(seeded, "je-1-cr", credit_cents=9_500)
-    with refuses("segregation_of_duties"):
-        seeded.move("journal_entry", "je-1", "approved", actor=MAKER)
+    refuses_segregation(lambda: seeded.move("journal_entry", "je-1", "approved", actor=MAKER))
     seeded.move("journal_entry", "je-1", "approved", actor=ADMIN)
     with refuses("journal_not_draft"):
         seed_line(seeded, "late", credit_cents=1)
@@ -125,8 +133,7 @@ def test_period_close_blockers_then_close_and_reopen(seeded: SeedStore) -> None:
     assert closed["closed_on"] is not None
     reopened = seeded.move("period_close", "close-2026-06", "open")
     assert reopened["closed_on"] is None
-    with refuses("invalid_period"):
-        seeded.make("period_close", "close-bad", period="2026-13")
+    refuses_period(lambda: seeded.make("period_close", "close-bad", period="2026-13"))
 
 
 def test_finance_close_cli(cli_admin: Cli) -> None:

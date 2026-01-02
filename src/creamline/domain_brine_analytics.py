@@ -24,6 +24,7 @@ from itertools import pairwise
 
 from creamline.declarations import Record
 from creamline.domain_moulding import BRINE_TARGET_BP, in_brine_band, reuses_remaining
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     codes_where,
@@ -33,7 +34,6 @@ from creamline.summaries import (
     grouped_by,
     in_period,
     ordered_by,
-    period_report,
     ratio_bp_or_none,
     sorted_counts,
 )
@@ -233,9 +233,9 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
     before_live = [r for r in live if str(r["immersed_on"]).startswith(previous)]
     salt_now = sum(_n(r, "salt_added_grams") for r in period_tests)
     salt_before = sum(_n(r, "salt_added_grams") for r in before_tests)
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         tanks={
             "by_status": sorted_counts(tanks, "status"),
             "active_volume_ml": active_volume,
