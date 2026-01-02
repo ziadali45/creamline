@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, QA, Cli, SeedStore, make, refuses, seeder
+from conftest import ADMIN, MAKER, QA, Cli, SeedStore, make, refuses, refuses_segregation, seeder
 
 from creamline.domain_safety_actions import corrective_register, drill_report
 from creamline.domain_safety_hygiene import changeover_report, pest_report
@@ -63,8 +63,9 @@ def test_corrective_dates_and_segregated_verification(seeded: SeedStore) -> None
     assert completed["completed_on"] == date.today().isoformat()
     with refuses("corrective_self_verify"):
         seeded.move("corrective_action", "ca-1", "verified", actor=ADMIN)  # the owner
-    with refuses("segregation_of_duties"):
-        seeded.move("corrective_action", "ca-1", "verified", actor=MAKER)  # the creator
+    refuses_segregation(
+        lambda: seeded.move("corrective_action", "ca-1", "verified", actor=MAKER)
+    )  # the creator
     verified = seeded.move("corrective_action", "ca-1", "verified", actor=QA)
     assert verified["verified_by"] == QA
     reopened = seeded.move("corrective_action", "ca-1", "reopened", actor=QA)
@@ -145,8 +146,7 @@ def test_changeover_second_actor_verification(seeded: SeedStore) -> None:
     with refuses("changeover_same_product"):
         seeded.make("allergen_changeover", "co-x", **{**changeover, "to_product": "Nut Yoghurt"})
     seeded.make("allergen_changeover", "co-1", **changeover)
-    with refuses("segregation_of_duties"):
-        seeded.move("allergen_changeover", "co-1", "verified", actor=MAKER)
+    refuses_segregation(lambda: seeded.move("allergen_changeover", "co-1", "verified", actor=MAKER))
     pending = changeover_report(seeded, date(2026, 9, 10), 30)
     assert [row["code"] for row in pending] == ["co-1"]
     assert pending[0]["recorded_by"] == MAKER

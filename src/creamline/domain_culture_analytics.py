@@ -27,13 +27,13 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.domain_storage import propagation_maps
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
     distinct_of,
     distribution,
     grouped_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     share_of,
@@ -173,9 +173,9 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
     before_produced = sum(_n(row, "doses_produced") for row in before)
     repeat = {c: n for c, n in sorted(count_by(cohort, "parent").items()) if n >= 2}
     deepest_gen = generation.get(str(deepest["child_code"]), 0) if deepest else None
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         cohort={
             "propagations": len(cohort),
             "void_in_period": len(voided),

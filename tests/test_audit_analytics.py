@@ -9,7 +9,7 @@ the June period, and count only in the all-time and chain figures.
 from __future__ import annotations
 
 import pytest
-from conftest import Cli, refuses
+from conftest import Cli, refuses_period
 
 from creamline import audit as audit_log
 from creamline.domain_audit_analytics import audit_activity_report
@@ -157,8 +157,7 @@ def test_audit_empty_and_invalid_period(store: Store) -> None:
     assert report["daily"]["busiest_day"] is None
     assert report["top_actor_share_bp"] is None
     assert report["chain"]["ok"] is True and report["chain"]["checked"] == 0
-    with refuses("invalid_period"):
-        audit_activity_report(store, "June 2026")
+    refuses_period(lambda: audit_activity_report(store, "June 2026"))
 
 
 def test_audit_activity_cli(cli_admin: Cli) -> None:

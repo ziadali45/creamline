@@ -21,12 +21,12 @@ from __future__ import annotations
 
 from creamline.declarations import Record
 from creamline.domain_finance_close import account_totals, line_totals, lines_by_entry
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     code_list,
     count_where,
     distribution,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     repeat_names,
@@ -200,9 +200,9 @@ def journal_analytics_report(store: Store, period: str) -> dict[str, object]:
     posted = [e for e in entries if e["status"] == "posted"]
     backlog = [e for e in entries if e["status"] in ("draft", "approved")]
     posted_figures = _posted_figures(posted, grouped)
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         cohort={
             "entries": len(entries),
             "by_status": sorted_counts(entries, "status"),

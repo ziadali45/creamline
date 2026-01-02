@@ -18,6 +18,7 @@ from datetime import date
 from itertools import pairwise
 
 from creamline.declarations import Record
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     cells_of,
@@ -26,7 +27,6 @@ from creamline.summaries import (
     distribution,
     grouped_by,
     in_period,
-    period_report,
     period_rows,
     pick,
     ratio_bp_or_none,
@@ -269,9 +269,9 @@ def _pest_figures(store: Store, period: str, end: date) -> dict[str, object]:
 def hygiene_analytics_report(store: Store, period: str) -> dict[str, object]:
     """Period hygiene verification: swabs, changeovers, pest visits."""
     _start, end = period_bounds(period)
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         swabs=_swab_figures(store, period),
         changeovers=_changeover_figures(store, period, end),
         pest=_pest_figures(store, period, end),

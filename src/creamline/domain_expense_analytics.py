@@ -18,6 +18,7 @@ from datetime import date
 from itertools import pairwise
 
 from creamline.declarations import Record
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     cells_of,
@@ -28,7 +29,6 @@ from creamline.summaries import (
     in_period,
     median_of,
     ordered_by,
-    period_report,
     ratio_bp_or_none,
     repeat_names,
     share_of,
@@ -213,9 +213,9 @@ def expense_analytics_report(store: Store, period: str) -> dict[str, object]:
     }
     largest = sorted(approved, key=lambda row: (-_amount(row), str(row["code"])))[:5]
     round_amounts = [row for row in approved if _amount(row) % 1000 == 0]
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         headline={
             "expenses": len(rows),
             "approved": len(approved),

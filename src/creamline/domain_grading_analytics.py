@@ -13,6 +13,7 @@ wheel weight may postdate a cut (over-held gross flagged).
 from __future__ import annotations
 
 from creamline.declarations import Record
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
@@ -21,7 +22,6 @@ from creamline.summaries import (
     distribution,
     grouped_by,
     latest_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
@@ -276,9 +276,9 @@ def grading_outcomes_report(store: Store, period: str) -> dict[str, object]:
     rows = [row for row in dated if row["status"] == "verified"]
     wheels = records_by_code(store, "cheese_wheel")
     grades = count_by(rows, "grade")
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         assessments={
             "verified": len(rows),
             "draft_in_period": count_where(dated, "status", "draft"),

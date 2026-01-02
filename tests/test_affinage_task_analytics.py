@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, make, refuses, seeder
+from conftest import Cli, SeedStore, make, refuses_period, seeder
 from test_aging import seed_wheel
 
 from creamline.domain_affinage_task_analytics import affinage_task_analytics_report
@@ -154,8 +154,7 @@ def test_empty_period_and_invalid_period(seeded: SeedStore) -> None:
     assert report["recurrence"]["worst_drift"] is None
     assert report["cadence"]["busiest_due_day"] is None
     assert report["previous"]["completion_delta_bp"] is None
-    with refuses("invalid_period"):
-        affinage_task_analytics_report(seeded, "2026-13")
+    refuses_period(lambda: affinage_task_analytics_report(seeded, "2026-13"))
 
 
 def test_affinage_task_analytics_cli(cli_admin: Cli) -> None:

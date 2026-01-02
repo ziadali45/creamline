@@ -8,7 +8,7 @@ assert counts only, never run-day-dependent values.
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses
+from conftest import Cli, SeedStore, refuses_period
 
 from creamline.domain_access_analytics import access_governance_report
 from creamline.store import Store
@@ -208,8 +208,7 @@ def test_governance_empty_and_invalid_period(store: Store) -> None:
     assert report["tokens"]["active"] == 0
     assert report["tokens"]["flagged_share_bp"] is None
     assert report["tokens"]["top_owner_share_bp"] is None
-    with refuses("invalid_period"):
-        access_governance_report(store, "2026-13")
+    refuses_period(lambda: access_governance_report(store, "2026-13"))
 
 
 def test_governance_cli(cli_admin: Cli) -> None:

@@ -23,6 +23,7 @@ from creamline.domain_quality_lab import (
     headroom_bp,
     repeat_rows,
 )
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
@@ -31,7 +32,6 @@ from creamline.summaries import (
     grouped_by,
     latest_by,
     ordered_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
 )
@@ -262,9 +262,9 @@ def lab_nonconformance_report(store: Store, period: str) -> dict[str, object]:
     overall = _overall(store, period)
     previous = _overall(store, previous_period(period))
     now_bp, before_bp = overall["nonconforming_bp"], previous["nonconforming_bp"]
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         voided_in_period=voided,
         composition=_composition(rows["composition_result"]),
         micro=_micro(rows["micro_result"]),

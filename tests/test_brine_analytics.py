@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses
+from conftest import Cli, SeedStore, refuses_period
 from test_moulding import seed_brine, seed_brine_test, seed_immersion, seed_run
 
 from creamline.domain_brine_analytics import brine_management_report
@@ -154,8 +154,7 @@ def test_brine_empty_period(seeded: SeedStore) -> None:
     assert (empty["tanks"]["active_volume_ml"],
             empty["tanks"]["volume_weighted_concentration_bp"],
             empty["load"]["wheels_per_1000l_active_volume_x100"]) == (0, None, None)  # fmt: skip
-    with refuses("invalid_period"):
-        brine_management_report(seeded, "2026-13")
+    refuses_period(lambda: brine_management_report(seeded, "2026-13"))
 
 
 def test_brine_cli(cli_admin: Cli) -> None:
