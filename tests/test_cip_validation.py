@@ -4,7 +4,17 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, QA, Cli, SeedStore, ensure_equipment, refuses, seeder
+from conftest import (
+    ADMIN,
+    MAKER,
+    QA,
+    Cli,
+    SeedStore,
+    ensure_equipment,
+    refuses,
+    refuses_segregation,
+    seeder,
+)
 
 from creamline.domain_cip_reports import (
     alarm_register,
@@ -104,8 +114,9 @@ def test_recipe_approval_and_single_active(seeded: SeedStore) -> None:
     with refuses("cip_recipe_ph_band_inverted"):
         seed_recipe(seeded, "recipe-bad", rinse_ph_min_centi=800, rinse_ph_max_centi=700)
     seed_recipe(seeded)
-    with refuses("segregation_of_duties"):
-        seeded.transition("cip_recipe", "recipe-caustic", "approved", MAKER)
+    refuses_segregation(
+        lambda: seeded.transition("cip_recipe", "recipe-caustic", "approved", MAKER)
+    )
     seeded.transition("cip_recipe", "recipe-caustic", "approved", ADMIN)
     seeded.transition("cip_recipe", "recipe-caustic", "active", MAKER)
     seed_recipe(seeded, "recipe-v2", target_concentration_bp=220)

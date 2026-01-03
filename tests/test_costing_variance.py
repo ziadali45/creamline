@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import ADMIN, SeedStore, refuses
+from conftest import ADMIN, SeedStore, refuses_period
 from test_recipes import seed_recipe
 from test_recipes_depth import seed_costing, seed_trial
 
@@ -215,5 +215,4 @@ def test_empty_period_and_invalid_period_refused(seeded: SeedStore) -> None:
     assert report["biggest_increase"] is None
     assert report["delta_bp_distribution"]["median"] is None  # type: ignore[index]
     assert report["active_recipes_without_published_costing"] == ["cheddar-1"]
-    with refuses("invalid_period"):
-        costing_variance_report(seeded, "2026-13")
+    refuses_period(lambda: costing_variance_report(seeded, "2026-13"))

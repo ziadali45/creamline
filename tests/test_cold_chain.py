@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, QA, Cli, SeedStore, refuses, seeder
+from conftest import ADMIN, MAKER, QA, Cli, SeedStore, refuses, refuses_segregation, seeder
 from test_distribution import seed_shipment, seed_store_room, seed_vehicle
 
 from creamline.domain_cold_chain_reports import (
@@ -160,8 +160,9 @@ def test_assessment_release_needs_rationale(seeded: SeedStore) -> None:
     seed_assessment(seeded)
     with refuses("assessment_already_open"):
         seed_assessment(seeded, "assess-again")
-    with refuses("segregation_of_duties"):
-        seeded.transition("excursion_assessment", "assess-1", "approved", MAKER)
+    refuses_segregation(
+        lambda: seeded.transition("excursion_assessment", "assess-1", "approved", MAKER)
+    )
     seeded.transition("excursion_assessment", "assess-1", "approved", ADMIN)
     register = assessment_register(seeded, date(2026, 6, 10))
     assert register["by_disposition"] == {"shorten_shelf_life": 1}

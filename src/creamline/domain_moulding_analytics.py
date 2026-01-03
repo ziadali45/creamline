@@ -18,6 +18,7 @@ from collections.abc import Callable
 
 from creamline.declarations import Record
 from creamline.domain_moulding import immersion_due_on, in_brine_band
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     cells_of,
@@ -29,7 +30,6 @@ from creamline.summaries import (
     in_period,
     missing_codes,
     ordered_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
@@ -238,9 +238,9 @@ def moulding_yield_report(store: Store, period: str) -> dict[str, object]:
     cycles = [row for row in store.all_records("press_cycle") if str(row["run"]) in run_codes]
     nominal = _nominal(runs)
     trim = total_of(runs, "total_grams") - nominal
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         runs={
             **cohort_head(dated, runs),
             "moulded_wheels": total_of(runs, "mould_count"),

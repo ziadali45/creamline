@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, make, refuses
+from conftest import Cli, SeedStore, make, refuses_period
 from test_affinage import seed_reading
 from test_affinage_panels import seed_excursion
 from test_aging import seed_wheel
@@ -155,8 +155,7 @@ def test_cave_empty_period(seeded: SeedStore) -> None:
     empty = cave_climate_report(seeded, "2026-06")
     assert (empty["climate"]["recorded_readings"], empty["climate"]["in_band_bp"],
             empty["excursions"]["degree_days_mdeg"]["mean"]) == (0, None, None)  # fmt: skip
-    with refuses("invalid_period"):
-        cave_climate_report(seeded, "2026-13")
+    refuses_period(lambda: cave_climate_report(seeded, "2026-13"))
 
 
 def test_cave_cli(cli_admin: Cli) -> None:

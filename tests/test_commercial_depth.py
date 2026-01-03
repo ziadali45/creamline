@@ -4,7 +4,16 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, Cli, SeedStore, ensure_customer, refuses, seed_customer, seeder
+from conftest import (
+    ADMIN,
+    Cli,
+    SeedStore,
+    ensure_customer,
+    refuses,
+    refuses_period,
+    seed_customer,
+    seeder,
+)
 from test_commercial import seed_price
 from test_finance import seed_invoice
 
@@ -150,8 +159,7 @@ def test_sales_target_attainment_by_channel(seeded: SeedStore) -> None:
     assert by_channel["wholesale"]["remaining_cents"] == 0
     assert by_channel["retail"]["attainment_bp"] == 5_000
     assert by_channel["retail"]["remaining_cents"] == 20_000
-    with refuses("invalid_period"):
-        seed_target(seeded, "target-bad", period="2026-13")
+    refuses_period(lambda: seed_target(seeded, "target-bad", period="2026-13"))
 
 
 def test_credit_exposure_against_limit(seeded: SeedStore) -> None:

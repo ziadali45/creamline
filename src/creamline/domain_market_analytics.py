@@ -20,6 +20,7 @@ from datetime import date, timedelta
 from itertools import pairwise
 
 from creamline.declarations import Record
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     cells_of,
@@ -28,7 +29,6 @@ from creamline.summaries import (
     distribution,
     grouped_by,
     in_period,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
@@ -209,4 +209,4 @@ def market_analytics_report(store: Store, period: str) -> dict[str, object]:
         "revenue_change_cents": revenue - previous_revenue,
         "units_change": units - total_of(previous, "units"),
     }
-    return period_report(period, basis=_BASIS, sales=figures, gaps=_GAPS)
+    return analytics_report(period, _BASIS, sales=figures, gaps=_GAPS)

@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from creamline.declarations import Record
 from creamline.domain_packaging import LABEL_SPOILAGE_BP
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     codes_of,
@@ -32,7 +33,6 @@ from creamline.summaries import (
     distribution,
     grouped_by,
     missing_codes,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
@@ -230,9 +230,9 @@ def packaging_economics_report(store: Store, period: str) -> dict[str, object]:
     lot_codes = codes_of(lots)
     batches = [row for row in store.all_records("label_batch") if str(row["run"]) in run_codes]
     pallets = [row for row in store.all_records("pallet") if str(row["lot"]) in lot_codes]
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         runs={
             **cohort_head(dated, runs),
             "units": _units(runs),

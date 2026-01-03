@@ -20,6 +20,7 @@ from datetime import date, timedelta
 from creamline.declarations import Record
 from creamline.domain_quality import ATTRIBUTES
 from creamline.domain_quality_lab import bench_cells, repeat_rows
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
@@ -27,7 +28,6 @@ from creamline.summaries import (
     distinct_of,
     distribution,
     grouped_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     share_of,
@@ -274,9 +274,9 @@ def _competition(rows: list[Record]) -> dict[str, object]:
 def quality_outcomes_report(store: Store, period: str) -> dict[str, object]:
     """Complaint, custody, proof, panel and medal outcomes by cohort."""
     _, end = period_bounds(period)
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         complaints=_complaints(
             store, period_rows(store, "customer_complaint", "received_on", period), end
         ),
