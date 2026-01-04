@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses
+from conftest import Cli, SeedStore, refuses_period
 from test_dairy import seed_cream, seed_whey, seed_whey_contract, seed_yoghurt
 from test_dairy_lines import (
     seed_butter_packing,
@@ -228,8 +228,7 @@ def test_empty_period_and_invalid_period(seeded: SeedStore) -> None:
     assert empty["butter_packing"]["runs"] == 0  # type: ignore[index]
     assert empty["skim"]["oldest_undispatched"] is None  # type: ignore[index]
     assert empty["whey"]["used_share_bp"] is None  # type: ignore[index]
-    with refuses("invalid_period"):
-        line_utilisation_report(seeded, "June")
+    refuses_period(lambda: line_utilisation_report(seeded, "June"))
 
 
 def test_utilisation_cli_empty(cli_admin: Cli) -> None:

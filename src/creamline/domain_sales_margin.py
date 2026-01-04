@@ -32,13 +32,13 @@ from creamline.domain_commercial_pricing import (
     margin_totals,
     priced_rows,
 )
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
     distribution,
     grouped_by,
     line_totals,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     sorted_codes,
@@ -124,16 +124,16 @@ def sales_margin_report(store: Store, period: str) -> dict[str, object]:
     invoiced = sum(int(str(row["amount_cents"] or 0)) for row in invoices)
     expense_cents = sum(int(str(row["amount_cents"] or 0)) for row in approved)
     realisation, prior_realisation = totals["realisation_bp"], prior["realisation_bp"]
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
+        totals,
         orders=len(by_status.get("fulfilled", [])),
         orders_by_status=sorted_counts(orders, "status"),
         pipeline_cents=pipeline,
         cancelled_cents=sum(
             order_totals.get(str(row["code"]), 0) for row in by_status.get("cancelled", [])
         ),
-        **totals,
         unpriced_lines=sorted_codes(rows, lambda row: row["list_cents"] is None),
         zero_price_lines=sorted_codes(rows, lambda row: not row["unit_price_cents"]),
         line_categories={

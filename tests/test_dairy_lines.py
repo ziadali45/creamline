@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses, seeder
+from conftest import Cli, SeedStore, refuses, refuses_period, seeder
 from test_dairy import seed_cream, seed_yoghurt
 from test_storage import seed_silo
 
@@ -125,8 +125,7 @@ def test_separation_report_period_totals(seeded: SeedStore) -> None:
     assert empty["runs"] == 0
     assert empty["cream_share_bp"] is None
     assert empty["fat_recovery_bp"] is None
-    with refuses("invalid_period"):
-        separation_report(seeded, "2026-13")
+    refuses_period(lambda: separation_report(seeded, "2026-13"))
 
 
 def test_butter_packing_cumulative_cap(seeded: SeedStore) -> None:

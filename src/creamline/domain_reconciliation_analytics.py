@@ -19,6 +19,7 @@ from creamline.declarations import Record
 from creamline.domain_finance import vat_net_cents
 from creamline.domain_finance_close import explained_cents, unexplained_cents
 from creamline.errors import conflict
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     code_list,
@@ -27,7 +28,6 @@ from creamline.summaries import (
     grouped_by,
     in_period,
     ordered_by,
-    period_report,
     ratio_bp_or_none,
     records_by_code,
     share_of,
@@ -281,9 +281,9 @@ def _close_figures(store: Store, period: str, end: date) -> dict[str, object]:
 def reconciliation_analytics_report(store: Store, period: str) -> dict[str, object]:
     """Reconciliation proof, statement matching, VAT, and close lag."""
     _start, end = period_bounds(period)
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         bank_reconciliation=_reconciliation_figures(store, period, end),
         bank_lines=_bank_figures(store, period, end),
         vat=_vat_figures(store, period, end),

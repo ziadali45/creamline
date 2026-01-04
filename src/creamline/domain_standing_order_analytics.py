@@ -16,6 +16,7 @@ from datetime import date, timedelta
 
 from creamline.declarations import Record
 from creamline.domain_standing_orders import GENERATED_NOTE, occurrence_dates
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     cells_of,
@@ -25,7 +26,6 @@ from creamline.summaries import (
     grouped_by,
     line_totals,
     line_value_cents,
-    period_report,
     ratio_bp_or_none,
     repeat_names,
     sorted_counts,
@@ -244,9 +244,9 @@ def standing_order_analytics_report(store: Store, period: str) -> dict[str, obje
     customer_value = {
         name: int(str(cell["expected_value_cents"])) for name, cell in customer_cells.items()
     }
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         headline={
             **headline,
             "generated_orders": len(generated),

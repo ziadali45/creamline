@@ -25,13 +25,13 @@ from datetime import timedelta
 
 from creamline.declarations import Record
 from creamline.domain_storage import PASTEURISATION_MINIMA
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     count_where,
     distinct_of,
     distribution,
     grouped_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     sorted_codes,
@@ -263,9 +263,9 @@ def storage_utilisation_report(store: Store, period: str) -> dict[str, object]:
     """Silo snapshot and ledger, pasteurisation margins, input risk."""
     period_bounds(period)
     silos = store.all_records("silo")
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         snapshot=_snapshot(silos),
         transfers=_transfers(store, period, silos),
         pasteurisation=_pasteurisation(store, period),

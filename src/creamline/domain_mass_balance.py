@@ -12,12 +12,12 @@ from __future__ import annotations
 from datetime import timedelta
 
 from creamline.declarations import Record
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
     grouped_by,
     latest_by,
-    period_report,
     period_rows,
     sum_by,
     total_of,
@@ -132,9 +132,9 @@ def mass_balance_report(store: Store, period: str) -> dict[str, object]:
             }
         )
     worst = sorted(daily, key=lambda row: (-abs(int(str(row["gap_ml"]))), str(row["date"])))[:5]
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         intake_loads=len(intake),
         excluded_intake_by_status=excluded,
         archived_excluded_loads=excluded.get("archived", 0),
@@ -225,9 +225,9 @@ def fat_recovery_report(store: Store, period: str) -> dict[str, object]:
             }
         )
     whey_ml, sampled_whey = total_of(batches, "whey_ml"), total_of(sampled, "whey_ml")
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         completed_batches=len(batches),
         sampled_batches=len(sampled),
         unsampled_batches=len(unsampled),

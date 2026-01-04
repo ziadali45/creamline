@@ -21,6 +21,7 @@ from datetime import date
 from itertools import pairwise
 
 from creamline.declarations import Record
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     code_list,
@@ -30,7 +31,6 @@ from creamline.summaries import (
     grouped_by,
     in_period,
     ordered_by,
-    period_report,
     ratio_bp_or_none,
     repeat_names,
     sorted_counts,
@@ -204,9 +204,9 @@ def rind_care_report(store: Store, period: str) -> dict[str, object]:
         ("moves", moves_all, "moved_on"),
     )
     void_moves = sum(r["status"] == "void" for r in in_period(moves_every, "moved_on", period))
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         rind=_rind(
             in_period(defects_all, "detected_on", period),
             defects_all,

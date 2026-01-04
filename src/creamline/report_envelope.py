@@ -29,8 +29,20 @@ from creamline.errors import CreamlineError
 from creamline.units import period_bounds
 
 
-def _check_basis(basis: Mapping[str, str]) -> None:
-    """Basis must state at least one entry, each as non-empty text."""
+def _check_basis(basis: Mapping[str, str] | str) -> None:
+    """Basis must state its text: entries, or one stated sentence.
+
+    Most reports state basis per figure family; a report whose whole
+    basis is one sentence (mass balance: density and rounding) states
+    that sentence. Either way it must be present and non-empty.
+    """
+    if isinstance(basis, str):
+        if not basis.strip():
+            raise CreamlineError(
+                "report_basis_invalid",
+                "an analytics report must state the basis of its figures",
+            )
+        return
     if not basis:
         raise CreamlineError(
             "report_basis_invalid",
@@ -56,26 +68,38 @@ def _check_gaps(gaps: Mapping[str, object]) -> None:
 
 def analytics_report(
     period: str,
-    basis: Mapping[str, str],
-    *,
+    basis: Mapping[str, str] | str,
+    *section_maps: Mapping[str, object],
     gaps: Mapping[str, object] | None = None,
     **sections: object,
 ) -> dict[str, object]:
     """Build one period analytics envelope, validating its invariants.
 
-    ``sections`` keep the caller's order between ``basis`` and
-    ``gaps``. A report with no sections states nothing and refuses.
-    Section names cannot shadow ``period``/``basis``/``gaps``: the
-    signature itself refuses those keywords.
+    Sections keep the caller's order between ``basis`` and ``gaps``:
+    positional section maps first (a totals dict composed into the
+    envelope), then keyword sections. A later section with the same
+    name as an earlier one refuses rather than silently replacing
+    it. A report with no sections states nothing and refuses.
+    Section names cannot shadow ``period``/``basis``/``gaps``.
     """
     period_bounds(period)
     _check_basis(basis)
-    if not sections:
+    merged: dict[str, object] = {}
+    for section_map in (*section_maps, sections):
+        for name, value in section_map.items():
+            if name in merged or name in ("period", "basis", "gaps"):
+                raise CreamlineError(
+                    "report_section_duplicate",
+                    f"section {name!r} is stated twice or shadows the envelope",
+                )
+            merged[name] = value
+    if not merged:
         raise CreamlineError(
             "report_sections_empty",
             "an analytics report must state at least one figure section",
         )
-    report: dict[str, object] = {"period": period, "basis": dict(basis), **sections}
+    stated = basis if isinstance(basis, str) else dict(basis)
+    report: dict[str, object] = {"period": period, "basis": stated, **merged}
     if gaps is not None:
         _check_gaps(gaps)
         report["gaps"] = dict(gaps)

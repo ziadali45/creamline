@@ -29,13 +29,13 @@ from creamline.domain_commercial_pricing import (
     margin_totals,
     priced_rows,
 )
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     distribution,
     grouped_by,
     line_totals,
     line_value_cents,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     share_of,
@@ -169,9 +169,10 @@ def quotation_economics_report(store: Store, period: str) -> dict[str, object]:
             if str(order["ordered_on"]) >= str(quote["quoted_on"])
         ]
         candidate_rows.append({"quotation": quote["code"], "candidate_orders": sorted(matches)})
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
+        margin_totals(rows),
         quotations=len(quotes),
         quotations_by_status=sorted_counts(quotes, "status"),
         quoted_value_cents=value(quotes),
@@ -201,7 +202,6 @@ def quotation_economics_report(store: Store, period: str) -> dict[str, object]:
         quotations_without_lines=sorted(
             str(row["code"]) for row in quotes if not live.get(str(row["code"]))
         ),
-        **margin_totals(rows),
         unpriced_lines=sorted_codes(rows, lambda row: row["list_cents"] is None),
         by_status=margin_cells(rows, "status", "status"),
         by_product=margin_cells(rows, "product_name", "product_name"),

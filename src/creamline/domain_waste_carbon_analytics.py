@@ -22,6 +22,7 @@ from itertools import pairwise
 
 from creamline.declarations import Record
 from creamline.domain_environment import carbon_totals, diversion_bp, waste_grams_by_destination
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     codes_where,
@@ -29,7 +30,6 @@ from creamline.summaries import (
     distribution,
     grouped_by,
     missing_codes,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
@@ -280,9 +280,9 @@ def _spill_figures(store: Store, period: str, end: date) -> dict[str, object]:
 def waste_carbon_report(store: Store, period: str) -> dict[str, object]:
     """Period waste diversion/cost, carbon concentration, spill compliance."""
     _start, end = period_bounds(period)
-    return period_report(
+    return analytics_report(
         period,
-        basis=_BASIS,
+        _BASIS,
         waste=_waste_figures(store, period, end),
         carbon=_carbon_figures(store, period),
         spills=_spill_figures(store, period, end),

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses
+from conftest import Cli, SeedStore, refuses_period
 from test_dairy import seed_cream, seed_yoghurt
 from test_dairy_lines import seed_separator
 from test_storage import seed_silo
@@ -214,8 +214,7 @@ def test_empty_period_and_invalid_period(seeded: SeedStore) -> None:
     assert (sep["runs"], sep["active_days"], sep["fat_recovery_bp"]) == (0, 0, None)
     assert sep["runs_per_active_day_x100"] is None
     assert empty["yoghurt"]["set_rate_bp"] is None  # type: ignore[index]
-    with refuses("invalid_period"):
-        line_throughput_report(seeded, "2026-13")
+    refuses_period(lambda: line_throughput_report(seeded, "2026-13"))
 
 
 def test_throughput_cli_empty(cli_admin: Cli) -> None:
