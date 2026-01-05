@@ -10,7 +10,7 @@ from conftest import (
     SeedStore,
     add_active_supplier,
     add_load,
-    refuses,
+    refuses_period,
     seed_vat,
     seeder,
 )
@@ -191,8 +191,7 @@ def test_empty_period_and_bad_period(seeded: SeedStore) -> None:
     recovery = fat_recovery_report(seeded, "2026-05")
     assert recovery["fat"]["loss_to_whey_bp"] == 0
     assert recovery["sample_coverage_bp"] == 0
-    with refuses("invalid_period"):
-        mass_balance_report(seeded, "2026-13")
+    refuses_period(lambda: mass_balance_report(seeded, "2026-13"))
 
 
 def test_mass_balance_commands_through_cli(cli_admin: Cli) -> None:

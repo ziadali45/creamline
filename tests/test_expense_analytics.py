@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import ADMIN, MAKER, Cli, SeedStore, refuses
+from conftest import ADMIN, MAKER, Cli, SeedStore, refuses_period
 
 from creamline.domain_expense_analytics import expense_analytics_report
 
@@ -170,8 +170,7 @@ def test_previous_period_and_empty(seeded: SeedStore) -> None:
     assert empty["headline"]["approved_cents"] == 0
     assert empty["headline"]["approval_share_bp"] is None
     assert empty["headline"]["top_category"] is None
-    with refuses("invalid_period"):
-        expense_analytics_report(seeded, "June 2026")
+    refuses_period(lambda: expense_analytics_report(seeded, "June 2026"))
 
 
 def test_expense_analytics_cli(cli_admin: Cli) -> None:

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
-from conftest import Cli, SeedStore, refuses, seed_yield_record, seeder
+from conftest import Cli, SeedStore, refuses, refuses_period, seed_yield_record, seeder
 
 from creamline.domain_environment import effluent_breaches, environment_summary
 
@@ -119,8 +119,7 @@ def test_carbon_intensity_exact_and_missing_denominator(seeded: SeedStore) -> No
     assert result["total_kg_co2e"] == 2000
     assert result["by_scope_kg"] == {"scope_1": 1200, "scope_2": 800}
     assert result["grams_co2e_per_kg_cheese"] is None
-    with refuses("invalid_period"):
-        seed_carbon(seeded, "carbon-bad", period="2026/06")
+    refuses_period(lambda: seed_carbon(seeded, "carbon-bad", period="2026/06"))
 
 
 def test_carbon_intensity_with_yield(seeded: SeedStore) -> None:

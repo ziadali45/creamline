@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import ADMIN, MAKER, QA, Cli, SeedStore, refuses
+from conftest import ADMIN, MAKER, QA, Cli, SeedStore, refuses_period
 from test_intake import seed_load
 from test_suppliers import seed_slot, seed_supplier
 
@@ -158,8 +158,7 @@ def test_dock_empty_period(seeded: SeedStore) -> None:
     empty = intake_dock_report(seeded, "2026-06")
     assert (empty["loads"], empty["daily"]["active_days"], empty["paid"]["volume_share_bp"],
             empty["slots"]["capacity_utilisation_bp"]) == (0, 0, None, None)  # fmt: skip
-    with refuses("invalid_period"):
-        intake_dock_report(seeded, "2026/06")
+    refuses_period(lambda: intake_dock_report(seeded, "2026/06"))
 
 
 def test_dock_cli(cli_admin: Cli) -> None:

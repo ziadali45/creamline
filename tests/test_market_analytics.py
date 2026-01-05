@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses
+from conftest import Cli, SeedStore, refuses_period
 from test_market import seed_sale, seed_stall
 
 from creamline.domain_market_analytics import market_analytics_report
@@ -176,8 +176,7 @@ def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
     basis = report["basis"]
     assert isinstance(basis, dict)
     assert "traded or not" in str(basis["pitch_fees"])
-    with refuses("invalid_period"):
-        market_analytics_report(seeded, "2026-9")
+    refuses_period(lambda: market_analytics_report(seeded, "2026-9"))
 
 
 def test_market_analytics_cli(cli_admin: Cli) -> None:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import QA, Cli, SeedStore, make, refuses, seed_equipment, seeder
+from conftest import QA, Cli, SeedStore, make, refuses_period, seed_equipment, seeder
 from test_safety import seed_swab
 from test_safety_actions import seed_pest
 
@@ -303,8 +303,7 @@ def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
         "swab_operator", "cleaning_duration_minutes", "changeover_downtime_minutes",
         "pest_species", "treatment_applied",
     }  # fmt: skip
-    with refuses("invalid_period"):
-        hygiene_analytics_report(seeded, "2026-13")
+    refuses_period(lambda: hygiene_analytics_report(seeded, "2026-13"))
 
 
 def test_august_period_reads_the_previous_cohort(seeded: SeedStore) -> None:

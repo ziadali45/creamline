@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import QA, SeedStore, refuses
+from conftest import QA, SeedStore, refuses_period
 from test_haccp_monitoring import seed_incident, seed_limit, seed_monitoring
 from test_safety_actions import seed_action
 
@@ -189,8 +189,7 @@ def test_empty_period_and_distribution_shape(seeded: SeedStore) -> None:
         "limit-idle",
         "limit-past",
     ]
-    with refuses("invalid_period"):
-        deviation_closure_report(seeded, "2026-13")
+    refuses_period(lambda: deviation_closure_report(seeded, "2026-13"))
     assert median_of([1, 2, 3, 10]) == 2
     assert median_of([]) is None
     assert distribution([3, 17, 10]) == {

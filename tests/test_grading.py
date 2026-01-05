@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, QA, Cli, refuses, seed_yield_record
+from conftest import MAKER, QA, Cli, refuses, refuses_segregation, seed_yield_record
 from test_aging import seed_wheel
 
 from creamline.domain_grading import expected_grade
@@ -30,8 +30,7 @@ def test_assessment_grade_must_match_band(seeded: Store) -> None:
         seeded.make("grade_assessment", "ga-1", **scores, grade="first")
     assert "premium" in str(caught.value)
     seeded.make("grade_assessment", "ga-1", **scores, grade="premium")
-    with refuses("segregation_of_duties"):
-        seeded.move("grade_assessment", "ga-1", "verified", MAKER)
+    refuses_segregation(lambda: seeded.move("grade_assessment", "ga-1", "verified", MAKER))
     assert seeded.move("grade_assessment", "ga-1", "verified", QA)["status"] == "verified"
 
 

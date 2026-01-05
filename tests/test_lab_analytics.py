@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses
+from conftest import Cli, SeedStore, refuses_period
 from test_quality_depth import seed_composition
 from test_quality_lab import seed_check, seed_micro, seed_proficiency, seed_swab
 
@@ -210,8 +210,7 @@ def test_lab_nonconformance_empty_and_refusal(seeded: SeedStore) -> None:
     assert empty["overall"]["nonconforming_bp"] is None  # type: ignore[index]
     assert empty["nonconforming_bp_delta"] is None
     assert empty["composition"]["headroom_bp"]["mean"] is None  # type: ignore[index]
-    with refuses("invalid_period"):
-        lab_nonconformance_report(seeded, "2026-13")
+    refuses_period(lambda: lab_nonconformance_report(seeded, "2026-13"))
 
 
 def test_lab_nonconformance_cli(cli_admin: Cli) -> None:

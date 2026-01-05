@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import QA, Cli, SeedStore, refuses
+from conftest import QA, Cli, SeedStore, refuses_period
 from test_safety import seed_haccp, seed_result, seed_sample
 
 from creamline.domain_haccp_lab_analytics import haccp_lab_report
@@ -274,8 +274,7 @@ def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
     }  # fmt: skip
     basis = _section(report, "basis")
     assert "zero apart" in str(basis["utilisation_bp"])
-    with refuses("invalid_period"):
-        haccp_lab_report(seeded, "2026-13")
+    refuses_period(lambda: haccp_lab_report(seeded, "2026-13"))
 
 
 def test_august_period_reads_previous_cohorts(seeded: SeedStore) -> None:
