@@ -4,7 +4,17 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, ensure_customer, make, refuses, seed_customer, seeder
+from conftest import (
+    ADMIN,
+    MAKER,
+    Cli,
+    ensure_customer,
+    make,
+    refuses,
+    refuses_segregation,
+    seed_customer,
+    seeder,
+)
 from test_packaging import seed_lot
 
 from creamline.domain_receivables import receivables
@@ -133,8 +143,7 @@ def test_receivables_aging_and_expense_approval(seeded: Store) -> None:
     seeded.make(
         "expense", "exp-1", category="cultures", incurred_on="2026-09-01", amount_cents=12_500
     )
-    with refuses("segregation_of_duties"):
-        seeded.move("expense", "exp-1", "approved", MAKER)
+    refuses_segregation(lambda: seeded.move("expense", "exp-1", "approved", MAKER))
     assert seeded.move("expense", "exp-1", "approved", ADMIN)["status"] == "approved"
 
 

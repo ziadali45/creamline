@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, QA, Cli, SeedStore, refuses, seeder
+from conftest import ADMIN, MAKER, QA, Cli, SeedStore, refuses, refuses_segregation, seeder
 from test_intake import seed_load
 from test_suppliers import seed_contract, seed_supplier
 
@@ -118,8 +118,9 @@ def test_run_approval_segregation_and_advice_rules(seeded: SeedStore) -> None:
     build_payment_run(seeded, "2026-06", MAKER)
     with refuses("payment_run_not_approved"):
         seed_payment_advice(seeded, "adv-early")
-    with refuses("segregation_of_duties"):
-        seeded.transition("milk_payment_run", "pay-2026-06", "approved", MAKER)
+    refuses_segregation(
+        lambda: seeded.transition("milk_payment_run", "pay-2026-06", "approved", MAKER)
+    )
     seeded.transition("milk_payment_run", "pay-2026-06", "approved", ADMIN)
     advice = seed_payment_advice(seeded, "adv-1")
     assert advice["status"] == "issued"

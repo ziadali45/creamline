@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seed_customer
+from conftest import ADMIN, MAKER, Cli, SeedStore, refuses_period, seed_customer
 from test_sales import seed_standing
 
 from creamline.domain_standing_order_analytics import standing_order_analytics_report
@@ -172,8 +172,7 @@ def test_previous_period_and_empty(seeded: SeedStore) -> None:
     assert empty["headline"]["expected_occurrences"] == 0
     assert empty["headline"]["occurrence_cover_bp"] is None
     assert empty["headline"]["value_cover_bp"] is None
-    with refuses("invalid_period"):
-        standing_order_analytics_report(seeded, "2026-13")
+    refuses_period(lambda: standing_order_analytics_report(seeded, "2026-13"))
 
 
 def test_standing_analytics_cli(cli_admin: Cli) -> None:

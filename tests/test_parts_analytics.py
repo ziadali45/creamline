@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, Cli, SeedStore, add_equipment, refuses, seed_equipment
+from conftest import MAKER, Cli, SeedStore, add_equipment, refuses_period, seed_equipment
 from test_workshop import seed_issue, seed_order, seed_part
 from test_workshop_depth import seed_receipt
 
@@ -97,8 +97,7 @@ def test_parts_economics_empty_and_bad_period(seeded: SeedStore) -> None:
     assert report["parts"] == [] and report["returns_bp"] is None
     assert report["units_per_done_work_order_x100"] is None
     assert report["top_part_share_bp"] is None
-    with refuses("invalid_period"):
-        spare_parts_economics_report(seeded, "June 2026")
+    refuses_period(lambda: spare_parts_economics_report(seeded, "June 2026"))
 
 
 def test_workshop_analytics_cli(cli_admin: Cli) -> None:

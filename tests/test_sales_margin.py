@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import ADMIN, Cli, SeedStore, refuses
+from conftest import ADMIN, Cli, SeedStore, refuses_period
 
 from creamline.domain_sales_margin import sales_margin_report
 
@@ -157,8 +157,7 @@ def test_sales_margin_empty_and_invalid_period(seeded: SeedStore) -> None:
     assert (report["orders"], report["revenue_cents"], report["realisation_bp"]) == (0, 0, None)
     assert (report["contribution_cents"], report["contribution_bp"]) == (0, None)
     assert report["by_product"] == [] and report["worst_leakage_lines"] == []
-    with refuses("invalid_period"):
-        sales_margin_report(seeded, "2026-13")
+    refuses_period(lambda: sales_margin_report(seeded, "2026-13"))
 
 
 def test_sales_margin_cli(cli_admin: Cli) -> None:

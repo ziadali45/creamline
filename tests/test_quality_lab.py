@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, Cli, SeedStore, refuses, seeder
+from conftest import ADMIN, Cli, SeedStore, refuses, refuses_segregation, seeder
 
 from creamline.domain_quality_lab import (
     expected_z_milli,
@@ -183,8 +183,7 @@ def test_label_proof_approval_needs_panels_and_segregation(
     seed_proof(seeded)
     with refuses("label_proof_duplicate_version"):
         seed_proof(seeded, "proof-dupe")
-    with refuses("segregation_of_duties"):
-        seeded.move("label_proof", "proof-cheddar-v3", "approved")
+    refuses_segregation(lambda: seeded.move("label_proof", "proof-cheddar-v3", "approved"))
     seeded.move("label_proof", "proof-cheddar-v3", "approved", actor=ADMIN)
     seed_proof(
         seeded, "proof-brie-v1", product_name="brie 200g", label_version=1, allergens_declared=0

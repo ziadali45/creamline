@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seeder
+from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, refuses_segregation, seeder
 
 from creamline.domain_procurement import order_total_cents, procurement_summary
 
@@ -67,8 +67,7 @@ def test_receipt_needs_approved_order_and_lines_freeze(seeded: SeedStore) -> Non
     seed_line(seeded)
     with refuses("order_not_approved"):
         seed_receipt(seeded, "gr-1")
-    with refuses("segregation_of_duties"):
-        seeded.move("purchase_order", "po-1", "approved", actor=MAKER)
+    refuses_segregation(lambda: seeded.move("purchase_order", "po-1", "approved", actor=MAKER))
     seeded.move("purchase_order", "po-1", "approved", actor=ADMIN)
     with refuses("order_not_draft"):
         seed_line(seeded, "line-2", description="late addition")

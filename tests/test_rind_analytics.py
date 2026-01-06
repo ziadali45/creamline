@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, make, refuses, seeder
+from conftest import Cli, SeedStore, make, refuses_period, seeder
 from test_affinage import seed_defect
 from test_aging import seed_movement, seed_wheel
 
@@ -138,8 +138,7 @@ def test_rind_empty_period(seeded: SeedStore) -> None:
     empty = rind_care_report(seeded, "2026-06")
     assert (empty["rind"]["defects_detected"], empty["rind"]["critical_bp"],
             empty["movements"]["top_flow_share_bp"]) == (0, None, None)  # fmt: skip
-    with refuses("invalid_period"):
-        rind_care_report(seeded, "2026-13")
+    refuses_period(lambda: rind_care_report(seeded, "2026-13"))
 
 
 def test_rind_cli(cli_admin: Cli) -> None:

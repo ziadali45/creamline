@@ -6,7 +6,7 @@ closed against today; the cohort dates must sit in the future.
 
 from __future__ import annotations
 
-from conftest import ADMIN, Cli, SeedStore, refuses
+from conftest import ADMIN, Cli, SeedStore, refuses_period
 from test_sales_margin import seed_market, seed_orders
 
 from creamline.domain_quotation_analytics import quotation_economics_report
@@ -148,8 +148,7 @@ def test_quotation_economics_empty_expiring_and_invalid(seeded: SeedStore) -> No
     february = quotation_economics_report(seeded, "2027-02")
     assert february["sent_expiring_within_7d"] == ["q9"]
     assert february["sent_past_validity"] == []
-    with refuses("invalid_period"):
-        quotation_economics_report(seeded, "Jan 2027")
+    refuses_period(lambda: quotation_economics_report(seeded, "Jan 2027"))
 
 
 def test_quotation_economics_cli(cli_admin: Cli) -> None:

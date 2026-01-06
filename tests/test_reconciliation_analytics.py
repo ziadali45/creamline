@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses
+from conftest import Cli, SeedStore, refuses_period
 from test_finance import seed_bank, seed_invoice, seed_payment, seed_vat_return
 from test_finance_close import seed_item, seed_reconciliation
 
@@ -209,8 +209,7 @@ def test_closed_period_lag_and_empty_period(seeded: SeedStore) -> None:
                      "closed_on": None, "lag_days": None},
         "lag_delta_days": None,
     }  # fmt: skip
-    with refuses("invalid_period"):
-        reconciliation_analytics_report(seeded, "2026-13")
+    refuses_period(lambda: reconciliation_analytics_report(seeded, "2026-13"))
 
 
 def test_reconciliation_analytics_cli(cli_admin: Cli) -> None:

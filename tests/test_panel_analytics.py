@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, make, refuses
+from conftest import Cli, SeedStore, make, refuses_period
 from test_affinage_panels import seed_panel, seed_score
 from test_aging import seed_wheel
 
@@ -204,8 +204,7 @@ def test_previous_empty_gaps_and_invalid(seeded: SeedStore) -> None:
         "serving_temperature_mdeg": None}  # fmt: skip
     basis = empty["basis"]
     assert isinstance(basis, dict) and "member_count x wheels" in str(basis["completeness"])
-    with refuses("invalid_period"):
-        panel_analytics_report(seeded, "2026-9")
+    refuses_period(lambda: panel_analytics_report(seeded, "2026-9"))
 
 
 def test_panel_analytics_cli(cli_admin: Cli) -> None:

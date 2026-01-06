@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import ADMIN, QA, Cli, SeedStore, refuses
+from conftest import ADMIN, QA, Cli, SeedStore, refuses_period
 from test_intake import seed_load
 from test_suppliers import seed_contract
 
@@ -104,8 +104,7 @@ def test_tier_empty_period(seeded: SeedStore) -> None:
     empty = payment_tier_report(seeded, "2026-06")
     assert (empty["paid_loads"], empty["value_cents"], empty["premium_share_bp"],
             empty["top_supplier_share_bp"]) == (0, 0, None, None)  # fmt: skip
-    with refuses("invalid_period"):
-        payment_tier_report(seeded, "2026-13")
+    refuses_period(lambda: payment_tier_report(seeded, "2026-13"))
 
 
 def test_tier_cli(cli_admin: Cli) -> None:
