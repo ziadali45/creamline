@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
-from conftest import ADMIN, Cli, SeedStore, refuses, seeder
+from conftest import ADMIN, Cli, SeedStore, refuses, refuses_segregation, seeder
 
 from creamline.domain_workforce import absence_days, training_expiring, workforce_summary
 
@@ -52,8 +52,7 @@ def test_absence_approval_segregation_and_away_today(seeded: SeedStore) -> None:
         starts_on=(today - timedelta(days=1)).isoformat(),
         ends_on=(today + timedelta(days=2)).isoformat(),
     )
-    with refuses("segregation_of_duties"):
-        seeded.move("absence", "abs-1", "approved")
+    refuses_segregation(lambda: seeded.move("absence", "abs-1", "approved"))
     seeded.move("absence", "abs-1", "approved", actor=ADMIN)
     summary = workforce_summary(seeded, today)
     assert summary["away_count"] == 1

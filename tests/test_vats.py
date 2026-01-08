@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import MAKER, QA, Cli, refuses, seeder
+from conftest import MAKER, QA, Cli, refuses, refuses_period, seeder
 
 from creamline.domain_vats import batch_yield, expected_cheese_grams
 from creamline.store import Store
@@ -163,5 +163,4 @@ def test_yield_variance_by_style_and_worst_batch(seeded: Store) -> None:
     assert by_style["cheddar"]["variance_bp"] == 500  # type: ignore[index]
     assert by_style["brie"]["variance_bp"] == -1000  # type: ignore[index]
     assert report["worst_batch"]["batch"] == "batch-2"  # type: ignore[index]
-    with refuses("invalid_period"):
-        yield_variance(seeded, "2026/06")
+    refuses_period(lambda: yield_variance(seeded, "2026/06"))

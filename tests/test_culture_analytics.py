@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses
+from conftest import Cli, SeedStore, refuses_period
 from test_dairy import seed_yoghurt
 from test_storage import seed_culture, seed_propagation
 from test_vats import seed_vat_batch
@@ -146,8 +146,7 @@ def test_culture_empty_period(seeded: SeedStore) -> None:
     empty = culture_propagation_report(seeded, "2026-06")
     assert (empty["cohort"]["propagations"], empty["cohort"]["multiplication_x100"],
             empty["dose_use"]["production_coverage_bp"]) == (0, None, None)  # fmt: skip
-    with refuses("invalid_period"):
-        culture_propagation_report(seeded, "2026-13")
+    refuses_period(lambda: culture_propagation_report(seeded, "2026-13"))
 
 
 def test_culture_cli(cli_admin: Cli) -> None:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses
+from conftest import Cli, SeedStore, refuses_period
 from test_agreements import seed_audit
 
 from creamline.domain_vendor_audit_analytics import vendor_audit_analytics_report
@@ -122,8 +122,7 @@ def test_empty_period_and_invalid_period(seeded: SeedStore) -> None:
     assert report["vendors"]["on_time_bp"] is None
     assert report["coverage"]["cover_bp"] is None
     assert report["previous"]["mean_delta_bp"] is None
-    with refuses("invalid_period"):
-        vendor_audit_analytics_report(seeded, "2026-13")
+    refuses_period(lambda: vendor_audit_analytics_report(seeded, "2026-13"))
 
 
 def test_vendor_audit_analytics_cli(cli_admin: Cli) -> None:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seeder
+from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, refuses_segregation, seeder
 from test_sales import seed_invoice
 
 from creamline.domain_ageing_reports import ageing_report, collections_report, credit_holds_report
@@ -83,8 +83,7 @@ def test_write_off_needs_overdue_and_second_actor(seeded: SeedStore) -> None:
     seed_write_off(seeded)
     with refuses("write_off_already_proposed"):
         seed_write_off(seeded, "wo-2")
-    with refuses("segregation_of_duties"):
-        seeded.move("bad_debt_write_off", "wo-1", "approved", actor=MAKER)
+    refuses_segregation(lambda: seeded.move("bad_debt_write_off", "wo-1", "approved", actor=MAKER))
     seeded.move("bad_debt_write_off", "wo-1", "approved", actor=ADMIN)
     seeded.move("bad_debt_write_off", "wo-1", "recovered", actor=ADMIN)
     report = collections_report(seeded, "2026-07")
