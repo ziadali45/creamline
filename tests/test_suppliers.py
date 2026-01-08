@@ -12,6 +12,7 @@ from conftest import (
     SeedStore,
     add_active_supplier,
     refuses,
+    refuses_segregation,
     seed_rejection_notice,
     seeder,
 )
@@ -63,8 +64,7 @@ seed_slot = seeder(
 
 def test_contract_approval_segregation(seeded: Store) -> None:
     seed_contract(seeded)
-    with refuses("segregation_of_duties"):
-        seeded.transition("contract", "hill-2026", "approved", MAKER)
+    refuses_segregation(lambda: seeded.transition("contract", "hill-2026", "approved", MAKER))
     approved = seeded.transition("contract", "hill-2026", "approved", ADMIN)
     assert approved["status"] == "approved"
 

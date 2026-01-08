@@ -14,6 +14,7 @@ from datetime import date
 from itertools import pairwise
 
 from creamline.declarations import Record
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     cells_of,
@@ -23,7 +24,6 @@ from creamline.summaries import (
     distribution,
     grouped_by,
     ordered_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     repeat_names,
@@ -278,13 +278,13 @@ def calibration_analytics_report(store: Store, period: str) -> dict[str, object]
                 "pass_bp_delta_bp": delta_or_none(pass_bp, prior_pass),
                 "records_delta_bp": delta_or_none(len(rows), len(prior)),
                 "fail_bp": _result_bp(prior, "fail")}  # fmt: skip
-    return period_report(
+    return analytics_report(
         period,
+        dict(_BASIS),
         records=records,
         providers=_provider_figures(rows),
         equipment=_equipment_figures(rows, history, end),
         coverage=_coverage(store, history, end),
         previous=previous,
         gaps=dict(_GAPS),
-        basis=dict(_BASIS),
     )

@@ -23,6 +23,7 @@ from typing import cast
 
 from creamline.declarations import Record
 from creamline.domain_dairy_lines import filled_ml, packed_grams, split_recorded
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     codes_where,
@@ -31,7 +32,6 @@ from creamline.summaries import (
     distinct_of,
     distribution,
     grouped_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
@@ -266,13 +266,13 @@ def _whey(store: Store, period: str, start: date, end: date) -> dict[str, object
 def line_utilisation_report(store: Store, period: str) -> dict[str, object]:
     """Packing, skim, and whey utilisation for a period."""
     start, end = period_bounds(period)
-    return period_report(
+    return analytics_report(
         period,
+        _BASIS,
         butter_packing=_butter(store, period),
         yoghurt_packing=_yoghurt(store, period),
         skim=_skim(store, period, end),
         whey=_whey(store, period, start, end),
         line_capacity_utilisation_bp=None,
         skim_value_cents=None,
-        basis=_BASIS,
     )

@@ -20,6 +20,7 @@ from creamline.domain_dairy_lines import (
     split_recorded,
     weighted_fat_bp,
 )
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     aged_codes,
@@ -28,7 +29,6 @@ from creamline.summaries import (
     distinct_of,
     distribution,
     grouped_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
@@ -278,13 +278,13 @@ def _yoghurt(store: Store, period: str, end: date) -> dict[str, object]:
 def line_throughput_report(store: Store, period: str) -> dict[str, object]:
     """Separator, cream, churn, and yoghurt throughput for a period."""
     _start, end = period_bounds(period)
-    return period_report(
+    return analytics_report(
         period,
+        _BASIS,
         separator=_separator(store, period),
         cream=_cream(store, period, end),
         churn=_churn(store, period),
         yoghurt=_yoghurt(store, period, end),
         hourly_throughput_ml=None,
         capacity_utilisation_bp=None,
-        basis=_BASIS,
     )

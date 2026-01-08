@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses, seed_equipment
+from conftest import Cli, SeedStore, refuses_period, seed_equipment
 from test_operations import seed_calibration
 
 from creamline.domain_calibration_analytics import calibration_analytics_report
@@ -188,8 +188,7 @@ def test_previous_empty_gaps_and_invalid(seeded: SeedStore) -> None:
     }  # fmt: skip
     basis = empty["basis"]
     assert isinstance(basis, dict) and "previous recorded due_on" in str(basis["lateness"])
-    with refuses("invalid_period"):
-        calibration_analytics_report(seeded, "2026-9")
+    refuses_period(lambda: calibration_analytics_report(seeded, "2026-9"))
 
 
 def test_calibration_analytics_cli(cli_admin: Cli) -> None:

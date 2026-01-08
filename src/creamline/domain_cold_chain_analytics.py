@@ -21,12 +21,12 @@ from collections.abc import Iterable, Mapping
 
 from creamline.declarations import Record
 from creamline.domain_distribution import EXCURSION_LIMIT_MDEG
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     distribution,
     grouped_by,
     ordered_by,
-    period_report,
     period_rows,
     pick,
     ratio_bp_or_none,
@@ -153,10 +153,10 @@ def excursion_severity_report(store: Store, period: str) -> dict[str, object]:
     open_codes = sorted_codes(severity, lambda r: r["duration_minutes"] is None)
     unassessed = sorted_codes(severity, lambda r: r["assessment_code"] is None)
     lags = [_n(r["assessment_lag_days"]) for r in severity if r["assessment_lag_days"] is not None]
-    return period_report(
+    return analytics_report(
         period,
+        "peak excess held for whole duration; no time series recorded or claimed",
         threshold_mdeg=THRESHOLD_MDEG,
-        basis="peak excess held for whole duration; no time series recorded or claimed",
         severity_band_lower_bounds=dict(SEVERITY_BANDS),
         excursions=ordered_by(severity, "started_on"),
         excursion_count=len(severity),
@@ -282,12 +282,12 @@ def store_stability_report(store: Store, period: str) -> dict[str, object]:
         for key, group in log_groups.items()
     }
     drift, unmatched_logger, matched_days = _drift(logger_readings, loggers, log_means)
-    return period_report(
+    return analytics_report(
         period,
+        "logs at midnight + corrected logger readings; drift vs mean log same store/date",
         threshold_mdeg=THRESHOLD_MDEG,
         target_band_mdeg=TARGET_BAND_MDEG,
         drift_tolerance_mdeg=DRIFT_TOLERANCE_MDEG,
-        basis="logs at midnight + corrected logger readings; drift vs mean log same store/date",
         stores=store_rows,
         zero_reading_stores=[str(row["code"]) for row in store_rows if row["readings"] == 0],
         warm_readings=sum(_n(row["warm_readings"]) for row in store_rows),

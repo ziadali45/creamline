@@ -18,6 +18,7 @@ from datetime import date, timedelta
 from itertools import pairwise
 
 from creamline.declarations import Record
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     cells_of,
@@ -28,7 +29,6 @@ from creamline.summaries import (
     distribution,
     grouped_by,
     ordered_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
@@ -272,8 +272,9 @@ def affinage_task_analytics_report(store: Store, period: str) -> dict[str, objec
     previous = period_rows(store, "affinage_task", "due_on", previous_period(period))
     current_bp = share_of([r for r in rows if r["status"] == "done"], rows)
     previous_bp = share_of([r for r in previous if r["status"] == "done"], previous)
-    return period_report(
+    return analytics_report(
         period,
+        _TASK_BASIS,
         **_completion(rows),
         task_types=_type_cells(rows),
         wheels=_wheel_figures(rows, wheels),
@@ -291,5 +292,4 @@ def affinage_task_analytics_report(store: Store, period: str) -> dict[str, objec
             ),
         },
         gaps=_TASK_GAPS,
-        basis=_TASK_BASIS,
     )
