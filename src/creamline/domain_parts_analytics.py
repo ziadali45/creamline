@@ -17,12 +17,12 @@ from __future__ import annotations
 from creamline.declarations import Record
 from creamline.domain_workshop import reorder_report
 from creamline.domain_workshop_depth import receipt_spend
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     code_list,
     distribution,
     grouped_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
@@ -135,8 +135,9 @@ def spare_parts_economics_report(store: Store, period: str) -> dict[str, object]
     ]
     covers = [int(str(row["cover_days"])) for row in part_rows if row["cover_days"] is not None]
     reorder = reorder_report(store)
-    return period_report(
+    return analytics_report(
         period,
+        _PARTS_BASIS,
         parts=part_rows,
         issue_lines=len(issues),
         issued_units=issued_units,
@@ -189,5 +190,4 @@ def spare_parts_economics_report(store: Store, period: str) -> dict[str, object]
         ),
         opening_stock_reconciliation=None,
         holding_cost_cents=None,
-        basis=_PARTS_BASIS,
     )

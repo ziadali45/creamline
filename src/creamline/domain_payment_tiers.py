@@ -35,12 +35,12 @@ from creamline.domain_suppliers import (
     premium_bp,
     price_cents_per_litre,
 )
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     codes_where,
     distribution,
     grouped_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     share_of,
@@ -245,8 +245,16 @@ def payment_tier_report(store: Store, period: str) -> dict[str, object]:
     total = int(str(head["value_cents"]))
     suppliers = _grouped(entries, "supplier", total)
     prices = [e.price for e in entries]
-    return period_report(
+    return analytics_report(
         period,
+        {
+            "tiers": "derived earned-premium bands; no stored tier table exists",
+            "below_base": "composition at or below contract base earns no premium, never a penalty",
+            "commitment": "min/max judged only for contracts covering the whole period",
+            "quality_penalty_cents": "no contract penalty rate; deductions are payment figures",
+            "transport_cost_cents": "no transport rate is recorded on a contract or load",
+        },
+        head,
         paid_loads=len(paid),
         paid_volume_ml=load_volume_ml(paid),
         priced_loads=len(entries),
@@ -255,7 +263,6 @@ def payment_tier_report(store: Store, period: str) -> dict[str, object]:
         unpriced_loads=sorted_codes(unpriced),
         unpriced_volume_ml=load_volume_ml(unpriced),
         unpriced_suppliers=sorted({str(r["supplier"]) for r in unpriced}),
-        **head,
         tiers=_bands(entries, total),
         composition=_composition(entries),
         by_supplier=suppliers,
@@ -287,11 +294,4 @@ def payment_tier_report(store: Store, period: str) -> dict[str, object]:
         },
         quality_penalty_cents=None,
         transport_cost_cents=None,
-        basis={
-            "tiers": "derived earned-premium bands; no stored tier table exists",
-            "below_base": "composition at or below contract base earns no premium, never a penalty",
-            "commitment": "min/max judged only for contracts covering the whole period",
-            "quality_penalty_cents": "no contract penalty rate; deductions are payment figures",
-            "transport_cost_cents": "no transport rate is recorded on a contract or load",
-        },
     )

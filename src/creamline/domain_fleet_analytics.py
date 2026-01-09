@@ -26,13 +26,13 @@ from itertools import pairwise
 
 from creamline.declarations import Record
 from creamline.domain_cold_chain_analytics import is_warm, warm_count
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     distribution,
     grouped_by,
     in_period,
     ordered_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     share_of,
@@ -194,9 +194,9 @@ def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
     ]
     check_cells = vehicle_check_cells(checks)
     out_of_band = sum(int(str(cell["out_of_band"])) for cell in check_cells.values())
-    return period_report(
+    return analytics_report(
         period,
-        basis="exceptions per returned run in bp; fuel per-km needs two odometer "
+        "exceptions per returned run in bp; fuel per-km needs two odometer "
         "reads in period; handover gaps are whole days (no clock field)",
         prechecks={
             "checks": len(prechecks),

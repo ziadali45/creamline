@@ -18,6 +18,7 @@ from datetime import date
 from itertools import pairwise
 
 from creamline.declarations import Record
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     cells_of,
@@ -27,7 +28,6 @@ from creamline.summaries import (
     distribution,
     grouped_by,
     in_period,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     share_of,
@@ -284,7 +284,7 @@ def _lab_figures(store: Store, period: str) -> dict[str, object]:
 def haccp_lab_report(store: Store, period: str) -> dict[str, object]:
     """Period HACCP due cohort and lab sample/result computation."""
     _start, end = period_bounds(period)
-    return period_report(
-        period, basis=_BASIS, checks=_check_figures(store, period, end),
+    return analytics_report(
+        period, _BASIS, checks=_check_figures(store, period, end),
         lab=_lab_figures(store, period), gaps=_GAPS,
     )  # fmt: skip

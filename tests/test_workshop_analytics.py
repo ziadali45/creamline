@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import ADMIN, SeedStore, refuses, seed_equipment
+from conftest import ADMIN, SeedStore, refuses_period, seed_equipment
 from test_operations import seed_maintenance
 from test_operations_plant import seed_downtime
 from test_workshop import seed_order
@@ -200,5 +200,4 @@ def test_reliability_empty_period_and_bad_period(seeded: SeedStore) -> None:
     assert report["inspections"]["defects_per_100_inspections"] is None  # type: ignore[index]
     assert report["breakdowns"]["gap_days_since_previous"]["count"] == 0  # type: ignore[index]
     assert "labour hours" in report["basis"]["gaps_none"]  # type: ignore[index]
-    with refuses("invalid_period"):
-        maintenance_reliability_report(seeded, "2026-13")
+    refuses_period(lambda: maintenance_reliability_report(seeded, "2026-13"))

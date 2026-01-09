@@ -11,6 +11,7 @@ from datetime import date
 from itertools import pairwise
 
 from creamline.declarations import Record
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     aged_codes,
@@ -19,7 +20,6 @@ from creamline.summaries import (
     count_where,
     distribution,
     grouped_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
@@ -276,8 +276,9 @@ def panel_analytics_report(store: Store, period: str) -> dict[str, object]:
                 "scores_delta_bp": delta_or_none(len(scores), len(prior_scores)),
                 "mean_score_tenths": prior_mean,
                 "mean_tenths_delta_bp": delta_or_none(overall, prior_mean)}  # fmt: skip
-    return period_report(
+    return analytics_report(
         period,
+        dict(_BASIS),
         panels=panels,
         scores=_score_figures(
             scores,
@@ -294,5 +295,4 @@ def panel_analytics_report(store: Store, period: str) -> dict[str, object]:
         wheels=_wheel_figures(store, live, scores),
         previous=previous,
         gaps=dict(_GAPS),
-        basis=dict(_BASIS),
     )

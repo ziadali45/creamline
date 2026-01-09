@@ -22,6 +22,7 @@ from creamline.domain_intake import (
     acceptance_failure_parts,
 )
 from creamline.domain_suppliers import load_volume_ml, paid_loads
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     cells_of,
@@ -30,7 +31,6 @@ from creamline.summaries import (
     count_where,
     distribution,
     grouped_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
@@ -269,8 +269,14 @@ def intake_dock_report(store: Store, period: str) -> dict[str, object]:
     loads = period_rows(store, "milk_intake", "received_on", period)
     previous = period_rows(store, "milk_intake", "received_on", previous_period(period))
     total, paid = load_volume_ml(loads), paid_loads(loads)
-    return period_report(
+    return analytics_report(
         period,
+        {
+            "arrival_window_adherence_bp": "no arrival clock time is recorded on a load",
+            "unloading_minutes": "no dock start or finish time is recorded",
+            "dock_bay_utilisation_bp": "no dock bay is recorded on a load or slot",
+            "slot_capacity": "summed active slot capacity per supplier-weekday",
+        },
         loads=len(loads),
         volume_ml=total,
         by_status=cells_of(grouped_by(loads, "status"), lambda rows: _cell(rows, total)),
@@ -289,10 +295,4 @@ def intake_dock_report(store: Store, period: str) -> dict[str, object]:
         arrival_window_adherence_bp=None,
         unloading_minutes=None,
         dock_bay_utilisation_bp=None,
-        basis={
-            "arrival_window_adherence_bp": "no arrival clock time is recorded on a load",
-            "unloading_minutes": "no dock start or finish time is recorded",
-            "dock_bay_utilisation_bp": "no dock bay is recorded on a load or slot",
-            "slot_capacity": "summed active slot capacity per supplier-weekday",
-        },
     )

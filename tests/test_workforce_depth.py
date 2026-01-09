@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import date
 
-from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, seeder
+from conftest import ADMIN, MAKER, Cli, SeedStore, refuses, refuses_segregation, seeder
 from test_workforce import seed_absence, seed_staff
 
 from creamline.domain_workforce_depth import competency_coverage, overtime_report
@@ -79,8 +79,7 @@ def test_overtime_pay_exact_and_duplicate_day(seeded: SeedStore) -> None:
     seed_overtime(seeded)
     with refuses("overtime_duplicate"):
         seed_overtime(seeded, "ot-2", minutes=45)
-    with refuses("segregation_of_duties"):
-        seeded.move("overtime_claim", "ot-1", "approved", actor=MAKER)
+    refuses_segregation(lambda: seeded.move("overtime_claim", "ot-1", "approved", actor=MAKER))
     seeded.move("overtime_claim", "ot-1", "approved", actor=ADMIN)
     seed_overtime(
         seeded,
