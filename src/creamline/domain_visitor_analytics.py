@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from creamline.declarations import Record
 from creamline.domain_visitors import TOUR_MINUTES
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
@@ -19,7 +20,6 @@ from creamline.summaries import (
     grouped_by,
     median_of,
     ordered_by,
-    period_report,
     period_rows,
     pick,
     ratio_bp_or_none,
@@ -152,8 +152,25 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
     seats_offered = _people(sessions, "seats", ("scheduled", "held"))
     seats_booked = _people(tastings, "seats", ("booked", "attended", "no_show"))
     no_show_visitors = _people(tours, "party_size", ("no_show",))
-    return period_report(
+    return analytics_report(
         period,
+        {
+            "attended": "tour checked_in/completed party; tasting attended seats "
+            "via sessions in period (bookings carry no date)",
+            "tasting_conversion": "attended tour party whose trimmed lower-cased "
+            "visitor_name attended a tasting that day; no customer id exists",
+            "revenue_per_visitor": "attended tour+tasting+completed event fees over "
+            "their visitors (guests expected, no headcount); pass proxy excluded",
+            "guide_utilisation_gap": "no assignment duration (90-minute convention) "
+            "and no guide roster/available hours; assigned exact, utilisation None",
+            "feedback": "recorded feedback by source; no booking link exists",
+            "guide_cost": "assigned minutes x hourly_rate_cents // 60 per guide; "
+            "a retired guide with assignments in period is still costed",
+            "pass_break_even": "ceil(price / median attended tour ticket), None "
+            "without one; expired cohort valid_to in period, not revoked",
+            "incident_rate": "incidents over experience visitors plus pass-visit "
+            "party admitted; per-1000 scaled x100, bp alongside",
+        },
         tours={
             "bookings": len(tours),
             "by_status": count_by(tours, "status"),
@@ -263,22 +280,5 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
             "visitor_denominator": denominator,
             "per_1000_visitors_x100": per_of(len(incidents) * 100_000, denominator),
             "bp_of_visitors": ratio_bp_or_none(len(incidents), denominator),
-        },
-        basis={
-            "attended": "tour checked_in/completed party; tasting attended seats "
-            "via sessions in period (bookings carry no date)",
-            "tasting_conversion": "attended tour party whose trimmed lower-cased "
-            "visitor_name attended a tasting that day; no customer id exists",
-            "revenue_per_visitor": "attended tour+tasting+completed event fees over "
-            "their visitors (guests expected, no headcount); pass proxy excluded",
-            "guide_utilisation_gap": "no assignment duration (90-minute convention) "
-            "and no guide roster/available hours; assigned exact, utilisation None",
-            "feedback": "recorded feedback by source; no booking link exists",
-            "guide_cost": "assigned minutes x hourly_rate_cents // 60 per guide; "
-            "a retired guide with assignments in period is still costed",
-            "pass_break_even": "ceil(price / median attended tour ticket), None "
-            "without one; expired cohort valid_to in period, not revoked",
-            "incident_rate": "incidents over experience visitors plus pass-visit "
-            "party admitted; per-1000 scaled x100, bp alongside",
         },
     )

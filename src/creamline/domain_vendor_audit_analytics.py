@@ -19,6 +19,7 @@ from itertools import pairwise
 
 from creamline.declarations import Record
 from creamline.domain_agreements import WEAK_SCORE_BP, reaudit_interval_days
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     cells_of,
@@ -27,7 +28,6 @@ from creamline.summaries import (
     distribution,
     grouped_by,
     ordered_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
     records_by_code,
@@ -254,8 +254,9 @@ def vendor_audit_analytics_report(store: Store, period: str) -> dict[str, object
     mean_before = mean_of(_score(row) for row in previous)
     weak_now = share_of(_weak(rows), rows)
     weak_before = share_of(_weak(previous), previous)
-    return period_report(
+    return analytics_report(
         period,
+        _AUDIT_BASIS,
         **_headline(rows, voided),
         auditors=_auditor_cells(rows),
         vendors=_vendor_figures(rows, history, vendors),
@@ -272,5 +273,4 @@ def vendor_audit_analytics_report(store: Store, period: str) -> dict[str, object
             ),
         },
         gaps=_AUDIT_GAPS,
-        basis=_AUDIT_BASIS,
     )

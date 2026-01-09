@@ -30,12 +30,12 @@ from creamline.domain_procurement_reports import (
     line_facts,
     spend_by_order,
 )
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     count_where,
     distribution,
     grouped_by,
-    period_report,
     period_rows,
     ratio_bp_or_none,
 )
@@ -241,8 +241,16 @@ def supplier_scorecard_report(store: Store, period: str) -> dict[str, object]:
         ),
         key=lambda f: (str(f.expected_on), f.code),
     )
-    return period_report(
+    return analytics_report(
         period,
+        {
+            "cohort": "approved/received orders ordered in period, receipts whenever recorded",
+            "otif": "in-full and last receipt on/before expected_on; no date, no denominator",
+            "price_variance": "contract item equals description, window covers ordered_on",
+            "quality": "quality/damaged claims over spend; no rejection entity exists",
+            "tender": "bids submitted in period; win is a currently awarded bid",
+            "agreement_utilisation": "lifetime in-window spend over committed minimum",
+        },
         orders=len(cohort),
         lines=len(facts),
         excluded_orders=len(excluded),
@@ -286,12 +294,4 @@ def supplier_scorecard_report(store: Store, period: str) -> dict[str, object]:
             }
             for f in overdue
         ],
-        basis={
-            "cohort": "approved/received orders ordered in period, receipts whenever recorded",
-            "otif": "in-full and last receipt on/before expected_on; no date, no denominator",
-            "price_variance": "contract item equals description, window covers ordered_on",
-            "quality": "quality/damaged claims over spend; no rejection entity exists",
-            "tender": "bids submitted in period; win is a currently awarded bid",
-            "agreement_utilisation": "lifetime in-window spend over committed minimum",
-        },
     )

@@ -26,6 +26,7 @@ from typing import cast
 
 from creamline.declarations import Record
 from creamline.domain_recipes import COST_COMPONENTS, cost_per_kg_cents, costing_total
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     count_where,
@@ -33,7 +34,6 @@ from creamline.summaries import (
     grouped_by,
     median_of,
     ordered_by,
-    period_report,
     ratio_bp_or_none,
     records_by_code,
 )
@@ -258,8 +258,19 @@ def costing_variance_report(store: Store, period: str) -> dict[str, object]:
         if recipe["status"] == "active" and code not in published_by_recipe
     )
     ranked = sorted(comparable, key=lambda row: int(str(row["delta_bp"])))
-    return period_report(
+    return analytics_report(
         period,
+        {
+            "cohort": "latest struck (published/superseded) costing per recipe "
+            "costed in period vs latest struck before period; drafts apart",
+            "per_kg": "previous and current both at today's target_yield_bp "
+            "(no yield history on the recipe); movement is cost-only",
+            "trial_yield": "verified trials dated on/before period end; "
+            "None when a recipe has none, target never substituted",
+            "volume": "costing carries no milk volume, so no money-weighted "
+            "period impact is stated",
+            "stale": f"published costing older than {STALE_AFTER_DAYS} days at period end",
+        },
         recipes=rows,
         recipes_recosted=len(rows),
         comparable_recipes=len(comparable),
@@ -281,15 +292,4 @@ def costing_variance_report(store: Store, period: str) -> dict[str, object]:
         stale_published_costings=stale,
         stale_after_days=STALE_AFTER_DAYS,
         active_recipes_without_published_costing=unpriced_active,
-        basis={
-            "cohort": "latest struck (published/superseded) costing per recipe "
-            "costed in period vs latest struck before period; drafts apart",
-            "per_kg": "previous and current both at today's target_yield_bp "
-            "(no yield history on the recipe); movement is cost-only",
-            "trial_yield": "verified trials dated on/before period end; "
-            "None when a recipe has none, target never substituted",
-            "volume": "costing carries no milk volume, so no money-weighted "
-            "period impact is stated",
-            "stale": f"published costing older than {STALE_AFTER_DAYS} days at period end",
-        },
     )

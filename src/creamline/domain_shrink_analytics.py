@@ -32,13 +32,13 @@ from creamline.domain_retail_depth import (
     till_variance_cents,
 )
 from creamline.domain_retail_ops import wastage_value_cents
+from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
     count_where,
     distribution,
     grouped_by,
-    period_report,
     period_rows,
     ranked_by,
     ratio_bp_or_none,
@@ -268,8 +268,17 @@ def shrink_report(store: Store, period: str) -> dict[str, object]:
         + int(str(stock["shortage_cents"]))
         + int(str(till_section["shortage_cents"]))
     )
-    return period_report(
+    return analytics_report(
         period,
+        {
+            "sales": "no shop sale entity; till expected_cents is the denominator proxy",
+            "category_and_weight": "shop_wastage has no category or grams field; "
+            "units and cents only, weight rate None",
+            "operator": "till rows have no operator field; created_by counted the till",
+            "markdown": "promotions have no redemption linkage; discount share of sales None",
+            "combined": "wastage + count shortage + till shortage can double-count "
+            "the same missing stock; components stand beside the total",
+        },
         sales_proxy_expected_cents=expected,
         wastage=wastage,
         stock_counts=stock,
@@ -283,13 +292,4 @@ def shrink_report(store: Store, period: str) -> dict[str, object]:
         ),
         known_shrink_cents=known,
         known_shrink_bp_of_expected_takings=ratio_bp_or_none(known, expected),
-        basis={
-            "sales": "no shop sale entity; till expected_cents is the denominator proxy",
-            "category_and_weight": "shop_wastage has no category or grams field; "
-            "units and cents only, weight rate None",
-            "operator": "till rows have no operator field; created_by counted the till",
-            "markdown": "promotions have no redemption linkage; discount share of sales None",
-            "combined": "wastage + count shortage + till shortage can double-count "
-            "the same missing stock; components stand beside the total",
-        },
     )
