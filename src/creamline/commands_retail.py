@@ -3,6 +3,7 @@
 from creamline.commands import Context, code_arg, read_command
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
+from creamline.domain_gift_card_analytics import gift_card_flow_report
 from creamline.domain_retail import retail_summary
 from creamline.domain_retail_analytics import loyalty_liability_report
 from creamline.domain_retail_ops import (
@@ -46,6 +47,9 @@ retail.on("loyalty", "members by tier and points liability", loyalty_report)
 retail.period("promotions", "promotions overlapping a period", promotion_report)
 retail.period("till-variance", "till counts against expected takings", till_report)
 retail.on("gift-card-ageing", "gift-card liability by time to expiry", gift_card_ageing)
+retail.period(
+    "gift-card-flow", "issuance, redemption and liability movement", gift_card_flow_report
+)
 
 retail.period(
     "returns-wastage", "refunds and wastage by reason and product", returns_wastage_report
