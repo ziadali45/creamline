@@ -24,107 +24,48 @@ seed_spend = seeder(
 )
 
 
+# code, initial cents, sold_on, expires_on, purchaser
+CARDS = (
+    ("card-old", 10_000, "2026-04-10", "2026-12-31", "Ana"),
+    ("card-exp", 5_000, "2026-05-02", "2026-06-15", "Ben"),
+    ("card-past", 6_000, "2026-03-01", "2026-06-20", "Ana"),
+    ("card-prev", 3_000, "2026-05-15", None, "Ben"),
+    ("card-new1", 2_500, "2026-06-01", "2027-06-01", "Ana"),
+    ("card-new2", 7_500, "2026-06-12", None, None),
+    ("card-new3", 20_000, "2026-06-30", "2026-07-15", "Cora"),
+    ("card-void", 4_000, "2026-06-05", None, "Ana"),
+)
+
+# code, card, redeemed_on, amount cents, till reference
+SPENDS = (
+    ("spend-old-may", "card-old", "2026-05-05", 3_000, "shop-1"),
+    ("spend-exp-may", "card-exp", "2026-05-20", 2_000, None),
+    ("spend-past-apr", "card-past", "2026-04-01", 1_000, "shop-1"),
+    ("spend-prev-may", "card-prev", "2026-05-16", 3_000, "market"),
+    ("spend-old-jun-a", "card-old", "2026-06-03", 2_500, "shop-1"),
+    ("spend-exp-jun", "card-exp", "2026-06-10", 1_000, None),
+    ("spend-new1-jun", "card-new1", "2026-06-01", 2_500, "market"),
+    ("spend-new2-jun-a", "card-new2", "2026-06-12", 1_000, "shop-1"),
+    ("spend-old-jun-b", "card-old", "2026-06-20", 1_500, "shop-1"),
+    ("spend-new2-jun-b", "card-new2", "2026-06-25", 500, None),
+    ("spend-old-void", "card-old", "2026-06-21", 999, "shop-1"),
+)
+
+
 def seed_flow(store: SeedStore) -> None:
     """Seed the June scenario: eight cards, eleven redemptions."""
-    seed_gift_card(
-        store,
-        "card-old",
-        initial_cents=10_000,
-        sold_on="2026-04-10",
-        expires_on="2026-12-31",
-        purchaser="Ana",
-    )
-    seed_gift_card(
-        store,
-        "card-exp",
-        initial_cents=5_000,
-        sold_on="2026-05-02",
-        expires_on="2026-06-15",
-        purchaser="Ben",
-    )
-    seed_gift_card(
-        store,
-        "card-past",
-        initial_cents=6_000,
-        sold_on="2026-03-01",
-        expires_on="2026-06-20",
-        purchaser="Ana",
-    )
-    seed_gift_card(store, "card-prev", initial_cents=3_000, sold_on="2026-05-15", purchaser="Ben")
-    seed_gift_card(
-        store,
-        "card-new1",
-        initial_cents=2_500,
-        sold_on="2026-06-01",
-        expires_on="2027-06-01",
-        purchaser="Ana",
-    )
-    seed_gift_card(store, "card-new2", initial_cents=7_500, sold_on="2026-06-12")
-    seed_gift_card(
-        store,
-        "card-new3",
-        initial_cents=20_000,
-        sold_on="2026-06-30",
-        expires_on="2026-07-15",
-        purchaser="Cora",
-    )
-    seed_gift_card(store, "card-void", initial_cents=4_000, sold_on="2026-06-05", purchaser="Ana")
-    seed_spend(
-        store,
-        "spend-old-may",
-        redeemed_on="2026-05-05",
-        amount_cents=3_000,
-        till_reference="shop-1",
-    )
-    seed_spend(
-        store, "spend-exp-may", card="card-exp", redeemed_on="2026-05-20", amount_cents=2_000
-    )
-    seed_spend(
-        store,
-        "spend-past-apr",
-        card="card-past",
-        redeemed_on="2026-04-01",
-        amount_cents=1_000,
-        till_reference="shop-1",
-    )
-    seed_spend(
-        store,
-        "spend-prev-may",
-        card="card-prev",
-        redeemed_on="2026-05-16",
-        amount_cents=3_000,
-        till_reference="market",
-    )
-    seed_spend(store, "spend-old-jun-a", amount_cents=2_500, till_reference="shop-1")
-    seed_spend(store, "spend-exp-jun", card="card-exp", redeemed_on="2026-06-10")
-    seed_spend(
-        store,
-        "spend-new1-jun",
-        card="card-new1",
-        redeemed_on="2026-06-01",
-        amount_cents=2_500,
-        till_reference="market",
-    )
-    seed_spend(
-        store,
-        "spend-new2-jun-a",
-        card="card-new2",
-        redeemed_on="2026-06-12",
-        till_reference="shop-1",
-    )
-    seed_spend(
-        store,
-        "spend-old-jun-b",
-        redeemed_on="2026-06-20",
-        amount_cents=1_500,
-        till_reference="shop-1",
-    )
-    seed_spend(
-        store, "spend-new2-jun-b", card="card-new2", redeemed_on="2026-06-25", amount_cents=500
-    )
-    seed_spend(
-        store, "spend-old-void", redeemed_on="2026-06-21", amount_cents=999, till_reference="shop-1"
-    )
+    for code, initial, sold, expires, purchaser in CARDS:
+        fields = {"initial_cents": initial, "sold_on": sold}
+        if expires is not None:
+            fields["expires_on"] = expires
+        if purchaser is not None:
+            fields["purchaser"] = purchaser
+        seed_gift_card(store, code, **fields)
+    for code, card, redeemed, amount, till in SPENDS:
+        fields = {"card": card, "redeemed_on": redeemed, "amount_cents": amount}
+        if till is not None:
+            fields["till_reference"] = till
+        seed_spend(store, code, **fields)
     store.move("gift_card_redemption", "spend-old-void", "void")
     store.move("gift_card", "card-exp", "expired")
     store.move("gift_card", "card-void", "void")
@@ -260,14 +201,90 @@ def test_integrity_clean_and_envelope_shape(seeded: SeedStore) -> None:
         "previous",
         "gaps",
     ]
-    assert set(report["gaps"]) == {
-        "recipient",
-        "purchaser_customer",
-        "void_timing",
-        "expiry_moved_on",
-        "card_issue_cost_cents",
-        "redemption_channel",
-    }
+    named_gaps = "recipient purchaser_customer void_timing expiry_moved_on"
+    named_gaps += " card_issue_cost_cents redemption_channel"
+    assert sorted(report["gaps"]) == sorted(named_gaps.split())
     assert all(value is None for value in report["gaps"].values())
     assert "movement" in report["basis"]
     assert "residual" in report["basis"]["movement"]
+
+
+def test_first_redemption_lag_distribution(seeded: SeedStore) -> None:
+    # First spends land 10, 40, and 0 days after sale respectively.
+    seed_gift_card(seeded, "card-lag1", initial_cents=4_000, sold_on="2026-05-22")
+    seed_gift_card(seeded, "card-lag2", initial_cents=6_000, sold_on="2026-04-27")
+    seed_gift_card(seeded, "card-lag3", initial_cents=2_000, sold_on="2026-06-05")
+    seed_spend(seeded, "spend-lag1", card="card-lag1", redeemed_on="2026-06-01", amount_cents=1_000)
+    seed_spend(seeded, "spend-lag2", card="card-lag2", redeemed_on="2026-06-06", amount_cents=2_000)
+    seed_spend(seeded, "spend-lag3", card="card-lag3", redeemed_on="2026-06-05", amount_cents=500)
+    flow = gift_card_flow_report(seeded, "2026-06")["redemptions"]
+    assert flow["events"] == 3
+    assert flow["redeemed_cents"] == 3_500
+    assert flow["first_redemption_cards"] == 3
+    assert flow["first_redemption_lag_days"] == {
+        "count": 3,
+        "total": 50,
+        "mean": 16,
+        "median": 10,
+        "min": 0,
+        "max": 40,
+    }
+    assert flow["completing_events"] == 0
+    assert flow["repeat_cards"] == []
+
+
+def test_completing_spend_by_instalments(seeded: SeedStore) -> None:
+    seed_gift_card(seeded, "card-cross", initial_cents=5_000, sold_on="2026-06-01")
+    seed_spend(
+        seeded, "spend-cross-a", card="card-cross", redeemed_on="2026-06-02", amount_cents=2_000
+    )
+    seed_spend(
+        seeded, "spend-cross-b", card="card-cross", redeemed_on="2026-06-03", amount_cents=2_000
+    )
+    seed_spend(
+        seeded, "spend-cross-c", card="card-cross", redeemed_on="2026-06-04", amount_cents=1_000
+    )
+    flow = gift_card_flow_report(seeded, "2026-06")["redemptions"]
+    # Only the third instalment reaches the 5000 initial value.
+    assert flow["completing_events"] == 1
+    assert flow["completing_cents"] == 1_000
+    assert flow["partial_events"] == 2
+    assert flow["partial_cents"] == 4_000
+    assert flow["repeat_cards"] == ["card-cross"]
+    assert flow["first_redemption_lag_days"]["median"] == 1
+    assert seeded.get("gift_card", "card-cross")["status"] == "redeemed"
+
+
+def test_denomination_band_boundaries(seeded: SeedStore) -> None:
+    for index, initial in enumerate((2_500, 2_501, 5_000, 5_001, 10_000, 10_001)):
+        seed_gift_card(seeded, f"card-band{index}", initial_cents=initial, sold_on="2026-06-10")
+    bands = gift_card_flow_report(seeded, "2026-06")["cells"]["denomination"]
+    assert bands["up_to_2500"]["cards"] == 1
+    assert bands["up_to_2500"]["issued_cents"] == 2_500
+    assert bands["2501_5000"]["cards"] == 2
+    assert bands["2501_5000"]["issued_cents"] == 7_501
+    assert bands["5001_10000"]["cards"] == 2
+    assert bands["5001_10000"]["issued_cents"] == 15_001
+    assert bands["over_10000"]["cards"] == 1
+    assert bands["over_10000"]["issued_cents"] == 10_001
+
+
+def test_blank_purchaser_and_till_are_unstated(seeded: SeedStore) -> None:
+    seed_gift_card(seeded, "card-blank", initial_cents=3_000, sold_on="2026-06-08", purchaser="  ")
+    seed_spend(
+        seeded,
+        "spend-blank",
+        card="card-blank",
+        redeemed_on="2026-06-09",
+        amount_cents=700,
+        till_reference=" ",
+    )
+    cells = gift_card_flow_report(seeded, "2026-06")["cells"]
+    assert cells["purchaser"]["stated_purchasers"] == 0
+    assert cells["purchaser"]["unstated_cards"] == 1
+    assert cells["purchaser"]["unstated_cents"] == 3_000
+    assert cells["purchaser"]["top_purchaser"] is None
+    assert cells["till"]["stated_tills"] == 0
+    assert cells["till"]["unstated_events"] == 1
+    assert cells["till"]["unstated_cents"] == 700
+    assert cells["till"]["top_till"] is None
