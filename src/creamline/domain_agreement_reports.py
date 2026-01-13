@@ -25,8 +25,7 @@ from creamline.summaries import (
     pick,
     records_by_code,
 )
-from creamline.units import apply_bp, date_of, ratio_bp
-from creamline.units import int_field as _int
+from creamline.units import apply_bp, date_of, int_field, ratio_bp
 
 
 def _spend_by_vendor_window(store: Store, agreements: list[Record]) -> dict[str, int]:
@@ -51,16 +50,16 @@ def _spend_by_vendor_window(store: Store, agreements: list[Record]) -> dict[str,
 def _agreement_row(row: Record, pending: list[Record], spend: int, on: date) -> dict[str, object]:
     ends = date_of(row["ends_on"]) or on
     overdue = [item for item in pending if str(item["due_on"]) < on.isoformat()]
-    minimum = _int(row, "minimum_spend_cents")
+    minimum = int_field(row, "minimum_spend_cents")
     return {
         "agreement": row["code"],
         **pick(row, "vendor", "title", "ends_on"),
         "days_to_expiry": (ends - on).days,
-        "expiry_inside_notice": (ends - on).days <= _int(row, "notice_days"),
+        "expiry_inside_notice": (ends - on).days <= int_field(row, "notice_days"),
         "spend_cents": spend,
         "minimum_spend_cents": minimum,
         "minimum_met_bp": ratio_bp(spend, minimum) if minimum else 0,
-        "rebate_accrued_cents": apply_bp(spend, _int(row, "rebate_bp")),
+        "rebate_accrued_cents": apply_bp(spend, int_field(row, "rebate_bp")),
         "pending_milestones": len(pending),
         "overdue_milestones": [item["code"] for item in overdue],
     }
@@ -96,7 +95,7 @@ def agreement_register(store: Store, today: date) -> dict[str, object]:
 
 def _tender_row(tender: Record, tender_bids: list[Record]) -> dict[str, object]:
     bids = [row for row in tender_bids if row["status"] in ("submitted", "shortlisted", "awarded")]
-    prices = sorted(_int(row, "unit_price_cents") for row in bids)
+    prices = sorted(int_field(row, "unit_price_cents") for row in bids)
     winner = next((row for row in bids if row["status"] == "awarded"), None)
     return {
         "tender": tender["code"],
@@ -108,9 +107,11 @@ def _tender_row(tender: Record, tender_bids: list[Record]) -> dict[str, object]:
         if len(prices) > 1 and prices[0]
         else 0,
         "winner": winner["vendor"] if winner else None,
-        "winning_cents": _int(winner, "unit_price_cents") if winner else 0,
+        "winning_cents": int_field(winner, "unit_price_cents") if winner else 0,
         "estimated_value_cents": (
-            _int(winner, "unit_price_cents") * _int(tender, "estimated_units") if winner else 0
+            int_field(winner, "unit_price_cents") * int_field(tender, "estimated_units")
+            if winner
+            else 0
         ),
     }
 
@@ -146,14 +147,14 @@ def _vendor_audit_row(code: str, audit: Record | None, today: date) -> dict[str,
             "next_due_on": None,
         }
     audited = date_of(audit["audited_on"]) or today
-    next_due = audited + timedelta(days=reaudit_interval_days(_int(audit, "score_bp")))
+    next_due = audited + timedelta(days=reaudit_interval_days(int_field(audit, "score_bp")))
     return {
         "vendor": code,
         "audited": True,
         "audited_on": audit["audited_on"],
-        "score_bp": _int(audit, "score_bp"),
-        "weak": _int(audit, "score_bp") < WEAK_SCORE_BP,
-        "findings_count": _int(audit, "findings_count"),
+        "score_bp": int_field(audit, "score_bp"),
+        "weak": int_field(audit, "score_bp") < WEAK_SCORE_BP,
+        "findings_count": int_field(audit, "findings_count"),
         "next_due_on": next_due.isoformat(),
         "overdue": next_due < today,
     }

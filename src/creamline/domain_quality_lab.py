@@ -27,8 +27,7 @@ from creamline.summaries import (
     pick,
     ratio_bp_or_none,
 )
-from creamline.units import int_field as _int
-from creamline.units import ratio_bp
+from creamline.units import int_field, ratio_bp
 
 Z_QUESTIONABLE_MILLI = 2000
 Z_ACTION_MILLI = 3000
@@ -79,14 +78,16 @@ def repeat_rows(
 
 def _proficiency_validate(store: Store, values: Record, existing: Record | None) -> None:
     expected = expected_z_milli(
-        _int(values, "assigned_milli"), _int(values, "measured_milli"), _int(values, "sd_milli")
+        int_field(values, "assigned_milli"),
+        int_field(values, "measured_milli"),
+        int_field(values, "sd_milli"),
     )
-    if abs(_int(values, "z_score_milli") - expected) > 1:
+    if abs(int_field(values, "z_score_milli") - expected) > 1:
         raise ValidationError(
             "lab_proficiency_z_mismatch",
-            f"measured {_int(values, 'measured_milli')} against assigned "
-            f"{_int(values, 'assigned_milli')} with sd {_int(values, 'sd_milli')} "
-            f"is z {expected} milli, not {_int(values, 'z_score_milli')}",
+            f"measured {int_field(values, 'measured_milli')} against assigned "
+            f"{int_field(values, 'assigned_milli')} with sd {int_field(values, 'sd_milli')} "
+            f"is z {expected} milli, not {int_field(values, 'z_score_milli')}",
         )
     store.require_unique(
         "lab_proficiency",
@@ -149,7 +150,7 @@ def _proof_before_transition(store: Store, record: Record, target: str, actor: s
             ("allergen", "allergens_declared"),
             ("nutrition", "nutrition_declared"),
         )
-        if not _int(record, field)
+        if not int_field(record, field)
     ]
     if missing:
         raise conflict(
@@ -172,17 +173,17 @@ def lab_quality_report(store: Store, period: str) -> dict[str, object]:
     questionable = [
         row
         for row in proficiency
-        if Z_QUESTIONABLE_MILLI < abs(_int(row, "z_score_milli")) <= Z_ACTION_MILLI
+        if Z_QUESTIONABLE_MILLI < abs(int_field(row, "z_score_milli")) <= Z_ACTION_MILLI
     ]
-    action = [row for row in proficiency if abs(_int(row, "z_score_milli")) > Z_ACTION_MILLI]
+    action = [row for row in proficiency if abs(int_field(row, "z_score_milli")) > Z_ACTION_MILLI]
     failed_checks = [
         row
         for row in checks
-        if abs(_int(row, "reading_milli") - _int(row, "reference_milli"))
-        > _int(row, "tolerance_milli")
+        if abs(int_field(row, "reading_milli") - int_field(row, "reference_milli"))
+        > int_field(row, "tolerance_milli")
     ]
     drift_by_instrument = {
-        name: _int(row, "reading_milli") - _int(row, "reference_milli")
+        name: int_field(row, "reading_milli") - int_field(row, "reference_milli")
         for name, row in latest_by(checks, "instrument", "checked_on", "code").items()
     }
     failed_swabs = [row for row in swabs if row["result"] == "fail"]
@@ -190,11 +191,11 @@ def lab_quality_report(store: Store, period: str) -> dict[str, object]:
         {
             "result": row["code"],
             **pick(row, "sample_reference", "organism", "sampled_on"),
-            "count_cfu": _int(row, "count_cfu"),
-            "limit_cfu": _int(row, "limit_cfu"),
+            "count_cfu": int_field(row, "count_cfu"),
+            "limit_cfu": int_field(row, "limit_cfu"),
         }
         for row in sorted(micro, key=lambda item: str(item["sampled_on"]))
-        if _int(row, "count_cfu") > _int(row, "limit_cfu")
+        if int_field(row, "count_cfu") > int_field(row, "limit_cfu")
     ]
     return period_report(
         period,
@@ -203,7 +204,7 @@ def lab_quality_report(store: Store, period: str) -> dict[str, object]:
             {
                 "result": row["code"],
                 "analyte": row["analyte"],
-                "z_score_milli": _int(row, "z_score_milli"),
+                "z_score_milli": int_field(row, "z_score_milli"),
             }
             for row in questionable
         ],
@@ -211,7 +212,7 @@ def lab_quality_report(store: Store, period: str) -> dict[str, object]:
             {
                 "result": row["code"],
                 "analyte": row["analyte"],
-                "z_score_milli": _int(row, "z_score_milli"),
+                "z_score_milli": int_field(row, "z_score_milli"),
             }
             for row in action
         ],
@@ -238,16 +239,18 @@ def label_proof_report(store: Store, today: date) -> dict[str, object]:
         if row["status"] != "approved":
             continue
         current = approved.get(str(row["product_name"]))
-        if current is None or _int(row, "label_version") > _int(current, "label_version"):
+        if current is None or int_field(row, "label_version") > int_field(current, "label_version"):
             approved[str(row["product_name"])] = row
     drafts = grouped_by(proofs, "product_name", where=lambda row: row["status"] == "draft")
     products = [
         {
             "product_name": product,
             "approved_version": (
-                _int(approved[product], "label_version") if product in approved else 0
+                int_field(approved[product], "label_version") if product in approved else 0
             ),
-            "draft_versions": sorted(_int(row, "label_version") for row in drafts.get(product, [])),
+            "draft_versions": sorted(
+                int_field(row, "label_version") for row in drafts.get(product, [])
+            ),
         }
         for product in sorted({str(row["product_name"]) for row in proofs})
     ]

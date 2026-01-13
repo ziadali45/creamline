@@ -14,8 +14,7 @@ from creamline.errors import ValidationError
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import as_of_report, code_list, due_within, pick
-from creamline.units import date_of, period_bounds, ratio_bp
-from creamline.units import int_field as _int
+from creamline.units import date_of, int_field, period_bounds, ratio_bp
 
 LIVE_STATEMENT = ("draft", "issued", "acknowledged", "disputed")
 _SCHEDULE_ROW = (
@@ -65,17 +64,20 @@ def _schedule_transition(store: Store, record: Record, target: str, actor: str) 
 
 def _levy_validate(store: Store, values: Record, existing: Record | None) -> None:
     period_bounds(str(values.get("period") or ""))
-    loads, distance = _int(values, "loads"), _int(values, "distance_km")
-    rate = _int(values, "rate_cents_per_load_km")
-    amount, expected = _int(values, "amount_cents"), loads * distance * rate
+    loads, distance = int_field(values, "loads"), int_field(values, "distance_km")
+    rate = int_field(values, "rate_cents_per_load_km")
+    amount, expected = int_field(values, "amount_cents"), loads * distance * rate
     detail = f"for {loads} loads over {distance}km at {rate}c/load-km"
     _reconcile("transport_levy_unreconciled", "amount", amount, expected, detail)
 
 
 def _forecast_validate(store: Store, values: Record, existing: Record | None) -> None:
     period_bounds(str(values.get("period") or ""))
-    volume, price = _int(values, "forecast_volume_ml"), _int(values, "price_cents_per_litre")
-    actual, expected = _int(values, "forecast_cents"), (volume * price + 500) // 1000
+    volume, price = (
+        int_field(values, "forecast_volume_ml"),
+        int_field(values, "price_cents_per_litre"),
+    )
+    actual, expected = int_field(values, "forecast_cents"), (volume * price + 500) // 1000
     detail = f"for {volume}ml at {price}c/litre"
     _reconcile("payment_forecast_unreconciled", "forecast", actual, expected, detail)
     if values.get("status") != "void":
@@ -97,11 +99,11 @@ def _forecast_validate(store: Store, values: Record, existing: Record | None) ->
 def _statement_validate(store: Store, values: Record, existing: Record | None) -> None:
     period_bounds(str(values.get("period") or ""))
     parts = {
-        name: _int(values, f"{name}_cents")
+        name: int_field(values, f"{name}_cents")
         for name in ("opening", "gross", "deductions", "bonuses", "levies", "paid")
     }
     closing = sum(s * v for s, v in zip((1, 1, -1, 1, -1, -1), parts.values(), strict=True))
-    actual, detail = _int(values, "closing_cents"), f"from {parts}"
+    actual, detail = int_field(values, "closing_cents"), f"from {parts}"
     _reconcile("supplier_statement_unreconciled", "closing", actual, closing, detail)
     if values.get("status") in (None, *LIVE_STATEMENT):
         store.require_unique(
@@ -155,7 +157,7 @@ def price_schedule_report(store: Store, today: date) -> dict[str, object]:
     }
     expiring = due_within(approved, "effective_to", today, 30)
     expiring.sort(key=lambda row: str(row["effective_to"]))
-    seasonal = [_int(row, "seasonal_adjustment_bp") for row in current.values()]
+    seasonal = [int_field(row, "seasonal_adjustment_bp") for row in current.values()]
     suppliers = store.all_records("supplier", filters={"status": "active"})
     active = code_list(suppliers)
     return as_of_report(

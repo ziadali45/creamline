@@ -11,8 +11,7 @@ from __future__ import annotations
 from creamline.declarations import Record
 from creamline.store_api import Store
 from creamline.summaries import grouped_by, period_report, pick, sum_by
-from creamline.units import int_field as _int
-from creamline.units import period_bounds, ratio_bp
+from creamline.units import int_field, period_bounds, ratio_bp
 
 _STATEMENT_ROW = (
     "supplier",
@@ -41,8 +40,8 @@ def _variance_bp(actual: int, expected: int) -> int:
 
 
 def _forecast_row(item: Record, net: int, volume: int) -> dict[str, object]:
-    forecast_cents = _int(item, "forecast_cents")
-    forecast_volume = _int(item, "forecast_volume_ml")
+    forecast_cents = int_field(item, "forecast_cents")
+    forecast_volume = int_field(item, "forecast_volume_ml")
     return {
         **pick(item, "basis", "forecast_cents", "forecast_volume_ml"),
         "actual_net_cents": net,
@@ -67,9 +66,9 @@ def _statement_row(
         "statement": row["code"],
         **pick(row, *_STATEMENT_ROW),
         "line_gross_cents": gross_by.get(supplier, 0),
-        "gross_variance_cents": _int(row, "gross_cents") - gross_by.get(supplier, 0),
+        "gross_variance_cents": int_field(row, "gross_cents") - gross_by.get(supplier, 0),
         "levy_total_cents": levy_by.get(supplier, 0),
-        "levies_variance_cents": _int(row, "levies_cents") - levy_by.get(supplier, 0),
+        "levies_variance_cents": int_field(row, "levies_cents") - levy_by.get(supplier, 0),
         "line_net_cents": net,
         "line_volume_ml": volume,
         "forecasts": [_forecast_row(item, net, volume) for item in forecasts.get(supplier, [])],
@@ -111,7 +110,7 @@ def supplier_statement_report(store: Store, period: str) -> dict[str, object]:
     )
     rows = sorted(joined, key=lambda item: str(item["supplier"]))
     forecast_cents = sum(
-        _int(item, "forecast_cents")
+        int_field(item, "forecast_cents")
         for row in statements
         for item in forecasts.get(str(row["supplier"]), [])
     )

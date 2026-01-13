@@ -34,8 +34,7 @@ from creamline.summaries import (
     sorted_codes,
     sorted_counts,
 )
-from creamline.units import date_of, mean_of, per_of, period_bounds
-from creamline.units import int_field as _num
+from creamline.units import date_of, int_field, mean_of, per_of, period_bounds
 
 _BASIS = {
     "cohort": "start-dated in period per section; status read as it stands now",
@@ -106,13 +105,13 @@ def _retained(store: Store, rows: list[Record], period: str, end: date) -> dict[
     covered = [r for r in lots if str(r["code"]) in sampled_lots]
     return {
         "samples": len(rows),
-        "grams": sum(_num(r, "quantity_grams") for r in rows),
+        "grams": sum(int_field(r, "quantity_grams") for r in rows),
         "by_status": sorted_counts(rows, "status"),
         "retention_days": distribution(
             _days(r, "sampled_on", date_of(r["retain_until"]) or end) for r in rows
         ),
         "overdue_at_period_end_codes": sorted_codes(overdue),
-        "overdue_grams": sum(_num(r, "quantity_grams") for r in overdue),
+        "overdue_grams": sum(int_field(r, "quantity_grams") for r in overdue),
         "expiring_within_30d_after_end_codes": sorted(
             str(r["code"])
             for r in held
@@ -135,24 +134,26 @@ def _shelf_life(rows: list[Record], end: date) -> dict[str, object]:
     overdue = [
         r
         for r in running
-        if (date_of(r["started_on"]) or end) + timedelta(days=_num(r, "target_days")) < end
+        if (date_of(r["started_on"]) or end) + timedelta(days=int_field(r, "target_days")) < end
     ]
     proven: dict[str, int] = {}
     for row in passed:
         name = str(row["product_name"])
-        proven[name] = max(proven.get(name, 0), _num(row, "target_days"))
+        proven[name] = max(proven.get(name, 0), int_field(row, "target_days"))
     return {
         "trials": len(rows),
         "by_status": sorted_counts(rows, "status"),
         "pass_bp_of_concluded": ratio_bp_or_none(len(passed), len(passed) + len(failed)),
-        "target_days": distribution(_num(r, "target_days") for r in rows),
-        "packs_tested": sum(_num(r, "packs_tested") for r in rows),
-        "storage_mdeg": distribution(_num(r, "storage_mdeg") for r in rows if r["storage_mdeg"]),
+        "target_days": distribution(int_field(r, "target_days") for r in rows),
+        "packs_tested": sum(int_field(r, "packs_tested") for r in rows),
+        "storage_mdeg": distribution(
+            int_field(r, "storage_mdeg") for r in rows if r["storage_mdeg"]
+        ),
         "storage_unstated": sum(1 for r in rows if not r["storage_mdeg"]),
         "running_overdue_to_conclude_codes": sorted_codes(overdue),
         "max_overdue_days": max(
             (
-                (end - (date_of(r["started_on"]) or end)).days - _num(r, "target_days")
+                (end - (date_of(r["started_on"]) or end)).days - int_field(r, "target_days")
                 for r in overdue
             ),
             default=None,
@@ -172,7 +173,7 @@ def _label_proofs(store: Store, rows: list[Record], end: date) -> dict[str, obje
     latest_version: dict[str, int] = {}
     for row in rows:
         name = str(row["product_name"])
-        latest_version[name] = max(latest_version.get(name, 0), _num(row, "label_version"))
+        latest_version[name] = max(latest_version.get(name, 0), int_field(row, "label_version"))
     return {
         "proofs": len(rows),
         "by_status": sorted_counts(rows, "status"),
@@ -183,8 +184,8 @@ def _label_proofs(store: Store, rows: list[Record], end: date) -> dict[str, obje
         "draft_register_over_30d_codes": sorted(
             str(r["code"]) for r in drafts if _days(r, "proofed_on", end) > 30
         ),
-        "missing_allergen_panel": sum(1 for r in rows if not _num(r, "allergens_declared")),
-        "missing_nutrition_panel": sum(1 for r in rows if not _num(r, "nutrition_declared")),
+        "missing_allergen_panel": sum(1 for r in rows if not int_field(r, "allergens_declared")),
+        "missing_nutrition_panel": sum(1 for r in rows if not int_field(r, "nutrition_declared")),
         "by_proofer": bench_cells(
             rows, lambda r: str(r["proofed_by"]), lambda r: r["status"] == "rejected"
         ),
@@ -202,20 +203,20 @@ def _sensory(store: Store, panels: list[Record]) -> dict[str, object]:
         for r in store.all_records("sensory_score")
         if r["status"] == "recorded" and str(r["panel"]) in held_codes
     ]
-    expected = sum(_num(r, "panellists") for r in held) * len(ATTRIBUTES)
+    expected = sum(int_field(r, "panellists") for r in held) * len(ATTRIBUTES)
     by_attribute: dict[str, dict[str, object]] = {}
     for name in ATTRIBUTES:
-        values = [_num(r, "score") for r in scores if r["attribute"] == name]
+        values = [int_field(r, "score") for r in scores if r["attribute"] == name]
         by_attribute[name] = {
             "scores": len(values),
             "mean_tenths": per_of(sum(values), len(values), 10),
             "spread": distribution(values),
             "low_scores_at_most_40": sum(1 for value in values if value <= 40),
         }
-    overall_tenths = per_of(sum(_num(r, "score") for r in scores), len(scores), 10)
+    overall_tenths = per_of(sum(int_field(r, "score") for r in scores), len(scores), 10)
     panellists: dict[str, dict[str, object]] = {}
     for name, group in sorted(grouped_by(scores, "panellist").items()):
-        mean_tenths = sum(_num(r, "score") for r in group) * 10 // len(group)
+        mean_tenths = sum(int_field(r, "score") for r in group) * 10 // len(group)
         panellists[name] = {
             "scores": len(group),
             "mean_tenths": mean_tenths,
@@ -236,7 +237,7 @@ def _sensory(store: Store, panels: list[Record]) -> dict[str, object]:
         "scores_per_held_panel": distribution(per_panel.get(code, 0) for code in held_codes),
         "overall_mean_tenths": overall_tenths,
         "low_score_bp": ratio_bp_or_none(
-            sum(1 for r in scores if _num(r, "score") <= 40), len(scores)
+            sum(1 for r in scores if int_field(r, "score") <= 40), len(scores)
         ),
         "by_attribute": by_attribute,
         "by_panellist": panellists,

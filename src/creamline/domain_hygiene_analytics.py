@@ -36,8 +36,7 @@ from creamline.summaries import (
     sum_by,
     top_of,
 )
-from creamline.units import date_of, delta_or_none, period_bounds, previous_period
-from creamline.units import int_field as _int
+from creamline.units import date_of, delta_or_none, int_field, period_bounds, previous_period
 
 _BASIS = {
     "swabs": "swabbed in period, void beside; pass flag tied to limit by validator",
@@ -55,7 +54,7 @@ _GAPS = dict.fromkeys(("swab_operator", "cleaning_duration_minutes",
 
 def _margin_bp(row: Record) -> int:
     """Reading as basis points of its limit; the limit is at least 1."""
-    return ratio_bp_or_none(_int(row, "rlu"), _int(row, "limit_rlu")) or 0
+    return ratio_bp_or_none(int_field(row, "rlu"), int_field(row, "limit_rlu")) or 0
 
 
 def _age_days(end: date, row: Record, field: str) -> int | None:
@@ -76,7 +75,7 @@ def _swab_cell(group: list[Record]) -> dict[str, object]:
     return {
         "swabs": len(group), "passed": passed, "failures": len(group) - passed,
         "pass_bp": ratio_bp_or_none(passed, len(group)),
-        "max_rlu": max(_int(row, "rlu") for row in group),
+        "max_rlu": max(int_field(row, "rlu") for row in group),
         "repeat_failure": len(group) - passed >= 2,
     }  # fmt: skip
 
@@ -107,7 +106,7 @@ def _swab_figures(store: Store, period: str) -> dict[str, object]:
             name for name, group in by_surface.items()
             if sum(1 for row in group if not row["passed"]) >= 2
         ),
-        "rlu": distribution(_int(row, "rlu") for row in live),
+        "rlu": distribution(int_field(row, "rlu") for row in live),
         "margin_to_limit_bp": distribution(_margin_bp(row) for row in live),
         "near_limit_passes": codes_where(passed, lambda r: _margin_bp(r) >= _NEAR_LIMIT_BP),
         "failures": [
@@ -183,15 +182,19 @@ def _changeover_figures(store: Store, period: str, end: date) -> dict[str, objec
 
 
 def _pest_cell(group: list[Record]) -> dict[str, object]:
-    checked = sum(_int(row, "bait_stations_checked") for row in group)
-    installed = sum(_int(row, "bait_stations_total") for row in group)
+    checked = sum(int_field(row, "bait_stations_checked") for row in group)
+    installed = sum(int_field(row, "bait_stations_total") for row in group)
     latest = max(group, key=lambda row: str(row["visited_on"]))
     return {
-        "visits": len(group), "findings": sum(_int(row, "findings") for row in group),
+        "visits": len(group), "findings": sum(int_field(row, "findings") for row in group),
         "stations_checked": checked, "stations_installed": installed,
         "coverage_bp": ratio_bp_or_none(checked, installed),
         "last_visited_on": latest["visited_on"], "next_due_on": latest["next_due_on"],
     }  # fmt: skip
+
+
+def _partial_coverage(row: Record) -> bool:
+    return int_field(row, "bait_stations_checked") < int_field(row, "bait_stations_total")
 
 
 def _pest_figures(store: Store, period: str, end: date) -> dict[str, object]:
@@ -200,12 +203,12 @@ def _pest_figures(store: Store, period: str, end: date) -> dict[str, object]:
     every = _live(store.all_records("pest_control_visit"))
     coverage = [
         bp for row in live
-        if (bp := ratio_bp_or_none(_int(row, "bait_stations_checked"),
-                                   _int(row, "bait_stations_total"))) is not None
+        if (bp := ratio_bp_or_none(int_field(row, "bait_stations_checked"),
+                                   int_field(row, "bait_stations_total"))) is not None
     ]  # fmt: skip
-    checked = sum(_int(row, "bait_stations_checked") for row in live)
-    installed = sum(_int(row, "bait_stations_total") for row in live)
-    findings = sum(_int(row, "findings") for row in live)
+    checked = sum(int_field(row, "bait_stations_checked") for row in live)
+    installed = sum(int_field(row, "bait_stations_total") for row in live)
+    findings = sum(int_field(row, "findings") for row in live)
     intervals = [(due - visited).days for row in live
                  if (visited := date_of(row["visited_on"]))
                  and (due := date_of(row["next_due_on"]))]  # fmt: skip
@@ -217,10 +220,10 @@ def _pest_figures(store: Store, period: str, end: date) -> dict[str, object]:
     lapsed = [row for row in live if str(row["next_due_on"]) <= end.isoformat()
               and latest.get(str(row["area"])) == str(row["visited_on"])]  # fmt: skip
     previous = in_period(every, "visited_on", previous_period(period))
-    previous_findings = sum(_int(row, "findings") for row in previous)
+    previous_findings = sum(int_field(row, "findings") for row in previous)
     previous_coverage = ratio_bp_or_none(
-        sum(_int(row, "bait_stations_checked") for row in previous),
-        sum(_int(row, "bait_stations_total") for row in previous),
+        sum(int_field(row, "bait_stations_checked") for row in previous),
+        sum(int_field(row, "bait_stations_total") for row in previous),
     )
     coverage_bp = ratio_bp_or_none(checked, installed)
     providers = sorted_counts(live, "provider", missing="unstated")
@@ -239,14 +242,12 @@ def _pest_figures(store: Store, period: str, end: date) -> dict[str, object]:
         "visit_coverage_bp": distribution(coverage),
         "full_coverage_visits": sum(
             1 for row in live
-            if _int(row, "bait_stations_checked") == _int(row, "bait_stations_total")
+            if int_field(row, "bait_stations_checked") == int_field(row, "bait_stations_total")
         ),
-        "partial_coverage": codes_where(
-            live, lambda r: _int(r, "bait_stations_checked") < _int(r, "bait_stations_total")
-        ),
+        "partial_coverage": codes_where(live, _partial_coverage),
         "findings": findings,
-        "findings_per_visit": distribution(_int(row, "findings") for row in live),
-        "visits_with_findings": sum(1 for row in live if _int(row, "findings")),
+        "findings_per_visit": distribution(int_field(row, "findings") for row in live),
+        "visits_with_findings": sum(1 for row in live if int_field(row, "findings")),
         "findings_per_100_checked": findings * 100 // checked if checked else None,
         "interval_days": distribution(intervals),
         "lapsed_in_period": [

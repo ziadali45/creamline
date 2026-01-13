@@ -26,14 +26,13 @@ from creamline.summaries import (
     period_rows,
     records_by_code,
 )
-from creamline.units import int_field as _int
-from creamline.units import ratio_bp
+from creamline.units import int_field, ratio_bp
 
 UNACCOUNTED_FLAG_BP = 1000
 
 
 def _result_row(result: Record, consent: Record) -> dict[str, object]:
-    measured, limit = _int(result, "measured_value"), _int(consent, "limit_max")
+    measured, limit = int_field(result, "measured_value"), int_field(consent, "limit_max")
     return {
         "parameter": consent["parameter"],
         "result": result["code"],
@@ -93,10 +92,10 @@ def water_balance_report(store: Store, period: str) -> dict[str, object]:
         key=lambda row: str(row["period"]),
     )
     current = next((row for row in balances if row["period"] == period), None)
-    intake = _int(current, "intake_ml") if current else 0
+    intake = int_field(current, "intake_ml") if current else 0
     shares = (
         {
-            field: ratio_bp(_int(current, field), intake) if intake else 0
+            field: ratio_bp(int_field(current, field), intake) if intake else 0
             for field in (*BALANCE_USES, "unaccounted_ml")
         }
         if current is not None
@@ -105,10 +104,12 @@ def water_balance_report(store: Store, period: str) -> dict[str, object]:
     trend = [
         {
             "period": row["period"],
-            "intake_ml": _int(row, "intake_ml"),
-            "unaccounted_ml": _int(row, "unaccounted_ml"),
-            "unaccounted_bp": ratio_bp(_int(row, "unaccounted_ml"), _int(row, "intake_ml"))
-            if _int(row, "intake_ml")
+            "intake_ml": int_field(row, "intake_ml"),
+            "unaccounted_ml": int_field(row, "unaccounted_ml"),
+            "unaccounted_bp": ratio_bp(
+                int_field(row, "unaccounted_ml"), int_field(row, "intake_ml")
+            )
+            if int_field(row, "intake_ml")
             else 0,
         }
         for row in balances
@@ -124,15 +125,15 @@ def water_balance_report(store: Store, period: str) -> dict[str, object]:
 
 
 def _bill_row(bill: Record, contract: Record, period: str) -> dict[str, object]:
-    expected = expected_bill_cents(contract, period, _int(bill, "units"))
-    variance = _int(bill, "billed_cents") - expected
+    expected = expected_bill_cents(contract, period, int_field(bill, "units"))
+    variance = int_field(bill, "billed_cents") - expected
     return {
         "bill": bill["code"],
         "contract": bill["contract"],
         "supplier": contract["supplier_name"],
         "utility": contract["utility"],
-        "units": _int(bill, "units"),
-        "billed_cents": _int(bill, "billed_cents"),
+        "units": int_field(bill, "units"),
+        "billed_cents": int_field(bill, "billed_cents"),
         "expected_cents": expected,
         "variance_cents": variance,
         "variance_bp": ratio_bp(abs(variance), expected) if expected else 0,
@@ -164,14 +165,14 @@ def utility_bill_report(store: Store, period: str) -> dict[str, object]:
 
 
 def _peak_row(utility: str, rows: list[Record]) -> dict[str, object]:
-    highest = max(rows, key=lambda row: _int(row, "peak_units"))
+    highest = max(rows, key=lambda row: int_field(row, "peak_units"))
     return {
         "utility": utility,
         "peak_days": len(rows),
-        "highest_peak_units": _int(highest, "peak_units"),
+        "highest_peak_units": int_field(highest, "peak_units"),
         "highest_on": highest["occurred_on"],
-        "peak_minutes": sum(_int(row, "duration_minutes") for row in rows),
-        "average_peak_units": sum(_int(row, "peak_units") for row in rows) // len(rows),
+        "peak_minutes": sum(int_field(row, "duration_minutes") for row in rows),
+        "average_peak_units": sum(int_field(row, "peak_units") for row in rows) // len(rows),
     }
 
 

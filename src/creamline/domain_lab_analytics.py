@@ -35,8 +35,7 @@ from creamline.summaries import (
     period_rows,
     ratio_bp_or_none,
 )
-from creamline.units import date_of, mean_of, period_bounds, previous_period
-from creamline.units import int_field as _num
+from creamline.units import date_of, int_field, mean_of, period_bounds, previous_period
 
 _BASIS = {
     "cohort": "recorded rows dated in period per bench; voided counted apart",
@@ -52,7 +51,8 @@ def _lab(row: Record) -> str:
 
 def _known_heads(rows: list[Record]) -> list[tuple[str, int]]:
     pairs = (
-        (str(r["code"]), headroom_bp(_num(r, "result_milli"), _num(r, "limit_milli"))) for r in rows
+        (str(r["code"]), headroom_bp(int_field(r, "result_milli"), int_field(r, "limit_milli")))
+        for r in rows
     )
     return [(code, head) for code, head in pairs if head is not None]
 
@@ -84,24 +84,26 @@ def _composition(rows: list[Record]) -> dict[str, object]:
 
 def _micro(rows: list[Record]) -> dict[str, object]:
     def exceeded(row: Record) -> bool:
-        return _num(row, "count_cfu") > _num(row, "limit_cfu")
+        return int_field(row, "count_cfu") > int_field(row, "limit_cfu")
 
     over = [row for row in rows if exceeded(row)]
     by_organism = bench_cells(rows, lambda row: str(row["organism"]), exceeded)
     for name, group in grouped_by(rows, "organism").items():
-        counts = [_num(row, "count_cfu") for row in group]
+        counts = [int_field(row, "count_cfu") for row in group]
         by_organism[name]["max_count_cfu"] = max(counts)
         by_organism[name]["mean_count_cfu"] = sum(counts) // len(counts)
     return {
         **bench_cell(rows, exceeded),
-        "excess_cfu": distribution(_num(row, "count_cfu") - _num(row, "limit_cfu") for row in over),
+        "excess_cfu": distribution(
+            int_field(row, "count_cfu") - int_field(row, "limit_cfu") for row in over
+        ),
         "utilisation_bp": distribution(
-            _num(row, "count_cfu") * 10000 // _num(row, "limit_cfu")
+            int_field(row, "count_cfu") * 10000 // int_field(row, "limit_cfu")
             for row in rows
-            if _num(row, "limit_cfu") > 0
+            if int_field(row, "limit_cfu") > 0
         ),
         "zero_limit_exceedance_codes": sorted(
-            str(r["code"]) for r in over if not _num(r, "limit_cfu")
+            str(r["code"]) for r in over if not int_field(r, "limit_cfu")
         ),
         "pathogen_exceedance_codes": sorted(
             str(r["code"]) for r in over if r["organism"] in ("listeria", "salmonella")
@@ -109,9 +111,9 @@ def _micro(rows: list[Record]) -> dict[str, object]:
         "near_limit_codes": sorted(
             str(r["code"])
             for r in rows
-            if _num(r, "limit_cfu") > 0
+            if int_field(r, "limit_cfu") > 0
             and not exceeded(r)
-            and _num(r, "count_cfu") * 10000 // _num(r, "limit_cfu") >= 8000
+            and int_field(r, "count_cfu") * 10000 // int_field(r, "limit_cfu") >= 8000
         ),
         "by_organism": by_organism,
         "by_lab": bench_cells(rows, _lab, exceeded),
@@ -121,32 +123,34 @@ def _micro(rows: list[Record]) -> dict[str, object]:
 
 def _proficiency(rows: list[Record]) -> dict[str, object]:
     def action(row: Record) -> bool:
-        return abs(_num(row, "z_score_milli")) > Z_ACTION_MILLI
+        return abs(int_field(row, "z_score_milli")) > Z_ACTION_MILLI
 
     by_analyte = bench_cells(rows, lambda row: str(row["analyte"]), action)
     for name, group in grouped_by(rows, "analyte").items():
         biases = [
-            (_num(r, "measured_milli") - _num(r, "assigned_milli"))
+            (int_field(r, "measured_milli") - int_field(r, "assigned_milli"))
             * 10000
-            // _num(r, "assigned_milli")
+            // int_field(r, "assigned_milli")
             for r in group
-            if _num(r, "assigned_milli") > 0
+            if int_field(r, "assigned_milli") > 0
         ]
-        by_analyte[name]["mean_z_milli"] = sum(_num(r, "z_score_milli") for r in group) // len(
+        by_analyte[name]["mean_z_milli"] = sum(int_field(r, "z_score_milli") for r in group) // len(
             group
         )
         by_analyte[name]["mean_relative_bias_bp"] = mean_of(biases)
     questionable = sum(
-        1 for r in rows if Z_QUESTIONABLE_MILLI < abs(_num(r, "z_score_milli")) <= Z_ACTION_MILLI
+        1
+        for r in rows
+        if Z_QUESTIONABLE_MILLI < abs(int_field(r, "z_score_milli")) <= Z_ACTION_MILLI
     )
     return {
         **bench_cell(rows, action),
         "questionable": questionable,
-        "z_milli": distribution(_num(row, "z_score_milli") for row in rows),
-        "abs_z_milli": distribution(abs(_num(row, "z_score_milli")) for row in rows),
+        "z_milli": distribution(int_field(row, "z_score_milli") for row in rows),
+        "abs_z_milli": distribution(abs(int_field(row, "z_score_milli")) for row in rows),
         "bias_signs": {
-            "positive": sum(1 for r in rows if _num(r, "z_score_milli") > 0),
-            "negative": sum(1 for r in rows if _num(r, "z_score_milli") < 0),
+            "positive": sum(1 for r in rows if int_field(r, "z_score_milli") > 0),
+            "negative": sum(1 for r in rows if int_field(r, "z_score_milli") < 0),
         },
         "by_analyte": by_analyte,
         "by_scheme": bench_cells(rows, lambda row: str(row["scheme"]), action),
@@ -154,12 +158,12 @@ def _proficiency(rows: list[Record]) -> dict[str, object]:
 
 
 def _deviation(row: Record) -> int:
-    return _num(row, "reading_milli") - _num(row, "reference_milli")
+    return int_field(row, "reading_milli") - int_field(row, "reference_milli")
 
 
 def _instruments(store: Store, rows: list[Record], end: date) -> dict[str, object]:
     def failed(row: Record) -> bool:
-        return abs(_deviation(row)) > _num(row, "tolerance_milli")
+        return abs(_deviation(row)) > int_field(row, "tolerance_milli")
 
     per_instrument: dict[str, dict[str, object]] = {}
     for name, group in sorted(grouped_by(rows, "instrument").items()):
@@ -192,9 +196,9 @@ def _instruments(store: Store, rows: list[Record], end: date) -> dict[str, objec
         **bench_cell(rows, failed),
         "deviation_milli": distribution(_deviation(row) for row in rows),
         "tolerance_utilisation_bp": distribution(
-            abs(_deviation(row)) * 10000 // _num(row, "tolerance_milli")
+            abs(_deviation(row)) * 10000 // int_field(row, "tolerance_milli")
             for row in rows
-            if _num(row, "tolerance_milli") > 0
+            if int_field(row, "tolerance_milli") > 0
         ),
         "per_instrument": per_instrument,
         "by_checker": bench_cells(
@@ -228,10 +232,14 @@ def _swabs(rows: list[Record]) -> dict[str, object]:
 
 _BENCHES = (
     ("composition_result", "sampled_on", lambda row: not row["within_spec"]),
-    ("micro_result", "sampled_on", lambda r: _num(r, "count_cfu") > _num(r, "limit_cfu")),
+    ("micro_result", "sampled_on", lambda r: int_field(r, "count_cfu") > int_field(r, "limit_cfu")),
     ("allergen_swab", "swabbed_on", lambda row: row["result"] == "fail"),
-    ("instrument_check", "checked_on", lambda r: abs(_deviation(r)) > _num(r, "tolerance_milli")),
-    ("lab_proficiency", "round_on", lambda r: abs(_num(r, "z_score_milli")) > Z_ACTION_MILLI),
+    (
+        "instrument_check",
+        "checked_on",
+        lambda r: abs(_deviation(r)) > int_field(r, "tolerance_milli"),
+    ),
+    ("lab_proficiency", "round_on", lambda r: abs(int_field(r, "z_score_milli")) > Z_ACTION_MILLI),
 )
 
 

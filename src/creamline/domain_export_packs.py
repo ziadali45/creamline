@@ -16,14 +16,14 @@ from creamline.errors import ValidationError, conflict
 from creamline.guards import require_status
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.units import int_field as _int
+from creamline.units import int_field
 
 LIVE_PACK_STATUSES = ("packed", "sealed", "opened")
 OPEN_PACK_STATUSES = ("packed", "opened")
 
 
 def _pack_validate(store: Store, values: Record, existing: Record | None) -> None:
-    gross, tare, net = (_int(values, f) for f in ("gross_grams", "tare_grams", "net_grams"))
+    gross, tare, net = (int_field(values, f) for f in ("gross_grams", "tare_grams", "net_grams"))
     if gross != tare + net:
         raise ValidationError(
             "export_pack_weight_identity",
@@ -49,12 +49,12 @@ def _pack_validate(store: Store, values: Record, existing: Record | None) -> Non
             )
         if pallet is not None:
             stacked = sum(
-                _int(row, "gross_grams")
+                int_field(row, "gross_grams")
                 for row in store.all_records("export_pack", filters={"pallet": pallet_code})
                 if row["status"] in LIVE_PACK_STATUSES
                 and (existing is None or row["code"] != existing["code"])
             )
-            if stacked + gross > _int(pallet, "max_load_grams"):
+            if stacked + gross > int_field(pallet, "max_load_grams"):
                 raise conflict(
                     "export_pallet_overloaded",
                     f"stacking {gross}g on {stacked}g exceeds pallet "
@@ -108,24 +108,26 @@ def _line_validate(store: Store, values: Record, existing: Record | None) -> Non
     require_status(
         pack, OPEN_PACK_STATUSES, "export_pack_not_open", "lines change only while the pack is open"
     )
-    line_weight = _int(values, "units") * _int(values, "unit_weight_grams")
+    line_weight = int_field(values, "units") * int_field(values, "unit_weight_grams")
     packed_weight = sum(
-        _int(row, "units") * _int(row, "unit_weight_grams")
+        int_field(row, "units") * int_field(row, "unit_weight_grams")
         for row in store.all_records("pack_line", filters={"pack": values.get("pack")})
         if row["status"] == "packed" and (existing is None or row["code"] != existing["code"])
     )
-    if packed_weight + line_weight > _int(pack, "net_grams"):
+    if packed_weight + line_weight > int_field(pack, "net_grams"):
         raise conflict(
             "pack_line_exceeds_net",
             f"line weight {line_weight}g on {packed_weight}g exceeds pack "
-            f"{pack['code']!r} net {_int(pack, 'net_grams')}g",
+            f"{pack['code']!r} net {int_field(pack, 'net_grams')}g",
         )
     lot = store.find("finished_lot", str(values.get("finished_lot")))
-    if lot is not None and _int(values, "unit_weight_grams") != _int(lot, "unit_weight_grams"):
+    if lot is not None and int_field(values, "unit_weight_grams") != int_field(
+        lot, "unit_weight_grams"
+    ):
         raise ValidationError(
             "pack_line_unit_weight",
-            f"unit weight {_int(values, 'unit_weight_grams')}g disagrees with lot "
-            f"{lot['code']!r} unit weight {_int(lot, 'unit_weight_grams')}g",
+            f"unit weight {int_field(values, 'unit_weight_grams')}g disagrees with lot "
+            f"{lot['code']!r} unit weight {int_field(lot, 'unit_weight_grams')}g",
         )
 
 
@@ -164,7 +166,7 @@ def _pallet_before_transition(store: Store, record: Record, target: str, actor: 
 
 
 def _inspection_validate(store: Store, values: Record, existing: Record | None) -> None:
-    defects = _int(values, "defect_count")
+    defects = int_field(values, "defect_count")
     if values.get("result") == "pass" and defects:
         raise ValidationError(
             "pack_inspection_pass_with_defects",

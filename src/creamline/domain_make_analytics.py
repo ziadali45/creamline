@@ -38,8 +38,7 @@ from creamline.summaries import (
     sorted_codes,
     sorted_counts,
 )
-from creamline.units import delta_bp, per_of, previous_period
-from creamline.units import int_field as _n
+from creamline.units import delta_bp, int_field, per_of, previous_period
 
 _BASIS = {
     "cohort": "vat_batch started_on in period; abandoned beside, sheets/steps joined by code",
@@ -139,7 +138,9 @@ def _sequence(sheets: list[Record], joined: list[Record]) -> dict[str, object]:
     sequence_gaps: list[str] = []
     complete = 0
     for sheet in sheets:
-        steps = sorted(by_sheet.get(str(sheet["code"]), []), key=lambda row: _n(row, "sequence"))
+        steps = sorted(
+            by_sheet.get(str(sheet["code"]), []), key=lambda row: int_field(row, "sequence")
+        )
         names = [str(row["step_name"]) for row in steps]
         missing = [name for name in MAKE_STEPS if name not in names]
         for name in missing:
@@ -153,7 +154,7 @@ def _sequence(sheets: list[Record], joined: list[Record]) -> dict[str, object]:
         canonical = [MAKE_STEPS.index(name) for name in names if name in MAKE_STEPS]
         if canonical != sorted(canonical):
             out_of_order.append(str(sheet["code"]))
-        positions = [_n(row, "sequence") for row in steps]
+        positions = [int_field(row, "sequence") for row in steps]
         if positions != list(range(1, len(positions) + 1)):
             sequence_gaps.append(str(sheet["code"]))
     return {
@@ -174,12 +175,16 @@ def _sequence(sheets: list[Record], joined: list[Record]) -> dict[str, object]:
 def _timing_detail(joined: list[Record]) -> dict[str, object]:
     """Per-step variance: overruns named, exact and unplanned apart."""
     done = done_steps(joined)
-    variances = [_n(row, "actual_minutes") - _n(row, "planned_minutes") for row in done]
-    overrun = [row for row in done if _n(row, "actual_minutes") > _n(row, "planned_minutes")]
+    variances = [
+        int_field(row, "actual_minutes") - int_field(row, "planned_minutes") for row in done
+    ]
+    overrun = [
+        row for row in done if int_field(row, "actual_minutes") > int_field(row, "planned_minutes")
+    ]
     ranked = sorted(
         overrun,
         key=lambda row: (
-            -(_n(row, "actual_minutes") - _n(row, "planned_minutes")),
+            -(int_field(row, "actual_minutes") - int_field(row, "planned_minutes")),
             str(row["code"]),
         ),
     )
@@ -193,12 +198,15 @@ def _timing_detail(joined: list[Record]) -> dict[str, object]:
                 "step": row["code"],
                 "sheet": row["sheet"],
                 "step_name": row["step_name"],
-                "overrun_minutes": _n(row, "actual_minutes") - _n(row, "planned_minutes"),
+                "overrun_minutes": int_field(row, "actual_minutes")
+                - int_field(row, "planned_minutes"),
             }
             for row in ranked[:5]
         ],
-        "done_without_plan": sorted_codes(done, lambda row: _n(row, "planned_minutes") == 0),
-        "done_without_actual": sorted_codes(done, lambda row: _n(row, "actual_minutes") == 0),
+        "done_without_plan": sorted_codes(done, lambda row: int_field(row, "planned_minutes") == 0),
+        "done_without_actual": sorted_codes(
+            done, lambda row: int_field(row, "actual_minutes") == 0
+        ),
         "skipped_step_names": sorted_counts(
             [row for row in joined if row["status"] == "skipped"], "step_name"
         ),
@@ -214,9 +222,11 @@ def _timing_detail(joined: list[Record]) -> dict[str, object]:
 def _readings(joined: list[Record]) -> dict[str, object]:
     """Temperature/pH coverage and spread over cohort steps."""
     temperatures = [
-        _n(row, "temperature_mdeg") for row in joined if row.get("temperature_mdeg") is not None
+        int_field(row, "temperature_mdeg")
+        for row in joined
+        if row.get("temperature_mdeg") is not None
     ]
-    ph_values = [_n(row, "ph_milli") for row in joined if row.get("ph_milli") is not None]
+    ph_values = [int_field(row, "ph_milli") for row in joined if row.get("ph_milli") is not None]
     return {
         "temperature_recorded": len(temperatures),
         "temperature_coverage_bp": ratio_bp_or_none(len(temperatures), len(joined)),

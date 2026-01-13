@@ -34,8 +34,7 @@ from creamline.summaries import (
     sorted_counts,
     sum_by,
 )
-from creamline.units import date_of, period_bounds
-from creamline.units import int_field as _num
+from creamline.units import date_of, int_field, period_bounds
 
 _BASIS = {
     "snapshot": "register as it stands, aged at the period end; "
@@ -92,18 +91,18 @@ def _actor_section(actors: list[Record], period: str, end: date) -> dict[str, ob
         "credentials_set_in_period": sum(
             1 for row in active if str(row["credential_set_on"] or "").startswith(period)
         ),
-        "must_rotate": codes_where(active, lambda row: bool(_num(row, "must_rotate"))),
+        "must_rotate": codes_where(active, lambda row: bool(int_field(row, "must_rotate"))),
         "locked_at_period_end": [
             {"code": row["code"], "locked_until": row["locked_until"]}
             for row in active
             if (until := _day(row["locked_until"])) is not None and until > end
         ],
-        "failed_attempts": distribution(_num(row, "failed_attempts") for row in active),
+        "failed_attempts": distribution(int_field(row, "failed_attempts") for row in active),
         "repeated_failures": ranked_by(
             [
-                {"code": row["code"], "failed_attempts": _num(row, "failed_attempts")}
+                {"code": row["code"], "failed_attempts": int_field(row, "failed_attempts")}
                 for row in active
-                if _num(row, "failed_attempts") >= 3
+                if int_field(row, "failed_attempts") >= 3
             ],
             "failed_attempts",
         ),
@@ -124,13 +123,14 @@ def _scope_cells(active: list[Record]) -> list[dict[str, object]]:
         {
             "scope": scope,
             "tokens": len(rows),
-            "uses": sum(_num(row, "use_count") for row in rows),
-            "never_used": sum(1 for row in rows if not _num(row, "use_count")),
+            "uses": sum(int_field(row, "use_count") for row in rows),
+            "never_used": sum(1 for row in rows if not int_field(row, "use_count")),
             "without_expiry": sum(1 for row in rows if not row["expires_on"]),
             "exhausted": sum(
                 1
                 for row in rows
-                if _num(row, "allowance") and _num(row, "use_count") >= _num(row, "allowance")
+                if int_field(row, "allowance")
+                and int_field(row, "use_count") >= int_field(row, "allowance")
             ),
         }
         for scope, rows in sorted(groups.items())
@@ -146,7 +146,7 @@ def _owner_rows(active: list[Record], owners: dict[str, Record]) -> list[dict[st
             "status": owners[owner]["status"] if owner in owners else None,
             "tokens": len(held),
             "elevated": count_where(held, "scope", ("write", "admin")),
-            "uses": sum(_num(row, "use_count") for row in held),
+            "uses": sum(int_field(row, "use_count") for row in held),
         }
         for owner, held in groups.items()
     ]
@@ -157,9 +157,9 @@ def _token_section(
     tokens: list[Record], owners: dict[str, Record], period: str, end: date
 ) -> dict[str, object]:
     active = active_rows(tokens)
-    finite = [row for row in active if _num(row, "allowance")]
+    finite = [row for row in active if int_field(row, "allowance")]
     utilisation = {
-        str(row["code"]): ratio_bp_or_none(_num(row, "use_count"), _num(row, "allowance"))
+        str(row["code"]): ratio_bp_or_none(int_field(row, "use_count"), int_field(row, "allowance"))
         for row in finite
     }
     last_used = aged_codes(active, "last_used_on", end, "days_since_use")
@@ -172,7 +172,7 @@ def _token_section(
         ),
         "without_purpose": codes_where(active, lambda row: not str(row["purpose"] or "").strip()),
         "exhausted": codes_where(
-            finite, lambda row: _num(row, "use_count") >= _num(row, "allowance")
+            finite, lambda row: int_field(row, "use_count") >= int_field(row, "allowance")
         ),
         "inactive_owner": codes_where(
             active,
@@ -191,7 +191,7 @@ def _token_section(
                 )
             ),
         ),
-        "never_used": codes_where(active, lambda row: not _num(row, "use_count")),
+        "never_used": codes_where(active, lambda row: not int_field(row, "use_count")),
         "stale_use": sorted(
             str(row["code"]) for row in last_used if int(str(row["days_since_use"])) > 90
         ),
@@ -239,8 +239,8 @@ def _token_section(
             for code, value in sorted(utilisation.items())
             if value is not None and 8000 <= value < 10000
         ],
-        "use_count": distribution(_num(row, "use_count") for row in active),
-        "total_uses": sum_by(active, "scope", lambda row: _num(row, "use_count")),
+        "use_count": distribution(int_field(row, "use_count") for row in active),
+        "total_uses": sum_by(active, "scope", lambda row: int_field(row, "use_count")),
         "never_used_share_bp": share_of(risk["never_used"], active),
         "days_since_last_use": distribution(int(str(row["days_since_use"])) for row in last_used),
         "last_used_in_period": sum(
