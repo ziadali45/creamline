@@ -51,8 +51,7 @@ from creamline.summaries import (
     sorted_codes,
     total_of,
 )
-from creamline.units import int_field as _n
-from creamline.units import per_of, period_bounds, previous_period
+from creamline.units import int_field, per_of, period_bounds, previous_period
 
 _BASIS = {
     "issued": "live cards with sold_on in period; void cards beside, never inside",
@@ -97,7 +96,7 @@ def _derived(card: Record, spends: list[Record], day: date) -> int:
     expires = card_day(card, "expires_on")
     if card["status"] == "expired" and expires is not None and expires <= day:
         return 0
-    return max(_n(card, "initial_cents") - spent_through(spends, day), 0)
+    return max(int_field(card, "initial_cents") - spent_through(spends, day), 0)
 
 
 def _closing_balances(
@@ -122,8 +121,8 @@ def _completing_codes(live: list[Record], by_card: dict[str, list[Record]]) -> s
         cumulative = 0
         for spend in _ordered(by_card.get(str(card["code"]), [])):
             before = cumulative
-            cumulative += _n(spend, "amount_cents")
-            if before < _n(card, "initial_cents") <= cumulative:
+            cumulative += int_field(spend, "amount_cents")
+            if before < int_field(card, "initial_cents") <= cumulative:
                 completing.add(str(spend["code"]))
     return completing
 
@@ -138,7 +137,7 @@ def _issued_section(issued: list[Record], voided: list[Record]) -> dict[str, obj
     return {
         "cards": len(issued),
         "issued_cents": cents,
-        "initial_cents": distribution(_n(card, "initial_cents") for card in issued),
+        "initial_cents": distribution(int_field(card, "initial_cents") for card in issued),
         "by_status": count_by(issued, "status"),
         "with_expiry": sum(1 for card in issued if card_day(card, "expires_on") is not None),
         "without_expiry": sum(1 for card in issued if card_day(card, "expires_on") is None),
@@ -175,7 +174,7 @@ def _redemption_section(
         "events": len(flow),
         "redeemed_cents": cents,
         "distinct_cards": len(per_card),
-        "amount_cents": distribution(_n(spend, "amount_cents") for spend in flow),
+        "amount_cents": distribution(int_field(spend, "amount_cents") for spend in flow),
         "mean_per_card_cents": per_of(cents, len(per_card)),
         "completing_events": len(done),
         "completing_cents": total_of(done, "amount_cents"),

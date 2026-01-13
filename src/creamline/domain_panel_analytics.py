@@ -32,11 +32,11 @@ from creamline.units import (
     WEEKDAYS,
     date_of,
     delta_or_none,
+    int_field,
     per_of,
     period_bounds,
     previous_period,
 )
-from creamline.units import int_field as _n
 
 _ASPECTS = ("appearance", "texture", "flavour")
 _BASIS = {"panels": "dated panel_on in period; cancelled beside, scheduled+held figured",
@@ -51,7 +51,7 @@ _GAPS = dict.fromkeys(("duration_minutes", "blind_tasting", "scorer_qualificatio
 
 
 def _total(row: Record) -> int:
-    return sum(_n(row, f"{aspect}_score") for aspect in _ASPECTS)
+    return sum(int_field(row, f"{aspect}_score") for aspect in _ASPECTS)
 
 
 def _mean_tenths(rows: list[Record]) -> int | None:
@@ -66,7 +66,7 @@ def _chair_cell(rows: list[Record], by_panel: dict[str, list[Record]]) -> dict[s
     own = [row for panel in rows for row in by_panel.get(str(panel["code"]), [])]
     return {"panels": len(rows), "held": count_where(rows, "status", "held"),
             "scheduled": count_where(rows, "status", "scheduled"),
-            "member_places": sum(_n(r, "member_count") for r in rows),
+            "member_places": sum(int_field(r, "member_count") for r in rows),
             "scores": len(own), "wheels": len(_distinct(own, "wheel")),
             "mean_score_tenths": _mean_tenths(own)}  # fmt: skip
 
@@ -79,7 +79,7 @@ def _completeness(live: list[Record], by_panel: dict[str, list[Record]]) -> dict
     full: list[str] = []
     for panel in live:
         rows = by_panel.get(str(panel["code"]), [])
-        members, scorers = _n(panel, "member_count"), _distinct(rows, "scorer")
+        members, scorers = int_field(panel, "member_count"), _distinct(rows, "scorer")
         wheels, code = _distinct(rows, "wheel"), str(panel["code"])
         expected += members * len(wheels)
         recorded += len(rows)
@@ -111,7 +111,7 @@ def _score_figures(
 ) -> dict[str, object]:
     aspects: dict[str, dict[str, object]] = {}
     for aspect in _ASPECTS:
-        values = [_n(row, f"{aspect}_score") for row in scores]
+        values = [int_field(row, f"{aspect}_score") for row in scores]
         aspects[aspect] = {"marks": distribution(values),
                            "mean_tenths": per_of(sum(values), len(values), 10),
                            "below_50": sum(1 for v in values if v < 50),
@@ -139,9 +139,9 @@ def _score_figures(
             "weakest_aspect": ranked[0] if scores else None,
             "strongest_aspect": ranked[-1] if scores else None,
             "perfect_scores": sorted_codes(
-                scores, lambda r: all(_n(r, f"{a}_score") == 100 for a in _ASPECTS)),
+                scores, lambda r: all(int_field(r, f"{a}_score") == 100 for a in _ASPECTS)),
             "zero_aspect_scores": sorted_codes(
-                scores, lambda r: any(_n(r, f"{a}_score") == 0 for a in _ASPECTS)),
+                scores, lambda r: any(int_field(r, f"{a}_score") == 0 for a in _ASPECTS)),
             "panel_wheel_groups": len(groups),
             "single_scorer_groups": sum(1 for rows in groups.values() if len(rows) == 1),
             "spread": distribution(spreads), "widest_disagreement": widest}  # fmt: skip
@@ -190,9 +190,9 @@ def _wheel_figures(store: Store, live: list[Record], scores: list[Record]) -> di
         if made is None or sat is None:
             continue
         ages.append((sat - made).days)
-        if ages[-1] < _n(wheel, "min_age_days"):
+        if ages[-1] < int_field(wheel, "min_age_days"):
             under.append({"panel": pair[0], "wheel": pair[1], "age_days": ages[-1],
-                          "min_age_days": _n(wheel, "min_age_days")})  # fmt: skip
+                          "min_age_days": int_field(wheel, "min_age_days")})  # fmt: skip
     scored = [wheels[code] for code in by_wheel if code in wheels]
     styles = grouped_by(
         scores,
@@ -257,8 +257,8 @@ def panel_analytics_report(store: Store, period: str) -> dict[str, object]:
               "chairs": len(_distinct(live, "chair")),
               "chair_cells": cells_of(grouped_by(live, "chair"),
                                       lambda rows: _chair_cell(rows, by_panel)),
-              "member_count": distribution(_n(r, "member_count") for r in live),
-              "declared_member_places": sum(_n(r, "member_count") for r in live),
+              "member_count": distribution(int_field(r, "member_count") for r in live),
+              "declared_member_places": sum(int_field(r, "member_count") for r in live),
               "by_weekday": sorted_counts(live, lambda r: WEEKDAYS[day.weekday()]
                                           if (day := date_of(r["panel_on"])) else ""),
               "active_days": len(days), "day_gaps": distribution(gaps),

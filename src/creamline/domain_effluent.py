@@ -17,15 +17,14 @@ from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.units import int_field as _int
-from creamline.units import period_bounds, ratio_bp
+from creamline.units import int_field, period_bounds, ratio_bp
 
 BALANCE_USES = ("process_ml", "cip_ml", "domestic_ml", "effluent_ml")
 
 
 def consent_breach(consent: Record, measured: int) -> bool:
     """Whether a result breaks its consent ceiling or pH floor."""
-    if measured > _int(consent, "limit_max"):
+    if measured > int_field(consent, "limit_max"):
         return True
     limit_min = consent.get("limit_min")
     return limit_min is not None and measured < int(str(limit_min))
@@ -45,15 +44,15 @@ def expected_bill_cents(contract: Record, period: str, units: int) -> int:
     """
     start, end = period_bounds(period)
     days = (end - start).days + 1
-    energy = (units * _int(contract, "unit_price_milli_cents") + 500) // 1000
-    return energy + days * _int(contract, "standing_charge_cents_per_day")
+    energy = (units * int_field(contract, "unit_price_milli_cents") + 500) // 1000
+    return energy + days * int_field(contract, "standing_charge_cents_per_day")
 
 
 def bill_variance_cents(store: Store, bill: Record) -> int:
     """Billed less expected for one utility bill, signed cents."""
     contract = store.get("energy_contract", str(bill["contract"]))
-    expected = expected_bill_cents(contract, str(bill["period"]), _int(bill, "units"))
-    return _int(bill, "billed_cents") - expected
+    expected = expected_bill_cents(contract, str(bill["period"]), int_field(bill, "units"))
+    return int_field(bill, "billed_cents") - expected
 
 
 def _consent_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -65,7 +64,7 @@ def _consent_validate(store: Store, values: Record, existing: Record | None) -> 
         )
     if values.get("parameter") == "ph":
         limit_min = values.get("limit_min")
-        if limit_min is None or int(str(limit_min)) >= _int(values, "limit_max"):
+        if limit_min is None or int(str(limit_min)) >= int_field(values, "limit_max"):
             raise ValidationError(
                 "discharge_consent_ph_band", "a pH consent states a lower edge below the upper edge"
             )
@@ -109,13 +108,13 @@ def _result_validate(store: Store, values: Record, existing: Record | None) -> N
 
 def _balance_validate(store: Store, values: Record, existing: Record | None) -> None:
     period_bounds(str(values.get("period") or ""))
-    accounted = sum(_int(values, field) for field in BALANCE_USES)
-    unaccounted = _int(values, "intake_ml") - accounted
-    if _int(values, "unaccounted_ml") != unaccounted:
+    accounted = sum(int_field(values, field) for field in BALANCE_USES)
+    unaccounted = int_field(values, "intake_ml") - accounted
+    if int_field(values, "unaccounted_ml") != unaccounted:
         raise ValidationError(
             "water_balance_identity",
-            f"intake {_int(values, 'intake_ml')}ml less accounted {accounted}ml "
-            f"leaves {unaccounted}ml unaccounted, not {_int(values, 'unaccounted_ml')}ml",
+            f"intake {int_field(values, 'intake_ml')}ml less accounted {accounted}ml "
+            f"leaves {unaccounted}ml unaccounted, not {int_field(values, 'unaccounted_ml')}ml",
         )
     store.require_unique(
         "water_balance",
@@ -142,13 +141,13 @@ def _bill_before_transition(store: Store, record: Record, target: str, actor: st
     if target != "verified" or record["status"] == "disputed":
         return
     contract = store.get("energy_contract", str(record["contract"]))
-    expected = expected_bill_cents(contract, str(record["period"]), _int(record, "units"))
-    variance = _int(record, "billed_cents") - expected
+    expected = expected_bill_cents(contract, str(record["period"]), int_field(record, "units"))
+    variance = int_field(record, "billed_cents") - expected
     tolerance = max(100, expected // 100)
     if abs(variance) > tolerance:
         raise conflict(
             "utility_bill_variance",
-            f"billed {_int(record, 'billed_cents')}c against expected {expected}c "
+            f"billed {int_field(record, 'billed_cents')}c against expected {expected}c "
             f"for {record['period']}; variance {variance}c exceeds tolerance "
             f"{tolerance}c — dispute it before verifying",
         )

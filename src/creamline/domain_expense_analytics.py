@@ -36,8 +36,15 @@ from creamline.summaries import (
     top_of,
     total_of,
 )
-from creamline.units import WEEKDAYS, date_of, delta_bp, mean_of, period_bounds, previous_period
-from creamline.units import int_field as _n
+from creamline.units import (
+    WEEKDAYS,
+    date_of,
+    delta_bp,
+    int_field,
+    mean_of,
+    period_bounds,
+    previous_period,
+)
 
 _BASIS = {
     "cohort": "expense incurred_on in period; approved figured, recorded and void beside",
@@ -53,7 +60,7 @@ _AGE_BUCKETS = ((7, "0_7_days"), (30, "8_30_days"), (90, "31_90_days"))
 
 
 def _amount(row: Record) -> int:
-    return _n(row, "amount_cents")
+    return int_field(row, "amount_cents")
 
 
 def _supplier(row: Record) -> str:

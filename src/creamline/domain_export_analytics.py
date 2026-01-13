@@ -29,8 +29,7 @@ from creamline.summaries import (
     records_by_code,
     share_of,
 )
-from creamline.units import date_of, per_of, period_bounds, span_days
-from creamline.units import int_field as _num
+from creamline.units import date_of, int_field, per_of, period_bounds, span_days
 
 
 def _lead(rows: list[Record], start: str, end: str) -> dict[str, object]:
@@ -52,7 +51,7 @@ def manifest_weights_by_consignment(store: Store) -> dict[str, int]:
     for line in store.all_records("consignment_line"):
         if line["status"] == "packed":
             lot = lots[str(line["finished_lot"])]
-            weights[str(line["consignment"])] += _num(line, "units") * _num(
+            weights[str(line["consignment"])] += int_field(line, "units") * int_field(
                 lot, "unit_weight_grams"
             )
     return dict(weights)
@@ -115,30 +114,30 @@ def _lane_row(
     customs, packs, pallets = joins["customs"], joins["packs"], joins["pallets"]
     inspections, indicators = joins["inspections"], joins["indicators"]
     manifest = sum(weights.get(str(row["code"]), 0) for row in consignments)
-    freight_cents = sum(_num(row, "freight_cost_cents") for row in freight)
+    freight_cents = sum(int_field(row, "freight_cost_cents") for row in freight)
     incomplete, issued_late = _document_state(consignments, documents)
     first = _first_inspections(inspections)
     held = [row for row in customs if row["status"] == "held"]
-    load = sum(_num(pack, "gross_grams") for pack in packs if pack.get("pallet"))
-    capacity = sum(_num(row, "max_load_grams") for row in pallets)
+    load = sum(int_field(pack, "gross_grams") for pack in packs if pack.get("pallet"))
+    capacity = sum(int_field(row, "max_load_grams") for row in pallets)
     read = [row for row in indicators if row["status"] == "read"]
     freighted = {str(f["consignment"]) for f in freight}
     pallet_codes = {str(pack["pallet"]) for pack in packs if pack.get("pallet")}
     first_pass = count_where(first, "result", "pass")
-    insurance = sum(_num(row, "insurance_cents") for row in freight)
-    triggered = [row for row in read if _num(row, "triggered")]
+    insurance = sum(int_field(row, "insurance_cents") for row in freight)
+    triggered = [row for row in read if int_field(row, "triggered")]
     shipped = {str(row["code"]): row.get("shipped_on") for row in consignments}
     return {
         "destination_country": destination,
         "consignments": len(consignments),
         "by_status": count_by(consignments, "status"),
         "manifest_weight_grams": manifest,
-        "pack_net_grams": sum(_num(pack, "net_grams") for pack in packs),
-        "pack_gross_grams": sum(_num(pack, "gross_grams") for pack in packs),
+        "pack_net_grams": sum(int_field(pack, "net_grams") for pack in packs),
+        "pack_gross_grams": sum(int_field(pack, "gross_grams") for pack in packs),
         "pack_line_weight_grams": sum(
-            _num(line, "units") * _num(line, "unit_weight_grams") for line in pack_lines
+            int_field(line, "units") * int_field(line, "unit_weight_grams") for line in pack_lines
         ),
-        "consignment_units": sum(_num(line, "units") for line in joins["lines"]),
+        "consignment_units": sum(int_field(line, "units") for line in joins["lines"]),
         "freight_bookings": len(freight),
         "freight_cents": freight_cents,
         "insurance_cents": insurance,
@@ -170,16 +169,16 @@ def _lane_row(
         "customs_by_status": count_by(customs, "status"),
         "customs_held_bp": share_of(held, customs),
         "customs_rejected_bp": None,
-        "customs_held_value_cents": sum(_num(row, "customs_value_cents") for row in held),
+        "customs_held_value_cents": sum(int_field(row, "customs_value_cents") for row in held),
         "customs_held_age_days": distribution(
             (period_end - declared).days
             for row in held
             if (declared := date_of(row.get("declared_on"))) is not None
         ),
         "customs_expected_duty_cents": sum(
-            _num(r, "customs_value_cents") * _num(r, "duty_bp") // 10000 for r in customs
+            int_field(r, "customs_value_cents") * int_field(r, "duty_bp") // 10000 for r in customs
         ),
-        "customs_duty_paid_cents": sum(_num(r, "duty_paid_cents") for r in customs),
+        "customs_duty_paid_cents": sum(int_field(r, "duty_paid_cents") for r in customs),
         "packs": len(packs),
         "packs_by_status": count_by(packs, "status"),
         "sealed_packs": count_where(packs, "status", ("sealed", "shipped")),
@@ -188,7 +187,7 @@ def _lane_row(
         "first_pass": first_pass,
         "first_pass_bp": ratio_bp_or_none(first_pass, len(first)),
         "reinspections": len(inspections) - len(first),
-        "defects_found": sum(_num(row, "defect_count") for row in inspections),
+        "defects_found": sum(int_field(row, "defect_count") for row in inspections),
         "pallets": len(pallets),
         "pallet_load_grams": load,
         "pallet_capacity_grams": capacity,

@@ -29,8 +29,7 @@ from creamline.summaries import (
     top_of,
     total_of,
 )
-from creamline.units import WEEKDAYS, date_of, per_of
-from creamline.units import int_field as _n
+from creamline.units import WEEKDAYS, date_of, int_field, per_of
 
 # Initial-value bands in cents; the last band is open-ended.
 BANDS: tuple[tuple[int | None, str], ...] = (
@@ -62,7 +61,7 @@ def card_day(row: Record, field: str) -> date | None:
 def spent_through(spends: list[Record], day: date) -> int:
     """Recorded redemption cents for one card through a day."""
     return sum(
-        _n(spend, "amount_cents")
+        int_field(spend, "amount_cents")
         for spend in spends
         if (card_day(spend, "redeemed_on") or day) <= day
     )
@@ -91,10 +90,10 @@ def denomination_cells(
     beside the period's sales in the same band.
     """
     issued_cents = total_of(issued, "initial_cents")
-    by_band = grouped_by(issued, lambda row: band_of(_n(row, "initial_cents")))
+    by_band = grouped_by(issued, lambda row: band_of(int_field(row, "initial_cents")))
     held = grouped_by(
         [row for row in live if closing.get(str(row["code"]), 0) > 0],
-        lambda row: band_of(_n(row, "initial_cents")),
+        lambda row: band_of(int_field(row, "initial_cents")),
     )
     cells: dict[str, object] = {}
     for _limit, label in BANDS:
@@ -184,7 +183,7 @@ def expiry_section(
     expired = [card for card in cohort if card["status"] == "expired"]
     stranded = sum(
         max(
-            _n(card, "initial_cents")
+            int_field(card, "initial_cents")
             - spent_through(
                 by_card.get(str(card["code"]), []), card_day(card, "expires_on") or end
             ),
@@ -204,7 +203,8 @@ def expiry_section(
         "active_past_expiry_codes": sorted_codes(active_past),
         "active_past_expiry_cents": sum(
             max(
-                _n(card, "initial_cents") - spent_through(by_card.get(str(card["code"]), []), end),
+                int_field(card, "initial_cents")
+                - spent_through(by_card.get(str(card["code"]), []), end),
                 0,
             )
             for card in active_past
@@ -228,12 +228,12 @@ def integrity_section(
     over_redeemed: list[str] = []
     for card in live:
         spent = total_of(by_card.get(str(card["code"]), []), "amount_cents")
-        derived = _n(card, "initial_cents") - spent
+        derived = int_field(card, "initial_cents") - spent
         if derived < 0:
             over_redeemed.append(str(card["code"]))
-        if _n(card, "balance_cents") != max(derived, 0):
+        if int_field(card, "balance_cents") != max(derived, 0):
             mismatched.append(str(card["code"]))
-            drift += _n(card, "balance_cents") - max(derived, 0)
+            drift += int_field(card, "balance_cents") - max(derived, 0)
     before_sale = [
         spend
         for spend in recorded

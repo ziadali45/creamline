@@ -24,15 +24,14 @@ from creamline.summaries import (
     pick,
     sum_by,
 )
-from creamline.units import date_of, ratio_bp
-from creamline.units import int_field as _int
+from creamline.units import date_of, int_field, ratio_bp
 
 STUCK_TRANSFER_DAYS = 7
 
 
 def wastage_value_cents(row: Record) -> int:
     """One wastage line valued at cost: units times unit cost."""
-    return _int(row, "units") * _int(row, "unit_cost_cents")
+    return int_field(row, "units") * int_field(row, "unit_cost_cents")
 
 
 def _label_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -91,9 +90,9 @@ def _label_before_transition(store: Store, record: Record, target: str, actor: s
 def _product_row(name: str, returns: list[Record], wastage: list[Record]) -> dict[str, object]:
     return {
         "product_name": name,
-        "refund_cents": sum(_int(r, "refund_cents") for r in returns),
+        "refund_cents": sum(int_field(r, "refund_cents") for r in returns),
         "wastage_cents": sum(wastage_value_cents(r) for r in wastage),
-        "units": sum(_int(r, "units") for r in returns + wastage),
+        "units": sum(int_field(r, "units") for r in returns + wastage),
     }
 
 
@@ -114,7 +113,7 @@ def returns_wastage_report(store: Store, period: str) -> dict[str, object]:
     return period_report(
         period,
         returns=len(returns),
-        refund_cents=sum(_int(row, "refund_cents") for row in returns),
+        refund_cents=sum(int_field(row, "refund_cents") for row in returns),
         returns_by_reason=count_by(returns, "reason"),
         refund_by_reason=sum_by(returns, "reason", "refund_cents"),
         quarantined=count_where(returns, "condition", "quarantine"),
@@ -135,7 +134,7 @@ def click_collect_report(store: Store, period: str) -> dict[str, object]:
     orders = period_rows(store, "click_collect_order", "ordered_on", period)
 
     def total_cents(rows: list[Record]) -> int:
-        return sum(_int(row, "total_cents") for row in rows)
+        return sum(int_field(row, "total_cents") for row in rows)
 
     collected = [row for row in orders if row["status"] == "collected"]
     no_show = [row for row in orders if row["status"] == "no_show"]
@@ -162,7 +161,7 @@ def _days_left(row: Record, today: date) -> int:
 def _label_row(row: Record, today: date) -> dict[str, object]:
     out: dict[str, object] = {
         "label": row["code"],
-        "price_cents": _int(row, "price_cents"),
+        "price_cents": int_field(row, "price_cents"),
         "days_left": _days_left(row, today),
     }
     out.update(pick(row, "product_name", "effective_to"))
@@ -176,7 +175,7 @@ def _days_in_transit(row: Record, today: date) -> int:
 def _transfer_row(row: Record, today: date) -> dict[str, object]:
     out: dict[str, object] = {
         "transfer": row["code"],
-        "units": _int(row, "units"),
+        "units": int_field(row, "units"),
         "days_in_transit": _days_in_transit(row, today),
     }
     out.update(pick(row, "product_name", "from_location", "to_location"))

@@ -40,8 +40,7 @@ from creamline.summaries import (
     sorted_codes,
     sum_by,
 )
-from creamline.units import date_of, per_of, period_bounds, ratio_bp, weighted_average_bp
-from creamline.units import int_field as _n
+from creamline.units import date_of, int_field, per_of, period_bounds, ratio_bp, weighted_average_bp
 
 NATIVE_UNITS = {
     "electricity_kwh": "kwh",
@@ -67,7 +66,7 @@ def _utility_row(
         daily.items(), key=lambda item: (item[1], item[0]), default=("", 0)
     )
     weekend = sum(
-        _n(row, "quantity")
+        int_field(row, "quantity")
         for row in rows
         if (day := date_of(row["reading_on"])) is not None and day.weekday() >= 5
     )
@@ -101,8 +100,8 @@ def _utility_row(
 
 
 def _boiler_row(code: str, rows: list[Record]) -> dict[str, object]:
-    pressure = distribution(_n(row, "pressure_kpa") for row in rows)
-    level = distribution(_n(row, "water_level_bp") for row in rows)
+    pressure = distribution(int_field(row, "pressure_kpa") for row in rows)
+    level = distribution(int_field(row, "water_level_bp") for row in rows)
     return {
         "equipment": code,
         "logs": len(rows),
@@ -110,8 +109,8 @@ def _boiler_row(code: str, rows: list[Record]) -> dict[str, object]:
         "min_pressure_kpa": pressure["min"],
         "max_pressure_kpa": pressure["max"],
         "mean_water_level_bp": level["mean"],
-        "blowdown_minutes": sum(_n(row, "blowdown_minutes") for row in rows),
-        "treatment_ml": sum(_n(row, "treatment_ml") for row in rows),
+        "blowdown_minutes": sum(int_field(row, "blowdown_minutes") for row in rows),
+        "treatment_ml": sum(int_field(row, "treatment_ml") for row in rows),
         "flagged_logs": sorted_codes(rows, lambda row: bool(boiler_flags(row))),
     }
 
@@ -143,15 +142,15 @@ def _water_section(store: Store, period: str) -> dict[str, object]:
     ]
     balance = balances[0] if balances else None
     metered = int(str(water_usage(store, period)["total_usage_ml"]))
-    intake = _n(balance, "intake_ml") if balance else metered
+    intake = int_field(balance, "intake_ml") if balance else metered
     source = "water_balance.intake_ml" if balance else "water_meter_reading usage"
     reuse = period_rows(
         store, "rinse_water_reuse", "recorded_on", period, exclude_statuses=("void",)
     )
-    recovered = sum(_n(row, "recovered_ml") for row in reuse)
-    reused = sum(_n(row, "reused_ml") for row in reuse)
+    recovered = sum(int_field(row, "recovered_ml") for row in reuse)
+    reused = sum(int_field(row, "reused_ml") for row in reuse)
     discharge = sum(
-        _n(row, "volume_ml")
+        int_field(row, "volume_ml")
         for row in period_rows(
             store, "effluent_discharge", "discharged_on", period, only_statuses=("recorded",)
         )
@@ -160,12 +159,12 @@ def _water_section(store: Store, period: str) -> dict[str, object]:
     section: dict[str, object] = {"intake_ml": intake, "intake_source": source}
     section.update(metered_usage_ml=metered, effluent_discharge_ml=discharge)
     section.update(reuse_records=len(reuse), recovered_ml=recovered, reused_ml=reused)
-    section.update(reuse_discharged_ml=sum(_n(row, "discharged_ml") for row in reuse))
+    section.update(reuse_discharged_ml=sum(int_field(row, "discharged_ml") for row in reuse))
     section["reuse_share_of_recovered_bp"] = ratio_bp_or_none(reused, recovered)
     section["effluent_share_of_intake_bp"] = ratio_bp_or_none(discharge, intake)
     section["reused_share_of_intake_bp"] = ratio_bp_or_none(reused, intake)
     section.update(variance_ml=variance, variance_bp=ratio_bp(variance, intake) if intake else None)
-    section["balance_unaccounted_ml"] = _n(balance, "unaccounted_ml") if balance else None
+    section["balance_unaccounted_ml"] = int_field(balance, "unaccounted_ml") if balance else None
     section["basis"] = (
         "variance = intake - effluent discharge - reused rinse, a comparison "
         "only: reuse is internal recirculation, so the water_balance "

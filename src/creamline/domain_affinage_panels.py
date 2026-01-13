@@ -26,8 +26,7 @@ from creamline.summaries import (
     pick,
     records_by_code,
 )
-from creamline.units import date_of
-from creamline.units import int_field as _int
+from creamline.units import date_of, int_field
 
 
 def _reservation_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -73,11 +72,11 @@ def _excursion_validate(store: Store, values: Record, existing: Record | None) -
         )
     room = store.find("aging_room", str(values.get("room")))
     if room is not None and room.get("temperature_mdeg") is not None:
-        target = _int(room, "temperature_mdeg")
-        if _int(values, "peak_temp_mdeg") <= target:
+        target = int_field(room, "temperature_mdeg")
+        if int_field(values, "peak_temp_mdeg") <= target:
             raise ValidationError(
                 "cave_excursion_not_above_target",
-                f"peak {_int(values, 'peak_temp_mdeg')} mdeg never rose above "
+                f"peak {int_field(values, 'peak_temp_mdeg')} mdeg never rose above "
                 f"room {room['code']!r} target {target} mdeg",
             )
 
@@ -97,10 +96,10 @@ def _panel_before_transition(store: Store, record: Record, target: str, actor: s
             "without marks is a meeting, not a grading",
         )
     scorers = {str(row["scorer"]) for row in scores}
-    if len(scorers) < _int(record, "member_count"):
+    if len(scorers) < int_field(record, "member_count"):
         raise conflict(
             "grading_panel_short_scorers",
-            f"panel {record['code']!r} declares {_int(record, 'member_count')} "
+            f"panel {record['code']!r} declares {int_field(record, 'member_count')} "
             f"members but {len(scorers)} scorer(s) marked",
         )
 
@@ -133,7 +132,7 @@ def reservation_register(store: Store, today: date) -> dict[str, object]:
             "reservation": row["code"],
             **pick(row, "wheel", "customer_name", "collect_by"),
             "days_left": ((date_of(row["collect_by"]) or today) - today).days,
-            "deposit_cents": _int(row, "deposit_cents"),
+            "deposit_cents": int_field(row, "deposit_cents"),
         }
         for row in sorted(held, key=lambda row: str(row["collect_by"]))
     ]
@@ -143,7 +142,7 @@ def reservation_register(store: Store, today: date) -> dict[str, object]:
         held=len(rows),
         overdue=sum(1 for row in rows if int(str(row["days_left"])) < 0),
         deposits_held_cents=sum(int(str(row["deposit_cents"])) for row in rows),
-        deposits_on_expired_cents=sum(_int(row, "deposit_cents") for row in expired),
+        deposits_on_expired_cents=sum(int_field(row, "deposit_cents") for row in expired),
         register=rows,
     )
 
@@ -153,10 +152,10 @@ def _excursion_row(row: Record, room: Record | None) -> dict[str, object]:
         "excursion": row["code"],
         **pick(row, "room", "started_on"),
         "duration_days": excursion_duration_days(row),
-        "peak_temp_mdeg": _int(row, "peak_temp_mdeg"),
+        "peak_temp_mdeg": int_field(row, "peak_temp_mdeg"),
         "degrees_above_target_mdeg": excursion_degrees_above_target(row, room) or 0,
         "cause": row["cause"],
-        "wheels_affected": _int(row, "wheels_affected"),
+        "wheels_affected": int_field(row, "wheels_affected"),
     }
 
 
@@ -191,7 +190,7 @@ def panel_report(store: Store, panel_code: str) -> dict[str, object]:
     wheels: list[dict[str, object]] = []
     for wheel_code, rows in sorted(by_wheel.items()):
         aspect_totals = {
-            aspect: sum(_int(row, f"{aspect}_score") for row in rows)
+            aspect: sum(int_field(row, f"{aspect}_score") for row in rows)
             for aspect in ("appearance", "texture", "flavour")
         }
         marks = len(rows) * 3
@@ -201,9 +200,9 @@ def panel_report(store: Store, panel_code: str) -> dict[str, object]:
         )
         scorer_means = [
             (
-                _int(row, "appearance_score")
-                + _int(row, "texture_score")
-                + _int(row, "flavour_score")
+                int_field(row, "appearance_score")
+                + int_field(row, "texture_score")
+                + int_field(row, "flavour_score")
             )
             // 3
             for row in rows

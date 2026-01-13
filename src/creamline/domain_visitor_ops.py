@@ -26,8 +26,7 @@ from creamline.summaries import (
     pick,
     records_by_code,
 )
-from creamline.units import date_of, minutes_of_day, ratio_bp
-from creamline.units import int_field as _int
+from creamline.units import date_of, int_field, minutes_of_day, ratio_bp
 
 
 def _guide_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -51,11 +50,11 @@ def _assignment_validate(store: Store, values: Record) -> None:
             "guide_assignment_retired_guide",
             f"guide {guide['code']!r} is {guide['status']} and leads no tours",
         )
-    if _int(values, "party_size") > _int(guide, "max_group_size"):
+    if int_field(values, "party_size") > int_field(guide, "max_group_size"):
         raise conflict(
             "guide_assignment_party_too_large",
-            f"party of {_int(values, 'party_size')} exceeds guide "
-            f"{guide['code']!r} ceiling {_int(guide, 'max_group_size')}",
+            f"party of {int_field(values, 'party_size')} exceeds guide "
+            f"{guide['code']!r} ceiling {int_field(guide, 'max_group_size')}",
         )
     languages = {
         part.strip().lower()
@@ -128,11 +127,11 @@ def _visit_validate(store: Store, values: Record) -> None:
             f"visit {visited} outside pass {season_pass['code']!r} validity "
             f"{season_pass['valid_from']} to {season_pass['valid_to']}",
         )
-    if _int(season_pass, "visits_used") >= _int(season_pass, "visits_allowed"):
+    if int_field(season_pass, "visits_used") >= int_field(season_pass, "visits_allowed"):
         raise conflict(
             "pass_visit_allowance_exhausted",
             f"season pass {season_pass['code']!r} has used all "
-            f"{_int(season_pass, 'visits_allowed')} visits",
+            f"{int_field(season_pass, 'visits_allowed')} visits",
         )
 
 
@@ -174,9 +173,9 @@ def _roster_row(code: str, own: list[Record], guide: Record | None) -> dict[str,
         "name": guide["name"] if guide else code,
         "tours": len(own),
         "completed": count_where(own, "status", "completed"),
-        "visitors": sum(_int(row, "party_size") for row in own),
+        "visitors": sum(int_field(row, "party_size") for row in own),
         "tour_minutes": minutes,
-        "guide_cost_cents": minutes * _int(guide, "hourly_rate_cents") // 60 if guide else 0,
+        "guide_cost_cents": minutes * int_field(guide, "hourly_rate_cents") // 60 if guide else 0,
         "languages": sorted({str(row["language"]) for row in own}),
     }
 
@@ -225,17 +224,17 @@ def season_pass_report(store: Store, today: date) -> dict[str, object]:
             "season_pass": row["code"],
             **pick(row, "holder_name", "valid_to"),
             "days_left": ((date_of(row["valid_to"]) or today) - today).days,
-            "visits_allowed": _int(row, "visits_allowed"),
-            "visits_used": _int(row, "visits_used"),
-            "visits_remaining": _int(row, "visits_allowed") - _int(row, "visits_used"),
-            "used_bp": ratio_bp(_int(row, "visits_used"), _int(row, "visits_allowed")),
+            "visits_allowed": int_field(row, "visits_allowed"),
+            "visits_used": int_field(row, "visits_used"),
+            "visits_remaining": int_field(row, "visits_allowed") - int_field(row, "visits_used"),
+            "used_bp": ratio_bp(int_field(row, "visits_used"), int_field(row, "visits_allowed")),
         }
         for row in sorted(passes, key=lambda item: str(item["valid_to"]))
     ]
     return as_of_report(
         today,
         active_passes=len(rows),
-        revenue_cents=sum(_int(row, "price_cents") for row in passes),
+        revenue_cents=sum(int_field(row, "price_cents") for row in passes),
         visits_remaining=sum(int(str(row["visits_remaining"])) for row in rows),
         exhausted=sum(1 for row in rows if int(str(row["visits_remaining"])) == 0),
         expiring_within_30_days=sum(1 for row in rows if 0 <= int(str(row["days_left"])) <= 30),

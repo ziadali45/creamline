@@ -22,8 +22,7 @@ from creamline.summaries import (
     ratio_bp_or_none,
     total_of,
 )
-from creamline.units import WEEKDAYS, date_of, mean_of
-from creamline.units import int_field as _n
+from creamline.units import WEEKDAYS, date_of, int_field, mean_of
 
 Joined = Record
 
@@ -48,7 +47,7 @@ def timing_counts(rows: list[Joined]) -> dict[str, object]:
 
 def _reading(rows: list[Joined], field: str, label: str) -> dict[str, object]:
     """Coverage and mean for one optional step reading (temp or pH)."""
-    stated = [_n(row, field) for row in rows if row.get(field) is not None]
+    stated = [int_field(row, field) for row in rows if row.get(field) is not None]
     return {
         f"{label}_recorded": len(stated),
         f"{label}_coverage_bp": ratio_bp_or_none(len(stated), len(rows)),
@@ -83,7 +82,7 @@ def step_cells(joined: list[Joined], sheet_count: int) -> dict[str, dict[str, ob
             "sheets_recording": sheets_recording,
             "sheets_missing": sheet_count - sheets_recording,
             **_reading(group, "ph_milli", "ph_milli"),
-            "sequence_positions": distribution(_n(row, "sequence") for row in group),
+            "sequence_positions": distribution(int_field(row, "sequence") for row in group),
         }
 
     return cells_of(grouped_by(joined, "step_name"), cell)
@@ -96,7 +95,7 @@ def maker_cells(joined: list[Joined], sheets: list[Joined]) -> dict[str, dict[st
     def cell(group: list[Joined]) -> dict[str, object]:
         own_sheets = sheets_by_maker.get(str(group[0]["maker"]), [])
         verified = count_where(own_sheets, "status", "verified")
-        actuals = [_n(row, "actual_minutes") for row in done_steps(group)]
+        actuals = [int_field(row, "actual_minutes") for row in done_steps(group)]
         return {
             **_counts(group),
             "sheets": len(own_sheets),

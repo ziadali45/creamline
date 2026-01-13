@@ -33,8 +33,7 @@ from creamline.summaries import (
     records_by_code,
     sorted_codes,
 )
-from creamline.units import date_of, mean_of, per_of, period_bounds, ratio_bp
-from creamline.units import int_field as _n
+from creamline.units import date_of, int_field, mean_of, per_of, period_bounds, ratio_bp
 
 LOAD_FIELDS = {
     "bod": "bod_mg_per_litre",
@@ -61,19 +60,19 @@ def _coverage(sampled: set[date], start: date, end: date) -> dict[str, object]:
 
 def _worst(rows: list[Record], consent: Record) -> dict[str, object] | None:
     """The result furthest past its limit, named; None when nothing breached."""
-    breached = [row for row in rows if consent_breach(consent, _n(row, "measured_value"))]
+    breached = [row for row in rows if consent_breach(consent, int_field(row, "measured_value"))]
     if not breached:
         return None
-    limit_max, limit_min = _n(consent, "limit_max"), consent.get("limit_min")
+    limit_max, limit_min = int_field(consent, "limit_max"), consent.get("limit_min")
 
     def excess(row: Record) -> int:
-        measured = _n(row, "measured_value")
+        measured = int_field(row, "measured_value")
         if measured > limit_max:
             return measured - limit_max
         return int(str(limit_min)) - measured if limit_min is not None else 0
 
     worst = max(breached, key=lambda row: (excess(row), str(row["code"])))
-    measured = _n(worst, "measured_value")
+    measured = int_field(worst, "measured_value")
     row: dict[str, object] = {"result": worst["code"], "sampled_on": worst["sampled_on"]}
     row.update(measured_value=measured, excess=excess(worst))
     row["excess_bp"] = ratio_bp(excess(worst), limit_max) if limit_max else None
@@ -85,17 +84,17 @@ def _parameter_row(
     consent: Record, rows: list[Record], start: date, end: date
 ) -> dict[str, object]:
     """One consent's period: centre, headroom, exceedances, trend, coverage."""
-    values = [_n(row, "measured_value") for row in rows]
-    limit_max = _n(consent, "limit_max")
+    values = [int_field(row, "measured_value") for row in rows]
+    limit_max = int_field(consent, "limit_max")
     midpoint = start + timedelta(days=((end - start).days + 1) // 2)
     halves = [
         [
-            _n(row, "measured_value")
+            int_field(row, "measured_value")
             for row in rows
             if str(row["sampled_on"]) < midpoint.isoformat()
         ],
         [
-            _n(row, "measured_value")
+            int_field(row, "measured_value")
             for row in rows
             if str(row["sampled_on"]) >= midpoint.isoformat()
         ],
@@ -128,8 +127,8 @@ def _parameter_row(
 def _load_row(parameter: str, field: str, days: list[Record]) -> dict[str, object]:
     """Exact load for one concentration parameter over measured days only."""
     measured = [row for row in days if row.get(field) is not None]
-    micrograms = sum(_n(row, "volume_ml") * _n(row, field) for row in measured)
-    volume = sum(_n(row, "volume_ml") for row in measured)
+    micrograms = sum(int_field(row, "volume_ml") * int_field(row, field) for row in measured)
+    volume = sum(int_field(row, "volume_ml") for row in measured)
     row: dict[str, object] = {"parameter": parameter, "measured_days": len(measured)}
     row.update(unmeasured_days=len(days) - len(measured), measured_volume_ml=volume)
     row.update(load_grams=micrograms // 1_000_000, load_kg_x1000=micrograms // 1_000_000)
@@ -175,13 +174,13 @@ def consent_headroom_report(store: Store, period: str) -> dict[str, object]:
     days = period_rows(
         store, "effluent_discharge", "discharged_on", period, only_statuses=("recorded",)
     )
-    volume = sum(_n(row, "volume_ml") for row in days)
-    peak = max(days, key=lambda row: (_n(row, "volume_ml"), str(row["code"])), default=None)
+    volume = sum(int_field(row, "volume_ml") for row in days)
+    peak = max(days, key=lambda row: (int_field(row, "volume_ml"), str(row["code"])), default=None)
     discharge_days = {day for row in days if (day := date_of(row["discharged_on"])) is not None}
     production = completed_batch_totals(store, period)
     milk_ml = int(str(production["milk_ml"]))
     intake_ml = sum(
-        _n(row, "volume_ml")
+        int_field(row, "volume_ml")
         for row in period_rows(store, "milk_intake", "received_on", period)
         if row["status"] in ("accepted", "processed")
     )
@@ -194,7 +193,7 @@ def consent_headroom_report(store: Store, period: str) -> dict[str, object]:
         {
             "discharge": peak["code"],
             "discharged_on": peak["discharged_on"],
-            "volume_ml": _n(peak, "volume_ml"),
+            "volume_ml": int_field(peak, "volume_ml"),
         }
         if peak
         else None
@@ -213,7 +212,7 @@ def consent_headroom_report(store: Store, period: str) -> dict[str, object]:
     figures["loads"] = [_load_row(name, field, days) for name, field in LOAD_FIELDS.items()]
     figures["sample_register"] = {
         "samples": len(samples),
-        "discharge_ml": sum(_n(row, "discharge_ml") for row in samples),
+        "discharge_ml": sum(int_field(row, "discharge_ml") for row in samples),
         "breach_samples": sum(1 for row in samples if effluent_breaches(row)),
         "basis": "legacy effluent_sample bands (BOD/COD/pH constants), beside consent results",
     }
