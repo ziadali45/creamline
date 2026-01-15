@@ -36,9 +36,16 @@ from creamline.summaries import (
     ordered_by,
     ratio_bp_or_none,
     sorted_counts,
+    total_of,
 )
-from creamline.units import date_of, delta_bp, per_of, period_bounds, previous_period
-from creamline.units import stored_int_field as _n
+from creamline.units import (
+    date_of,
+    delta_bp,
+    per_of,
+    period_bounds,
+    previous_period,
+    stored_int_field,
+)
 
 _BASIS = {
     "concentration_now": "latest recorded test by period end, else declared strength",
@@ -50,7 +57,14 @@ _ACTIONS = ("salt_added", "water_added", "replaced")
 
 
 def _conc(row: Record) -> int:
-    return _n(row, "concentration_bp")
+    return stored_int_field(row, "concentration_bp")
+
+
+def _reuse_bp(row: Record) -> int:
+    return (
+        ratio_bp_or_none(stored_int_field(row, "reuse_count"), stored_int_field(row, "max_reuses"))
+        or 0
+    )
 
 
 def _corrections(
@@ -73,23 +87,22 @@ def _corrections(
             for row, nxt in followed
         )
         per_bp_gained += [
-            _n(row, "salt_added_grams") // delta
+            stored_int_field(row, "salt_added_grams") // delta
             for (row, _nxt), delta in zip(followed, deltas, strict=True)
             if action == "salt_added" and delta > 0
         ]
         cells[action] = {
-            "corrections": len(pairs),
-            "with_follow_up": len(followed),
-            "delta_bp": distribution(deltas),
-            "toward_target": toward,
+            "corrections": len(pairs), "with_follow_up": len(followed),
+            "delta_bp": distribution(deltas), "toward_target": toward,
             "toward_target_bp": ratio_bp_or_none(toward, len(followed)),
-            "salt_added_grams": sum(_n(row, "salt_added_grams") for row, _nxt in pairs),
+            "salt_added_grams": total_of([row for row, _nxt in pairs], "salt_added_grams"),
             "salt_grams_per_1000l": distribution(
-                _n(row, "salt_added_grams") * 1_000_000 // _n(tanks[str(row["brine"])], "volume_ml")
+                stored_int_field(row, "salt_added_grams")
+                * 1_000_000
+                // stored_int_field(tanks[str(row["brine"])], "volume_ml")
                 for row, _nxt in pairs
-                if _n(tanks[str(row["brine"])], "volume_ml")
-            ),
-        }
+                if stored_int_field(tanks[str(row["brine"])], "volume_ml")
+            )}  # fmt: skip
     return {
         "by_action": cells,
         "salt_grams_per_bp_gained": distribution(per_bp_gained),
@@ -102,16 +115,12 @@ def _corrections(
 def _forecast_row(tank: Record, period_by_tank: dict[str, int]) -> dict[str, object]:
     rate = period_by_tank.get(str(tank["code"]), 0)
     remaining = reuses_remaining(tank)
-    return {
-        "brine": str(tank["code"]),
-        "reuses_remaining": remaining,
-        "period_immersions": rate,
-        "periods_of_life_x100": per_of(remaining, rate, 100),
-    }
+    return {"brine": str(tank["code"]), "reuses_remaining": remaining, "period_immersions": rate,
+            "periods_of_life_x100": per_of(remaining, rate, 100)}  # fmt: skip
 
 
 def _stated(rows: list[Record], field: str) -> tuple[dict[str, object], int | None]:
-    stated = [_n(row, field) for row in rows if row[field] is not None]
+    stated = [stored_int_field(row, field) for row in rows if row[field] is not None]
     return distribution(stated), ratio_bp_or_none(len(rows) - len(stated), len(rows))
 
 
@@ -140,13 +149,10 @@ def _episodes(by_tank: dict[str, list[Record]]) -> dict[str, object]:
         if run_start is not None:
             unrecovered.append(code)
     return {
-        "episodes": episodes,
-        "longest_episode_tests": longest,
-        "recovery_days": distribution(recovery),
-        "unrecovered_tanks": unrecovered,
+        "episodes": episodes, "longest_episode_tests": longest,
+        "recovery_days": distribution(recovery), "unrecovered_tanks": unrecovered,
         "tanks_ever_out_of_band": ever_out,
-        "out_of_band_tests_bp_all_time": ratio_bp_or_none(out_tests, total_tests),
-    }
+        "out_of_band_tests_bp_all_time": ratio_bp_or_none(out_tests, total_tests)}  # fmt: skip
 
 
 def brine_management_report(store: Store, period: str) -> dict[str, object]:
@@ -173,7 +179,7 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
         test = latest.get(str(tank["code"]))
         return _conc(test) if test else _conc(tank)
 
-    active_volume = sum(_n(row, "volume_ml") for row in active)
+    active_volume = total_of(active, "volume_ml")
     gaps = [
         (b_day - a_day).days
         for rows in by_tank.values()
@@ -194,36 +200,37 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
     unexplained = {
         str(tank["code"]): delta - void_by_tank.get(str(tank["code"]), 0)
         for tank in tanks
-        for delta in [_n(tank, "reuse_count") - live_by_tank.get(str(tank["code"]), 0)]
+        for delta in [
+            stored_int_field(tank, "reuse_count") - live_by_tank.get(str(tank["code"]), 0)
+        ]
         if delta - void_by_tank.get(str(tank["code"]), 0) != 0
     }
     period_by_tank = count_by(period_live, "brine")
-    forecast = [
-        _forecast_row(tank, period_by_tank) for tank in sorted(active, key=lambda r: str(r["code"]))
-    ]
-    still = [
-        r for r in live if r["status"] == "immersed" and str(r["immersed_on"]) <= end.isoformat()
-    ]
+    forecast = [_forecast_row(tank, period_by_tank) for tank in ordered_by(active, "code")]
+    end_text = end.isoformat()
+    still = [r for r in live if r["status"] == "immersed" and str(r["immersed_on"]) <= end_text]
     weighted = (
-        sum(concentration(r) * _n(r, "volume_ml") for r in active) // active_volume
+        sum(concentration(r) * stored_int_field(r, "volume_ml") for r in active) // active_volume
         if active_volume
         else None
     )
-    in_band_volume = sum(_n(r, "volume_ml") for r in active if in_brine_band(concentration(r)))
+    in_band_volume = total_of([r for r in active if in_brine_band(concentration(r))], "volume_ml")
     ph, ph_missing = _stated(period_tests, "ph_centi")
     temperature, temperature_missing = _stated(period_tests, "temperature_mdeg")
     dated = in_period(immersions, "immersed_on", period)
     void_bp = ratio_bp_or_none(count_where(dated, "status", "void"), len(dated))
     ages = distribution((end - d).days for r in active if (d := date_of(r["made_on"])) is not None)
-    utilisation = distribution(
-        ratio_bp_or_none(_n(r, "reuse_count"), _n(r, "max_reuses")) or 0 for r in active
-    )
+    utilisation = distribution(_reuse_bp(r) for r in active)
     still_ages = distribution(
         (end - d).days for r in still if (d := date_of(r["immersed_on"])) is not None
     )
-    wheels = per_of(sum(_n(r, "wheel_count") for r in period_live), active_volume, 100_000_000)
+    wheels = per_of(total_of(period_live, "wheel_count"), active_volume, 100_000_000)
+    wheel_counts = distribution(stored_int_field(r, "wheel_count") for r in period_live)
     wheel_hours = per_of(
-        sum(_n(r, "wheel_count") * _n(r, "planned_hours") for r in period_live),
+        sum(
+            stored_int_field(r, "wheel_count") * stored_int_field(r, "planned_hours")
+            for r in period_live
+        ),
         active_volume,
         100_000_000,
     )
@@ -231,8 +238,20 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
     previous = previous_period(period)
     before_tests = [r for r in tests if str(r["tested_on"]).startswith(previous)]
     before_live = [r for r in live if str(r["immersed_on"]).startswith(previous)]
-    salt_now = sum(_n(r, "salt_added_grams") for r in period_tests)
-    salt_before = sum(_n(r, "salt_added_grams") for r in before_tests)
+    salt_now = total_of(period_tests, "salt_added_grams")
+    salt_before = total_of(before_tests, "salt_added_grams")
+    testing = {
+        "gap_days_between_tests": distribution(gaps), "ph_centi_in_period": ph,
+        "ph_missing_bp_in_period": ph_missing, "temperature_mdeg_in_period": temperature,
+        "temperature_missing_bp_in_period": temperature_missing,
+        "corrections": _corrections(by_tank, by_code, period), "episodes": _episodes(by_tank),
+    }  # fmt: skip
+    previous_section = {
+        "period": previous, "recorded_tests": len(before_tests),
+        "tests_delta": len(period_tests) - len(before_tests), "immersions": len(before_live),
+        "immersions_delta": len(period_live) - len(before_live),
+        "salt_added_grams": salt_before, "salt_added_delta_bp": delta_bp(salt_now, salt_before),
+    }  # fmt: skip
     return analytics_report(
         period,
         _BASIS,
@@ -244,34 +263,21 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
             "active_tested": sum(1 for r in active if str(r["code"]) in latest),
             "active_age_days_at_period_end": ages,
             "reuse_utilisation_bp": utilisation,
-            "near_reuse_limit_8000bp": codes_where(
-                active,
-                lambda r: (
-                    (ratio_bp_or_none(_n(r, "reuse_count"), _n(r, "max_reuses")) or 0) >= 8000
-                ),
-            ),
+            "near_reuse_limit_8000bp": codes_where(active, lambda r: _reuse_bp(r) >= 8000),
             "exhausted_but_active": codes_where(active, lambda r: reuses_remaining(r) <= 0),
             "never_tested_active": codes_where(active, lambda r: str(r["code"]) not in latest),
             "untested_over_30d_at_period_end": dict(sorted(untested.items())),
             "unexplained_reuse_delta": dict(sorted(unexplained.items())),
         },
-        testing={
-            "gap_days_between_tests": distribution(gaps),
-            "ph_centi_in_period": ph,
-            "ph_missing_bp_in_period": ph_missing,
-            "temperature_mdeg_in_period": temperature,
-            "temperature_missing_bp_in_period": temperature_missing,
-            "corrections": _corrections(by_tank, by_code, period),
-            "episodes": _episodes(by_tank),
-        },
+        testing=testing,
         load={
             "wheels_per_1000l_active_volume_x100": wheels,
             "planned_wheel_hours_per_1000l_x100": wheel_hours,
-            "immersion_wheel_count": distribution(_n(r, "wheel_count") for r in period_live),
+            "immersion_wheel_count": wheel_counts,
             "void_bp_of_dated_immersions": void_bp,
             "repeat_runs_in_period": repeat_runs,
             "still_immersed_at_period_end": len(still),
-            "still_immersed_wheels": sum(_n(r, "wheel_count") for r in still),
+            "still_immersed_wheels": total_of(still, "wheel_count"),
             "still_immersed_age_days": still_ages,
             "forecast": forecast,
             "exhausted_within_next_period_at_period_rate": sorted(
@@ -283,15 +289,7 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
                 str(row["brine"]) for row in forecast if row["period_immersions"] == 0
             ),
         },
-        previous_period={
-            "period": previous,
-            "recorded_tests": len(before_tests),
-            "tests_delta": len(period_tests) - len(before_tests),
-            "immersions": len(before_live),
-            "immersions_delta": len(period_live) - len(before_live),
-            "salt_added_grams": salt_before,
-            "salt_added_delta_bp": delta_bp(salt_now, salt_before),
-        },
+        previous_period=previous_section,
         microbial_load_cfu=None,
         salt_cost_cents=None,
         tank_turnover_timing=None,

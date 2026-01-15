@@ -31,8 +31,14 @@ from creamline.summaries import (
     sorted_counts,
     top_of,
 )
-from creamline.units import date_of, delta_bp, delta_or_none, period_bounds, previous_period
-from creamline.units import int_field as _n
+from creamline.units import (
+    date_of,
+    delta_bp,
+    delta_or_none,
+    int_field,
+    period_bounds,
+    previous_period,
+)
 
 _BASIS = {"expected": "weekday dates in period inside the window, active as they stand",
           "generated": "sales orders carrying the exact generation note, ordered in period",
@@ -96,14 +102,11 @@ def _figures(
     generated_value = sum(totals.get(str(order["code"]), 0)
                           for code in codes for order in matched.get(code, []))  # fmt: skip
     return {
-        "expected_occurrences": occurrences,
-        "matched_generated": generated,
+        "expected_occurrences": occurrences, "matched_generated": generated,
         "missed_occurrences": occurrences - generated,
         "occurrence_cover_bp": ratio_bp_or_none(generated, occurrences),
-        "expected_value_cents": expected_value,
-        "generated_value_cents": generated_value,
-        "value_cover_bp": ratio_bp_or_none(generated_value, expected_value),
-    }
+        "expected_value_cents": expected_value, "generated_value_cents": generated_value,
+        "value_cover_bp": ratio_bp_or_none(generated_value, expected_value)}  # fmt: skip
 
 
 def _cells(
@@ -113,14 +116,8 @@ def _cells(
     totals: dict[str, int],
     field: str,
 ) -> dict[str, dict[str, object]]:
-    keys = (
-        "expected_occurrences",
-        "matched_generated",
-        "missed_occurrences",
-        "occurrence_cover_bp",
-        "expected_value_cents",
-        "generated_value_cents",
-    )
+    keys = ("expected_occurrences", "matched_generated", "missed_occurrences",
+            "occurrence_cover_bp", "expected_value_cents", "generated_value_cents")  # fmt: skip
 
     def cell(rows: list[Record]) -> dict[str, object]:
         figures = _figures(rows, expected, matched, totals)
@@ -175,9 +172,9 @@ def _drift(
         for line in lines:
             if str(line["product_name"]) != str(row["product_name"]):
                 product.append(order_code)
-            if _n(line, "units") != _n(row, "units"):
+            if int_field(line, "units") != int_field(row, "units"):
                 units.append(order_code)
-            if _n(line, "unit_price_cents") != _n(row, "unit_price_cents"):
+            if int_field(line, "unit_price_cents") != int_field(row, "unit_price_cents"):
                 price.append(order_code)  # fmt: skip
     return {
         "product_drift_orders": sorted(set(product)),

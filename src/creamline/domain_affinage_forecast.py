@@ -29,9 +29,9 @@ from creamline.summaries import (
     grouped_by,
     median_of,
     records_by_code,
+    total_of,
 )
-from creamline.units import date_of, ratio_bp
-from creamline.units import stored_int_field as _n
+from creamline.units import date_of, ratio_bp, stored_int_field
 
 _BUCKETS = ("0_29", "30_59", "60_89", "90_plus")
 
@@ -60,10 +60,11 @@ def _loss(wheel: Record, weighings: list[Record], made_on: date) -> tuple[int | 
         return None, None
     latest = max(weighings, key=lambda row: (str(row["weighed_on"]), str(row["code"])))
     days = ((date_of(latest["weighed_on"]) or made_on) - made_on).days
-    if days <= 0 or not _n(wheel, "weight_grams"):
+    if days <= 0 or not stored_int_field(wheel, "weight_grams"):
         return None, None
     loss_bp = ratio_bp(
-        _n(wheel, "weight_grams") - _n(latest, "weight_grams"), _n(wheel, "weight_grams")
+        stored_int_field(wheel, "weight_grams") - stored_int_field(latest, "weight_grams"),
+        stored_int_field(wheel, "weight_grams"),
     )
     return loss_bp, loss_bp // days
 
@@ -120,7 +121,7 @@ def _wheel_state(
 ) -> _Wheel:
     made_on = date_of(row["made_on"]) or today
     style = str(row["style"] or "unstyled")
-    target = plans.get(style, _n(row, "min_age_days"))
+    target = plans.get(style, stored_int_field(row, "min_age_days"))
     loss_bp, bp_per_day = _loss(row, weighings.get(str(row["code"]), []), made_on)
     return _Wheel(
         code=str(row["code"]),
@@ -130,7 +131,8 @@ def _wheel_state(
         age_days=(today - made_on).days,
         target_days=target,
         ready_on=made_on + timedelta(days=target),
-        grams=_n(row, "current_weight_grams") or _n(row, "weight_grams"),
+        grams=stored_int_field(row, "current_weight_grams")
+        or stored_int_field(row, "weight_grams"),
         loss_bp=loss_bp,
         bp_per_day=bp_per_day,
     )
@@ -149,7 +151,7 @@ def affinage_forecast_report(store: Store, today: date) -> dict[str, object]:
     the room their wheel sits in.
     """
     plans = {
-        str(row["style"]): _n(row, "target_age_days")
+        str(row["style"]): stored_int_field(row, "target_age_days")
         for row in store.all_records("affinage_plan")
         if row["status"] == "active"
     }
@@ -188,7 +190,7 @@ def affinage_forecast_report(store: Store, today: date) -> dict[str, object]:
                     "wheel": row["wheel"],
                     "customer_name": row["customer_name"],
                     "collect_by": row["collect_by"],
-                    "deposit_cents": _n(row, "deposit_cents"),
+                    "deposit_cents": stored_int_field(row, "deposit_cents"),
                     "wheel_status": wheel_rows.get(str(row["wheel"]), {}).get("status", "missing"),
                     "projected_ready_on": held_wheel.ready_on.isoformat() if held_wheel else None,
                 }
@@ -260,8 +262,10 @@ def affinage_forecast_report(store: Store, today: date) -> dict[str, object]:
             "shortfall_count": len(shortfall),
             "shortfall": shortfall,
             "overdue_held": len(past_due),
-            "deposits_at_risk_cents": sum(_n(row, "deposit_cents") for row in past_due),
-            "deposits_held_cents": sum(_n(row, "deposit_cents") for row in held),
+            "deposits_at_risk_cents": sum(
+                stored_int_field(row, "deposit_cents") for row in past_due
+            ),
+            "deposits_held_cents": total_of(held, "deposit_cents"),
         },
         overdue_tasks=len(overdue_tasks),
         overdue_tasks_by_room=task_rows,

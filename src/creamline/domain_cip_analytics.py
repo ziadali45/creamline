@@ -21,8 +21,15 @@ from creamline.domain_cip_reports import failure_modes, grouped_pass_rates, pass
 from creamline.domain_operations_plant import achieved_concentration_bp
 from creamline.store_api import Store
 from creamline.summaries import ordered_by
-from creamline.units import date_of, mean_of, per_of, period_bounds, previous_period, ratio_bp
-from creamline.units import stored_int_field as _n
+from creamline.units import (
+    date_of,
+    mean_of,
+    per_of,
+    period_bounds,
+    previous_period,
+    ratio_bp,
+    stored_int_field,
+)
 
 FAILURE_MODES = ("concentration", "temperature", "contact", "rinse_ph")
 
@@ -42,11 +49,13 @@ def _streak_row(equipment: str, group: list[Record]) -> dict[str, object]:
 def _deviations(runs: list[Record], recipes: dict[str, Record]) -> dict[str, object]:
     joined = [(recipes[str(r["recipe"])], r) for r in runs if str(r["recipe"]) in recipes]
     conc = [
-        _n(run, "measured_concentration_bp") - _n(recipe, "target_concentration_bp")
+        stored_int_field(run, "measured_concentration_bp")
+        - stored_int_field(recipe, "target_concentration_bp")
         for recipe, run in joined
     ]
     temp = [
-        _n(run, "measured_temperature_mdeg") - _n(recipe, "min_temperature_mdeg")
+        stored_int_field(run, "measured_temperature_mdeg")
+        - stored_int_field(recipe, "min_temperature_mdeg")
         for recipe, run in joined
     ]
     out: dict[str, object] = {"measured_runs": len(joined)}
@@ -135,14 +144,17 @@ Pair = tuple[Record, Record, Record]
 
 def _dose_cell(pairs: list[Pair]) -> dict[str, object]:
     """Dose/active/solution totals for (dose, lot, cycle) triples."""
-    dosed = sum(_n(dose, "dosed_ml") for dose, _lot, _cycle in pairs)
+    dosed = sum(stored_int_field(dose, "dosed_ml") for dose, _lot, _cycle in pairs)
     active = sum(
-        _n(dose, "dosed_ml") * _n(lot, "concentration_bp") // 10000 for dose, lot, _cycle in pairs
+        stored_int_field(dose, "dosed_ml") * stored_int_field(lot, "concentration_bp") // 10000
+        for dose, lot, _cycle in pairs
     )
     cycles = {str(dose["cip_cycle"]) for dose, _lot, _cycle in pairs}
     deviation = [
-        achieved_concentration_bp(lot, _n(dose, "dosed_ml"), _n(dose, "solution_volume_ml"))
-        - _n(dose, "target_concentration_bp")
+        achieved_concentration_bp(
+            lot, stored_int_field(dose, "dosed_ml"), stored_int_field(dose, "solution_volume_ml")
+        )
+        - stored_int_field(dose, "target_concentration_bp")
         for dose, lot, _cycle in pairs
     ]
     cell: dict[str, object] = {"doses": len(pairs), "cycles": len(cycles), "dosed_ml": dosed}
@@ -163,7 +175,7 @@ def _grouped_doses(pairs: list[Pair], key: Callable[[Pair], str]) -> dict[str, d
 
 
 def _shrinkage_row(lot_code: str, check: Record, lot: Record, dosed_ml: int) -> dict[str, object]:
-    book, variance = _n(check, "book_ml"), _n(check, "variance_ml")
+    book, variance = stored_int_field(check, "book_ml"), stored_int_field(check, "variance_ml")
     row: dict[str, object] = {"lot": lot_code, "chemical": lot.get("chemical", "")}
     row.update(concentration_bp=lot.get("concentration_bp"), checked_on=check["checked_on"])
     row.update(dosed_ml_in_period=dosed_ml, book_ml=book, counted_ml=check["counted_ml"])
@@ -239,7 +251,7 @@ def chemical_efficiency_report(store: Store, period: str) -> dict[str, object]:
     dosed_by_lot: dict[str, int] = {}
     for dose, _lot, _cycle in pairs:
         code = str(dose["chemical_lot"])
-        dosed_by_lot[code] = dosed_by_lot.get(code, 0) + _n(dose, "dosed_ml")
+        dosed_by_lot[code] = dosed_by_lot.get(code, 0) + stored_int_field(dose, "dosed_ml")
     shrinkage, not_dosed = _shrinkage(
         _s.period_rows(store, "chemical_stock_check", "checked_on", period), lots, dosed_by_lot
     )

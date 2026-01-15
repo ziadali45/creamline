@@ -42,9 +42,9 @@ from creamline.summaries import (
     period_rows,
     ranked_by,
     ratio_bp_or_none,
+    total_of,
 )
-from creamline.units import date_of, per_of, period_bounds
-from creamline.units import int_field as _num
+from creamline.units import date_of, int_field, per_of, period_bounds
 
 
 def _share_rows(
@@ -59,7 +59,7 @@ def _share_rows(
         return {
             key: name,
             "lines": len(group),
-            "units": sum(_num(r, "units") for r in group),
+            "units": total_of(group, "units"),
             "cents": cents,
             "share_bp": ratio_bp_or_none(cents, total),
         }
@@ -73,7 +73,7 @@ def _wastage_section(rows: list[Record], expected: int, counted: int) -> dict[st
     by_product = _share_rows(rows, "product_name", wastage_value_cents)
     return {
         "lines": len(rows),
-        "units": sum(_num(r, "units") for r in rows),
+        "units": total_of(rows, "units"),
         "wastage_cents": cents,
         "shrink_bp_of_expected_takings": ratio_bp_or_none(cents, expected),
         "shrink_bp_of_counted_takings": ratio_bp_or_none(cents, counted),
@@ -89,27 +89,28 @@ def _wastage_section(rows: list[Record], expected: int, counted: int) -> dict[st
 
 
 def _count_variance_cents(row: Record) -> int:
-    return (_num(row, "counted_units") - _num(row, "expected_units")) * _num(row, "unit_cost_cents")
+    counted = int_field(row, "counted_units")
+    return (counted - int_field(row, "expected_units")) * int_field(row, "unit_cost_cents")
 
 
 def _stock_section(rows: list[Record]) -> dict[str, object]:
     def location_row(name: str, group: list[Record]) -> dict[str, object]:
         shortage = -sum(min(_count_variance_cents(r), 0) for r in group)
         surplus = sum(max(_count_variance_cents(r), 0) for r in group)
+        expected = total_of(group, "expected_units")
+        counted = total_of(group, "counted_units")
         return {
             "location": name,
             "counts": len(group),
-            "expected_units": sum(_num(r, "expected_units") for r in group),
-            "counted_units": sum(_num(r, "counted_units") for r in group),
-            "variance_units": sum(
-                _num(r, "counted_units") - _num(r, "expected_units") for r in group
-            ),
+            "expected_units": expected,
+            "counted_units": counted,
+            "variance_units": counted - expected,
             "variance_cents": surplus - shortage,
             "shortage_cents": shortage,
             "surplus_cents": surplus,
             "abs_variance_cents": shortage + surplus,
             "exact_counts": sum(
-                1 for r in group if _num(r, "counted_units") == _num(r, "expected_units")
+                1 for r in group if int_field(r, "counted_units") == int_field(r, "expected_units")
             ),
         }
 
@@ -117,12 +118,14 @@ def _stock_section(rows: list[Record]) -> dict[str, object]:
         [location_row(name, group) for name, group in grouped_by(rows, "location").items()],
         "abs_variance_cents",
     )
-    expected_units = sum(_num(r, "expected_units") for r in rows)
-    counted_units = sum(_num(r, "counted_units") for r in rows)
+    expected_units = total_of(rows, "expected_units")
+    counted_units = total_of(rows, "counted_units")
     variance_units = counted_units - expected_units
-    expected_value = sum(_num(r, "expected_units") * _num(r, "unit_cost_cents") for r in rows)
+    expected_value = sum(
+        int_field(r, "expected_units") * int_field(r, "unit_cost_cents") for r in rows
+    )
     shortage = -sum(min(_count_variance_cents(r), 0) for r in rows)
-    exact = sum(1 for r in rows if _num(r, "counted_units") == _num(r, "expected_units"))
+    exact = sum(1 for r in rows if int_field(r, "counted_units") == int_field(r, "expected_units"))
     worst = sorted(rows, key=lambda r: _count_variance_cents(r))[:5]
     return {
         "counts": len(rows),
@@ -141,7 +144,7 @@ def _stock_section(rows: list[Record]) -> dict[str, object]:
                 "code": r["code"],
                 "location": r["location"],
                 "item": r["item"],
-                "variance_units": _num(r, "counted_units") - _num(r, "expected_units"),
+                "variance_units": int_field(r, "counted_units") - int_field(r, "expected_units"),
                 "variance_cents": _count_variance_cents(r),
             }
             for r in worst
@@ -156,7 +159,7 @@ def _till_groups(rows: list[Record], key: str) -> list[dict[str, object]]:
         return {
             key: name,
             "days": len(group),
-            "expected_cents": sum(_num(r, "expected_cents") for r in group),
+            "expected_cents": total_of(group, "expected_cents"),
             "net_variance_cents": sum(variances),
             "abs_variance_cents": abs_total,
             "mean_abs_variance_cents": abs_total // len(group),
@@ -172,7 +175,7 @@ def _till_groups(rows: list[Record], key: str) -> list[dict[str, object]]:
 
 def _till_section(rows: list[Record]) -> dict[str, object]:
     variances = [till_variance_cents(row) for row in rows]
-    expected = sum(_num(r, "expected_cents") for r in rows)
+    expected = total_of(rows, "expected_cents")
     abs_total = sum(abs(v) for v in variances)
     by_till = _till_groups(rows, "till")
     by_operator = _till_groups(rows, "created_by")
@@ -212,7 +215,8 @@ def _markdown_section(promos: list[Record], period: str) -> dict[str, object]:
         (promo, days) for promo in promos if (days := _overlap_days(promo, start, end)) > 0
     ]
     promo_days = sum(days for _, days in overlapping)
-    weighted = sum(_num(p, "discount_bp") * days for p, days in overlapping)
+    weighted = sum(int_field(p, "discount_bp") * days for p, days in overlapping)
+    discounts = [int_field(p, "discount_bp") for p, _ in overlapping]
     period_days = (end - start).days + 1
     return {
         "promotions_overlapping": len(overlapping),
@@ -221,26 +225,26 @@ def _markdown_section(promos: list[Record], period: str) -> dict[str, object]:
         "promo_days_in_period": promo_days,
         "promo_days_per_period_day_bp": ratio_bp_or_none(promo_days, period_days),
         "days_weighted_discount_bp": per_of(weighted, promo_days),
-        "discount_bp_distribution": distribution([_num(p, "discount_bp") for p, _ in overlapping]),
-        "deepest_discount_bp": max((_num(p, "discount_bp") for p, _ in overlapping), default=None),
+        "discount_bp_distribution": distribution(discounts),
+        "deepest_discount_bp": max(discounts, default=None),
         "discount_share_of_sales_bp": None,
     }
 
 
 def _refund_section(rows: list[Record], expected: int) -> dict[str, object]:
-    cents = sum(_num(r, "refund_cents") for r in rows)
+    cents = total_of(rows, "refund_cents")
     resalable = count_where(rows, "condition", "resalable")
     return {
         "returns": len(rows),
-        "units": sum(_num(r, "units") for r in rows),
+        "units": total_of(rows, "units"),
         "refund_cents": cents,
         "refund_rate_bp_of_expected_takings": ratio_bp_or_none(cents, expected),
         "mean_refund_cents": per_of(cents, len(rows)),
-        "by_reason": _share_rows(rows, "reason", lambda r: _num(r, "refund_cents")),
+        "by_reason": _share_rows(rows, "reason", lambda r: int_field(r, "refund_cents")),
         "by_condition": count_by(rows, "condition"),
         "resalable_share_bp": ratio_bp_or_none(resalable, len(rows)),
         "quarantine_or_disposed_cents": sum(
-            _num(r, "refund_cents") for r in rows if r["condition"] != "resalable"
+            int_field(r, "refund_cents") for r in rows if r["condition"] != "resalable"
         ),
     }
 

@@ -38,9 +38,9 @@ from creamline.summaries import (
     grouped_by,
     period_rows,
     ratio_bp_or_none,
+    total_of,
 )
-from creamline.units import int_field as _int
-from creamline.units import mean_of, period_bounds, ratio_bp
+from creamline.units import int_field, mean_of, period_bounds, ratio_bp
 
 QUALITY_KINDS = ("quality", "damaged")
 
@@ -48,8 +48,10 @@ QUALITY_KINDS = ("quality", "damaged")
 def _price_variance(facts: list[LineFact], prices: dict[str, list[Record]]) -> dict[str, object]:
     priced = [(fact, contract_price_for(fact, prices)) for fact in facts]
     matched = [(fact, price) for fact, price in priced if price is not None]
-    contract_value = sum(_int(p, "unit_price_cents") * f.units for f, p in matched)
-    variance = sum((f.unit_price_cents - _int(p, "unit_price_cents")) * f.units for f, p in matched)
+    contract_value = sum(int_field(p, "unit_price_cents") * f.units for f, p in matched)
+    variance = sum(
+        (f.unit_price_cents - int_field(p, "unit_price_cents")) * f.units for f, p in matched
+    )
     return {
         "matched_lines": len(matched),
         "unmatched_lines": [f.code for f, p in priced if p is None],
@@ -57,26 +59,22 @@ def _price_variance(facts: list[LineFact], prices: dict[str, list[Record]]) -> d
         "price_variance_cents": variance,
         "price_variance_bp": ratio_bp(variance, contract_value) if contract_value else None,
         "above_contract_lines": sum(
-            1 for f, p in matched if f.unit_price_cents > _int(p, "unit_price_cents")
+            1 for f, p in matched if f.unit_price_cents > int_field(p, "unit_price_cents")
         ),
     }
 
 
 def _claims_cell(claims: list[Record], spend: int) -> dict[str, object]:
-    claimed = sum(_int(c, "claim_amount_cents") for c in claims)
-    recovered = sum(_int(c, "recovered_cents") for c in claims)
+    claimed = total_of(claims, "claim_amount_cents")
+    recovered = total_of(claims, "recovered_cents")
     quality = [c for c in claims if c["kind"] in QUALITY_KINDS]
-    quality_cents = sum(_int(c, "claim_amount_cents") for c in quality)
+    quality_cents = total_of(quality, "claim_amount_cents")
     return {
-        "claims": len(claims),
-        "claimed_cents": claimed,
-        "recovered_cents": recovered,
-        "recovery_bp": ratio_bp_or_none(recovered, claimed),
-        "quality_claims": len(quality),
-        "quality_claimed_cents": quality_cents,
+        "claims": len(claims), "claimed_cents": claimed,
+        "recovered_cents": recovered, "recovery_bp": ratio_bp_or_none(recovered, claimed),
+        "quality_claims": len(quality), "quality_claimed_cents": quality_cents,
         "claim_bp_of_spend": ratio_bp_or_none(claimed, spend),
-        "quality_bp_of_spend": ratio_bp_or_none(quality_cents, spend),
-    }
+        "quality_bp_of_spend": ratio_bp_or_none(quality_cents, spend)}  # fmt: skip
 
 
 def _tender_cell(bids: list[Record]) -> dict[str, object]:
@@ -85,8 +83,8 @@ def _tender_cell(bids: list[Record]) -> dict[str, object]:
         "tender_bids": len(bids),
         "tender_wins": wins,
         "tender_win_bp": ratio_bp_or_none(wins, len(bids)),
-        "mean_bid_cents": mean_of(_int(b, "unit_price_cents") for b in bids),
-        "mean_promised_lead_days": mean_of(_int(b, "lead_days") for b in bids),
+        "mean_bid_cents": mean_of(int_field(b, "unit_price_cents") for b in bids),
+        "mean_promised_lead_days": mean_of(int_field(b, "lead_days") for b in bids),
     }
 
 
@@ -164,7 +162,7 @@ def _agreement_rows(store: Store, start: date, end: date) -> dict[str, list[dict
             for order in orders_by_vendor.get(str(agreement["vendor"]), [])
             if str(agreement["starts_on"]) <= str(order["ordered_on"]) <= str(agreement["ends_on"])
         )
-        committed = _int(agreement, "minimum_spend_cents")
+        committed = int_field(agreement, "minimum_spend_cents")
         rows.setdefault(str(agreement["vendor"]), []).append(
             {
                 "agreement": agreement["code"],

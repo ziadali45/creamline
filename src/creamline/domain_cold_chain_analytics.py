@@ -31,9 +31,9 @@ from creamline.summaries import (
     pick,
     ratio_bp_or_none,
     sorted_codes,
+    total_of,
 )
-from creamline.units import date_of, minutes_of_day
-from creamline.units import int_value as _n
+from creamline.units import date_of, int_value, minutes_of_day
 
 THRESHOLD_MDEG = EXCURSION_LIMIT_MDEG
 TARGET_BAND_MDEG = 2000
@@ -54,7 +54,7 @@ def excursion_duration_minutes(record: Mapping[str, object]) -> int | None:
 
 
 def peak_excess_mdeg(record: Mapping[str, object]) -> int:
-    return max(0, _n(record.get("peak_mdeg")) - THRESHOLD_MDEG)
+    return max(0, int_value(record.get("peak_mdeg")) - THRESHOLD_MDEG)
 
 
 def degree_minutes_mdeg(record: Mapping[str, object]) -> int | None:
@@ -72,7 +72,7 @@ def severity_band(whole_degree_minutes: int) -> str:
 
 
 def is_warm(temperature_mdeg: object) -> bool:
-    return temperature_mdeg is not None and _n(temperature_mdeg) > THRESHOLD_MDEG
+    return temperature_mdeg is not None and int_value(temperature_mdeg) > THRESHOLD_MDEG
 
 
 def warm_count(rows: Iterable[Mapping[str, object]], field: str) -> int:
@@ -96,11 +96,11 @@ def _band_counts(closed: list[dict[str, object]]) -> dict[str, int]:
 def _ranked(
     rows: list[dict[str, object]], field: str, key: str = "code"
 ) -> list[dict[str, object]]:
-    return sorted(rows, key=lambda row: (-_n(row[field]), str(row[key])))
+    return sorted(rows, key=lambda row: (-int_value(row[field]), str(row[key])))
 
 
 def _severity_row(row: Record, assessment: Record | None) -> dict[str, object]:
-    whole, units = degree_minutes(row), _n(row["units_affected"])
+    whole, units = degree_minutes(row), int_value(row["units_affected"])
     started = date_of(row["started_on"])
     assessed = date_of(assessment["assessed_on"]) if assessment else None
     return {
@@ -119,17 +119,14 @@ def _severity_row(row: Record, assessment: Record | None) -> dict[str, object]:
 
 def _store_severity(code: str, group: list[dict[str, object]]) -> dict[str, object]:
     closed = [row for row in group if row["degree_minutes"] is not None]
-    total_degree = sum(_n(row["degree_minutes"]) for row in closed)
+    total_degree = total_of(closed, "degree_minutes")
     return {
-        "cold_store": code,
-        "excursions": len(group),
-        "closed_excursions": len(closed),
+        "cold_store": code, "excursions": len(group), "closed_excursions": len(closed),
         "open_ended_excursions": len(group) - len(closed),
-        "total_duration_minutes": sum(_n(row["duration_minutes"]) for row in closed),
+        "total_duration_minutes": total_of(closed, "duration_minutes"),
         "total_degree_minutes": total_degree,
-        "total_exposure_units": sum(_n(row["exposure_units"]) for row in closed),
-        "units_affected": sum(_n(row["units_affected"]) for row in group),
-    }
+        "total_exposure_units": total_of(closed, "exposure_units"),
+        "units_affected": total_of(group, "units_affected")}  # fmt: skip
 
 
 def excursion_severity_report(store: Store, period: str) -> dict[str, object]:
@@ -152,7 +149,7 @@ def excursion_severity_report(store: Store, period: str) -> dict[str, object]:
     assessed = sum(1 for row in severity if row["assessment_code"] is not None)
     open_codes = sorted_codes(severity, lambda r: r["duration_minutes"] is None)
     unassessed = sorted_codes(severity, lambda r: r["assessment_code"] is None)
-    lags = [_n(r["assessment_lag_days"]) for r in severity if r["assessment_lag_days"] is not None]
+    lags = [int_value(v) for r in severity if (v := r["assessment_lag_days"]) is not None]
     return analytics_report(
         period,
         "peak excess held for whole duration; no time series recorded or claimed",
@@ -162,8 +159,8 @@ def excursion_severity_report(store: Store, period: str) -> dict[str, object]:
         excursion_count=len(severity),
         closed_excursions=len(closed),
         open_ended_excursions=open_codes,
-        total_degree_minutes=sum(_n(row["degree_minutes"]) for row in closed),
-        total_exposure_units=sum(_n(row["exposure_units"]) for row in closed),
+        total_degree_minutes=total_of(closed, "degree_minutes"),
+        total_exposure_units=total_of(closed, "exposure_units"),
         bands=_band_counts(closed),
         by_store=_ranked(
             [_store_severity(c, g) for c, g in by_store_groups.items()],
@@ -184,7 +181,7 @@ def excursion_severity_report(store: Store, period: str) -> dict[str, object]:
 def _stability_row(row: Record, readings: list[_Read], src: dict[str, int]) -> dict[str, object]:
     ordered = sorted(readings)
     temperatures = [item[3] for item in ordered]
-    target, stats = _n(row["target_mdeg"]), distribution(temperatures)
+    target, stats = int_value(row["target_mdeg"]), distribution(temperatures)
     in_band = sum(1 for temp in temperatures if abs(temp - target) <= TARGET_BAND_MDEG)
     warm = sum(1 for temp in temperatures if is_warm(temp))
     return {
@@ -193,7 +190,7 @@ def _stability_row(row: Record, readings: list[_Read], src: dict[str, int]) -> d
         "temperature_log_readings": src.get("temperature_log", 0),
         "logger_readings": src.get("logger_reading", 0),
         **{f"{key}_mdeg": stats[key] for key in ("mean", "median", "min", "max")},
-        "spread_mdeg": _n(stats["max"]) - _n(stats["min"]) if temperatures else None,
+        "spread_mdeg": int_value(stats["max"]) - int_value(stats["min"]) if temperatures else None,
         "in_band_readings": in_band,
         "in_band_bp": ratio_bp_or_none(in_band, len(ordered)),
         "warm_readings": warm,
@@ -219,7 +216,7 @@ def _drift(
             unmatched += 1
         else:
             differences.setdefault(str(row["logger"]), []).append(
-                _n(row["corrected_mdeg"]) - reference
+                int_value(row["corrected_mdeg"]) - reference
             )
     drift_rows: list[dict[str, object]] = [
         {
@@ -246,7 +243,7 @@ def store_stability_report(store: Store, period: str) -> dict[str, object]:
 
     def add(code: str, source: str, day: object, clock: object, row: Record, field: str) -> None:
         by_store.setdefault(code, []).append(
-            (str(day), str(clock), str(row["code"]), _n(row[field]))
+            (str(day), str(clock), str(row["code"]), int_value(row[field]))
         )
         cell = sources.setdefault(code, {})
         cell[source] = cell.get(source, 0) + 1
@@ -277,8 +274,7 @@ def store_stability_report(store: Store, period: str) -> dict[str, object]:
     ]
     log_groups = grouped_by(logs, lambda row: f"{row['cold_store']}|{row['logged_on']}")
     log_means = {
-        (key.split("|")[0], key.split("|")[1]): sum(_n(row["temperature_mdeg"]) for row in group)
-        // len(group)
+        (key.split("|")[0], key.split("|")[1]): total_of(group, "temperature_mdeg") // len(group)
         for key, group in log_groups.items()
     }
     drift, unmatched_logger, matched_days = _drift(logger_readings, loggers, log_means)
@@ -290,7 +286,7 @@ def store_stability_report(store: Store, period: str) -> dict[str, object]:
         drift_tolerance_mdeg=DRIFT_TOLERANCE_MDEG,
         stores=store_rows,
         zero_reading_stores=[str(row["code"]) for row in store_rows if row["readings"] == 0],
-        warm_readings=sum(_n(row["warm_readings"]) for row in store_rows),
+        warm_readings=total_of(store_rows, "warm_readings"),
         logger_drift=drift,
         drift_flagged_loggers=[str(row["logger"]) for row in drift if row["drift_flagged"]],
         unmatched_logger_readings=unmatched_logger,

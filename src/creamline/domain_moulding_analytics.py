@@ -36,8 +36,7 @@ from creamline.summaries import (
     sorted_counts,
     total_of,
 )
-from creamline.units import date_of, mean_of, per_of, period_bounds
-from creamline.units import stored_int_field as _n
+from creamline.units import date_of, mean_of, per_of, period_bounds, stored_int_field
 
 _BASIS = {
     "capture": "moulded grams per batch over actual_cheese_grams; zero named, excluded",
@@ -47,7 +46,10 @@ _BASIS = {
 
 
 def _nominal(rows: list[Record]) -> int:
-    return sum(_n(row, "mould_count") * _n(row, "wheel_weight_grams") for row in rows)
+    return sum(
+        stored_int_field(row, "mould_count") * stored_int_field(row, "wheel_weight_grams")
+        for row in rows
+    )
 
 
 def _run_cells(groups: dict[str, list[Record]]) -> dict[str, dict[str, object]]:
@@ -67,9 +69,11 @@ def _run_cells(groups: dict[str, list[Record]]) -> dict[str, dict[str, object]]:
 
 def _capture(runs: list[Record], batches: dict[str, Record]) -> dict[str, object]:
     by_batch = grouped_by(runs, "batch")
-    known = {c: r for c, r in by_batch.items() if _n(batches[c], "actual_cheese_grams")}
+    known = {
+        c: r for c, r in by_batch.items() if stored_int_field(batches[c], "actual_cheese_grams")
+    }
     moulded = sum(total_of(rows, "total_grams") for rows in known.values())
-    actual = sum(_n(batches[code], "actual_cheese_grams") for code in known)
+    actual = total_of([batches[code] for code in known], "actual_cheese_grams")
     return {
         "batches": len(by_batch),
         "batches_with_actual": len(known),
@@ -83,17 +87,21 @@ def _capture(runs: list[Record], batches: dict[str, Record]) -> dict[str, object
         "over_captured_batches": sorted(
             code
             for code, rows in known.items()
-            if total_of(rows, "total_grams") > _n(batches[code], "actual_cheese_grams")
+            if total_of(rows, "total_grams")
+            > stored_int_field(batches[code], "actual_cheese_grams")
         ),
     }
 
 
 def _press(runs: list[Record], cycles: list[Record]) -> dict[str, object]:
     by_run = grouped_by(cycles, "run")
-    recorded = [row for row in cycles if row["status"] == "done" and _n(row, "actual_minutes")]
+    recorded = [
+        row for row in cycles if row["status"] == "done" and stored_int_field(row, "actual_minutes")
+    ]
     planned = total_of(cycles, "minutes")
     wheels = total_of(runs, "mould_count")
     grams = total_of(runs, "total_grams")
+    overrun = total_of(recorded, "actual_minutes") - total_of(recorded, "minutes")
     return {
         "cycles": len(cycles),
         "by_status": sorted_counts(cycles, "status"),
@@ -102,15 +110,15 @@ def _press(runs: list[Record], cycles: list[Record]) -> dict[str, object]:
         "actual_coverage_bp": ratio_bp_or_none(
             len(recorded), count_where(cycles, "status", "done")
         ),
-        "overrun_minutes": sum(_n(row, "actual_minutes") - _n(row, "minutes") for row in recorded),
-        "overrun_bp": ratio_bp_or_none(
-            sum(_n(row, "actual_minutes") - _n(row, "minutes") for row in recorded),
-            total_of(recorded, "minutes"),
-        ),
+        "overrun_minutes": overrun,
+        "overrun_bp": ratio_bp_or_none(overrun, total_of(recorded, "minutes")),
         "skipped_bp": ratio_bp_or_none(count_where(cycles, "status", "skipped"), len(cycles)),
-        "peak_pressure_kpa": max((_n(row, "pressure_kpa") for row in cycles), default=None),
+        "peak_pressure_kpa": max(
+            (stored_int_field(row, "pressure_kpa") for row in cycles), default=None
+        ),
         "pressure_kpa_minutes_planned": sum(
-            _n(row, "pressure_kpa") * _n(row, "minutes") for row in cycles
+            stored_int_field(row, "pressure_kpa") * stored_int_field(row, "minutes")
+            for row in cycles
         ),
         "planned_minutes_per_wheel_x100": per_of(planned, wheels, 100),
         "planned_minutes_per_kg_x100": per_of(planned, grams, 100_000),
@@ -137,9 +145,9 @@ def _brine(
         for row in removed
     ]
     late = [
-        days * 24 - _n(row, "planned_hours")
+        days * 24 - stored_int_field(row, "planned_hours")
         for row, days in zip(removed, durations, strict=True)
-        if days * 24 > _n(row, "planned_hours")
+        if days * 24 > stored_int_field(row, "planned_hours")
     ]
     overdue = [
         {
@@ -154,7 +162,8 @@ def _brine(
     tests = period_rows(store, "brine_test", "tested_on", period, only_statuses=("recorded",))
     by_brine_tests = grouped_by(tests, "brine")
     drift = {
-        brine: _n(ordered[-1], "concentration_bp") - _n(ordered[0], "concentration_bp")
+        brine: stored_int_field(ordered[-1], "concentration_bp")
+        - stored_int_field(ordered[0], "concentration_bp")
         for brine, rows in sorted(by_brine_tests.items())
         for ordered in [ordered_by(rows, "tested_on")]
     }
@@ -169,9 +178,10 @@ def _brine(
         "over_immersed_runs": sorted(
             str(run["code"])
             for run in runs
-            if total_of(by_run.get(str(run["code"]), []), "wheel_count") > _n(run, "mould_count")
+            if total_of(by_run.get(str(run["code"]), []), "wheel_count")
+            > stored_int_field(run, "mould_count")
         ),
-        "planned_hours": distribution([_n(row, "planned_hours") for row in cohort]),
+        "planned_hours": distribution([stored_int_field(row, "planned_hours") for row in cohort]),
         "removed_days": distribution(durations),
         "removed_late": len(late),
         "late_excess_hours_proxy": distribution(late),
@@ -183,16 +193,19 @@ def _brine(
                 "immersions": len(rows),
                 "wheels": total_of(rows, "wheel_count"),
                 "planned_wheel_hours": sum(
-                    _n(row, "wheel_count") * _n(row, "planned_hours") for row in rows
+                    stored_int_field(row, "wheel_count") * stored_int_field(row, "planned_hours")
+                    for row in rows
                 ),
             },
         ),
         "tests_in_period": len(tests),
         "tests_in_band_bp": ratio_bp_or_none(
-            sum(1 for row in tests if in_brine_band(_n(row, "concentration_bp"))),
+            sum(1 for row in tests if in_brine_band(stored_int_field(row, "concentration_bp"))),
             len(tests),
         ),
-        "concentration_bp": distribution([_n(row, "concentration_bp") for row in tests]),
+        "concentration_bp": distribution(
+            [stored_int_field(row, "concentration_bp") for row in tests]
+        ),
         "salt_added_grams": total_of(tests, "salt_added_grams"),
         "test_actions": sorted_counts(tests, "action"),
         "concentration_drift_bp_by_brine": drift,
@@ -202,8 +215,10 @@ def _brine(
 def _wheels(runs: list[Record], wheels: list[Record]) -> dict[str, object]:
     run_codes = codes_of(runs)
     cohort = [row for row in wheels if str(row["run"]) in run_codes]
-    targets = {str(run["code"]): _n(run, "wheel_weight_grams") for run in runs}
-    deviations = [_n(row, "weight_grams") - targets[str(row["run"])] for row in cohort]
+    targets = {str(run["code"]): stored_int_field(run, "wheel_weight_grams") for run in runs}
+    deviations = [
+        stored_int_field(row, "weight_grams") - targets[str(row["run"])] for row in cohort
+    ]
     by_run = grouped_by(cohort, "run")
     discarded = count_where(cohort, "status", "discarded")
     return {
@@ -222,7 +237,7 @@ def _wheels(runs: list[Record], wheels: list[Record]) -> dict[str, object]:
         "over_recorded_runs": sorted(
             str(run["code"])
             for run in runs
-            if len(by_run.get(str(run["code"]), [])) > _n(run, "mould_count")
+            if len(by_run.get(str(run["code"]), [])) > stored_int_field(run, "mould_count")
         ),
         "value_cents": None,
     }
@@ -251,8 +266,9 @@ def moulding_yield_report(store: Store, period: str) -> dict[str, object]:
             "mean_abs_trim_grams_per_wheel": (
                 sum(
                     abs(
-                        _n(row, "total_grams")
-                        - _n(row, "mould_count") * _n(row, "wheel_weight_grams")
+                        stored_int_field(row, "total_grams")
+                        - stored_int_field(row, "mould_count")
+                        * stored_int_field(row, "wheel_weight_grams")
                     )
                     for row in runs
                 )

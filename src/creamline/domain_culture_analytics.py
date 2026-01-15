@@ -39,9 +39,9 @@ from creamline.summaries import (
     share_of,
     sorted_counts,
     sum_by,
+    total_of,
 )
-from creamline.units import date_of, delta_bp, period_bounds, previous_period
-from creamline.units import stored_int_field as _n
+from creamline.units import date_of, delta_bp, period_bounds, previous_period, stored_int_field
 
 _BASIS = {
     "cohort": "recorded propagations dated in period, void apart",
@@ -93,7 +93,7 @@ def _timing(row: Record, cultures: dict[str, Record]) -> tuple[Record, int, int]
 def _child_doses(rows: list[Record], cultures: dict[str, Record]) -> int:
     """Doses still held by the cohort's child lots, missing lots apart."""
     return sum(
-        _n(cultures[str(r["child_code"])], "doses")
+        stored_int_field(cultures[str(r["child_code"])], "doses")
         for r in rows
         if str(r["child_code"]) in cultures
     )
@@ -107,7 +107,7 @@ def _cells(
     )
     cells: dict[str, dict[str, object]] = {}
     for name, rows in sorted(groups.items()):
-        produced = sum(_n(row, "doses_produced") for row in rows)
+        produced = total_of(rows, "doses_produced")
         remaining = _child_doses(rows, cultures)
         cells[name] = {
             "propagations": len(rows),
@@ -136,17 +136,17 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
     ]
     parent_of, children_of = propagation_maps(propagations)
     generation = _generations(sorted(cultures), parent_of)
-    produced = sum(_n(row, "doses_produced") for row in cohort)
+    produced = total_of(cohort, "doses_produced")
     parents = sorted({str(row["parent"]) for row in cohort})
     child_codes = [str(r["child_code"]) for r in cohort if str(r["child_code"]) in cultures]
     children = [cultures[code] for code in child_codes]
-    child_remaining = sum(_n(row, "doses") for row in children)
+    child_remaining = total_of(children, "doses")
     by_generation: dict[str, dict[str, object]] = {}
     for depth, rows in sorted(
         grouped_by(cohort, lambda row: str(generation.get(str(row["child_code"]), 0))).items(),
         key=lambda item: int(item[0]),
     ):
-        made = sum(_n(row, "doses_produced") for row in rows)
+        made = total_of(rows, "doses_produced")
         left = _child_doses(rows, cultures)
         by_generation[depth] = {
             "propagations": len(rows),
@@ -161,16 +161,16 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
     deepest = max(cohort, key=lambda row: generation.get(str(row["child_code"]), 0), default=None)
     doses = period_rows(store, "culture_dose", "dosed_on", period)
     recorded_doses = [row for row in doses if row["status"] == "recorded"]
-    dosed = sum(_n(row, "doses") for row in recorded_doses)
+    dosed = total_of(recorded_doses, "doses")
     yoghurt = period_rows(store, "yoghurt_batch", "cultured_on", period)
     cultured = [row for row in yoghurt if row["culture"]]
     active = [row for row in cultures.values() if row["status"] == "active"]
-    active_doses = sum(_n(row, "doses") for row in active)
+    active_doses = total_of(active, "doses")
     horizon = end + timedelta(days=30)
     previous = previous_period(period)
     before = [r for r in propagations if str(r["propagated_on"]).startswith(previous)
               and r["status"] == "recorded"]  # fmt: skip
-    before_produced = sum(_n(row, "doses_produced") for row in before)
+    before_produced = total_of(before, "doses_produced")
     repeat = {c: n for c, n in sorted(count_by(cohort, "parent").items()) if n >= 2}
     deepest_gen = generation.get(str(deepest["child_code"]), 0) if deepest else None
     return analytics_report(
@@ -184,7 +184,7 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
             "repeat_parents": repeat,
             "doses_produced": produced,
             "doses_produced_per_propagation": distribution(
-                _n(row, "doses_produced") for row in cohort
+                stored_int_field(row, "doses_produced") for row in cohort
             ),
             "multiplication_x100": produced * 100 // len(cohort) if cohort else None,
             "from_root_parents_bp": ratio_bp_or_none(
@@ -203,11 +203,15 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
             "propagated_within_7d_of_parent_expiry": sorted(
                 str(row["code"]) for row, _age, left in timing if 0 <= left <= 7
             ),
-            "now_exhausted": sorted(code for code in parents if _n(cultures[code], "doses") == 0),
+            "now_exhausted": sorted(
+                code for code in parents if stored_int_field(cultures[code], "doses") == 0
+            ),
             "now_not_active": sorted(
                 code for code in parents if cultures[code]["status"] != "active"
             ),
-            "doses_remaining_now": distribution(_n(cultures[code], "doses") for code in parents),
+            "doses_remaining_now": distribution(
+                stored_int_field(cultures[code], "doses") for code in parents
+            ),
         },
         children={
             "found": len(children),
@@ -244,8 +248,7 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
             "yoghurt_batches": len(yoghurt),
             "yoghurt_with_culture_bp": share_of(cultured, yoghurt),
             "yoghurt_milk_cultured_bp": ratio_bp_or_none(
-                sum(_n(row, "milk_ml") for row in cultured),
-                sum(_n(row, "milk_ml") for row in yoghurt),
+                total_of(cultured, "milk_ml"), total_of(yoghurt, "milk_ml")
             ),
             "yoghurt_without_culture": sorted(
                 str(row["code"]) for row in yoghurt if not row["culture"]
@@ -257,7 +260,7 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
             "active_by_generation": {
                 depth: {
                     "lots": len(rows),
-                    "doses": sum(_n(row, "doses") for row in rows),
+                    "doses": total_of(rows, "doses"),
                 }
                 for depth, rows in sorted(
                     grouped_by(
@@ -267,10 +270,10 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
                 )
             },
             "top_lot_dose_share_bp": ratio_bp_or_none(
-                max((_n(row, "doses") for row in active), default=0), active_doses
+                max((stored_int_field(row, "doses") for row in active), default=0), active_doses
             ),
             "root_active_dose_share_bp": ratio_bp_or_none(
-                sum(_n(row, "doses") for row in active if generation.get(str(row["code"]), 0) == 0),
+                total_of([r for r in active if generation.get(str(r["code"]), 0) == 0], "doses"),
                 active_doses,
             ),
             "never_propagated_expiring_within_30d": _named_expiring(

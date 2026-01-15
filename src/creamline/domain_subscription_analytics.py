@@ -28,8 +28,7 @@ from creamline.summaries import (
 )
 from creamline.summaries import grouped_by as _by
 from creamline.summaries import ratio_bp_or_none as _bp
-from creamline.units import date_of
-from creamline.units import int_value as _n
+from creamline.units import date_of, int_value
 
 _Row = dict[str, object]
 _Grouped = dict[str, list[Record]]
@@ -53,7 +52,9 @@ def monthly_revenue_cents(subscriptions: list[Record], plans: _ByCode) -> int:
         for r in subscriptions
         if r["status"] == "active" and str(r["plan"]) in plans
     ]
-    return sum(_n(p["price_cents"]) * 30 // max(1, _n(p["interval_days"])) for p in active)
+    return sum(
+        int_value(p["price_cents"]) * 30 // max(1, int_value(p["interval_days"])) for p in active
+    )
 
 
 def _cancelled_on(row: Record, surveys: _Grouped) -> date | None:
@@ -65,7 +66,7 @@ def _cancelled_on(row: Record, surveys: _Grouped) -> date | None:
 
 def _cohort_row(month: str, members: list[Record], sent: _Grouped, surveys: _Grouped) -> _Row:
     member_boxes = [box for row in members for box in sent.get(str(row["code"]), [])]
-    revenue = sum(_n(box["price_cents"]) for box in member_boxes)
+    revenue = sum(int_value(box["price_cents"]) for box in member_boxes)
     cancelled = [row for row in members if row["status"] == "cancelled"]
     lifetimes = [
         (w - started).days
@@ -147,27 +148,28 @@ def _box_figure(
 ) -> _Row:
     def unit_value(line: Record) -> int | None:
         lot = lots.get(str(line["lot"])) if line["lot"] else None
-        return _n(lot["unit_price_cents"]) if lot else _price(prices, line["product_name"])
+        return int_value(lot["unit_price_cents"]) if lot else _price(prices, line["product_name"])
 
     valued = [(line, unit_value(line)) for line in lines]
     deltas = [
         None
         if (o := _price(prices, s["original_product"])) is None
         or (u := _price(prices, s["substitute_product"])) is None
-        else (u - o) * _n(s["units"])
+        else (u - o) * int_value(s["units"])
         for s in swaps
     ]
-    content = sum(_n(line["units"]) * v for line, v in valued if v is not None)
-    valued_units = sum(_n(line["units"]) for line, v in valued if v is not None)
-    revenue = _n(box["price_cents"])
+    content = sum(int_value(line["units"]) * v for line, v in valued if v is not None)
+    valued_units = sum(int_value(line["units"]) for line, v in valued if v is not None)
+    revenue = int_value(box["price_cents"])
     return {
         "code": str(box["code"]),
         "plan": plan,
         "revenue_cents": revenue,
         "content_value_cents": content,
         "margin_cents": revenue - content,
-        "unvalued_units": sum(_n(line["units"]) for line, v in valued if v is None),
-        "fully_valued": valued_units == _n(box["units"]) and all(v is not None for _, v in valued),
+        "unvalued_units": sum(int_value(line["units"]) for line, v in valued if v is None),
+        "fully_valued": valued_units == int_value(box["units"])
+        and all(v is not None for _, v in valued),
         "substitution_delta_cents": sum(d for d in deltas if d is not None),
         "unvalued_substitutions": sum(1 for d in deltas if d is None),
     }
@@ -175,18 +177,18 @@ def _box_figure(
 
 def _plan_row(plan: str, figures: list[_Row], credit_cents: int) -> _Row:
     valued = [f for f in figures if f["fully_valued"]]
-    revenue = sum(_n(f["revenue_cents"]) for f in valued)
-    margin = sum(_n(f["margin_cents"]) for f in valued)
+    revenue = sum(int_value(f["revenue_cents"]) for f in valued)
+    margin = sum(int_value(f["margin_cents"]) for f in valued)
     return {
         "plan": plan,
         "boxes": len(figures),
         "fully_valued_boxes": len(valued),
-        "revenue_cents": sum(_n(f["revenue_cents"]) for f in figures),
-        "content_value_cents": sum(_n(f["content_value_cents"]) for f in valued),
+        "revenue_cents": sum(int_value(f["revenue_cents"]) for f in figures),
+        "content_value_cents": sum(int_value(f["content_value_cents"]) for f in valued),
         "margin_cents": margin,
         "margin_bp": _bp(margin, revenue),
         "margin_per_valued_box_cents": margin // len(valued) if valued else None,
-        "substitution_delta_cents": sum(_n(f["substitution_delta_cents"]) for f in figures),
+        "substitution_delta_cents": sum(int_value(f["substitution_delta_cents"]) for f in figures),
         "credit_redeemed_cents": credit_cents,
         "credit_per_box_cents": credit_cents // len(figures) if figures else 0,
         "margin_after_credit_cents": margin - credit_cents,
@@ -208,7 +210,7 @@ def box_margin_report(store: Store, period: str) -> _Row:
     members, lots = records_by_code(store, "subscription"), records_by_code(store, "finished_lot")
     live = scan("price_entry", filters={"status": "active"})
     prices = {
-        str(e["product_name"]).strip().lower(): _n(e["price_cents"])
+        str(e["product_name"]).strip().lower(): int_value(e["price_cents"])
         for e in live
         if e["channel"] == "subscription"
     }
@@ -236,18 +238,18 @@ def box_margin_report(store: Store, period: str) -> _Row:
     credits = [c for c in redeemed if str(c["redeemed_on"] or "")[:7] == period]
     plan_credit: dict[str, int] = {}
     for plan, group in _by(credits, lambda c: plan_by_sub.get(str(c["subscription"]), "")).items():
-        plan_credit[plan] = sum(_n(c["amount_cents"]) for c in group)
+        plan_credit[plan] = sum(int_value(c["amount_cents"]) for c in group)
     credited = sum(plan_credit.values())
     valued = [f for f in figures if f["fully_valued"]]
-    margins = sorted(_n(f["margin_cents"]) for f in valued)
+    margins = sorted(int_value(f["margin_cents"]) for f in valued)
     half = len(margins) // 2
     gifts = [g for g in scan("gift_subscription") if str(g["starts_on"])[:7] == period]
-    gift_claimed = sum(_n(g["boxes_claimed"]) for g in gifts)
+    gift_claimed = sum(int_value(g["boxes_claimed"]) for g in gifts)
     waves = period_rows(store, "fulfilment_wave", "wave_on", period)
     assigned = [r for r in scan("wave_assignment") if r["wave"] in {w["code"] for w in waves}]
-    packed = sum(_n(w["packed_boxes"]) for w in waves)
+    packed = sum(int_value(w["packed_boxes"]) for w in waves)
     completed = count_where(assigned, "status", ("packed", "shipped"))
-    worst = sorted(valued, key=lambda f: (_n(f["margin_cents"]), str(f["code"])))[:5]
+    worst = sorted(valued, key=lambda f: (int_value(f["margin_cents"]), str(f["code"])))[:5]
     return period_report(
         period,
         boxes=len(figures),
@@ -263,13 +265,13 @@ def box_margin_report(store: Store, period: str) -> _Row:
             {
                 **pick(f, "code", "plan", "revenue_cents", "content_value_cents"),
                 **pick(f, "margin_cents", "substitution_delta_cents"),
-                "margin_bp": _bp(_n(f["margin_cents"]), _n(f["revenue_cents"])),
+                "margin_bp": _bp(int_value(f["margin_cents"]), int_value(f["revenue_cents"])),
             }
             for f in worst
         ],
         substitution_swaps=sum(len(swaps.get(str(b["code"]), [])) for b in boxes),
-        substitution_delta_cents=sum(_n(f["substitution_delta_cents"]) for f in figures),
-        unvalued_substitution_swaps=sum(_n(f["unvalued_substitutions"]) for f in figures),
+        substitution_delta_cents=sum(int_value(f["substitution_delta_cents"]) for f in figures),
+        unvalued_substitution_swaps=sum(int_value(f["unvalued_substitutions"]) for f in figures),
         credit_redeemed_cents=credited,
         credit_per_box_cents=credited // len(figures) if figures else 0,
         credit_without_period_box_cents=credited
@@ -285,6 +287,6 @@ def box_margin_report(store: Store, period: str) -> _Row:
         wave_cost_per_box_cents=None,
         wave_cost_basis="fulfilment_wave carries no cost or labour fields",
         boxes_not_fully_valued=len(figures) - len(valued),
-        unvalued_units=sum(_n(f["unvalued_units"]) for f in figures),
+        unvalued_units=sum(int_value(f["unvalued_units"]) for f in figures),
         content_value_basis="no cost field: lot unit_price_cents, else subscription price_entry",
     )
