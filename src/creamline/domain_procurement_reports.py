@@ -18,8 +18,7 @@ from creamline.summaries import (
     pick,
     sum_by,
 )
-from creamline.units import date_of, ratio_bp
-from creamline.units import int_field as record_int
+from creamline.units import date_of, int_field, ratio_bp
 
 
 def line_spend_cents(line: Mapping[str, object]) -> int:
@@ -114,9 +113,9 @@ def line_facts(orders: list[Record], lines: list[Record], receipts: list[Record]
                 str(line["description"]),
                 ordered_on,
                 date_of(order["expected_on"]),
-                record_int(line, "units"),
-                sum(record_int(r, "units") for r in line_receipts),
-                record_int(line, "unit_price_cents"),
+                int_field(line, "units"),
+                sum(int_field(r, "units") for r in line_receipts),
+                int_field(line, "unit_price_cents"),
                 line_spend_cents(line),
                 len(line_receipts),
                 tuple(days),

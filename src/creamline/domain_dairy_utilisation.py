@@ -37,8 +37,7 @@ from creamline.summaries import (
     records_by_code,
     sum_by,
 )
-from creamline.units import date_of, period_bounds
-from creamline.units import int_field as num
+from creamline.units import date_of, int_field, period_bounds
 
 _BASIS = {
     "packing_cohort": "runs packed in period, recorded only; voided apart",
@@ -84,7 +83,7 @@ def _drawdown(
         str(parent["code"]): sum(amount(row) for row in grouped.get(str(parent["code"]), []))
         for parent in parents
     }
-    held = {str(parent["code"]): num(parent, held_field) for parent in parents}
+    held = {str(parent["code"]): int_field(parent, held_field) for parent in parents}
     remaining = {code: held[code] - drawn[code] for code in held}
     return {
         "parents": len(parents),
@@ -108,7 +107,7 @@ def _packing(
     dated = period_rows(store, entity, "packed_on", period)
     runs, voided = split_recorded(dated)
     packed = sum(amount(row) for row in runs)
-    wasted = sum(num(row, waste) for row in runs)
+    wasted = sum(int_field(row, waste) for row in runs)
     section: dict[str, object] = {
         "runs": len(runs),
         "voided": voided,
@@ -132,13 +131,16 @@ def _butter(store: Store, period: str) -> dict[str, object]:
     )
     section.update(
         {
-            "packs": sum(num(row, "packs") for row in runs),
-            "packs_per_run": distribution(num(row, "packs") for row in runs),
+            "packs": sum(int_field(row, "packs") for row in runs),
+            "packs_per_run": distribution(int_field(row, "packs") for row in runs),
             "by_pack_size_grams": _cells(runs, lambda r: str(r["pack_size_grams"]), packed_grams),
             "by_line": _cells(runs, lambda r: str(r.get("line") or "unstated"), packed_grams),
             "line_unstated_runs": sum(1 for row in runs if not row.get("line")),
             "churn_cohort": _drawdown(
-                churns, grouped, lambda r: packed_grams(r) + num(r, "waste_grams"), "butter_grams"
+                churns,
+                grouped,
+                lambda r: packed_grams(r) + int_field(r, "waste_grams"),
+                "butter_grams",
             ),
         }
     )
@@ -157,12 +159,12 @@ def _yoghurt(store: Store, period: str) -> dict[str, object]:
     )
     section.update(
         {
-            "pots": sum(num(row, "pots") for row in runs),
-            "pots_per_run": distribution(num(row, "pots") for row in runs),
+            "pots": sum(int_field(row, "pots") for row in runs),
+            "pots_per_run": distribution(int_field(row, "pots") for row in runs),
             "by_flavour": _cells(runs, "flavour", filled_ml),
             "by_pot_ml": _cells(runs, lambda r: str(r["pot_ml"]), filled_ml),
             "batch_cohort": _drawdown(
-                batches, grouped, lambda r: filled_ml(r) + num(r, "waste_ml"), "milk_ml"
+                batches, grouped, lambda r: filled_ml(r) + int_field(r, "waste_ml"), "milk_ml"
             ),
         }
     )
@@ -185,34 +187,35 @@ def _skim(store: Store, period: str, end: date) -> dict[str, object]:
     grouped = grouped_by(
         store.all_records("skim_disposition", filters={"status": "recorded"}), "separator_run"
     )
-    drawdown = _drawdown(cohort, grouped, lambda r: num(r, "volume_ml"), "skim_ml")
+    drawdown = _drawdown(cohort, grouped, lambda r: int_field(r, "volume_ml"), "skim_ml")
     open_runs = [
         row
         for row in cohort
-        if num(row, "skim_ml") > sum(num(d, "volume_ml") for d in grouped.get(str(row["code"]), []))
+        if int_field(row, "skim_ml")
+        > sum(int_field(d, "volume_ml") for d in grouped.get(str(row["code"]), []))
     ]
     oldest = min(open_runs, key=lambda row: str(row["run_on"]), default=None)
-    volume = sum(num(row, "volume_ml") for row in sent)
-    disposal = sum(num(r, "volume_ml") for r in sent if r["disposition"] == "disposal")
+    volume = sum(int_field(row, "volume_ml") for row in sent)
+    disposal = sum(int_field(r, "volume_ml") for r in sent if r["disposition"] == "disposal")
     return {
         "dispatched_rows": len(sent),
         "voided": voided,
         "dispatched_ml": volume,
-        "by_disposition": _cells(sent, "disposition", lambda r: num(r, "volume_ml")),
+        "by_disposition": _cells(sent, "disposition", lambda r: int_field(r, "volume_ml")),
         "disposal_share_bp": ratio_bp_or_none(disposal, volume),
         "dispatch_lag_days": distribution(lags),
         "separator_runs_touched": distinct_of(sent, "separator_run"),
         "destination_missing_rows": sum(1 for row in sent if not row.get("destination")),
         "destination_missing_ml": sum(
-            num(row, "volume_ml") for row in sent if not row.get("destination")
+            int_field(row, "volume_ml") for row in sent if not row.get("destination")
         ),
         "run_cohort": drawdown,
         "oldest_undispatched": (
             {
                 "code": str(oldest["code"]),
                 "run_on": str(oldest["run_on"]),
-                "remaining_ml": num(oldest, "skim_ml")
-                - sum(num(d, "volume_ml") for d in grouped.get(str(oldest["code"]), [])),
+                "remaining_ml": int_field(oldest, "skim_ml")
+                - sum(int_field(d, "volume_ml") for d in grouped.get(str(oldest["code"]), [])),
                 "age_days": (end - date_of(oldest["run_on"])).days,  # type: ignore[operator]
             }
             if oldest is not None
@@ -223,7 +226,7 @@ def _skim(store: Store, period: str, end: date) -> dict[str, object]:
 
 def _whey(store: Store, period: str, start: date, end: date) -> dict[str, object]:
     cohort = period_rows(store, "whey_batch", "collected_on", period)
-    total = sum(num(row, "volume_ml") for row in cohort)
+    total = sum(int_field(row, "volume_ml") for row in cohort)
     by_status = sum_by(cohort, "status", "volume_ml")
     protein_stated = [row for row in cohort if row.get("protein_bp") is not None]
     contracts = store.all_records("whey_contract")
@@ -238,22 +241,22 @@ def _whey(store: Store, period: str, start: date, end: date) -> dict[str, object
     return {
         "batches": len(cohort),
         "volume_ml": total,
-        "by_disposition": _cells(cohort, "disposition", lambda r: num(r, "volume_ml")),
+        "by_disposition": _cells(cohort, "disposition", lambda r: int_field(r, "volume_ml")),
         "by_status_ml": dict(sorted(by_status.items())),
         "used_share_bp": ratio_bp_or_none(by_status.get("used", 0), total),
         "disposed_share_bp": ratio_bp_or_none(by_status.get("disposed", 0), total),
         "still_collected_ml": by_status.get("collected", 0),
         "protein_stated_volume_share_bp": ratio_bp_or_none(
-            sum(num(row, "volume_ml") for row in protein_stated), total
+            sum(int_field(row, "volume_ml") for row in protein_stated), total
         ),
         "protein_grams": sum(
-            num(row, "volume_ml") * num(row, "protein_bp") for row in protein_stated
+            int_field(row, "volume_ml") * int_field(row, "protein_bp") for row in protein_stated
         )
         // 10000,
         "protein_missing": codes_where(cohort, lambda r: r.get("protein_bp") is None),
         "active_contracts_overlapping": len(overlapping),
         "contract_buyers": sorted({str(row["buyer"]) for row in overlapping}),
-        "contract_minimum_ml_total": sum(num(row, "min_monthly_ml") for row in overlapping),
+        "contract_minimum_ml_total": sum(int_field(row, "min_monthly_ml") for row in overlapping),
         "contracts_expiring_within_30d": sorted(
             str(row["code"])
             for row in overlapping

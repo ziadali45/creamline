@@ -14,8 +14,12 @@ Uniqueness scans live on the store (``Store.first_rival`` and
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from datetime import date
+
 from creamline.declarations import Record
 from creamline.errors import conflict
+from creamline.store_api import Store
 
 
 def require_status(
@@ -40,3 +44,30 @@ def require_status(
     if hint:
         message = f"{message}; {hint}"
     raise conflict(code, message)
+
+
+def stamp_when(
+    entity: str, status: str, field: str, reason: str, note_field: str
+) -> Callable[[Store, Record, str], None]:
+    """After-transition hook stamping today's date once, on arrival.
+
+    Several registers record when a state was reached in a date
+    field the operator may also state; the stamp fills it only
+    when empty, through ``adjust`` so the change is audited with
+    its reason and never touches status or approval. One factory
+    states that shape; callers name entity, arrival state, field,
+    audit reason, and the record field quoted as the note.
+    """
+
+    def stamp(store: Store, record: Record, actor: str) -> None:
+        if record["status"] == status and not record.get(field):
+            store.adjust(
+                entity,
+                str(record["code"]),
+                {field: date.today().isoformat()},
+                actor,
+                reason,
+                str(record[note_field]),
+            )
+
+    return stamp

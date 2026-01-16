@@ -11,6 +11,7 @@ from datetime import date
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
+from creamline.guards import stamp_when
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -76,18 +77,6 @@ def _credit_transition(store: Store, record: Record, target: str, actor: str) ->
         )
 
 
-def _credit_after(store: Store, record: Record, actor: str) -> None:
-    if record["status"] == "redeemed" and not record.get("redeemed_on"):
-        store.adjust(
-            "subscription_credit",
-            str(record["code"]),
-            {"redeemed_on": date.today().isoformat()},
-            actor,
-            "credit_redeemed",
-            str(record["subscription"]),
-        )
-
-
 def _substitution_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
     original = str(values.get("original_product") or "").strip().lower()
     substitute = str(values.get("substitute_product") or "").strip().lower()
@@ -139,7 +128,9 @@ register(
     "subscription_credit",
     validate=_credit_validate,
     before_transition=_credit_transition,
-    after_transition=_credit_after,
+    after_transition=stamp_when(
+        "subscription_credit", "redeemed", "redeemed_on", "credit_redeemed", "subscription"
+    ),
 )
 register(
     "box_substitution", validate=_substitution_validate, validate_create=_substitution_capacity

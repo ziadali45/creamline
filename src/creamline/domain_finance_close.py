@@ -13,7 +13,7 @@ from datetime import date
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_status
+from creamline.guards import require_status, stamp_when
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import code_list, count_by, period_report, period_rows, pick
@@ -140,18 +140,6 @@ def _reconciliation_transition(store: Store, record: Record, target: str, actor:
         )
 
 
-def _reconciliation_after(store: Store, record: Record, actor: str) -> None:
-    if record["status"] == "completed" and not record.get("reconciled_on"):
-        store.adjust(
-            "bank_reconciliation",
-            str(record["code"]),
-            {"reconciled_on": date.today().isoformat()},
-            actor,
-            "reconciliation_completed",
-            str(record["period"]),
-        )
-
-
 def _close_blockers(store: Store, period: str) -> dict[str, list[str]]:
     draft_journals = code_list(_period_entries(store, period, "draft"))
     approved_unposted = code_list(_period_entries(store, period, "approved"))
@@ -210,7 +198,9 @@ register("reconciling_item", validate=_item_validate)
 register(
     "bank_reconciliation",
     before_transition=_reconciliation_transition,
-    after_transition=_reconciliation_after,
+    after_transition=stamp_when(
+        "bank_reconciliation", "completed", "reconciled_on", "reconciliation_completed", "period"
+    ),
 )
 register(
     "period_close",

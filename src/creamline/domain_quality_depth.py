@@ -14,6 +14,7 @@ from datetime import date, timedelta
 from creamline.declarations import Record, Value
 from creamline.domain_quality_lab import bench_cells
 from creamline.errors import ValidationError, conflict
+from creamline.guards import stamp_when
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -37,18 +38,6 @@ def _complaint_validate(store: Store, values: dict[str, Value], existing: Record
     if values.get("category") == "foreign_body" and values.get("severity") == "minor":
         raise ValidationError(
             "complaint_severity_floor", "a foreign-body complaint is at least major severity"
-        )
-
-
-def _complaint_after(store: Store, record: Record, actor: str) -> None:
-    if record["status"] == "resolved" and not record.get("resolved_on"):
-        store.adjust(
-            "customer_complaint",
-            str(record["code"]),
-            {"resolved_on": date.today().isoformat()},
-            actor,
-            "complaint_resolved",
-            str(record["category"]),
         )
 
 
@@ -105,7 +94,13 @@ def _composition_validate(store: Store, values: dict[str, Value], existing: Reco
         )
 
 
-register("customer_complaint", validate=_complaint_validate, after_transition=_complaint_after)
+register(
+    "customer_complaint",
+    validate=_complaint_validate,
+    after_transition=stamp_when(
+        "customer_complaint", "resolved", "resolved_on", "complaint_resolved", "category"
+    ),
+)
 register("retained_sample", validate=_retained_validate)
 register("shelf_life_test", before_transition=_shelf_life_transition)
 register("composition_result", validate=_composition_validate)

@@ -35,8 +35,7 @@ from creamline.summaries import (
     sorted_counts,
     sum_by,
 )
-from creamline.units import date_of, per_of, period_bounds, previous_period, ratio_bp
-from creamline.units import int_field as num
+from creamline.units import date_of, int_field, per_of, period_bounds, previous_period, ratio_bp
 
 _BASIS = {
     "cohort": "rows dated in period; voided/discarded apart, status as it stands",
@@ -56,7 +55,7 @@ def stated(rows: Iterable[Record], field: str) -> list[int]:
 
 
 def _totals(rows: list[Record], fields: Iterable[str]) -> dict[str, int]:
-    return {name: sum(num(row, name) for row in rows) for name in fields}
+    return {name: sum(int_field(row, name) for row in rows) for name in fields}
 
 
 def _fat(rows: list[Record]) -> tuple[int, int, int]:
@@ -94,7 +93,7 @@ def _separator(store: Store, period: str) -> dict[str, object]:
         store, "separator_run", "run_on", previous_period(period), only_statuses=("recorded",)
     )
     prev_in, prev_cream, _ = _fat(previous)
-    prev_input = sum(num(row, "input_ml") for row in previous)
+    prev_input = sum(int_field(row, "input_ml") for row in previous)
     recovery, prev_recovery = (
         ratio_bp_or_none(fat_cream, fat_in),
         ratio_bp_or_none(prev_cream, prev_in),
@@ -107,7 +106,7 @@ def _separator(store: Store, period: str) -> dict[str, object]:
                 "silo": silo,
                 "runs": len(rows),
                 "active_days": distinct_of(rows, "run_on"),
-                "input_ml": sum(num(row, "input_ml") for row in rows),
+                "input_ml": sum(int_field(row, "input_ml") for row in rows),
                 "cream_share_bp": _share(rows, "cream_ml", "input_ml"),
                 "fat_recovery_bp": ratio_bp_or_none(silo_cream, silo_in),
                 "sludge_share_bp": _share(rows, "sludge_ml", "input_ml"),
@@ -146,9 +145,9 @@ def _separator(store: Store, period: str) -> dict[str, object]:
             code for code, value in recoveries.items() if value is not None and value < 9000
         ),
         "concentration_bp": distribution(
-            ratio_bp(num(r, "fat_cream_bp"), num(r, "fat_in_bp"))
+            ratio_bp(int_field(r, "fat_cream_bp"), int_field(r, "fat_in_bp"))
             for r in runs
-            if num(r, "fat_in_bp")
+            if int_field(r, "fat_in_bp")
         ),
         "by_silo": by_silo,
         "previous_period": {
@@ -182,7 +181,7 @@ def _cream(store: Store, period: str, end: date) -> dict[str, object]:
         if row["status"] == "separated" and str(row["separated_on"]) <= end.isoformat()
     ]
     totals = _totals(cohort, ("input_ml", "cream_ml", "skim_ml"))
-    fat_stated = sum(num(r, "cream_ml") for r in cohort if r.get("fat_bp") is not None)
+    fat_stated = sum(int_field(r, "cream_ml") for r in cohort if r.get("fat_bp") is not None)
     statuses, head = _head(cohort)
     return {
         **head,
@@ -211,26 +210,27 @@ def _churn(store: Store, period: str) -> dict[str, object]:
             unjudged.append(str(churn["code"]))
         else:
             judged.append((churn, cream))
-    butter = sum(num(row, "butter_grams") for row in live)
-    buttermilk = sum(num(row, "buttermilk_ml") for row in live)
-    judged_butter = sum(num(churn, "butter_grams") for churn, _ in judged)
-    cream_ml = sum(num(cream, "cream_ml") for _, cream in judged)
+    butter = sum(int_field(row, "butter_grams") for row in live)
+    buttermilk = sum(int_field(row, "buttermilk_ml") for row in live)
+    judged_butter = sum(int_field(churn, "butter_grams") for churn, _ in judged)
+    cream_ml = sum(int_field(cream, "cream_ml") for _, cream in judged)
     return {
         "churns": len(live),
         "discarded": len(cohort) - len(live),
         "discarded_butter_grams": sum(
-            num(r, "butter_grams") for r in cohort if r["status"] == "discarded"
+            int_field(r, "butter_grams") for r in cohort if r["status"] == "discarded"
         ),
         "by_status": sorted_counts(live, "status"),
         "butter_grams": butter,
         "buttermilk_ml": buttermilk,
         "buttermilk_ml_per_kg_butter": per_of(buttermilk, butter, 1000),
-        "salt_bp_distribution": distribution(num(row, "salt_bp") for row in live),
+        "salt_bp_distribution": distribution(int_field(row, "salt_bp") for row in live),
         "salted_share_bp": ratio_bp_or_none(
-            sum(1 for row in live if num(row, "salt_bp") > 0), len(live)
+            sum(1 for row in live if int_field(row, "salt_bp") > 0), len(live)
         ),
         "recovery_bp_distribution": distribution(
-            ratio_bp(num(churn, "butter_grams"), max_butter_grams(cream)) for churn, cream in judged
+            ratio_bp(int_field(churn, "butter_grams"), max_butter_grams(cream))
+            for churn, cream in judged
         ),
         "recovery_weighted_bp": ratio_bp_or_none(
             judged_butter, sum(max_butter_grams(cream) for _, cream in judged)
@@ -245,11 +245,13 @@ def _yoghurt(store: Store, period: str, end: date) -> dict[str, object]:
     statuses, head = _head(cohort)
     concluded = sum(statuses.get(name, 0) for name in ("set", "packed", "discarded"))
     ph = stated(cohort, "final_ph_milli")
-    minutes = [num(r, "incubation_minutes") for r in cohort if num(r, "incubation_minutes")]
+    minutes = [
+        int_field(r, "incubation_minutes") for r in cohort if int_field(r, "incubation_minutes")
+    ]
     in_band = sum(1 for v in ph if YOGHURT_PH_MIN_MILLI <= v <= YOGHURT_PH_MAX_MILLI)
     return {
         **head,
-        "milk_ml": sum(num(row, "milk_ml") for row in cohort),
+        "milk_ml": sum(int_field(row, "milk_ml") for row in cohort),
         "set_rate_bp": ratio_bp_or_none(
             statuses.get("set", 0) + statuses.get("packed", 0), concluded
         ),
