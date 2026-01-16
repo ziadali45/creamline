@@ -5,6 +5,30 @@ follows Keep a Changelog and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.6.0] - 2024-12-26
+
+### Added
+
+- Analytics reports over existing records: affinage tasks,
+  calibration, cave ageing, compliance, expenses, gift-card
+  flow, HACCP laboratory results, hygiene and pest control,
+  journal postings, make process, market stalls, tasting
+  panels, reconciliation, rind development, standing orders,
+  vendor audits, and waste and carbon. Derivations and field
+  gaps are stated in each report rather than estimated
+  silently.
+- A shared report envelope validating period, basis, sections
+  and gaps for the analytics reports above.
+
+### Changed
+
+- Integer field helpers are named canonically at every call
+  site (`int_field`, `stored_int_field`, `required_int_field`,
+  `int_value`); the short per-module aliases are gone, so the
+  missing-key semantics read directly from the call.
+- Field totals in analytics reports go through the shared
+  `total_of` helper instead of repeated summation expressions.
+
 ## [0.5.0] - 2024-12-25
 
 ### Added
