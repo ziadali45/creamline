@@ -11,6 +11,7 @@ both window ends are inclusive.
 
 from __future__ import annotations
 
+import pytest
 from conftest import SeedStore
 from test_dairy import seed_whey, seed_whey_contract
 from test_vats import seed_vat_batch
@@ -21,25 +22,23 @@ from creamline.domain_whey_fulfilment import whey_fulfilment_report
 def seed_edges(store: SeedStore) -> None:
     """Seed the shortfall scenario: two contracts, three batches."""
     seed_vat_batch(store, "batch-1")
-    seed_whey_contract(
-        store,
-        "wc-short",
-        buyer="ShortCo",
-        price_cents_per_1000l=1000,
-        min_monthly_ml=2_000_000,
-        starts_on="2026-06-01",
-        ends_on="2026-06-10",
-    )
+    short_fields = {
+        "buyer": "ShortCo",
+        "price_cents_per_1000l": 1000,
+        "min_monthly_ml": 2_000_000,
+        "starts_on": "2026-06-01",
+        "ends_on": "2026-06-10",
+    }
+    seed_whey_contract(store, "wc-short", **short_fields)
     store.move("whey_contract", "wc-short", "active")
-    seed_whey_contract(
-        store,
-        "wc-open",
-        buyer="OpenCo",
-        price_cents_per_1000l=500,
-        min_monthly_ml=0,
-        starts_on="2026-06-01",
-        ends_on="2026-06-30",
-    )
+    open_fields = {
+        "buyer": "OpenCo",
+        "price_cents_per_1000l": 500,
+        "min_monthly_ml": 0,
+        "starts_on": "2026-06-01",
+        "ends_on": "2026-06-30",
+    }
+    seed_whey_contract(store, "wc-open", **open_fields)
     store.move("whey_contract", "wc-open", "active")
     rows = (
         ("edge-first", "2026-06-01", 100_000),
@@ -47,21 +46,26 @@ def seed_edges(store: SeedStore) -> None:
         ("edge-after", "2026-06-11", 400_000),
     )
     for code, collected, volume in rows:
-        seed_whey(
-            store,
-            code,
-            batch="batch-1",
-            collected_on=collected,
-            volume_ml=volume,
-            disposition="animal_feed",
-            protein_bp=75,
-        )
+        edge_fields = {
+            "batch": "batch-1",
+            "collected_on": collected,
+            "volume_ml": volume,
+            "disposition": "animal_feed",
+            "protein_bp": 75,
+        }
+        seed_whey(store, code, **edge_fields)
         store.move("whey_batch", code, "used")
 
 
-def test_short_contract_names_its_shortfall(seeded: SeedStore) -> None:
+@pytest.fixture()
+def whey_edges_june(seeded: SeedStore) -> dict:
+    """The June report over the shortfall scenario."""
     seed_edges(seeded)
-    contract = whey_fulfilment_report(seeded, "2026-06")["contracts"]["wc-short"]
+    return whey_fulfilment_report(seeded, "2026-06")
+
+
+def test_short_contract_names_its_shortfall(whey_edges_june: dict) -> None:
+    contract = whey_edges_june["contracts"]["wc-short"]
     assert contract["covered_days"] == 10
     assert contract["pro_rated_minimum_ml"] == 666_666
     assert contract["covered_batches"] == 2
@@ -72,9 +76,8 @@ def test_short_contract_names_its_shortfall(seeded: SeedStore) -> None:
     assert contract["covered_value_cents"] == 300
 
 
-def test_no_minimum_contract_fulfilment_is_none(seeded: SeedStore) -> None:
-    seed_edges(seeded)
-    report = whey_fulfilment_report(seeded, "2026-06")
+def test_no_minimum_contract_fulfilment_is_none(whey_edges_june: dict) -> None:
+    report = whey_edges_june
     contract = report["contracts"]["wc-open"]
     assert contract["covered_days"] == 30
     assert contract["pro_rated_minimum_ml"] == 0
@@ -89,9 +92,8 @@ def test_no_minimum_contract_fulfilment_is_none(seeded: SeedStore) -> None:
     assert cells["total_shortfall_ml"] == 366_666
 
 
-def test_boundary_days_are_inclusive_and_overlap_named(seeded: SeedStore) -> None:
-    seed_edges(seeded)
-    coverage = whey_fulfilment_report(seeded, "2026-06")["coverage"]
+def test_boundary_days_are_inclusive_and_overlap_named(whey_edges_june: dict) -> None:
+    coverage = whey_edges_june["coverage"]
     assert coverage["double_covered_codes"] == ["edge-first", "edge-last"]
     assert coverage["double_covered_ml"] == 300_000
     assert coverage["single_covered_ml"] == 400_000

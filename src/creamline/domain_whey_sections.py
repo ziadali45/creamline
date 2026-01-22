@@ -29,18 +29,20 @@ def _protein_units(batch: Record) -> int:
     return int_field(batch, "volume_ml") * int_field(batch, "protein_bp")
 
 
-def _disposition_cell(rows: list[Record]) -> dict[str, object]:
-    stated = [batch for batch in rows if batch.get("protein_bp") is not None]
+def _disposition_cell(disposition_rows: list[Record]) -> dict[str, object]:
+    stated = [b for b in disposition_rows if b.get("protein_bp") is not None]
     stated_ml = sum(int_field(batch, "volume_ml") for batch in stated)
-    volume = sum(int_field(batch, "volume_ml") for batch in rows)
+    disposition_ml = sum(int_field(b, "volume_ml") for b in disposition_rows)
     return {
-        "batches": len(rows),
-        "volume_ml": volume,
-        "by_status": count_by(rows, "status"),
-        "mean_batch_ml": per_of(volume, len(rows)),
+        "batches": len(disposition_rows),
+        "volume_ml": disposition_ml,
+        "by_status": count_by(disposition_rows, "status"),
+        "mean_batch_ml": per_of(disposition_ml, len(disposition_rows)),
         "protein_stated_ml": stated_ml,
         "weighted_protein_bp": per_of(sum(_protein_units(batch) for batch in stated), stated_ml),
-        "protein_missing_codes": sorted_codes(rows, lambda batch: batch.get("protein_bp") is None),
+        "protein_missing_codes": sorted_codes(
+            disposition_rows, lambda batch: batch.get("protein_bp") is None
+        ),
     }
 
 
@@ -103,16 +105,16 @@ def weekday_cells(cohort: list[Record]) -> dict[str, dict[str, object]]:
     return cells
 
 
-def _sample_cell(rows: list[Record]) -> dict[str, object]:
+def _sample_cell(sample_rows: list[Record]) -> dict[str, object]:
     return {
-        "samples": len(rows),
-        "by_status": count_by(rows, "status"),
-        "fat_bp": distribution(int_field(row, "fat_bp") for row in rows),
-        "protein_bp": distribution(int_field(row, "protein_bp") for row in rows),
+        "samples": len(sample_rows),
+        "by_status": count_by(sample_rows, "status"),
+        "fat_bp": distribution(int_field(row, "fat_bp") for row in sample_rows),
+        "protein_bp": distribution(int_field(row, "protein_bp") for row in sample_rows),
         "ph_milli": distribution(
-            int_field(row, "ph_milli") for row in rows if row.get("ph_milli") is not None
+            int_field(row, "ph_milli") for row in sample_rows if row.get("ph_milli")
         ),
-        "vat_batches": len({str(row["batch"]) for row in rows}),
+        "vat_batches": len({str(row["batch"]) for row in sample_rows}),
     }
 
 

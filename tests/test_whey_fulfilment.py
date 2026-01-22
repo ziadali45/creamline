@@ -15,6 +15,7 @@ Figures hand-computed from the seeds (calc_slice33.py).
 
 from __future__ import annotations
 
+import pytest
 from conftest import SeedStore, refuses_period, seeder
 from test_dairy import seed_whey, seed_whey_contract
 from test_vats import seed_vat_batch
@@ -72,39 +73,43 @@ def seed_fulfilment(store: SeedStore) -> None:
         store.move("whey_batch", code, "used")
     store.move("whey_batch", "whey-6", "disposed")
     for code, buyer, price, minimum, starts, ends, status in CONTRACT_ROWS:
-        seed_whey_contract(
-            store,
-            code,
-            buyer=buyer,
-            price_cents_per_1000l=price,
-            min_monthly_ml=minimum,
-            starts_on=starts,
-            ends_on=ends,
-        )
+        contract_fields = {
+            "buyer": buyer,
+            "price_cents_per_1000l": price,
+            "min_monthly_ml": minimum,
+            "starts_on": starts,
+            "ends_on": ends,
+        }
+        seed_whey_contract(store, code, **contract_fields)
         if status != "draft":
             store.move("whey_contract", code, "active")
         if status == "terminated":
             store.move("whey_contract", code, "terminated")
     for code, vat, sampled, disposition, fat, protein, ph in SAMPLE_ROWS:
-        seed_sample(
-            store,
-            code,
-            batch=vat,
-            sampled_on=sampled,
-            disposition=disposition,
-            fat_bp=fat,
-            protein_bp=protein,
-            ph_milli=ph,
-        )
+        sample_fields = {
+            "batch": vat,
+            "sampled_on": sampled,
+            "disposition": disposition,
+            "fat_bp": fat,
+            "protein_bp": protein,
+            "ph_milli": ph,
+        }
+        seed_sample(store, code, **sample_fields)
     store.move("whey_quality_sample", "sample-1", "cleared")
     store.move("whey_quality_sample", "sample-2", "held")
     store.move("whey_quality_sample", "sample-3", "held")
     store.move("whey_quality_sample", "sample-3", "disposed")
 
 
-def test_cohort_counts_feed_apart_from_collected(seeded: SeedStore) -> None:
+@pytest.fixture()
+def whey_june(seeded: SeedStore) -> dict:
+    """The June fulfilment report over the seeded scenario."""
     seed_fulfilment(seeded)
-    cohort = whey_fulfilment_report(seeded, "2026-06")["cohort"]
+    return whey_fulfilment_report(seeded, "2026-06")
+
+
+def test_cohort_counts_feed_apart_from_collected(whey_june: dict) -> None:
+    cohort = whey_june["cohort"]
     assert cohort["batches"] == 7
     assert cohort["collected_ml"] == 3_600_000
     assert cohort["by_status"] == {"used": 5, "collected": 1, "disposed": 1}
@@ -122,9 +127,8 @@ def test_cohort_counts_feed_apart_from_collected(seeded: SeedStore) -> None:
     }
 
 
-def test_contract_a_pro_rates_half_month_and_meets_it(seeded: SeedStore) -> None:
-    seed_fulfilment(seeded)
-    contract = whey_fulfilment_report(seeded, "2026-06")["contracts"]["wc-a"]
+def test_contract_a_pro_rates_half_month_and_meets_it(whey_june: dict) -> None:
+    contract = whey_june["contracts"]["wc-a"]
     assert contract["buyer"] == "FarmFeed"
     assert contract["covered_days"] == 15
     assert contract["month_days"] == 30
@@ -140,9 +144,8 @@ def test_contract_a_pro_rates_half_month_and_meets_it(seeded: SeedStore) -> None
     assert contract["mean_batch_ml"] == 750_000
 
 
-def test_contract_b_surplus_over_sixteen_covered_days(seeded: SeedStore) -> None:
-    seed_fulfilment(seeded)
-    contract = whey_fulfilment_report(seeded, "2026-06")["contracts"]["wc-b"]
+def test_contract_b_surplus_over_sixteen_covered_days(whey_june: dict) -> None:
+    contract = whey_june["contracts"]["wc-b"]
     assert contract["covered_days"] == 16
     assert contract["cover_share_bp"] == 5333
     assert contract["pro_rated_minimum_ml"] == 800_000
@@ -154,9 +157,8 @@ def test_contract_b_surplus_over_sixteen_covered_days(seeded: SeedStore) -> None
     assert contract["covered_value_cents"] == 1170
 
 
-def test_coverage_splits_single_double_and_uncovered(seeded: SeedStore) -> None:
-    seed_fulfilment(seeded)
-    coverage = whey_fulfilment_report(seeded, "2026-06")["coverage"]
+def test_coverage_splits_single_double_and_uncovered(whey_june: dict) -> None:
+    coverage = whey_june["coverage"]
     assert coverage["active_overlapping"] == 2
     assert coverage["draft_beside"] == 1
     assert coverage["terminated_beside"] == 1
@@ -168,9 +170,8 @@ def test_coverage_splits_single_double_and_uncovered(seeded: SeedStore) -> None:
     assert coverage["uncovered_share_bp"] == 1852
 
 
-def test_previous_period_deltas(seeded: SeedStore) -> None:
-    seed_fulfilment(seeded)
-    previous = whey_fulfilment_report(seeded, "2026-06")["previous"]
+def test_previous_period_deltas(whey_june: dict) -> None:
+    previous = whey_june["previous"]
     assert previous["period"] == "2026-05"
     assert previous["collected_ml"] == 900_000
     assert previous["feed_ml"] == 900_000
@@ -183,9 +184,8 @@ def test_previous_period_deltas(seeded: SeedStore) -> None:
     assert previous["uncovered_delta_ml"] == 400_000
 
 
-def test_gaps_are_none_and_period_refuses(seeded: SeedStore) -> None:
-    seed_fulfilment(seeded)
-    report = whey_fulfilment_report(seeded, "2026-06")
+def test_gaps_are_none_and_period_refuses(whey_june: dict, seeded: SeedStore) -> None:
+    report = whey_june
     assert report["gaps"] == {
         "buyer_collection_on": None,
         "haulage_cost_cents": None,

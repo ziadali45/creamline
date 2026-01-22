@@ -8,15 +8,22 @@ whey (whey-6 disposal, whey-7 feed) unjudged.
 
 from __future__ import annotations
 
+import pytest
 from conftest import Cli, SeedStore
 from test_whey_fulfilment import seed_fulfilment
 
 from creamline.domain_whey_fulfilment import whey_fulfilment_report
 
 
-def test_disposition_cells_weight_protein_by_volume(seeded: SeedStore) -> None:
+@pytest.fixture()
+def whey_cells_june(seeded: SeedStore) -> dict:
+    """The June report, seeded once per cells test."""
     seed_fulfilment(seeded)
-    cells = whey_fulfilment_report(seeded, "2026-06")["cells"]["disposition"]
+    return whey_fulfilment_report(seeded, "2026-06")
+
+
+def test_disposition_cells_weight_protein_by_volume(whey_cells_june: dict) -> None:
+    cells = whey_cells_june["cells"]["disposition"]
     feed = cells["animal_feed"]
     assert feed["batches"] == 5
     assert feed["volume_ml"] == 3_100_000
@@ -32,9 +39,8 @@ def test_disposition_cells_weight_protein_by_volume(seeded: SeedStore) -> None:
     assert cells["disposal"]["weighted_protein_bp"] == 60
 
 
-def test_contract_cells_spread_and_totals(seeded: SeedStore) -> None:
-    seed_fulfilment(seeded)
-    cells = whey_fulfilment_report(seeded, "2026-06")["cells"]["contract"]
+def test_contract_cells_spread_and_totals(whey_cells_june: dict) -> None:
+    cells = whey_cells_june["cells"]["contract"]
     assert cells["buyers"] == ["FarmFeed", "PigCo"]
     assert cells["buyer_count"] == 2
     assert cells["fulfilment_bp"] == {
@@ -51,9 +57,8 @@ def test_contract_cells_spread_and_totals(seeded: SeedStore) -> None:
     assert cells["total_shortfall_ml"] == 0
 
 
-def test_weekday_cells_and_weekend_share(seeded: SeedStore) -> None:
-    seed_fulfilment(seeded)
-    cells = whey_fulfilment_report(seeded, "2026-06")["cells"]["weekday"]
+def test_weekday_cells_and_weekend_share(whey_cells_june: dict) -> None:
+    cells = whey_cells_june["cells"]["weekday"]
     assert cells["tuesday"] == {"batches": 1, "volume_ml": 900_000, "feed_ml": 900_000}
     assert cells["friday"]["batches"] == 2
     assert cells["friday"]["volume_ml"] == 1_000_000
@@ -64,9 +69,8 @@ def test_weekday_cells_and_weekend_share(seeded: SeedStore) -> None:
     assert "wednesday" not in cells
 
 
-def test_sample_section_judged_and_unjudged_volume(seeded: SeedStore) -> None:
-    seed_fulfilment(seeded)
-    samples = whey_fulfilment_report(seeded, "2026-06")["samples"]
+def test_sample_section_judged_and_unjudged_volume(whey_cells_june: dict) -> None:
+    samples = whey_cells_june["samples"]
     assert samples["sampled"] == 3
     assert samples["held_codes"] == ["sample-2"]
     assert samples["held_share_bp"] == 3333
