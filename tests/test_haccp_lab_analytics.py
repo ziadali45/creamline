@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import QA, Cli, SeedStore, refuses_period
+from conftest import QA, Cli, SeedStore, dist, refuses_period
 from test_safety import seed_haccp, seed_result, seed_sample
 
 from creamline.domain_haccp_lab_analytics import haccp_lab_report
@@ -96,11 +96,6 @@ def _section(report: dict[str, object], name: str) -> dict[str, object]:
     return found
 
 
-def _dist(count: int, total: int, mean: int, median: int, low: int, high: int) -> dict:
-    return {"count": count, "total": total, "mean": mean, "median": median,
-            "min": low, "max": high}  # fmt: skip
-
-
 def _cohort(due: int, done: int, pass_bp: int | None, open_end: int, skipped: int) -> dict:
     return {"due": due, "done": done, "pass_bp": pass_bp,
             "open_at_period_end": open_end, "skipped": skipped}  # fmt: skip
@@ -152,21 +147,21 @@ def test_check_cohort_lateness_and_recurrence(seeded: SeedStore) -> None:
     assert checks["failed_checks"] == ["chk-3"]
     assert checks["fail_without_corrective_action"] == ["chk-3"]
     assert checks["pass_with_corrective_action"] == ["chk-4"]
-    assert checks["lateness_days"] == _dist(6, 4, 0, 0, -2, 4)
+    assert checks["lateness_days"] == dist(6, 4, 0, 0, -2, 4)
     assert checks["on_time_bp"] == 6667
     assert checks["done_late"] == ["chk-3", "chk-8"]
     assert checks["done_early"] == ["chk-5"]
     assert checks["done_without_checked_on"] == []
     assert checks["checked_on_without_done"] == ["chk-9"]
     assert checks["open_at_period_end"] == 4
-    assert checks["open_age_days"] == _dist(4, 43, 10, 9, 2, 22)
+    assert checks["open_age_days"] == dist(4, 43, 10, 9, 2, 22)
     assert checks["open_over_stale_days"] == 2
     assert checks["skipped_checks"] == ["chk-7", "rinse-temp-2"]
     assert checks["checkpoints"] == 8
     assert checks["repeat_checkpoints"] == [
         "brine-strength", "past-temp", "rinse-temp", "seal-check",
     ]  # fmt: skip
-    assert checks["interval_days"] == _dist(8, 93, 11, 7, 7, 30)
+    assert checks["interval_days"] == dist(8, 93, 11, 7, 7, 30)
     assert checks["one_off_checks"] == 4
     assert checks["recurring_done"] == 4
     assert checks["recurrence_cover_bp"] == 7500
@@ -184,7 +179,7 @@ def test_check_cohort_lateness_and_recurrence(seeded: SeedStore) -> None:
     assert checks["checkpoints_fully_done"] == ["seal-check", "vat-ph"]
     assert checks["fail_bp_of_done"] == 1667
     assert checks["active_due_days"] == 12
-    assert checks["due_day_gaps"] == _dist(11, 27, 2, 2, 1, 5)
+    assert checks["due_day_gaps"] == dist(11, 27, 2, 2, 1, 5)
     assert checks["previous_count"] == 2
     assert checks["previous_pass_bp"] == 5000
     assert checks["pass_bp_delta_bp"] == 6666
@@ -232,7 +227,7 @@ def test_lab_cohort_limits_and_cross_checks(seeded: SeedStore) -> None:
         "somatic_cell": _analyte(1, 0, 0, 0, 9000, 0),
     }  # fmt: skip
     assert lab["analytes_not_seen"] == []
-    assert lab["utilisation_bp"] == _dist(8, 74166, 9270, 9250, 4000, 15000)
+    assert lab["utilisation_bp"] == dist(8, 74166, 9270, 9250, 4000, 15000)
     assert lab["zero_limit_results"] == 2
     assert lab["zero_limit_failures"] == ["res-4"]
     assert lab["near_limit_passes"] == ["res-3", "res-6", "res-7"]
@@ -245,12 +240,12 @@ def test_lab_cohort_limits_and_cross_checks(seeded: SeedStore) -> None:
     assert lab["results_without_unit"] == ["res-11"]
     assert lab["analytes_with_mixed_units"] == ["bacterial"]
     assert lab["samples_with_duplicate_analyte"] == ["smp-1"]
-    assert lab["results_per_sample"] == _dist(6, 10, 1, 2, 0, 3)
+    assert lab["results_per_sample"] == dist(6, 10, 1, 2, 0, 3)
     assert lab["samples_with_results"] == 4
     assert lab["samples_with_failures"] == ["smp-2", "smp-7"]
     assert lab["sample_failure_bp"] == 5000
     assert lab["active_sample_days"] == 6
-    assert lab["sample_day_gaps"] == _dist(5, 21, 4, 6, 1, 7)
+    assert lab["sample_day_gaps"] == dist(5, 21, 4, 6, 1, 7)
     assert lab["previous_samples"] == 1
     assert lab["previous_failure_bp"] == 5000
     assert lab["failure_bp_delta_bp"] == -2000
@@ -322,9 +317,9 @@ def test_october_cohort_is_the_vat_ph_successor(seeded: SeedStore) -> None:
     assert checks["count"] == 1
     assert checks["by_status"] == {"pending": 1}
     assert checks["by_area"] == {"vat": 1}
-    assert checks["interval_days"] == _dist(1, 30, 30, 30, 30, 30)
+    assert checks["interval_days"] == dist(1, 30, 30, 30, 30, 30)
     assert checks["open_at_period_end"] == 1
-    assert checks["open_age_days"] == _dist(1, 6, 6, 6, 6, 6)
+    assert checks["open_age_days"] == dist(1, 6, 6, 6, 6, 6)
     assert checks["previous_count"] == 12
     assert checks["previous_pass_bp"] == 8333
     assert checks["pass_bp"] is None

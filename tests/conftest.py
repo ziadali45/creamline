@@ -388,3 +388,9 @@ def refuses_segregation(call: Callable[[], object]) -> None:
     """The maker may not approve their own record; a second actor must."""
     with refuses("segregation_of_duties"):
         call()
+
+
+def dist(count: int, total: int, mean: int, median: int, low: int, high: int) -> dict:
+    """Expected distribution dict, stated once for analytics tests."""
+    return {"count": count, "total": total, "mean": mean, "median": median,
+            "min": low, "max": high}  # fmt: skip

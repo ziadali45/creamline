@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import QA, Cli, SeedStore, make, refuses_period, seed_equipment, seeder
+from conftest import QA, Cli, SeedStore, dist, make, refuses_period, seed_equipment, seeder
 from test_safety import seed_swab
 from test_safety_actions import seed_pest
 
@@ -94,11 +94,6 @@ def _section(report: dict[str, object], name: str) -> dict[str, object]:
     return found
 
 
-def _dist(count: int, total: int, mean: int, median: int, low: int, high: int) -> dict:
-    return {"count": count, "total": total, "mean": mean, "median": median,
-            "min": low, "max": high}  # fmt: skip
-
-
 def test_swab_cohort_margin_and_repeat_failures(seeded: SeedStore) -> None:
     seed_hygiene(seeded)
     swabs = _section(hygiene_analytics_report(seeded, "2026-09"), "swabs")
@@ -127,8 +122,8 @@ def test_swab_cohort_margin_and_repeat_failures(seeded: SeedStore) -> None:
     assert surfaces["bed"]["passed"] == 2  # type: ignore[index]
     assert swabs["repeat_failure_equipment"] == ["filler-1"]
     assert swabs["repeat_failure_surfaces"] == ["nozzle"]
-    assert swabs["rlu"] == _dist(8, 760, 95, 100, 10, 210)
-    assert swabs["margin_to_limit_bp"] == _dist(8, 63500, 7937, 8500, 1000, 14000)
+    assert swabs["rlu"] == dist(8, 760, 95, 100, 10, 210)
+    assert swabs["margin_to_limit_bp"] == dist(8, 63500, 7937, 8500, 1000, 14000)
     assert swabs["near_limit_passes"] == ["s2", "s7"]
     failures = swabs["failures"]
     assert isinstance(failures, list)
@@ -145,7 +140,7 @@ def test_swab_cohort_margin_and_repeat_failures(seeded: SeedStore) -> None:
     assert swabs["failures_without_action"] == []
     assert swabs["equipment_without_swabs"] == ["churn-1"]
     assert swabs["swab_days"] == 8
-    assert swabs["gap_days"] == _dist(7, 25, 3, 3, 1, 7)
+    assert swabs["gap_days"] == dist(7, 25, 3, 3, 1, 7)
     assert (swabs["previous_count"], swabs["previous_pass_bp"]) == (2, 10000)
     assert swabs["pass_bp_delta_bp"] == -3750
 
@@ -187,7 +182,7 @@ def test_changeover_verification_ageing_and_pairs(seeded: SeedStore) -> None:
         ("c3", 12),
         ("c7", 2),
     ]
-    assert found["unverified_age_days"] == _dist(3, 31, 10, 12, 2, 17)
+    assert found["unverified_age_days"] == dist(3, 31, 10, 12, 2, 17)
     assert unverified[0] == {
         "code": "c5", "equipment": "past-1", "allergen": "milk",
         "cleaned_on": "2026-09-13", "age_days": 17,
@@ -255,14 +250,14 @@ def test_pest_coverage_findings_and_lapse(seeded: SeedStore) -> None:
     assert (pest["stations_installed"], pest["stations_checked"]) == (72, 64)
     assert pest["stations_unchecked"] == 8
     assert pest["coverage_bp"] == 8889
-    assert pest["visit_coverage_bp"] == _dist(5, 43500, 8700, 9000, 7000, 10000)
+    assert pest["visit_coverage_bp"] == dist(5, 43500, 8700, 9000, 7000, 10000)
     assert pest["full_coverage_visits"] == 2
     assert pest["partial_coverage"] == ["p1", "p4", "p5"]
     assert pest["findings"] == 10
-    assert pest["findings_per_visit"] == _dist(5, 10, 2, 2, 0, 4)
+    assert pest["findings_per_visit"] == dist(5, 10, 2, 2, 0, 4)
     assert pest["visits_with_findings"] == 4
     assert pest["findings_per_100_checked"] == 15
-    assert pest["interval_days"] == _dist(5, 134, 26, 30, 14, 30)
+    assert pest["interval_days"] == dist(5, 134, 26, 30, 14, 30)
     lapsed = pest["lapsed_in_period"]
     assert isinstance(lapsed, list)
     assert [(row["code"], row["area"], row["days_lapsed"]) for row in lapsed] == [

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses_period
+from conftest import Cli, SeedStore, dist, refuses_period
 from test_market import seed_sale, seed_stall
 
 from creamline.domain_market_analytics import market_analytics_report
@@ -53,20 +53,15 @@ def _sales(report: dict[str, object]) -> dict[str, object]:
     return found
 
 
-def _dist(count: int, total: int, mean: int, median: int, low: int, high: int) -> dict:
-    return {"count": count, "total": total, "mean": mean, "median": median,
-            "min": low, "max": high}  # fmt: skip
-
-
 def test_period_revenue_mix_and_distributions(seeded: SeedStore) -> None:
     seed_market(seeded)
     sales = _sales(market_analytics_report(seeded, "2026-09"))
     assert (sales["lines"], sales["void_lines"]) == (10, 1)
     assert (sales["units"], sales["revenue_cents"]) == (93, 52450)
     assert sales["average_unit_price_cents"] == 563
-    assert sales["line_value_cents"] == _dist(10, 52450, 5245, 4950, 0, 10800)
-    assert sales["units_per_line"] == _dist(10, 93, 9, 9, 3, 20)
-    assert sales["unit_price_cents"] == _dist(10, 6070, 607, 750, 0, 950)
+    assert sales["line_value_cents"] == dist(10, 52450, 5245, 4950, 0, 10800)
+    assert sales["units_per_line"] == dist(10, 93, 9, 9, 3, 20)
+    assert sales["unit_price_cents"] == dist(10, 6070, 607, 750, 0, 950)
     assert sales["zero_price_lines"] == ["mkt-9"]
     assert sales["by_payment_method"] == {"card": 5, "cash": 5}
     assert sales["payment_cells"] == {
@@ -87,13 +82,13 @@ def test_period_revenue_mix_and_distributions(seeded: SeedStore) -> None:
         "name": "Cheddar 500g", "revenue_cents": 29000, "share_bp": 5529,
     }  # fmt: skip
     assert sales["repeat_products"] == ["Brie 250g", "Cheddar 500g", "Yoghurt Pot"]
-    assert sales["lines_per_sale_day"] == _dist(9, 10, 1, 1, 1, 2)
-    assert sales["revenue_per_sale_day_cents"] == _dist(9, 52450, 5827, 4500, 0, 16800)
+    assert sales["lines_per_sale_day"] == dist(9, 10, 1, 1, 1, 2)
+    assert sales["revenue_per_sale_day_cents"] == dist(9, 52450, 5827, 4500, 0, 16800)
     assert sales["best_sale_day"] == {"date": "2026-09-05", "revenue_cents": 16800, "lines": 2}
     assert sales["largest_line"] == {"code": "mkt-1", "revenue_cents": 10800, "share_bp": 2059}
     assert sales["single_line_products"] == []
     assert sales["active_sale_days"] == 9
-    assert sales["sale_day_gaps"] == _dist(8, 16, 2, 2, 1, 4)
+    assert sales["sale_day_gaps"] == dist(8, 16, 2, 2, 1, 4)
     assert sales["weekday_revenue_cents"] == {
         "monday": 0, "tuesday": 0, "wednesday": 6950, "thursday": 0,
         "friday": 15900, "saturday": 25800, "sunday": 3800,

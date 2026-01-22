@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, refuses_period, seed_equipment
+from conftest import Cli, SeedStore, dist, refuses_period, seed_equipment
 from test_operations import seed_calibration
 
 from creamline.domain_calibration_analytics import calibration_analytics_report
@@ -57,11 +57,6 @@ def _section(report: dict[str, object], name: str) -> dict[str, object]:
     return found
 
 
-def _dist(count: int, total: int, mean: int, median: int, low: int, high: int) -> dict:
-    return {"count": count, "total": total, "mean": mean, "median": median,
-            "min": low, "max": high}  # fmt: skip
-
-
 def test_record_cohort_intervals_and_certificates(seeded: SeedStore) -> None:
     seed_calibrations(seeded)
     records = _section(calibration_analytics_report(seeded, "2026-09"), "records")
@@ -71,8 +66,8 @@ def test_record_cohort_intervals_and_certificates(seeded: SeedStore) -> None:
     assert records["usable_bp"] == 8333
     assert records["by_weekday"] == {"saturday": 1, "sunday": 1, "thursday": 1, "tuesday": 3}
     assert records["active_days"] == 6
-    assert records["day_gaps"] == _dist(5, 19, 3, 4, 2, 5)
-    assert records["interval_days"] == _dist(6, 950, 158, 181, 12, 365)
+    assert records["day_gaps"] == dist(5, 19, 3, 4, 2, 5)
+    assert records["interval_days"] == dist(6, 950, 158, 181, 12, 365)
     assert records["mean_interval_days"] == 158
     assert records["short_interval"] == ["cal-2", "cal-5"]
     assert records["long_interval"] == ["cal-6"]
@@ -116,7 +111,7 @@ def test_equipment_recovery_and_lateness(seeded: SeedStore) -> None:
     assert equipment["fail_without_later_record"] == ["vat-1"]
     assert equipment["first_calibrations"] == 1
     # Lags vs previous due: +35, -2, -5, -148, -80.
-    assert equipment["lateness_days"] == _dist(5, -200, -40, -5, -148, 35)
+    assert equipment["lateness_days"] == dist(5, -200, -40, -5, -148, 35)
     assert equipment["late_records"] == [
         {"record": "cal-1", "equipment": "past-1", "lag_days": 35, "previous_due_on": "2026-08-01"}
     ]

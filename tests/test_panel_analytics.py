@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, make, refuses_period
+from conftest import Cli, SeedStore, dist, make, refuses_period
 from test_affinage_panels import seed_panel, seed_score
 from test_aging import seed_wheel
 
@@ -77,11 +77,6 @@ def _section(report: dict[str, object], name: str) -> dict[str, object]:
     return found
 
 
-def _dist(count: int, total: int, mean: int, median: int, low: int, high: int) -> dict:
-    return {"count": count, "total": total, "mean": mean, "median": median,
-            "min": low, "max": high}  # fmt: skip
-
-
 def test_panel_cohort_chairs_and_cadence(seeded: SeedStore) -> None:
     seed_panels(seeded)
     panels = _section(panel_analytics_report(seeded, "2026-09"), "panels")
@@ -89,8 +84,8 @@ def test_panel_cohort_chairs_and_cadence(seeded: SeedStore) -> None:
     assert panels["by_status"] == {"held": 4, "scheduled": 2}
     assert panels["by_weekday"] == {"friday": 1, "saturday": 4, "sunday": 1}
     assert (panels["active_days"], panels["declared_member_places"]) == (6, 15)
-    assert panels["day_gaps"] == _dist(5, 21, 4, 5, 1, 7)
-    assert panels["member_count"] == _dist(6, 15, 2, 2, 2, 4)
+    assert panels["day_gaps"] == dist(5, 21, 4, 5, 1, 7)
+    assert panels["member_count"] == dist(6, 15, 2, 2, 2, 4)
     assert panels["chair_cells"] == {
         "leo": {"panels": 2, "held": 2, "scheduled": 0, "member_places": 4,
                 "scores": 3, "wheels": 1, "mean_score_tenths": 783},
@@ -121,8 +116,8 @@ def test_completeness_short_excess_and_partial(seeded: SeedStore) -> None:
     ]
     assert done["panels_excess_scorers"] == [{"panel": "panel-7", "declared": 2, "scorers": 3}]
     assert done["panels_partial_wheels"] == ["panel-1"]
-    assert done["wheels_per_panel"] == _dist(6, 6, 1, 1, 0, 2)
-    assert done["scorers_per_panel"] == _dist(6, 9, 1, 1, 0, 3)
+    assert done["wheels_per_panel"] == dist(6, 6, 1, 1, 0, 2)
+    assert done["scorers_per_panel"] == dist(6, 9, 1, 1, 0, 3)
 
 
 def test_scores_aspects_and_disagreement(seeded: SeedStore) -> None:
@@ -131,10 +126,10 @@ def test_scores_aspects_and_disagreement(seeded: SeedStore) -> None:
     assert (scores["recorded"], scores["void_scores"]) == (13, 2)
     assert (scores["scores_on_cancelled"], scores["orphan_scores"]) == (1, [])
     assert scores["overall_mean_tenths"] == 749  # 2924 x10 / 39, floored
-    assert scores["score_total"] == _dist(13, 2924, 224, 225, 100, 300)
+    assert scores["score_total"] == dist(13, 2924, 224, 225, 100, 300)
     aspects = scores["aspects"]
     assert isinstance(aspects, dict)
-    assert aspects["appearance"] == {"marks": _dist(13, 932, 71, 75, 0, 100),
+    assert aspects["appearance"] == {"marks": dist(13, 932, 71, 75, 0, 100),
                                      "mean_tenths": 716, "below_50": 1,
                                      "perfect_100": 1}  # fmt: skip
     assert aspects["texture"]["mean_tenths"] == 758
@@ -143,7 +138,7 @@ def test_scores_aspects_and_disagreement(seeded: SeedStore) -> None:
     assert scores["perfect_scores"] == ["s4"]
     assert scores["zero_aspect_scores"] == ["s5"]
     assert (scores["panel_wheel_groups"], scores["single_scorer_groups"]) == (6, 1)
-    assert scores["spread"] == _dist(5, 368, 73, 30, 6, 200)
+    assert scores["spread"] == dist(5, 368, 73, 30, 6, 200)
     assert scores["widest_disagreement"] == {
         "panel": "panel-1",
         "wheel": "wheel-2",
@@ -178,7 +173,7 @@ def test_scorer_leniency_and_wheel_cover(seeded: SeedStore) -> None:
     assert wheels["repeat_wheels"] == ["wheel-1", "wheel-4"]
     assert wheels["by_wheel_status"] == {"aging": 3, "sold": 1}
     assert wheels["terminal_wheels_scored"] == ["wheel-3"]
-    assert wheels["age_at_panel_days"] == _dist(6, 499, 83, 87, 16, 134)
+    assert wheels["age_at_panel_days"] == dist(6, 499, 83, 87, 16, 134)
     assert wheels["under_min_age"] == [
         {"panel": "panel-1", "wheel": "wheel-2", "age_days": 16, "min_age_days": 60}
     ]
