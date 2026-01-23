@@ -12,6 +12,8 @@ proofed version in the period.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from creamline.declarations import Record
 from creamline.summaries import cells_of, count_by, grouped_by, in_period, ratio_bp_or_none
 from creamline.units import int_field
@@ -84,10 +86,10 @@ def reprint_cells(
         else:
             joined.append((reprint, target[0], target[1]))
 
-    def units_by(index: int) -> dict[str, int]:
+    def units_by(key_of: Callable[[tuple[Record, str, str]], str]) -> dict[str, int]:
         totals: dict[str, int] = {}
         for entry in joined:
-            totals[entry[index]] = totals.get(entry[index], 0) + int_field(entry[0], "units")
+            totals[key_of(entry)] = totals.get(key_of(entry), 0) + int_field(entry[0], "units")
         return dict(sorted(totals.items()))
 
     reason_units: dict[str, int] = {}
@@ -99,8 +101,8 @@ def reprint_cells(
         "units": sum(int_field(row, "units") for row in recorded),
         "void_beside": len(dated) - len(recorded),
         "by_reason_units": dict(sorted(reason_units.items())),
-        "by_product_units": units_by(1),
-        "by_template_units": units_by(2),
+        "by_product_units": units_by(lambda entry: entry[1]),
+        "by_template_units": units_by(lambda entry: entry[2]),
         "unjoined_codes": sorted(str(row["code"]) for row in unjoined),
         "repeat_batches": sorted(
             code for code, rows in grouped_by(recorded, "label_batch").items() if len(rows) >= 2
@@ -150,4 +152,39 @@ def proof_churn(proofs: list[Record], period: str) -> dict[str, object]:
         "products": len({str(proof["product_name"]) for proof in dated}),
         "recovered_products": recovered,
         "by_product": cells_of(grouped_by(dated, "product_name"), _churn_cell),
+    }
+
+
+def lot_exposure(
+    lots: list[Record],
+    governed_products: set[str],
+    period: str,
+) -> dict[str, object]:
+    """Finished lots packed in the period, split by proof governance.
+
+    A lot inherits its product name as free text like its run, so
+    exposure is the same exact-text join stated in units and list
+    value: lots whose product no approved proof governed at any
+    run in the period carry the compliance exposure, valued at
+    units times unit price so the size of the risk is priced.
+    """
+    dated = in_period(lots, "packed_on", period)
+    exposed = [lot for lot in dated if str(lot["product_name"]) not in governed_products]
+    covered = [lot for lot in dated if str(lot["product_name"]) in governed_products]
+
+    def lot_value(rows: list[Record]) -> int:
+        return sum(int_field(lot, "units") * int_field(lot, "unit_price_cents") for lot in rows)
+
+    return {
+        "lots": len(dated),
+        "units": sum(int_field(lot, "units") for lot in dated),
+        "value_cents": lot_value(dated),
+        "by_status": count_by(dated, "status"),
+        "by_channel": count_by(dated, "channel"),
+        "governed_lots": len(covered),
+        "governed_value_cents": lot_value(covered),
+        "exposed_codes": sorted(str(lot["code"]) for lot in exposed),
+        "exposed_units": sum(int_field(lot, "units") for lot in exposed),
+        "exposed_value_cents": lot_value(exposed),
+        "exposed_share_bp": ratio_bp_or_none(lot_value(exposed), lot_value(dated)),
     }

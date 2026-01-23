@@ -26,11 +26,11 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
-from creamline.domain_label_sections import product_cells, proof_churn, reprint_cells
+from creamline.domain_label_sections import lot_exposure, product_cells, proof_churn, reprint_cells
 from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import count_by, distribution, grouped_by, in_period, ratio_bp_or_none
-from creamline.units import date_of, int_field, period_bounds, previous_period
+from creamline.units import date_of, int_field, previous_period
 
 _BASIS = {
     "cohort": "packaging runs packed in the period, abandoned beside; "
@@ -48,6 +48,8 @@ _BASIS = {
     "to product; void reprints beside",
     "churn": "proofs proofed in the period by product, with version "
     "gaps against the highest version stated",
+    "lots": "finished lots packed in the period split by whether an "
+    "approved proof governed their product on a period run, at list value",
     "previous": "the same governed and ungoverned derivations over "
     "the previous period; deltas are current less previous",
 }
@@ -138,21 +140,19 @@ def _printing_section(
         run = runs_by_code.get(str(batch["run"]))
         if run is None:
             orphan.append(batch)
-            continue
-        packed = date_of(run.get("packed_on"))
+        packed = date_of(run.get("packed_on")) if run is not None else None
         proof = (
             _governing(approved.get(str(run["product_name"]), []), packed)
-            if packed is not None
+            if run is not None and packed is not None
             else None
         )
         printed_on = date_of(batch.get("printed_on"))
-        if proof is None or printed_on is None:
+        if run is not None and (proof is None or printed_on is None):
             before_proof.append(batch)
-            continue
-        proofed = date_of(proof.get("proofed_on"))
-        if proofed is not None and printed_on < proofed:
+        proofed = date_of(proof.get("proofed_on")) if proof is not None else None
+        if proofed is not None and printed_on is not None and printed_on < proofed:
             before_proof.append(batch)
-        elif proofed is not None:
+        elif proofed is not None and printed_on is not None:
             lags.append((printed_on - proofed).days)
     return {
         "batches": len(live),
@@ -168,11 +168,11 @@ def _printing_section(
 
 def label_compliance_report(store: Store, period: str) -> dict[str, object]:
     """Proof governance over one period's packing and printing."""
-    period_bounds(period)
     runs = store.all_records("packaging_run")
     proofs = store.all_records("label_proof")
     batches = store.all_records("label_batch")
     reprints = store.all_records("label_reprint")
+    lots = store.all_records("finished_lot")
     dated = in_period(runs, "packed_on", period)
     cohort = [run for run in dated if run["status"] != "abandoned"]
     approved = _approved_by_product(proofs)
@@ -218,6 +218,7 @@ def label_compliance_report(store: Store, period: str) -> dict[str, object]:
             "reprint": reprint_cells(reprints, batches_by_code, runs_by_code, period),
         },
         "churn": proof_churn(proofs, period),
+        "lots": lot_exposure(lots, {str(run["product_name"]) for run, _proof in governed}, period),
         "previous": {
             "period": previous_period(period),
             **previous,
