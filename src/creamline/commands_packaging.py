@@ -1,6 +1,7 @@
 """Packaging commands: summary, expiring lots, pallet locations."""
 
 from creamline.commands_rows import area_commands
+from creamline.domain_label_compliance import label_compliance_report
 from creamline.domain_packaging import (
     expiring_lots,
     label_reprints,
@@ -35,4 +36,10 @@ packaging.period(
     "economics",
     "run-to-lot conversion, lot value, label spoilage and pallet coverage",
     packaging_economics_report,
+)
+
+packaging.period(
+    "label-compliance",
+    "label proof governance over packing, printing and reprints for a period",
+    label_compliance_report,
 )
