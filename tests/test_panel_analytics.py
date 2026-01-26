@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, dist, make, refuses_period
+from conftest import Cli, SeedStore, dist, make, refuses_period, section
 from test_affinage_panels import seed_panel, seed_score
 from test_aging import seed_wheel
 
@@ -71,15 +71,9 @@ def seed_panels(seeded: SeedStore) -> None:
             seeded.move("panel_score", code, "void")
 
 
-def _section(report: dict[str, object], name: str) -> dict[str, object]:
-    found = report[name]
-    assert isinstance(found, dict)
-    return found
-
-
 def test_panel_cohort_chairs_and_cadence(seeded: SeedStore) -> None:
     seed_panels(seeded)
-    panels = _section(panel_analytics_report(seeded, "2026-09"), "panels")
+    panels = section(panel_analytics_report(seeded, "2026-09"), "panels")
     assert (panels["count"], panels["cancelled"], panels["held_bp"]) == (6, 1, 6667)
     assert panels["by_status"] == {"held": 4, "scheduled": 2}
     assert panels["by_weekday"] == {"friday": 1, "saturday": 4, "sunday": 1}
@@ -104,7 +98,7 @@ def test_panel_cohort_chairs_and_cadence(seeded: SeedStore) -> None:
 
 def test_completeness_short_excess_and_partial(seeded: SeedStore) -> None:
     seed_panels(seeded)
-    done = _section(panel_analytics_report(seeded, "2026-09"), "completeness")
+    done = section(panel_analytics_report(seeded, "2026-09"), "completeness")
     # Expected: 3x2 + 2x2 + 2x1 + 4x0 + 2x0 + 2x1 = 14 cells, 13 recorded.
     assert (done["expected_cells"], done["recorded_cells"]) == (14, 13)
     assert (done["shortfall_cells"], done["completeness_bp"]) == (1, 9286)
@@ -122,7 +116,7 @@ def test_completeness_short_excess_and_partial(seeded: SeedStore) -> None:
 
 def test_scores_aspects_and_disagreement(seeded: SeedStore) -> None:
     seed_panels(seeded)
-    scores = _section(panel_analytics_report(seeded, "2026-09"), "scores")
+    scores = section(panel_analytics_report(seeded, "2026-09"), "scores")
     assert (scores["recorded"], scores["void_scores"]) == (13, 2)
     assert (scores["scores_on_cancelled"], scores["orphan_scores"]) == (1, [])
     assert scores["overall_mean_tenths"] == 749  # 2924 x10 / 39, floored
@@ -150,7 +144,7 @@ def test_scores_aspects_and_disagreement(seeded: SeedStore) -> None:
 def test_scorer_leniency_and_wheel_cover(seeded: SeedStore) -> None:
     seed_panels(seeded)
     report = panel_analytics_report(seeded, "2026-09")
-    scorers = _section(report, "scorers")
+    scorers = section(report, "scorers")
     assert scorers["cells"] == {
         "leo": {"scores": 2, "panels": 2, "wheels": 2, "mean_score_tenths": 625,
                 "deviation_tenths": -124, "share_bp": 1538},
@@ -168,7 +162,7 @@ def test_scorer_leniency_and_wheel_cover(seeded: SeedStore) -> None:
         {"panel": "panel-7", "chair": "leo"},
     ]
     assert scorers["chairs_who_scored"] == 3
-    wheels = _section(report, "wheels")
+    wheels = section(report, "wheels")
     assert wheels["cells"]["wheel-1"] == {"panels": 2, "scores": 5, "mean_score_tenths": 798}
     assert wheels["repeat_wheels"] == ["wheel-1", "wheel-4"]
     assert wheels["by_wheel_status"] == {"aging": 3, "sold": 1}
@@ -189,10 +183,10 @@ def test_previous_empty_gaps_and_invalid(seeded: SeedStore) -> None:
         "scores_delta_bp": 55000, "mean_score_tenths": 750,
         "mean_tenths_delta_bp": -13}  # fmt: skip
     empty = panel_analytics_report(seeded, "2026-11")
-    assert _section(empty, "panels")["count"] == 0
-    assert _section(empty, "scores")["overall_mean_tenths"] is None
-    assert _section(empty, "scores")["weakest_aspect"] is None
-    assert _section(empty, "completeness")["completeness_bp"] is None
+    assert section(empty, "panels")["count"] == 0
+    assert section(empty, "scores")["overall_mean_tenths"] is None
+    assert section(empty, "scores")["weakest_aspect"] is None
+    assert section(empty, "completeness")["completeness_bp"] is None
     assert empty["gaps"] == {
         "duration_minutes": None, "blind_tasting": None,
         "scorer_qualification": None, "comments": None,

@@ -394,3 +394,10 @@ def dist(count: int, total: int, mean: int, median: int, low: int, high: int) ->
     """Expected distribution dict, stated once for analytics tests."""
     return {"count": count, "total": total, "mean": mean, "median": median,
             "min": low, "max": high}  # fmt: skip
+
+
+def section(report: dict[str, object], name: str) -> dict[str, object]:
+    """One report section as a dict, asserted rather than cast."""
+    found = report[name]
+    assert isinstance(found, dict)
+    return found

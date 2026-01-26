@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, dist, refuses_period, seed_equipment
+from conftest import Cli, SeedStore, dist, refuses_period, section, seed_equipment
 from test_operations import seed_calibration
 
 from creamline.domain_calibration_analytics import calibration_analytics_report
@@ -51,15 +51,9 @@ def seed_calibrations(seeded: SeedStore) -> None:
             seeded.move("calibration_record", code, "void")
 
 
-def _section(report: dict[str, object], name: str) -> dict[str, object]:
-    found = report[name]
-    assert isinstance(found, dict)
-    return found
-
-
 def test_record_cohort_intervals_and_certificates(seeded: SeedStore) -> None:
     seed_calibrations(seeded)
-    records = _section(calibration_analytics_report(seeded, "2026-09"), "records")
+    records = section(calibration_analytics_report(seeded, "2026-09"), "records")
     assert (records["count"], records["void_records"]) == (6, 1)
     assert records["by_result"] == {"adjusted": 2, "fail": 1, "pass": 3}
     assert (records["pass_bp"], records["adjusted_bp"], records["fail_bp"]) == (5000, 3333, 1667)
@@ -79,7 +73,7 @@ def test_record_cohort_intervals_and_certificates(seeded: SeedStore) -> None:
 
 def test_provider_cells_and_concentration(seeded: SeedStore) -> None:
     seed_calibrations(seeded)
-    providers = _section(calibration_analytics_report(seeded, "2026-09"), "providers")
+    providers = section(calibration_analytics_report(seeded, "2026-09"), "providers")
     assert providers["cells"] == {
         "CalCo": {"records": 3, "pass": 2, "adjusted": 1, "fail": 0, "pass_bp": 6667,
                   "mean_interval_days": 124, "missing_certificates": 1,
@@ -98,7 +92,7 @@ def test_provider_cells_and_concentration(seeded: SeedStore) -> None:
 
 def test_equipment_recovery_and_lateness(seeded: SeedStore) -> None:
     seed_calibrations(seeded)
-    equipment = _section(calibration_analytics_report(seeded, "2026-09"), "equipment")
+    equipment = section(calibration_analytics_report(seeded, "2026-09"), "equipment")
     assert equipment["cells"]["scale-1"] == {
         "records": 2, "by_result": {"adjusted": 1, "pass": 1},
         "latest_result": "pass", "latest_on": "2026-09-15", "providers": 1,
@@ -120,7 +114,7 @@ def test_equipment_recovery_and_lateness(seeded: SeedStore) -> None:
 
 def test_coverage_at_period_end(seeded: SeedStore) -> None:
     seed_calibrations(seeded)
-    cover = _section(calibration_analytics_report(seeded, "2026-09"), "coverage")
+    cover = section(calibration_analytics_report(seeded, "2026-09"), "coverage")
     assert (cover["register_equipment"], cover["retired_excluded"]) == (7, 1)
     assert (cover["covered"], cover["expired"], cover["failed_latest"]) == (4, 1, 1)
     assert cover["cover_bp"] == 5714
@@ -173,10 +167,10 @@ def test_previous_empty_gaps_and_invalid(seeded: SeedStore) -> None:
         "fail_bp": 5000,
     }
     empty = calibration_analytics_report(seeded, "2026-11")
-    assert _section(empty, "records")["count"] == 0
-    assert _section(empty, "records")["pass_bp"] is None
-    assert _section(empty, "providers")["top_provider"] is None
-    assert _section(empty, "coverage")["covered"] == 5  # fridge calibrated in Oct
+    assert section(empty, "records")["count"] == 0
+    assert section(empty, "records")["pass_bp"] is None
+    assert section(empty, "providers")["top_provider"] is None
+    assert section(empty, "coverage")["covered"] == 5  # fridge calibrated in Oct
     assert empty["gaps"] == {
         "cost_cents": None, "downtime_minutes": None, "as_found_error": None,
         "technician": None, "standard_reference": None, "measured_values": None,

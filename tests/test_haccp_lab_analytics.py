@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import QA, Cli, SeedStore, dist, refuses_period
+from conftest import QA, Cli, SeedStore, dist, refuses_period, section
 from test_safety import seed_haccp, seed_result, seed_sample
 
 from creamline.domain_haccp_lab_analytics import haccp_lab_report
@@ -90,12 +90,6 @@ def seed_haccp_lab(seeded: SeedStore) -> None:
     seeded.move("lab_sample", "smp-6", "void")
 
 
-def _section(report: dict[str, object], name: str) -> dict[str, object]:
-    found = report[name]
-    assert isinstance(found, dict)
-    return found
-
-
 def _cohort(due: int, done: int, pass_bp: int | None, open_end: int, skipped: int) -> dict:
     return {"due": due, "done": done, "pass_bp": pass_bp,
             "open_at_period_end": open_end, "skipped": skipped}  # fmt: skip
@@ -123,7 +117,7 @@ def _source(
 
 def test_check_cohort_lateness_and_recurrence(seeded: SeedStore) -> None:
     seed_haccp_lab(seeded)
-    checks = _section(haccp_lab_report(seeded, "2026-09"), "checks")
+    checks = section(haccp_lab_report(seeded, "2026-09"), "checks")
     # 11 seeded September dues plus successors past-temp-3 (09-08),
     # brine-strength-2 (09-26) and rinse-temp-2 (09-13, skipped);
     # vat-ph-2 falls in October. Seeded dues are 10, so cohort is 13
@@ -187,7 +181,7 @@ def test_check_cohort_lateness_and_recurrence(seeded: SeedStore) -> None:
 
 def test_lab_cohort_limits_and_cross_checks(seeded: SeedStore) -> None:
     seed_haccp_lab(seeded)
-    lab = _section(haccp_lab_report(seeded, "2026-09"), "lab")
+    lab = section(haccp_lab_report(seeded, "2026-09"), "lab")
     assert (lab["samples"], lab["void_samples"]) == (6, 1)
     assert lab["by_status"] == {"received": 1, "reported": 4, "testing": 1}
     assert lab["by_source_type"] == {"environment": 1, "lot": 3, "silo": 1, "wheel": 1}
@@ -254,7 +248,7 @@ def test_lab_cohort_limits_and_cross_checks(seeded: SeedStore) -> None:
 def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
     seed_haccp_lab(seeded)
     report = haccp_lab_report(seeded, "2026-11")
-    checks, lab = _section(report, "checks"), _section(report, "lab")
+    checks, lab = section(report, "checks"), section(report, "lab")
     assert report["period"] == "2026-11"
     assert checks["count"] == 0  # vat-ph-2 is due 2026-10-25, not November
     assert lab["samples"] == 0
@@ -267,7 +261,7 @@ def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
         "checker": None, "check_duration_minutes": None,
         "sample_turnaround_hours": None, "lab_method": None, "retest_of": None,
     }  # fmt: skip
-    basis = _section(report, "basis")
+    basis = section(report, "basis")
     assert "zero apart" in str(basis["utilisation_bp"])
     refuses_period(lambda: haccp_lab_report(seeded, "2026-13"))
 
@@ -275,7 +269,7 @@ def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
 def test_august_period_reads_previous_cohorts(seeded: SeedStore) -> None:
     seed_haccp_lab(seeded)
     report = haccp_lab_report(seeded, "2026-08")
-    checks, lab = _section(report, "checks"), _section(report, "lab")
+    checks, lab = section(report, "checks"), section(report, "lab")
     assert checks["count"] == 2
     assert checks["pass_bp"] == 5000
     assert checks["previous_count"] == 0
@@ -313,7 +307,7 @@ def test_haccp_lab_analytics_cli(cli_admin: Cli) -> None:
 
 def test_october_cohort_is_the_vat_ph_successor(seeded: SeedStore) -> None:
     seed_haccp_lab(seeded)
-    checks = _section(haccp_lab_report(seeded, "2026-10"), "checks")
+    checks = section(haccp_lab_report(seeded, "2026-10"), "checks")
     assert checks["count"] == 1
     assert checks["by_status"] == {"pending": 1}
     assert checks["by_area"] == {"vat": 1}
@@ -328,7 +322,7 @@ def test_october_cohort_is_the_vat_ph_successor(seeded: SeedStore) -> None:
 
 def test_october_lab_previous_is_september(seeded: SeedStore) -> None:
     seed_haccp_lab(seeded)
-    lab = _section(haccp_lab_report(seeded, "2026-10"), "lab")
+    lab = section(haccp_lab_report(seeded, "2026-10"), "lab")
     assert lab["samples"] == 0
     assert lab["results"] == 0
     assert lab["previous_samples"] == 6
