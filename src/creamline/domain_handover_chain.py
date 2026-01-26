@@ -29,11 +29,16 @@ from itertools import pairwise
 
 from creamline.declarations import Record
 from creamline.domain_distribution import EXCURSION_LIMIT_MDEG
-from creamline.domain_handover_sections import chain_cells, party_cells, shipment_cells
+from creamline.domain_handover_sections import (
+    chain_cells,
+    dispute_section,
+    party_cells,
+    shipment_cells,
+)
 from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
 from creamline.summaries import count_by, distribution, grouped_by, in_period, ratio_bp_or_none
-from creamline.units import date_of, int_field, previous_period
+from creamline.units import date_of, int_field, period_bounds, previous_period
 
 _BASIS = {
     "cohort": "handovers handed over in the period; chain links are "
@@ -149,6 +154,7 @@ def _headline(handovers: list[Record], shipments: list[Record], period: str) -> 
 
 def handover_chain_report(store: Store, period: str) -> dict[str, object]:
     """Custody continuity over one period's handover links."""
+    _chain_start, chain_end = period_bounds(period)
     handovers = store.all_records("cold_chain_handover")
     shipments = store.all_records("shipment")
     cohort = in_period(handovers, "handed_over_on", period)
@@ -185,6 +191,7 @@ def handover_chain_report(store: Store, period: str) -> dict[str, object]:
             "disputed_codes": sorted(str(row["code"]) for row in disputed),
         },
         "links": _link_section(pairs),
+        "disputes": dispute_section(handovers, period, chain_end),
         "cells": {
             "party": party_cells(cohort),
             "chain": chain_cells(handovers, cohort),

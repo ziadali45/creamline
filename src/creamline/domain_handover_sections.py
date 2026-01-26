@@ -11,6 +11,8 @@ quantity a shipment states.
 
 from __future__ import annotations
 
+from datetime import date
+
 from creamline.declarations import Record
 from creamline.domain_distribution import EXCURSION_LIMIT_MDEG
 from creamline.summaries import (
@@ -21,7 +23,7 @@ from creamline.summaries import (
     in_period,
     ratio_bp_or_none,
 )
-from creamline.units import int_field
+from creamline.units import date_of, int_field
 
 
 def party_cells(cohort: list[Record]) -> dict[str, object]:
@@ -114,5 +116,40 @@ def shipment_cells(
         "warm_units": warm_units,
         "returned_beside": sum(
             1 for row in in_period(shipments, "delivered_on", period) if row["status"] == "returned"
+        ),
+    }
+
+
+def dispute_section(handovers: list[Record], period: str, period_end: date) -> dict[str, object]:
+    """Disputed custody in the period and its age at period end.
+
+    A dispute is dated by its handover, not by when it was raised,
+    because no dispute date is recorded; age is therefore days
+    from handover to period end for disputes still open then.
+    Resolved handovers in the period are the closed side of the
+    same register, with their temperature spread stated.
+    """
+    cohort = in_period(handovers, "handed_over_on", period)
+    disputed = [row for row in cohort if row["status"] == "disputed"]
+    resolved = [row for row in cohort if row["status"] == "resolved"]
+    ages = [
+        (period_end - handed).days
+        for row in disputed
+        if (handed := date_of(row.get("handed_over_on"))) is not None
+    ]
+    return {
+        "disputed": len(disputed),
+        "disputed_codes": sorted(str(row["code"]) for row in disputed),
+        "dispute_age_days": distribution(ages),
+        "disputed_warm": sum(
+            1 for row in disputed if int_field(row, "temperature_mdeg") > EXCURSION_LIMIT_MDEG
+        ),
+        "resolved": len(resolved),
+        "resolved_codes": sorted(str(row["code"]) for row in resolved),
+        "resolved_temperature_mdeg": distribution(
+            int_field(row, "temperature_mdeg") for row in resolved
+        ),
+        "note_unstated_disputes": sum(
+            1 for row in disputed if not str(row.get("dispute_note") or "").strip()
         ),
     }
