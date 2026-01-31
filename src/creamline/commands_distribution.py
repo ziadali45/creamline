@@ -25,6 +25,7 @@ from creamline.domain_distribution_fleet import (
     precheck_report,
 )
 from creamline.domain_fleet_analytics import fleet_reliability_report
+from creamline.domain_handover_chain import handover_chain_report
 
 distribution = area_commands("distribution")
 
@@ -110,3 +111,9 @@ distribution.window(
 distribution.period("excursion-severity", "severity and assessment lag", excursion_severity_report)
 distribution.period("store-stability", "stability and logger drift", store_stability_report)
 distribution.period("fleet-reliability", "fleet reliability figures", fleet_reliability_report)
+
+distribution.period(
+    "handover-chain",
+    "custody continuity, seal breaks and uncovered deliveries for a period",
+    handover_chain_report,
+)
