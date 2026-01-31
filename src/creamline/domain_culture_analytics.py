@@ -173,10 +173,8 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
     before_produced = total_of(before, "doses_produced")
     repeat = {c: n for c, n in sorted(count_by(cohort, "parent").items()) if n >= 2}
     deepest_gen = generation.get(str(deepest["child_code"]), 0) if deepest else None
-    return analytics_report(
-        period,
-        _BASIS,
-        cohort={
+    culture_sections: dict[str, object] = {
+        "cohort": {
             "propagations": len(cohort),
             "void_in_period": len(voided),
             "void_bp_of_dated": ratio_bp_or_none(len(voided), len(cohort) + len(voided)),
@@ -197,7 +195,7 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
             "by_strain": _cells(cohort, cultures, "strain"),
             "by_supplier": _cells(cohort, cultures, "supplier_name"),
         },
-        parents={
+        "parents": {
             "age_days_at_propagation": distribution(parent_ages),
             "shelf_days_left_at_propagation": distribution(parent_shelf_left),
             "propagated_within_7d_of_parent_expiry": sorted(
@@ -213,7 +211,7 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
                 stored_int_field(cultures[code], "doses") for code in parents
             ),
         },
-        children={
+        "children": {
             "found": len(children),
             "missing": sorted(
                 str(row["child_code"]) for row in cohort if str(row["child_code"]) not in cultures
@@ -226,7 +224,7 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
             ),
             "active_but_expired_at_period_end": _named_expiring(children, lambda _r, e: e < end),
         },
-        dose_use={
+        "dose_use": {
             "recorded_dose_rows": len(recorded_doses),
             "void_dose_rows": len(doses) - len(recorded_doses),
             "doses_dosed": dosed,
@@ -254,7 +252,7 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
                 str(row["code"]) for row in yoghurt if not row["culture"]
             ),
         },
-        inventory={
+        "inventory": {
             "active_lots": len(active),
             "active_doses": active_doses,
             "active_by_generation": {
@@ -280,14 +278,15 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
                 active, lambda r, e: str(r["code"]) not in children_of and e <= horizon
             ),
         },
-        previous_period={
+        "previous_period": {
             "period": previous,
             "propagations": len(before),
             "doses_produced": before_produced,
             "propagations_delta": len(cohort) - len(before),
             "doses_produced_delta_bp": delta_bp(produced, before_produced),
         },
-        dose_size_ml=None,
-        viability_bp=None,
-        cost_per_dose_cents=None,
-    )
+        "dose_size_ml": None,
+        "viability_bp": None,
+        "cost_per_dose_cents": None,
+    }
+    return analytics_report(period, _BASIS, culture_sections)

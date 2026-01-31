@@ -183,43 +183,42 @@ def audit_activity_report(store: Store, period: str) -> dict[str, object]:
     hours = [int(str(row["created_at"])[11:13]) for row in rows]
     legacy = sum(1 for row in entries if not row["entry_hash"])
     with_detail = sum(1 for row in rows if row["detail"])
-    return analytics_report(
-        period,
-        _BASIS,
-        entries=len(rows),
-        previous_period=before,
-        previous_entries=previous,
-        delta=len(rows) - previous,
-        delta_bp=ratio_bp_or_none(len(rows) - previous, previous),
-        all_time_entries=len(entries),
-        legacy_rows=legacy,
-        legacy_share_bp=ratio_bp_or_none(legacy, len(entries)),
-        chain=audit_log.verify_chain(store.conn),
-        daily=_daily(rows, period),
-        by_action=_cells(rows, "action"),
-        by_entity=_cells(rows, "entity", limit=10),
-        entities_touched=distinct_of(rows, "entity"),
-        records_touched=len({(str(row["entity"]), str(row["record_code"])) for row in rows}),
-        busiest_records=_record_cells(rows),
-        with_detail=with_detail,
-        with_detail_share_bp=ratio_bp_or_none(with_detail, len(rows)),
-        actors=actor_cells,
-        distinct_actors=len(actor_cells),
-        top_actor_share_bp=actor_cells[0]["share_bp"] if actor_cells else None,
-        top_three_share_bp=ratio_bp_or_none(
+    audit_sections: dict[str, object] = {
+        "entries": len(rows),
+        "previous_period": before,
+        "previous_entries": previous,
+        "delta": len(rows) - previous,
+        "delta_bp": ratio_bp_or_none(len(rows) - previous, previous),
+        "all_time_entries": len(entries),
+        "legacy_rows": legacy,
+        "legacy_share_bp": ratio_bp_or_none(legacy, len(entries)),
+        "chain": audit_log.verify_chain(store.conn),
+        "daily": _daily(rows, period),
+        "by_action": _cells(rows, "action"),
+        "by_entity": _cells(rows, "entity", limit=10),
+        "entities_touched": distinct_of(rows, "entity"),
+        "records_touched": len({(str(row["entity"]), str(row["record_code"])) for row in rows}),
+        "busiest_records": _record_cells(rows),
+        "with_detail": with_detail,
+        "with_detail_share_bp": ratio_bp_or_none(with_detail, len(rows)),
+        "actors": actor_cells,
+        "distinct_actors": len(actor_cells),
+        "top_actor_share_bp": actor_cells[0]["share_bp"] if actor_cells else None,
+        "top_three_share_bp": ratio_bp_or_none(
             sum(int(str(cell["entries"])) for cell in actor_cells[:3]), len(rows)
         ),
-        unregistered_actors=[cell for cell in actor_cells if cell["role"] is None],
-        dormant_active_actors=sorted(
+        "unregistered_actors": [cell for cell in actor_cells if cell["role"] is None],
+        "dormant_active_actors": sorted(
             code for code, row in actors.items() if row["status"] == "active" and code not in acted
         ),
-        inactive_actors_who_acted=sorted(
+        "inactive_actors_who_acted": sorted(
             str(cell["actor"])
             for cell in actor_cells
             if cell["status"] is not None and cell["status"] != "active"
         ),
-        timing=_timing(rows, hours),
-        security=_security(rows),
-        read_volume=None,
-        refused_dispatches=None,
-    )
+        "timing": _timing(rows, hours),
+        "security": _security(rows),
+        "read_volume": None,
+        "refused_dispatches": None,
+    }
+    return analytics_report(period, _BASIS, audit_sections)

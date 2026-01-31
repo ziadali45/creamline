@@ -268,11 +268,9 @@ def cave_climate_report(store: Store, period: str) -> dict[str, object]:
     void_readings = sum(
         r["status"] == "void" for r in in_period(readings_all, "recorded_on", period)
     )
-    return analytics_report(
-        period,
-        _BASIS,
-        climate=_climate(readings, judged, unjudged, void_readings, rooms, start, end),
-        excursions=_excursions(
+    cave_sections: dict[str, object] = {
+        "climate": _climate(readings, judged, unjudged, void_readings, rooms, start, end),
+        "excursions": _excursions(
             in_period(excursions, "started_on", period),
             intersecting,
             rooms,
@@ -281,7 +279,7 @@ def cave_climate_report(store: Store, period: str) -> dict[str, object]:
             start,
             end,
         ),
-        previous_period={
+        "previous_period": {
             "period": previous,
             "recorded_readings": len(prev_readings),
             "readings_delta": len(readings) - len(prev_readings),
@@ -293,6 +291,7 @@ def cave_climate_report(store: Store, period: str) -> dict[str, object]:
             "excursions_delta": len(in_period(excursions, "started_on", period))
             - len(in_period(excursions, "started_on", previous)),
         },
-        sensor_calibration_drift=None,
-        hourly_temperature_profile=None,
-    )
+        "sensor_calibration_drift": None,
+        "hourly_temperature_profile": None,
+    }
+    return analytics_report(period, _BASIS, cave_sections)

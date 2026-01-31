@@ -252,10 +252,8 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
         "immersions_delta": len(period_live) - len(before_live),
         "salt_added_grams": salt_before, "salt_added_delta_bp": delta_bp(salt_now, salt_before),
     }  # fmt: skip
-    return analytics_report(
-        period,
-        _BASIS,
-        tanks={
+    brine_sections: dict[str, object] = {
+        "tanks": {
             "by_status": sorted_counts(tanks, "status"),
             "active_volume_ml": active_volume,
             "volume_weighted_concentration_bp": weighted,
@@ -269,8 +267,8 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
             "untested_over_30d_at_period_end": dict(sorted(untested.items())),
             "unexplained_reuse_delta": dict(sorted(unexplained.items())),
         },
-        testing=testing,
-        load={
+        "testing": testing,
+        "load": {
             "wheels_per_1000l_active_volume_x100": wheels,
             "planned_wheel_hours_per_1000l_x100": wheel_hours,
             "immersion_wheel_count": wheel_counts,
@@ -289,9 +287,10 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
                 str(row["brine"]) for row in forecast if row["period_immersions"] == 0
             ),
         },
-        previous_period=previous_section,
-        microbial_load_cfu=None,
-        salt_cost_cents=None,
-        tank_turnover_timing=None,
-        actual_immersion_hours=None,
-    )
+        "previous_period": previous_section,
+        "microbial_load_cfu": None,
+        "salt_cost_cents": None,
+        "tank_turnover_timing": None,
+        "actual_immersion_hours": None,
+    }
+    return analytics_report(period, _BASIS, brine_sections)

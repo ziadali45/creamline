@@ -262,9 +262,8 @@ def access_governance_report(store: Store, period: str) -> dict[str, object]:
     _start, end = period_bounds(period)
     actors = store.all_records("actor")
     tokens = store.all_records("api_token")
-    return analytics_report(
-        period,
-        _BASIS,
-        actors=_actor_section(actors, period, end),
-        tokens=_token_section(tokens, {str(r["code"]): r for r in actors}, period, end),
-    )
+    access_sections: dict[str, object] = {
+        "actors": _actor_section(actors, period, end),
+        "tokens": _token_section(tokens, {str(r["code"]): r for r in actors}, period, end),
+    }
+    return analytics_report(period, _BASIS, access_sections)
