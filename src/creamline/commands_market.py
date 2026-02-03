@@ -33,6 +33,7 @@ from creamline.domain_market_reports import (
     substitution_report,
 )
 from creamline.domain_subscription_analytics import box_margin_report, cohort_retention_report
+from creamline.domain_subscription_flow import subscription_flow_report
 from creamline.summaries import pick
 
 market = area_commands("market")
@@ -113,4 +114,9 @@ market.period(
     "market-analytics",
     "stall sales fee cover, product and payment mix, off-day lines",
     market_analytics_report,
+)
+market.period(
+    "subscription-flow",
+    "pause days, credit movement, cadence, boxes, gift pace",
+    subscription_flow_report,
 )
