@@ -13,6 +13,7 @@ guessed price.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import date, timedelta
 
 from creamline.declarations import Record
@@ -23,17 +24,17 @@ from creamline.units import date_of, int_field
 def pause_cells(touching: list[tuple[Record, int]]) -> dict[str, object]:
     """Clipped pause days and share by stated reason."""
     total_days = sum(days for _pause, days in touching)
-    cells: dict[str, object] = {}
+    pause_reason_cells: dict[str, object] = {}
     for reason, pairs in grouped_by([pause for pause, _days in touching], "reason").items():
         codes = {str(pause["code"]) for pause in pairs}
         reason_days = sum(days for pause, days in touching if str(pause["code"]) in codes)
-        cells[reason] = {
+        pause_reason_cells[reason] = {
             "pauses": len(pairs),
             "pause_days": reason_days,
             "share_bp": ratio_bp_or_none(reason_days, total_days),
             "subscriptions": len({str(pause["subscription"]) for pause in pairs}),
         }
-    return cells
+    return pause_reason_cells
 
 
 def _reason_totals(rows: list[Record]) -> dict[str, tuple[int, int]]:
@@ -53,7 +54,7 @@ def credit_cells(
         "expired": _reason_totals(expired),
     }
     reasons = sorted(set().union(*(totals.keys() for totals in movements.values())))
-    cells: dict[str, object] = {}
+    credit_reason_cells: dict[str, object] = {}
     for reason in reasons:
         cell: dict[str, object] = {}
         for flow, totals in movements.items():
@@ -65,8 +66,20 @@ def credit_cells(
             - int(str(cell["redeemed_cents"]))
             - int(str(cell["expired_cents"]))
         )
-        cells[reason] = cell
-    return cells
+        credit_reason_cells[reason] = cell
+    return credit_reason_cells
+
+
+def _unclaimed_boxes(gift: Record) -> int:
+    return max(int_field(gift, "boxes_total") - int_field(gift, "boxes_claimed"), 0)
+
+
+def _gift_expiry_count(open_gifts: list[Record], keep: Callable[[date], bool]) -> int:
+    return sum(
+        1
+        for gift in open_gifts
+        if (expires := date_of(gift.get("expires_on"))) is not None and keep(expires)
+    )
 
 
 def _gift_overlaps(gift: Record, start: date, end: date) -> bool:
@@ -83,21 +96,18 @@ def gift_cells(
     open_gifts = [gift for gift in overlapping if gift["status"] in ("purchased", "active")]
     claimed = sum(int_field(gift, "boxes_claimed") for gift in overlapping)
     total = sum(int_field(gift, "boxes_total") for gift in overlapping)
-    unclaimed = sum(
-        max(int_field(gift, "boxes_total") - int_field(gift, "boxes_claimed"), 0)
-        for gift in open_gifts
-    )
+    unclaimed = sum(_unclaimed_boxes(gift) for gift in open_gifts)
     priced = [gift for gift in open_gifts if str(gift.get("plan")) in plans]
     liability = sum(
-        max(int_field(gift, "boxes_total") - int_field(gift, "boxes_claimed"), 0)
-        * int_field(plans[str(gift["plan"])], "price_cents")
+        _unclaimed_boxes(gift) * int_field(plans[str(gift["plan"])], "price_cents")
         for gift in priced
     )
-    horizon = end + timedelta(days=30)
+    gift_horizon = end + timedelta(days=30)
     expiring = [
         gift
         for gift in open_gifts
-        if (expires := date_of(gift.get("expires_on"))) is not None and end < expires <= horizon
+        if (expires := date_of(gift.get("expires_on"))) is not None
+        and end < expires <= gift_horizon
     ]
     fully_claimed = [
         gift
@@ -131,16 +141,12 @@ def gift_cells(
         "by_plan": by_plan,
         "by_status": count_by(overlapping, "status"),
         "expiry_buckets": {
-            "at_or_before_period_end": sum(
-                1
-                for gift in open_gifts
-                if (expires := date_of(gift.get("expires_on"))) is not None and expires <= end
+            "at_or_before_period_end": _gift_expiry_count(
+                open_gifts, lambda expires: expires <= end
             ),
             "within_30d_after_period_end": len(expiring),
-            "later_than_30d": sum(
-                1
-                for gift in open_gifts
-                if (expires := date_of(gift.get("expires_on"))) is not None and expires > horizon
+            "later_than_30d": _gift_expiry_count(
+                open_gifts, lambda expires: expires > gift_horizon
             ),
         },
         "claim_pace_distribution_bp": distribution(
@@ -153,10 +159,7 @@ def gift_cells(
             )
             is not None
         ),
-        "unclaimed_distribution": distribution(
-            max(int_field(gift, "boxes_total") - int_field(gift, "boxes_claimed"), 0)
-            for gift in open_gifts
-        ),
+        "unclaimed_distribution": distribution(_unclaimed_boxes(gift) for gift in open_gifts),
     }
 
 
@@ -185,23 +188,20 @@ def credit_pressure(
         for row in closing
         if (issued_on := date_of(row.get("issued_on"))) is not None and issued_on <= end
     ]
-    horizon = end + timedelta(days=30)
-    past = [
-        row
-        for row in open_at_end
-        if (expires_on := date_of(row.get("expires_on"))) is not None and expires_on < end
-    ]
-    soon = [
-        row
-        for row in open_at_end
-        if (expires_on := date_of(row.get("expires_on"))) is not None
-        and end <= expires_on <= horizon
-    ]
-    later = [
-        row
-        for row in open_at_end
-        if (expires_on := date_of(row.get("expires_on"))) is not None and expires_on > horizon
-    ]
+    credit_horizon = end + timedelta(days=30)
+
+    def expiring_between(first: date | None, last: date | None) -> list[Record]:
+        return [
+            row
+            for row in open_at_end
+            if (expires_on := date_of(row.get("expires_on"))) is not None
+            and (first is None or expires_on >= first)
+            and (last is None or expires_on <= last)
+        ]
+
+    past = expiring_between(None, end - timedelta(days=1))
+    soon = expiring_between(end, credit_horizon)
+    later = expiring_between(credit_horizon + timedelta(days=1), None)
     holder_cents: dict[str, int] = {}
     for row in open_at_end:
         holder = str(row["subscription"])
@@ -249,11 +249,11 @@ def cadence_plan_cells(
     paused_codes: set[str],
 ) -> dict[str, object]:
     """Cadence pressure by plan, judged with the section's code sets."""
-    cells: dict[str, object] = {}
+    plan_cells: dict[str, object] = {}
     for plan_code, rows in grouped_by(subscriptions, "plan").items():
         active_rows = [row for row in rows if row["status"] == "active"]
         overdue_rows = [row for row in rows if str(row["code"]) in overdue_codes]
-        cells[plan_code] = {
+        plan_cells[plan_code] = {
             "subscriptions": len(rows),
             "by_status": count_by(rows, "status"),
             "active": len(active_rows),
@@ -263,4 +263,4 @@ def cadence_plan_cells(
             "paused_at_period_end": sum(1 for row in rows if str(row["code"]) in paused_codes),
             "boxes_sent": sum(int_field(row, "boxes_sent") for row in rows),
         }
-    return cells
+    return plan_cells

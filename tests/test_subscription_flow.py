@@ -10,254 +10,154 @@ from creamline.domain_subscription_flow import subscription_flow_report
 
 
 def _june_flow(seeded: SeedStore) -> None:
-    seed_subscription(
-        seeded, "sub-1", started_on="2026-04-01", next_box_on="2026-06-20", boxes_sent=5
-    )
-    seed_subscription(
-        seeded, "sub-2", started_on="2026-04-15", next_box_on="2026-07-05", boxes_sent=3
-    )
-    seed_subscription(
-        seeded, "sub-4", started_on="2026-05-20", next_box_on="2026-06-01", boxes_sent=2
-    )
-    seed_subscription(
-        seeded, "sub-6", started_on="2026-06-15", next_box_on="2026-07-15", boxes_sent=0
-    )
     seeded.make(
         "subscription_plan",
         "fortnight",
-        name="Fortnight Club",
+        name="Fortnight Flow",
         price_cents=2600,
         interval_days=14,
         units_per_box=2,
     )
-    seed_subscription(
-        seeded,
-        "sub-3",
-        plan="fortnight",
-        started_on="2026-05-01",
-        next_box_on="2026-06-10",
-        boxes_sent=7,
-    )
-    seed_subscription(
-        seeded,
-        "sub-5",
-        plan="fortnight",
-        started_on="2026-03-01",
-        next_box_on="2026-05-01",
-        boxes_sent=9,
-    )
-    seed_pause(
-        seeded,
-        "pause-1",
-        subscription="sub-3",
-        starts_on="2026-05-20",
-        ends_on="2026-07-10",
-        reason="holiday",
-    )
-    seed_pause(
-        seeded,
-        "pause-2",
-        subscription="sub-4",
-        starts_on="2026-06-05",
-        ends_on="2026-06-20",
-        reason="budget",
-    )
-    seed_pause(
-        seeded,
-        "pause-3",
-        subscription="sub-6",
-        starts_on="2026-06-25",
-        ends_on=None,
-        reason="moving",
-    )
-    seed_pause(
-        seeded,
-        "pause-4",
-        subscription="sub-2",
-        starts_on="2026-05-01",
-        ends_on="2026-05-10",
-        reason="holiday",
-    )
-    seed_pause(
-        seeded,
-        "pause-5",
-        subscription="sub-5",
-        starts_on="2026-06-02",
-        ends_on="2026-06-09",
-        reason="other",
-    )
+    subscriptions = [
+        ("sub-1", "club-monthly", "2026-04-01", "2026-06-20", 5),
+        ("sub-2", "club-monthly", "2026-04-15", "2026-07-05", 3),
+        ("sub-4", "club-monthly", "2026-05-20", "2026-06-01", 2),
+        ("sub-6", "club-monthly", "2026-06-15", "2026-07-15", 0),
+        ("sub-3", "fortnight", "2026-05-01", "2026-06-10", 7),
+        ("sub-5", "fortnight", "2026-03-01", "2026-05-01", 9),
+    ]
+    for code, plan, started, next_box, sent in subscriptions:
+        seed_subscription(
+            seeded, code, plan=plan, started_on=started, next_box_on=next_box, boxes_sent=sent
+        )
+    pauses = [
+        ("pause-1", "sub-3", "2026-05-20", "2026-07-10", "holiday"),
+        ("pause-2", "sub-4", "2026-06-05", "2026-06-20", "budget"),
+        ("pause-3", "sub-6", "2026-06-25", None, "moving"),
+        ("pause-4", "sub-2", "2026-05-01", "2026-05-10", "holiday"),
+        ("pause-5", "sub-5", "2026-06-02", "2026-06-09", "other"),
+        ("pause-6", "sub-2", "2026-06-01", "2026-06-01", "freezer_full"),
+    ]
+    for code, sub, starts, ends, reason in pauses:
+        seed_pause(seeded, code, subscription=sub, starts_on=starts, ends_on=ends, reason=reason)
     seeded.move("subscription_pause", "pause-5", "void")
-    seed_pause(
-        seeded,
-        "pause-6",
-        subscription="sub-2",
-        starts_on="2026-06-01",
-        ends_on="2026-06-01",
-        reason="freezer_full",
-    )
     seeded.move("subscription", "sub-4", "paused")
     seeded.move("subscription", "sub-5", "cancelled")
-    seed_credit(
-        seeded,
-        "cr-open-before",
-        subscription="sub-1",
-        issued_on="2026-05-10",
-        amount_cents=1000,
-        reason="missed_box",
-        expires_on="2026-07-20",
-    )
-    seed_credit(
-        seeded,
-        "cr-redeem-before",
-        subscription="sub-2",
-        issued_on="2026-04-10",
-        amount_cents=400,
-        reason="goodwill",
-        expires_on="2027-04-10",
-        redeemed_on="2026-05-15",
-    )
-    seeded.move("subscription_credit", "cr-redeem-before", "redeemed")
-    seed_credit(
-        seeded,
-        "cr-redeem-june",
-        subscription="sub-2",
-        issued_on="2026-05-20",
-        amount_cents=700,
-        reason="damaged_box",
-        expires_on="2027-05-20",
-        redeemed_on="2026-06-12",
-    )
-    seeded.move("subscription_credit", "cr-redeem-june", "redeemed")
-    seed_credit(
-        seeded,
-        "cr-expire-june",
-        subscription="sub-3",
-        issued_on="2026-05-05",
-        amount_cents=500,
-        reason="referral",
-        expires_on="2026-06-18",
-    )
-    seeded.move("subscription_credit", "cr-expire-june", "expired")
-    seed_credit(
-        seeded,
-        "cr-issued-june",
-        subscription="sub-1",
-        issued_on="2026-06-08",
-        amount_cents=900,
-        reason="goodwill",
-        expires_on="2026-07-15",
-    )
-    seed_credit(
-        seeded,
-        "cr-issued-redeemed-june",
-        subscription="sub-6",
-        issued_on="2026-06-03",
-        amount_cents=300,
-        reason="missed_box",
-        expires_on="2027-06-03",
-        redeemed_on="2026-06-20",
-    )
-    seeded.move("subscription_credit", "cr-issued-redeemed-june", "redeemed")
-    seed_credit(
-        seeded,
-        "cr-expired-before",
-        subscription="sub-2",
-        issued_on="2026-03-01",
-        amount_cents=600,
-        reason="referral",
-        expires_on="2026-05-20",
-    )
-    seeded.move("subscription_credit", "cr-expired-before", "expired")
-    seed_credit(
-        seeded,
-        "cr-void",
-        subscription="sub-4",
-        issued_on="2026-06-11",
-        amount_cents=800,
-        reason="damaged_box",
-        expires_on="2026-12-11",
-    )
-    seeded.move("subscription_credit", "cr-void", "void")
-    seed_subscription_box(seeded, "box-1", subscription="sub-1", packed_on="2026-06-05")
-    seeded.move("subscription_box", "box-1", "shipped")
-    seed_subscription_box(seeded, "box-2", subscription="sub-1", packed_on="2026-06-26")
-    seed_subscription_box(
-        seeded, "box-3", subscription="sub-2", packed_on="2026-06-12", units=3, price_cents=4200
-    )
-    seeded.move("subscription_box", "box-3", "collected")
-    seed_subscription_box(
-        seeded, "box-4", subscription="sub-3", packed_on="2026-06-20", units=2, price_cents=2600
-    )
-    seeded.move("subscription_box", "box-4", "shipped")
-    seed_subscription_box(
-        seeded, "box-5", subscription="sub-6", packed_on="2026-06-30", units=5, price_cents=5000
-    )
-    seed_subscription_box(seeded, "box-may", subscription="sub-2", packed_on="2026-05-12")
-    seed_gift(
-        seeded,
-        "gift-1",
-        starts_on="2026-05-01",
-        expires_on="2026-07-20",
-        boxes_total=6,
-        boxes_claimed=2,
-    )
-    seed_gift(
-        seeded,
-        "gift-2",
-        plan="fortnight",
-        giver_name="Dan",
-        recipient_name="Cleo",
-        starts_on="2026-06-01",
-        expires_on="2026-12-01",
-        boxes_total=4,
-        boxes_claimed=4,
-    )
-    seeded.move("gift_subscription", "gift-2", "active")
-    seeded.move("gift_subscription", "gift-2", "completed")
-    seed_gift(
-        seeded,
-        "gift-3",
-        giver_name="Eve",
-        recipient_name="Fay",
-        starts_on="2026-06-15",
-        expires_on="2026-07-10",
-        boxes_total=3,
-        boxes_claimed=0,
-    )
-    seeded.move("gift_subscription", "gift-3", "active")
-    seed_gift(
-        seeded,
-        "gift-4",
-        giver_name="Gus",
-        recipient_name="Hal",
-        starts_on="2025-12-01",
-        expires_on="2026-06-15",
-        boxes_total=5,
-        boxes_claimed=1,
-    )
-    seeded.move("gift_subscription", "gift-4", "active")
-    seeded.move("gift_subscription", "gift-4", "expired")
-    seed_gift(
-        seeded,
-        "gift-5",
-        plan="fortnight",
-        giver_name="Ivy",
-        recipient_name="Jay",
-        starts_on="2026-07-01",
-        expires_on="2027-01-01",
-        boxes_total=2,
-        boxes_claimed=0,
-    )
-    seed_gift(
-        seeded,
-        "gift-6",
-        giver_name="Kim",
-        recipient_name="Lou",
-        starts_on="2026-04-01",
-        expires_on="2026-06-30",
-        boxes_total=2,
-        boxes_claimed=2,
-    )
+    credits = [
+        ("cr-open-before", "sub-1", "2026-05-10", 1000, "missed_box", "2026-07-20", None, None),
+        (
+            "cr-redeem-before",
+            "sub-2",
+            "2026-04-10",
+            400,
+            "goodwill",
+            "2027-04-10",
+            "2026-05-15",
+            "redeemed",
+        ),
+        (
+            "cr-redeem-june",
+            "sub-2",
+            "2026-05-20",
+            700,
+            "damaged_box",
+            "2027-05-20",
+            "2026-06-12",
+            "redeemed",
+        ),
+        ("cr-expire-june", "sub-3", "2026-05-05", 500, "referral", "2026-06-18", None, "expired"),
+        ("cr-issued-june", "sub-1", "2026-06-08", 900, "goodwill", "2026-07-15", None, None),
+        (
+            "cr-issued-redeemed-june",
+            "sub-6",
+            "2026-06-03",
+            300,
+            "missed_box",
+            "2027-06-03",
+            "2026-06-20",
+            "redeemed",
+        ),
+        (
+            "cr-expired-before",
+            "sub-2",
+            "2026-03-01",
+            600,
+            "referral",
+            "2026-05-20",
+            None,
+            "expired",
+        ),
+        ("cr-void", "sub-4", "2026-06-11", 800, "damaged_box", "2026-12-11", None, "void"),
+    ]
+    for code, sub, issued, amount, reason, expires, redeemed, target in credits:
+        seed_credit(
+            seeded,
+            code,
+            subscription=sub,
+            issued_on=issued,
+            amount_cents=amount,
+            reason=reason,
+            expires_on=expires,
+            redeemed_on=redeemed,
+        )
+        if target:
+            seeded.move("subscription_credit", code, target)
+    boxes = [
+        ("box-1", "sub-1", "2026-06-05", 4, 4500, "shipped"),
+        ("box-2", "sub-1", "2026-06-26", 4, 4500, None),
+        ("box-3", "sub-2", "2026-06-12", 3, 4200, "collected"),
+        ("box-4", "sub-3", "2026-06-20", 2, 2600, "shipped"),
+        ("box-5", "sub-6", "2026-06-30", 5, 5000, None),
+        ("box-may", "sub-2", "2026-05-12", 4, 4500, None),
+    ]
+    for code, sub, packed, units, price, target in boxes:
+        seed_subscription_box(
+            seeded, code, subscription=sub, packed_on=packed, units=units, price_cents=price
+        )
+        if target:
+            seeded.move("subscription_box", code, target)
+    gifts = [
+        ("gift-1", "club-monthly", "Ana", "Ben", "2026-05-01", "2026-07-20", 6, 2, ()),
+        (
+            "gift-2",
+            "fortnight",
+            "Dan",
+            "Cleo",
+            "2026-06-01",
+            "2026-12-01",
+            4,
+            4,
+            ("active", "completed"),
+        ),
+        ("gift-3", "club-monthly", "Eve", "Fay", "2026-06-15", "2026-07-10", 3, 0, ("active",)),
+        (
+            "gift-4",
+            "club-monthly",
+            "Gus",
+            "Hal",
+            "2025-12-01",
+            "2026-06-15",
+            5,
+            1,
+            ("active", "expired"),
+        ),
+        ("gift-5", "fortnight", "Ivy", "Jay", "2026-07-01", "2027-01-01", 2, 0, ()),
+        ("gift-6", "club-monthly", "Kim", "Lou", "2026-04-01", "2026-06-30", 2, 2, ()),
+    ]
+    for code, plan, giver, recipient, starts, expires, total, claimed, moves in gifts:
+        seed_gift(
+            seeded,
+            code,
+            plan=plan,
+            giver_name=giver,
+            recipient_name=recipient,
+            starts_on=starts,
+            expires_on=expires,
+            boxes_total=total,
+            boxes_claimed=claimed,
+        )
+        for target in moves:
+            seeded.move("gift_subscription", code, target)
 
 
 def test_pause_days_are_clipped_to_the_period(seeded: SeedStore) -> None:

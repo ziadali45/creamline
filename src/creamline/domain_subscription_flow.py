@@ -123,6 +123,11 @@ def _pause_section(pauses: list[Record], start: date, end: date) -> dict[str, ob
     }
 
 
+def _issued_before(row: Record, start: date) -> bool:
+    issued_on = date_of(row.get("issued_on"))
+    return issued_on is not None and issued_on < start
+
+
 def _credit_amount(rows: list[Record]) -> int:
     return sum(int_field(row, "amount_cents") for row in rows)
 
@@ -131,11 +136,7 @@ def _credit_section(
     credits: list[Record], period: str, start: date, end: date
 ) -> dict[str, object]:
     issued_before = [
-        row
-        for row in credits
-        if row["status"] == "issued"
-        and (issued_on := date_of(row.get("issued_on"))) is not None
-        and issued_on < start
+        row for row in credits if row["status"] == "issued" and _issued_before(row, start)
     ]
     # Opening liability also carries credits issued before the period
     # that later redeemed or expired inside it; they were owed then.
@@ -143,8 +144,7 @@ def _credit_section(
         row
         for row in credits
         if row["status"] in ("issued", "redeemed", "expired")
-        and (issued_on := date_of(row.get("issued_on"))) is not None
-        and issued_on < start
+        and _issued_before(row, start)
         and not (
             row["status"] == "redeemed"
             and (redeemed_on := date_of(row.get("redeemed_on"))) is not None

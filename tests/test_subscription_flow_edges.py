@@ -100,12 +100,7 @@ def test_cadence_boundaries_at_period_end(seeded: SeedStore) -> None:
 
 
 def test_leap_february_pause_clips_to_twenty_nine_days(seeded: SeedStore) -> None:
-    seed_subscription(
-        seeded,
-        "sub-leap",
-        started_on="2028-01-01",
-        next_box_on="2028-03-15",
-    )
+    seed_subscription(seeded, "sub-leap", started_on="2028-01-01", next_box_on="2028-03-15")
     seed_pause(
         seeded,
         "pause-leap",
