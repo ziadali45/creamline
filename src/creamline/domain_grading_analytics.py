@@ -276,10 +276,8 @@ def grading_outcomes_report(store: Store, period: str) -> dict[str, object]:
     rows = [row for row in dated if row["status"] == "verified"]
     wheels = records_by_code(store, "cheese_wheel")
     grades = count_by(rows, "grade")
-    return analytics_report(
-        period,
-        _BASIS,
-        assessments={
+    grading_sections: dict[str, object] = {
+        "assessments": {
             "verified": len(rows),
             "draft_in_period": count_where(dated, "status", "draft"),
             "void_in_period": count_where(dated, "status", "void"),
@@ -289,12 +287,13 @@ def grading_outcomes_report(store: Store, period: str) -> dict[str, object]:
                 grade: ratio_bp_or_none(grades.get(grade, 0), len(rows)) for grade in _RANK
             },
         },
-        scores=_scores(rows, wheels),
-        migration=_migration(store, period, rows),
-        unassessed_at_period_end=_unassessed(store, period),
-        cuts=_cuts(store, period, wheels),
-        tastings=_tastings(store, period, rows),
-        yields=_yields(store, period),
-        price_realisation_cents=None,
-        assessor_consistency=None,
-    )
+        "scores": _scores(rows, wheels),
+        "migration": _migration(store, period, rows),
+        "unassessed_at_period_end": _unassessed(store, period),
+        "cuts": _cuts(store, period, wheels),
+        "tastings": _tastings(store, period, rows),
+        "yields": _yields(store, period),
+        "price_realisation_cents": None,
+        "assessor_consistency": None,
+    }
+    return analytics_report(period, _BASIS, grading_sections)

@@ -144,34 +144,33 @@ def mass_balance_report(store: Store, period: str) -> dict[str, object]:
             }
         )
     worst = sorted(daily, key=lambda row: (-abs(int(str(row["gap_ml"]))), str(row["date"])))[:5]
-    return analytics_report(
-        period,
-        _BASIS,
-        intake_loads=len(intake),
-        excluded_intake_by_status=excluded,
-        archived_excluded_loads=excluded.get("archived", 0),
-        milk_in_ml=milk_in,
-        fat_solids_grams=_solids(intake, "volume_ml", "fat_bp"),
-        protein_solids_grams=_solids(intake, "volume_ml", "protein_bp"),
-        completed_batches=len(batches),
-        milk_to_vats_ml=milk_vats,
-        cheese_grams=cheese,
-        whey_ml=whey,
-        curd_loss_net_grams=curd_net,
-        output_gap_ml=milk_vats - cheese - whey - curd_net,
-        unaccounted_ml=milk_in - milk_vats,
-        closure_bp=_bp(milk_vats, milk_in),
-        actual_yield_bp=actual,
-        expected_yield_bp=expected,
-        yield_variance_bp=actual - expected,
-        by_style=[
+    intake_balance_sections: dict[str, object] = {
+        "intake_loads": len(intake),
+        "excluded_intake_by_status": excluded,
+        "archived_excluded_loads": excluded.get("archived", 0),
+        "milk_in_ml": milk_in,
+        "fat_solids_grams": _solids(intake, "volume_ml", "fat_bp"),
+        "protein_solids_grams": _solids(intake, "volume_ml", "protein_bp"),
+        "completed_batches": len(batches),
+        "milk_to_vats_ml": milk_vats,
+        "cheese_grams": cheese,
+        "whey_ml": whey,
+        "curd_loss_net_grams": curd_net,
+        "output_gap_ml": milk_vats - cheese - whey - curd_net,
+        "unaccounted_ml": milk_in - milk_vats,
+        "closure_bp": _bp(milk_vats, milk_in),
+        "actual_yield_bp": actual,
+        "expected_yield_bp": expected,
+        "yield_variance_bp": actual - expected,
+        "by_style": [
             _style_row(style, rows, curd_by_batch)
             for style, rows in sorted(grouped_by(batches, "cheese_style").items())
         ],
-        by_supplier=suppliers,
-        daily=daily,
-        worst_gap_days=worst,
-    )
+        "by_supplier": suppliers,
+        "daily": daily,
+        "worst_gap_days": worst,
+    }
+    return analytics_report(period, _BASIS, intake_balance_sections)
 
 
 def _component(
@@ -241,20 +240,19 @@ def fat_recovery_report(store: Store, period: str) -> dict[str, object]:
             }
         )
     whey_ml, sampled_whey = total_of(batches, "whey_ml"), total_of(sampled, "whey_ml")
-    return analytics_report(
-        period,
-        _BASIS,
-        completed_batches=len(batches),
-        sampled_batches=len(sampled),
-        unsampled_batches=len(unsampled),
-        unsampled_whey_ml=total_of(unsampled, "whey_ml"),
-        whey_ml=whey_ml,
-        sampled_whey_ml=sampled_whey,
-        sample_coverage_bp=_bp(sampled_whey, whey_ml),
-        composition_missing_batches=sum(
+    batch_balance_sections: dict[str, object] = {
+        "completed_batches": len(batches),
+        "sampled_batches": len(sampled),
+        "unsampled_batches": len(unsampled),
+        "unsampled_whey_ml": total_of(unsampled, "whey_ml"),
+        "whey_ml": whey_ml,
+        "sampled_whey_ml": sampled_whey,
+        "sample_coverage_bp": _bp(sampled_whey, whey_ml),
+        "composition_missing_batches": sum(
             1 for row in batches if not required_int_field(row, "milk_fat_bp")
         ),
-        fat=_component(sampled, samples, "fat_bp"),
-        protein=_component(sampled, samples, "protein_bp"),
-        by_style=by_style,
-    )
+        "fat": _component(sampled, samples, "fat_bp"),
+        "protein": _component(sampled, samples, "protein_bp"),
+        "by_style": by_style,
+    }
+    return analytics_report(period, _BASIS, batch_balance_sections)

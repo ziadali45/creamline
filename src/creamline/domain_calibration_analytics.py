@@ -278,13 +278,11 @@ def calibration_analytics_report(store: Store, period: str) -> dict[str, object]
                 "pass_bp_delta_bp": delta_or_none(pass_bp, prior_pass),
                 "records_delta_bp": delta_or_none(len(rows), len(prior)),
                 "fail_bp": _result_bp(prior, "fail")}  # fmt: skip
-    return analytics_report(
-        period,
-        dict(_BASIS),
-        records=records,
-        providers=_provider_figures(rows),
-        equipment=_equipment_figures(rows, history, end),
-        coverage=_coverage(store, history, end),
-        previous=previous,
-        gaps=dict(_GAPS),
-    )
+    calibration_sections: dict[str, object] = {
+        "records": records,
+        "providers": _provider_figures(rows),
+        "equipment": _equipment_figures(rows, history, end),
+        "coverage": _coverage(store, history, end),
+        "previous": previous,
+    }
+    return analytics_report(period, dict(_BASIS), calibration_sections, gaps=dict(_GAPS))

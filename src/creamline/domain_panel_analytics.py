@@ -276,11 +276,9 @@ def panel_analytics_report(store: Store, period: str) -> dict[str, object]:
                 "scores_delta_bp": delta_or_none(len(scores), len(prior_scores)),
                 "mean_score_tenths": prior_mean,
                 "mean_tenths_delta_bp": delta_or_none(overall, prior_mean)}  # fmt: skip
-    return analytics_report(
-        period,
-        dict(_BASIS),
-        panels=panels,
-        scores=_score_figures(
+    panel_sections: dict[str, object] = {
+        "panels": panels,
+        "scores": _score_figures(
             scores,
             sum(1 for r in all_scores if r["status"] == "void" and str(r["panel"]) in live_codes),
             sum(
@@ -290,9 +288,9 @@ def panel_analytics_report(store: Store, period: str) -> dict[str, object]:
             ),
             sorted_codes(all_scores, lambda r: str(r["panel"]) not in every_panel),
         ),
-        completeness=_completeness(live, by_panel),
-        scorers=_scorer_figures(live, scores, by_panel, overall),
-        wheels=_wheel_figures(store, live, scores),
-        previous=previous,
-        gaps=dict(_GAPS),
-    )
+        "completeness": _completeness(live, by_panel),
+        "scorers": _scorer_figures(live, scores, by_panel, overall),
+        "wheels": _wheel_figures(store, live, scores),
+        "previous": previous,
+    }
+    return analytics_report(period, dict(_BASIS), panel_sections, gaps=dict(_GAPS))

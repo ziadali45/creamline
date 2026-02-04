@@ -254,14 +254,11 @@ def vendor_audit_analytics_report(store: Store, period: str) -> dict[str, object
     mean_before = mean_of(_score(row) for row in previous)
     weak_now = share_of(_weak(rows), rows)
     weak_before = share_of(_weak(previous), previous)
-    return analytics_report(
-        period,
-        _AUDIT_BASIS,
-        **_headline(rows, voided),
-        auditors=_auditor_cells(rows),
-        vendors=_vendor_figures(rows, history, vendors),
-        coverage=_coverage(history, vendors, end),
-        previous={
+    vendor_audit_sections: dict[str, object] = {
+        "auditors": _auditor_cells(rows),
+        "vendors": _vendor_figures(rows, history, vendors),
+        "coverage": _coverage(history, vendors, end),
+        "previous": {
             "audits": len(previous),
             "mean_score_bp": mean_before,
             "mean_delta_bp": (
@@ -272,5 +269,7 @@ def vendor_audit_analytics_report(store: Store, period: str) -> dict[str, object
                 weak_now - weak_before if weak_now is not None and weak_before is not None else None
             ),
         },
-        gaps=_AUDIT_GAPS,
+    }
+    return analytics_report(
+        period, _AUDIT_BASIS, {**_headline(rows, voided), **vendor_audit_sections}, gaps=_AUDIT_GAPS
     )
