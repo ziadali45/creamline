@@ -169,53 +169,51 @@ def quotation_economics_report(store: Store, period: str) -> dict[str, object]:
             if str(order["ordered_on"]) >= str(quote["quoted_on"])
         ]
         candidate_rows.append({"quotation": quote["code"], "candidate_orders": sorted(matches)})
-    return analytics_report(
-        period,
-        _BASIS,
-        margin_totals(rows),
-        quotations=len(quotes),
-        quotations_by_status=sorted_counts(quotes, "status"),
-        quoted_value_cents=value(quotes),
-        withdrawn_lines=len(withdrawn),
-        withdrawn_value_cents=sum(line_value_cents(row) for row in withdrawn),
-        funnel=_funnel(quotes, totals, live),
-        decided=len(decided),
-        accepted=len(accepted),
-        win_bp=share_of(accepted, decided),
-        win_value_bp=ratio_bp_or_none(value(accepted), value(decided)),
-        decided_value_cents=value(decided),
-        accepted_value_cents=value(accepted),
-        sent_value_cents=value(sent),
-        sent_past_validity=sorted(
+    quotation_sections: dict[str, object] = {
+        "quotations": len(quotes),
+        "quotations_by_status": sorted_counts(quotes, "status"),
+        "quoted_value_cents": value(quotes),
+        "withdrawn_lines": len(withdrawn),
+        "withdrawn_value_cents": sum(line_value_cents(row) for row in withdrawn),
+        "funnel": _funnel(quotes, totals, live),
+        "decided": len(decided),
+        "accepted": len(accepted),
+        "win_bp": share_of(accepted, decided),
+        "win_value_bp": ratio_bp_or_none(value(accepted), value(decided)),
+        "decided_value_cents": value(decided),
+        "accepted_value_cents": value(accepted),
+        "sent_value_cents": value(sent),
+        "sent_past_validity": sorted(
             str(row["code"]) for row in sent if str(row["valid_until"]) < period_end.isoformat()
         ),
-        sent_expiring_within_7d=sorted(
+        "sent_expiring_within_7d": sorted(
             str(row["code"])
             for row in sent
             if period_end.isoformat()
             <= str(row["valid_until"])
             <= (period_end + timedelta(days=7)).isoformat()
         ),
-        validity_days=distribution(validity),
-        lines_per_quotation=distribution(len(live.get(str(row["code"]), [])) for row in quotes),
-        quotation_value_cents=distribution(totals.get(str(row["code"]), 0) for row in quotes),
-        quotations_without_lines=sorted(
+        "validity_days": distribution(validity),
+        "lines_per_quotation": distribution(len(live.get(str(row["code"]), [])) for row in quotes),
+        "quotation_value_cents": distribution(totals.get(str(row["code"]), 0) for row in quotes),
+        "quotations_without_lines": sorted(
             str(row["code"]) for row in quotes if not live.get(str(row["code"]))
         ),
-        unpriced_lines=sorted_codes(rows, lambda row: row["list_cents"] is None),
-        by_status=margin_cells(rows, "status", "status"),
-        by_product=margin_cells(rows, "product_name", "product_name"),
-        by_channel=margin_cells(rows, "channel", "channel"),
-        by_customer=customers,
-        repeat_customers=[row for row in customers if int(str(row["quotations"])) >= 2],
-        customers_never_accepted=sorted(
+        "unpriced_lines": sorted_codes(rows, lambda row: row["list_cents"] is None),
+        "by_status": margin_cells(rows, "status", "status"),
+        "by_product": margin_cells(rows, "product_name", "product_name"),
+        "by_channel": margin_cells(rows, "channel", "channel"),
+        "by_customer": customers,
+        "repeat_customers": [row for row in customers if int(str(row["quotations"])) >= 2],
+        "customers_never_accepted": sorted(
             str(row["customer"]) for row in customers if not row["accepted"]
         ),
-        products_never_accepted=sorted(quoted_products - accepted_products),
-        product_line_counts=sorted_counts(rows, "product_name"),
-        candidate_orders=candidate_rows,
-        accepted_without_candidate=sorted(
+        "products_never_accepted": sorted(quoted_products - accepted_products),
+        "product_line_counts": sorted_counts(rows, "product_name"),
+        "candidate_orders": candidate_rows,
+        "accepted_without_candidate": sorted(
             str(row["quotation"]) for row in candidate_rows if not row["candidate_orders"]
         ),
-        converted_orders=None,
-    )
+        "converted_orders": None,
+    }
+    return analytics_report(period, _BASIS, margin_totals(rows), quotation_sections)

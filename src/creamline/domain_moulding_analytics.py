@@ -253,10 +253,8 @@ def moulding_yield_report(store: Store, period: str) -> dict[str, object]:
     cycles = [row for row in store.all_records("press_cycle") if str(row["run"]) in run_codes]
     nominal = _nominal(runs)
     trim = total_of(runs, "total_grams") - nominal
-    return analytics_report(
-        period,
-        _BASIS,
-        runs={
+    moulding_sections: dict[str, object] = {
+        "runs": {
             **cohort_head(dated, runs),
             "moulded_wheels": total_of(runs, "mould_count"),
             "total_grams": total_of(runs, "total_grams"),
@@ -286,8 +284,9 @@ def moulding_yield_report(store: Store, period: str) -> dict[str, object]:
                 )
             ),
         },
-        capture=_capture(runs, batches),
-        press=_press(runs, cycles),
-        brine=_brine(store, period, runs, store.all_records("brine_immersion")),
-        wheels=_wheels(runs, store.all_records("cheese_wheel")),
-    )
+        "capture": _capture(runs, batches),
+        "press": _press(runs, cycles),
+        "brine": _brine(store, period, runs, store.all_records("brine_immersion")),
+        "wheels": _wheels(runs, store.all_records("cheese_wheel")),
+    }
+    return analytics_report(period, _BASIS, moulding_sections)

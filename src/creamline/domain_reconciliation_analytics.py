@@ -281,13 +281,16 @@ def _close_figures(store: Store, period: str, end: date) -> dict[str, object]:
 def reconciliation_analytics_report(store: Store, period: str) -> dict[str, object]:
     """Reconciliation proof, statement matching, VAT, and close lag."""
     _start, end = period_bounds(period)
+    reconciliation_sections: dict[str, object] = {
+        "bank_reconciliation": _reconciliation_figures(store, period, end),
+        "bank_lines": _bank_figures(store, period, end),
+        "vat": _vat_figures(store, period, end),
+        "period_close": _close_figures(store, period, end),
+    }
     return analytics_report(
         period,
         _BASIS,
-        bank_reconciliation=_reconciliation_figures(store, period, end),
-        bank_lines=_bank_figures(store, period, end),
-        vat=_vat_figures(store, period, end),
-        period_close=_close_figures(store, period, end),
+        reconciliation_sections,
         gaps={
             "item_cleared_lag_days": None,
             "vat_taxable_base_cents": None,

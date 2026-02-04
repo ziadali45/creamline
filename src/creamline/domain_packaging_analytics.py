@@ -230,10 +230,8 @@ def packaging_economics_report(store: Store, period: str) -> dict[str, object]:
     lot_codes = codes_of(lots)
     batches = [row for row in store.all_records("label_batch") if str(row["run"]) in run_codes]
     pallets = [row for row in store.all_records("pallet") if str(row["lot"]) in lot_codes]
-    return analytics_report(
-        period,
-        _BASIS,
-        runs={
+    packaging_sections: dict[str, object] = {
+        "runs": {
             **cohort_head(dated, runs),
             "units": _units(runs),
             "packed_grams": _grams(runs),
@@ -247,8 +245,9 @@ def packaging_economics_report(store: Store, period: str) -> dict[str, object]:
             ),
             "by_product": _product_cells(runs),
         },
-        source=_source(store, runs),
-        lots=_lots(runs, lots, period),
-        labels=_labels(store, period, runs, batches),
-        pallets=_pallets(store, period, lots, pallets),
-    )
+        "source": _source(store, runs),
+        "lots": _lots(runs, lots, period),
+        "labels": _labels(store, period, runs, batches),
+        "pallets": _pallets(store, period, lots, pallets),
+    }
+    return analytics_report(period, _BASIS, packaging_sections)

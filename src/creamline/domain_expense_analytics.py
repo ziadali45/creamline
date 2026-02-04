@@ -220,10 +220,8 @@ def expense_analytics_report(store: Store, period: str) -> dict[str, object]:
     }
     largest = sorted(approved, key=lambda row: (-_amount(row), str(row["code"])))[:5]
     round_amounts = [row for row in approved if _amount(row) % 1000 == 0]
-    return analytics_report(
-        period,
-        _BASIS,
-        headline={
+    expense_sections: dict[str, object] = {
+        "headline": {
             "expenses": len(rows),
             "approved": len(approved),
             "approved_cents": approved_cents,
@@ -268,12 +266,12 @@ def expense_analytics_report(store: Store, period: str) -> dict[str, object]:
                 name for name, cell in supplier_cells.items() if int(str(cell["expenses"])) >= 2
             ),
         },
-        by_category=category_cells,
-        by_supplier=supplier_cells,
-        duplicates=_duplicates(rows),
-        pending=_pending(all_rows, end),
-        cadence=_cadence(approved),
-        previous_period={
+        "by_category": category_cells,
+        "by_supplier": supplier_cells,
+        "duplicates": _duplicates(rows),
+        "pending": _pending(all_rows, end),
+        "cadence": _cadence(approved),
+        "previous_period": {
             "period": previous_period(period),
             "approved": len(prior_approved),
             "approved_cents": total_of(prior_approved, "amount_cents"),
@@ -283,5 +281,5 @@ def expense_analytics_report(store: Store, period: str) -> dict[str, object]:
             ),
             "void": count_where(prior, "status", "void"),
         },
-        gaps=dict(_GAPS),
-    )
+    }
+    return analytics_report(period, _BASIS, expense_sections, gaps=dict(_GAPS))

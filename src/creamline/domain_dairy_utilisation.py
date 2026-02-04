@@ -269,13 +269,12 @@ def _whey(store: Store, period: str, start: date, end: date) -> dict[str, object
 def line_utilisation_report(store: Store, period: str) -> dict[str, object]:
     """Packing, skim, and whey utilisation for a period."""
     start, end = period_bounds(period)
-    return analytics_report(
-        period,
-        _BASIS,
-        butter_packing=_butter(store, period),
-        yoghurt_packing=_yoghurt(store, period),
-        skim=_skim(store, period, end),
-        whey=_whey(store, period, start, end),
-        line_capacity_utilisation_bp=None,
-        skim_value_cents=None,
-    )
+    utilisation_sections: dict[str, object] = {
+        "butter_packing": _butter(store, period),
+        "yoghurt_packing": _yoghurt(store, period),
+        "skim": _skim(store, period, end),
+        "whey": _whey(store, period, start, end),
+        "line_capacity_utilisation_bp": None,
+        "skim_value_cents": None,
+    }
+    return analytics_report(period, _BASIS, utilisation_sections)

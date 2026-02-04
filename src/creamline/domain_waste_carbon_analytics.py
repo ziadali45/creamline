@@ -280,10 +280,9 @@ def _spill_figures(store: Store, period: str, end: date) -> dict[str, object]:
 def waste_carbon_report(store: Store, period: str) -> dict[str, object]:
     """Period waste diversion/cost, carbon concentration, spill compliance."""
     _start, end = period_bounds(period)
-    return analytics_report(
-        period,
-        _BASIS,
-        waste=_waste_figures(store, period, end),
-        carbon=_carbon_figures(store, period),
-        spills=_spill_figures(store, period, end),
-    )
+    waste_carbon_sections: dict[str, object] = {
+        "waste": _waste_figures(store, period, end),
+        "carbon": _carbon_figures(store, period),
+        "spills": _spill_figures(store, period, end),
+    }
+    return analytics_report(period, _BASIS, waste_carbon_sections)

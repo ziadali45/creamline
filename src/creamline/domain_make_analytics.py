@@ -267,18 +267,16 @@ def make_process_report(store: Store, period: str) -> dict[str, object]:
     """Make sheets and steps for batches started in a YYYY-MM period."""
     kept, abandoned, sheets, joined = _cohort(store, period)
     headline = _headline(kept, abandoned, sheets, joined)
-    return analytics_report(
-        period,
-        _BASIS,
-        headline=headline,
-        by_step=step_cells(joined, len(sheets)),
-        by_maker=maker_cells(joined, sheets),
-        by_style=style_cells(joined),
-        by_vat=vat_cells(joined),
-        by_weekday=weekday_cells(joined),
-        sequence=_sequence(sheets, joined),
-        timing=_timing_detail(joined),
-        readings=_readings(joined),
-        previous_period=_previous(store, period, headline),
-        gaps=_GAPS,
-    )
+    make_sections: dict[str, object] = {
+        "headline": headline,
+        "by_step": step_cells(joined, len(sheets)),
+        "by_maker": maker_cells(joined, sheets),
+        "by_style": style_cells(joined),
+        "by_vat": vat_cells(joined),
+        "by_weekday": weekday_cells(joined),
+        "sequence": _sequence(sheets, joined),
+        "timing": _timing_detail(joined),
+        "readings": _readings(joined),
+        "previous_period": _previous(store, period, headline),
+    }
+    return analytics_report(period, _BASIS, make_sections, gaps=_GAPS)

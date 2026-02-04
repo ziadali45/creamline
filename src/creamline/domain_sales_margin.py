@@ -124,19 +124,16 @@ def sales_margin_report(store: Store, period: str) -> dict[str, object]:
     invoiced = sum(int(str(row["amount_cents"] or 0)) for row in invoices)
     expense_cents = sum(int(str(row["amount_cents"] or 0)) for row in approved)
     realisation, prior_realisation = totals["realisation_bp"], prior["realisation_bp"]
-    return analytics_report(
-        period,
-        _BASIS,
-        totals,
-        orders=len(by_status.get("fulfilled", [])),
-        orders_by_status=sorted_counts(orders, "status"),
-        pipeline_cents=pipeline,
-        cancelled_cents=sum(
+    sales_margin_sections: dict[str, object] = {
+        "orders": len(by_status.get("fulfilled", [])),
+        "orders_by_status": sorted_counts(orders, "status"),
+        "pipeline_cents": pipeline,
+        "cancelled_cents": sum(
             order_totals.get(str(row["code"]), 0) for row in by_status.get("cancelled", [])
         ),
-        unpriced_lines=sorted_codes(rows, lambda row: row["list_cents"] is None),
-        zero_price_lines=sorted_codes(rows, lambda row: not row["unit_price_cents"]),
-        line_categories={
+        "unpriced_lines": sorted_codes(rows, lambda row: row["list_cents"] is None),
+        "zero_price_lines": sorted_codes(rows, lambda row: not row["unit_price_cents"]),
+        "line_categories": {
             name: categories.get(name, 0)
             for name in (
                 "within_agreement",
@@ -146,10 +143,10 @@ def sales_margin_report(store: Store, period: str) -> dict[str, object]:
                 "at_list",
             )
         },
-        discount_bp_distribution=distribution(
+        "discount_bp_distribution": distribution(
             int(str(row["discount_bp"])) for row in list_priced if row["discount_bp"] is not None
         ),
-        worst_leakage_lines=[
+        "worst_leakage_lines": [
             {
                 field: row[field]
                 for field in (
@@ -164,44 +161,45 @@ def sales_margin_report(store: Store, period: str) -> dict[str, object]:
             for row in worst
             if int(str(row["leakage_cents"])) > 0
         ],
-        by_product=margin_cells(rows, "product_name", "product_name"),
-        by_channel=margin_cells(rows, "channel", "channel"),
-        by_customer=margin_cells(rows, "customer", "customer"),
-        previous_period=previous_period(period),
-        previous_revenue_cents=prior["revenue_cents"],
-        revenue_delta_cents=int(str(totals["revenue_cents"])) - int(str(prior["revenue_cents"])),
-        previous_realisation_bp=prior_realisation,
-        realisation_delta_bp=(
+        "by_product": margin_cells(rows, "product_name", "product_name"),
+        "by_channel": margin_cells(rows, "channel", "channel"),
+        "by_customer": margin_cells(rows, "customer", "customer"),
+        "previous_period": previous_period(period),
+        "previous_revenue_cents": prior["revenue_cents"],
+        "revenue_delta_cents": int(str(totals["revenue_cents"])) - int(str(prior["revenue_cents"])),
+        "previous_realisation_bp": prior_realisation,
+        "realisation_delta_bp": (
             int(str(realisation)) - int(str(prior_realisation))
             if realisation is not None and prior_realisation is not None
             else None
         ),
-        invoices_issued=len(invoices),
-        invoiced_cents=invoiced,
-        invoice_variance_cents=sum(invoice_variances),
-        invoices_exact=sum(1 for value in invoice_variances if value == 0),
-        invoices_over_order=sum(1 for value in invoice_variances if value > 0),
-        invoices_under_order=sum(1 for value in invoice_variances if value < 0),
-        unlinked_invoices=sorted_codes(invoices, lambda row: not row["order"]),
-        unlinked_invoice_cents=sum(
+        "invoices_issued": len(invoices),
+        "invoiced_cents": invoiced,
+        "invoice_variance_cents": sum(invoice_variances),
+        "invoices_exact": sum(1 for value in invoice_variances if value == 0),
+        "invoices_over_order": sum(1 for value in invoice_variances if value > 0),
+        "invoices_under_order": sum(1 for value in invoice_variances if value < 0),
+        "unlinked_invoices": sorted_codes(invoices, lambda row: not row["order"]),
+        "unlinked_invoice_cents": sum(
             int(str(row["amount_cents"] or 0)) for row in invoices if not row["order"]
         ),
-        fulfilled_without_invoice=sorted(
+        "fulfilled_without_invoice": sorted(
             str(row["code"])
             for row in by_status.get("fulfilled", [])
             if str(row["code"]) not in invoiced_orders
         ),
-        credits_issued=len(credits),
-        credits_cents=sum(int(str(row["amount_cents"] or 0)) for row in credits),
-        credits_by_reason_cents=dict(sorted(sum_by(credits, "reason", "amount_cents").items())),
-        approved_expenses_cents=expense_cents,
-        expenses_by_category_cents=dict(
+        "credits_issued": len(credits),
+        "credits_cents": sum(int(str(row["amount_cents"] or 0)) for row in credits),
+        "credits_by_reason_cents": dict(sorted(sum_by(credits, "reason", "amount_cents").items())),
+        "approved_expenses_cents": expense_cents,
+        "expenses_by_category_cents": dict(
             sorted(sum_by(approved, "category", "amount_cents").items())
         ),
-        unapproved_expenses_cents=sum(
+        "unapproved_expenses_cents": sum(
             int(str(row["amount_cents"] or 0)) for row in expenses if row["status"] == "recorded"
         ),
-        contribution_cents=invoiced - expense_cents,
-        contribution_bp=ratio_bp_or_none(invoiced - expense_cents, invoiced),
-        gross_margin_cents=None,
-    )
+        "contribution_cents": invoiced - expense_cents,
+        "contribution_bp": ratio_bp_or_none(invoiced - expense_cents, invoiced),
+        "gross_margin_cents": None,
+    }
+    return analytics_report(period, _BASIS, totals, sales_margin_sections)

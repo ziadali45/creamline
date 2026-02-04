@@ -257,12 +257,11 @@ def _service_section(store: Store, end: date) -> dict[str, object]:
 def maintenance_reliability_report(store: Store, period: str) -> dict[str, object]:
     """Work-order, preventive, inspection, and breakdown reliability."""
     _, end = period_bounds(period)
-    return analytics_report(
-        period,
-        _RELIABILITY_BASIS,
-        work_orders=_order_section(store, period, end),
-        maintenance_tasks=_task_section(store, period),
-        inspections=_inspection_section(store, period),
-        breakdowns=_breakdown_section(store, period),
-        service=_service_section(store, end),
-    )
+    workshop_sections: dict[str, object] = {
+        "work_orders": _order_section(store, period, end),
+        "maintenance_tasks": _task_section(store, period),
+        "inspections": _inspection_section(store, period),
+        "breakdowns": _breakdown_section(store, period),
+        "service": _service_section(store, end),
+    }
+    return analytics_report(period, _RELIABILITY_BASIS, workshop_sections)

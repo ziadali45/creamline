@@ -270,11 +270,9 @@ def _pest_figures(store: Store, period: str, end: date) -> dict[str, object]:
 def hygiene_analytics_report(store: Store, period: str) -> dict[str, object]:
     """Period hygiene verification: swabs, changeovers, pest visits."""
     _start, end = period_bounds(period)
-    return analytics_report(
-        period,
-        _BASIS,
-        swabs=_swab_figures(store, period),
-        changeovers=_changeover_figures(store, period, end),
-        pest=_pest_figures(store, period, end),
-        gaps=_GAPS,
-    )
+    hygiene_sections: dict[str, object] = {
+        "swabs": _swab_figures(store, period),
+        "changeovers": _changeover_figures(store, period, end),
+        "pest": _pest_figures(store, period, end),
+    }
+    return analytics_report(period, _BASIS, hygiene_sections, gaps=_GAPS)

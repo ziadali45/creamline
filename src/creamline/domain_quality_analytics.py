@@ -275,19 +275,18 @@ def _competition(rows: list[Record]) -> dict[str, object]:
 def quality_outcomes_report(store: Store, period: str) -> dict[str, object]:
     """Complaint, custody, proof, panel and medal outcomes by cohort."""
     _, end = period_bounds(period)
-    return analytics_report(
-        period,
-        _BASIS,
-        complaints=_complaints(
+    quality_sections: dict[str, object] = {
+        "complaints": _complaints(
             store, period_rows(store, "customer_complaint", "received_on", period), end
         ),
-        retained=_retained(
+        "retained": _retained(
             store, period_rows(store, "retained_sample", "sampled_on", period), period, end
         ),
-        shelf_life=_shelf_life(period_rows(store, "shelf_life_test", "started_on", period), end),
-        label_proofs=_label_proofs(
+        "shelf_life": _shelf_life(period_rows(store, "shelf_life_test", "started_on", period), end),
+        "label_proofs": _label_proofs(
             store, period_rows(store, "label_proof", "proofed_on", period), end
         ),
-        sensory=_sensory(store, period_rows(store, "sensory_panel", "held_on", period)),
-        competition=_competition(period_rows(store, "competition_entry", "entered_on", period)),
-    )
+        "sensory": _sensory(store, period_rows(store, "sensory_panel", "held_on", period)),
+        "competition": _competition(period_rows(store, "competition_entry", "entered_on", period)),
+    }
+    return analytics_report(period, _BASIS, quality_sections)

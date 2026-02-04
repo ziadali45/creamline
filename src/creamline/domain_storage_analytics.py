@@ -263,13 +263,12 @@ def storage_utilisation_report(store: Store, period: str) -> dict[str, object]:
     """Silo snapshot and ledger, pasteurisation margins, input risk."""
     period_bounds(period)
     silos = store.all_records("silo")
-    return analytics_report(
-        period,
-        _BASIS,
-        snapshot=_snapshot(silos),
-        transfers=_transfers(store, period, silos),
-        pasteurisation=_pasteurisation(store, period),
-        inputs=_inputs(store, period),
-        time_weighted_utilisation_bp=None,
-        spoilage_attribution=None,
-    )
+    storage_sections: dict[str, object] = {
+        "snapshot": _snapshot(silos),
+        "transfers": _transfers(store, period, silos),
+        "pasteurisation": _pasteurisation(store, period),
+        "inputs": _inputs(store, period),
+        "time_weighted_utilisation_bp": None,
+        "spoilage_attribution": None,
+    }
+    return analytics_report(period, _BASIS, storage_sections)

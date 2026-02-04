@@ -135,59 +135,58 @@ def spare_parts_economics_report(store: Store, period: str) -> dict[str, object]
     ]
     covers = [int(str(row["cover_days"])) for row in part_rows if row["cover_days"] is not None]
     reorder = reorder_report(store)
-    return analytics_report(
-        period,
-        _PARTS_BASIS,
-        parts=part_rows,
-        issue_lines=len(issues),
-        issued_units=issued_units,
-        returned_units=returned_units,
-        net_units=issued_units - returned_units,
-        returns_bp=ratio_bp_or_none(returned_units, issued_units),
-        consumption_cents=sum(int(str(row["consumption_cents"])) for row in part_rows),
-        consumption_by_equipment={
+    parts_sections: dict[str, object] = {
+        "parts": part_rows,
+        "issue_lines": len(issues),
+        "issued_units": issued_units,
+        "returned_units": returned_units,
+        "net_units": issued_units - returned_units,
+        "returns_bp": ratio_bp_or_none(returned_units, issued_units),
+        "consumption_cents": sum(int(str(row["consumption_cents"])) for row in part_rows),
+        "consumption_by_equipment": {
             name: sum(net_cost(row) for row in group)
             for name, group in sorted(grouped_by(issues, equipment_of).items())
         },
-        units_per_done_work_order_x100=(
+        "units_per_done_work_order_x100": (
             sum(_units(row) for row in issues if str(row["work_order"]) in done_orders)
             * 100
             // len(done_orders)
             if done_orders
             else None
         ),
-        done_work_orders_with_parts=len(done_orders),
-        receipt_lines=len(receipts),
-        received_units=sum(_units(row) for row in receipts),
-        receipt_spend_cents=sum(receipt_spend(row) for row in receipts),
-        receipt_spend_by_supplier=dict(
+        "done_work_orders_with_parts": len(done_orders),
+        "receipt_lines": len(receipts),
+        "received_units": sum(_units(row) for row in receipts),
+        "receipt_spend_cents": sum(receipt_spend(row) for row in receipts),
+        "receipt_spend_by_supplier": dict(
             sorted(sum_by(receipts, "supplier_name", receipt_spend).items())
         ),
-        receipts_above_current_cost=sorted_codes(dearer),
-        active_stock_value_cents=stock_value,
-        obsolete_stock_value_cents=sum(
+        "receipts_above_current_cost": sorted_codes(dearer),
+        "active_stock_value_cents": stock_value,
+        "obsolete_stock_value_cents": sum(
             int(str(row["stock_value_cents"])) for row in part_rows if row["status"] != "active"
         ),
-        top_part_share_bp=ratio_bp_or_none(
+        "top_part_share_bp": ratio_bp_or_none(
             max((int(str(row["stock_value_cents"])) for row in active), default=0), stock_value
         ),
-        dead_stock=sorted(str(row["part"]) for row in part_rows if row["dead_stock"]),
-        dead_stock_value_cents=sum(
+        "dead_stock": sorted(str(row["part"]) for row in part_rows if row["dead_stock"]),
+        "dead_stock_value_cents": sum(
             int(str(row["stock_value_cents"])) for row in part_rows if row["dead_stock"]
         ),
-        cover_days=distribution(covers),
-        cover_under_30d=sorted(
+        "cover_days": distribution(covers),
+        "cover_under_30d": sorted(
             str(row["part"])
             for row in part_rows
             if row["cover_days"] is not None and int(str(row["cover_days"])) < 30
         ),
-        no_consumption=sorted(
+        "no_consumption": sorted(
             str(row["part"]) for row in active if int(str(row["net_units"])) <= 0
         ),
-        reorder_parts=code_list(reorder),
-        reorder_cost_cents=sum(
+        "reorder_parts": code_list(reorder),
+        "reorder_cost_cents": sum(
             max(0, int(str(row["shortfall"]))) * int(str(row["unit_cost_cents"])) for row in reorder
         ),
-        opening_stock_reconciliation=None,
-        holding_cost_cents=None,
-    )
+        "opening_stock_reconciliation": None,
+        "holding_cost_cents": None,
+    }
+    return analytics_report(period, _PARTS_BASIS, parts_sections)

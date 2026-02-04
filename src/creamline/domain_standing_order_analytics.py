@@ -241,10 +241,8 @@ def standing_order_analytics_report(store: Store, period: str) -> dict[str, obje
     customer_value = {
         name: int(str(cell["expected_value_cents"])) for name, cell in customer_cells.items()
     }
-    return analytics_report(
-        period,
-        _BASIS,
-        headline={
+    standing_order_sections: dict[str, object] = {
+        "headline": {
             **headline,
             "generated_orders": len(generated),
             "off_schedule_generated": code_list(off_schedule),
@@ -263,13 +261,13 @@ def standing_order_analytics_report(store: Store, period: str) -> dict[str, obje
                 customer_value, int(str(headline["expected_value_cents"])), "expected_value_cents"
             ),
         },
-        by_weekday=_cells(active, expected, matched, totals, "weekday"),
-        by_customer=customer_cells,
-        by_product=_cells(active, expected, matched, totals, "product_name"),
-        missed=_missed(active, expected, matched),
-        drift=_drift(standing, generated, grouped_by(lines, "order")),
-        window=_window(rows, start, end),
-        previous_period={
+        "by_weekday": _cells(active, expected, matched, totals, "weekday"),
+        "by_customer": customer_cells,
+        "by_product": _cells(active, expected, matched, totals, "product_name"),
+        "missed": _missed(active, expected, matched),
+        "drift": _drift(standing, generated, grouped_by(lines, "order")),
+        "window": _window(rows, start, end),
+        "previous_period": {
             "period": previous_period(period),
             **{
                 key: prior[key]
@@ -293,5 +291,5 @@ def standing_order_analytics_report(store: Store, period: str) -> dict[str, obje
                 headline["occurrence_cover_bp"], prior["occurrence_cover_bp"]
             ),
         },
-        gaps=dict(_GAPS),
-    )
+    }
+    return analytics_report(period, _BASIS, standing_order_sections, gaps=dict(_GAPS))

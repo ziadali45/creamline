@@ -272,16 +272,13 @@ def affinage_task_analytics_report(store: Store, period: str) -> dict[str, objec
     previous = period_rows(store, "affinage_task", "due_on", previous_period(period))
     current_bp = share_of([r for r in rows if r["status"] == "done"], rows)
     previous_bp = share_of([r for r in previous if r["status"] == "done"], previous)
-    return analytics_report(
-        period,
-        _TASK_BASIS,
-        **_completion(rows),
-        task_types=_type_cells(rows),
-        wheels=_wheel_figures(rows, wheels),
-        recurrence=_recurrence(rows, history),
-        open_at_end=_open_at_end(history, end),
-        cadence=_cadence(rows),
-        previous={
+    affinage_task_sections: dict[str, object] = {
+        "task_types": _type_cells(rows),
+        "wheels": _wheel_figures(rows, wheels),
+        "recurrence": _recurrence(rows, history),
+        "open_at_end": _open_at_end(history, end),
+        "cadence": _cadence(rows),
+        "previous": {
             "due": len(previous),
             "done": count_where(previous, "status", "done"),
             "completion_bp": previous_bp,
@@ -291,5 +288,7 @@ def affinage_task_analytics_report(store: Store, period: str) -> dict[str, objec
                 else None
             ),
         },
-        gaps=_TASK_GAPS,
+    }
+    return analytics_report(
+        period, _TASK_BASIS, {**_completion(rows), **affinage_task_sections}, gaps=_TASK_GAPS
     )

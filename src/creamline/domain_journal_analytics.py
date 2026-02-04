@@ -200,20 +200,23 @@ def journal_analytics_report(store: Store, period: str) -> dict[str, object]:
     posted = [e for e in entries if e["status"] == "posted"]
     backlog = [e for e in entries if e["status"] in ("draft", "approved")]
     posted_figures = _posted_figures(posted, grouped)
-    return analytics_report(
-        period,
-        _BASIS,
-        cohort={
+    journal_sections: dict[str, object] = {
+        "cohort": {
             "entries": len(entries),
             "by_status": sorted_counts(entries, "status"),
             "by_source": sorted_counts(entries, "source"),
             "posted_share_bp": share_of(posted, entries),
             "void_share_bp": ratio_bp_or_none(count_where(entries, "status", "void"), len(entries)),
         },
-        posted=posted_figures,
-        accounts=_account_figures(posted, grouped),
-        backlog=_backlog_figures(backlog, grouped, period),
-        previous=_previous_figures(store, period, _headline(posted, grouped)),
+        "posted": posted_figures,
+        "accounts": _account_figures(posted, grouped),
+        "backlog": _backlog_figures(backlog, grouped, period),
+        "previous": _previous_figures(store, period, _headline(posted, grouped)),
+    }
+    return analytics_report(
+        period,
+        _BASIS,
+        journal_sections,
         gaps={
             "approval_lag_days": None,
             "approver_concentration": None,

@@ -204,10 +204,8 @@ def rind_care_report(store: Store, period: str) -> dict[str, object]:
         ("moves", moves_all, "moved_on"),
     )
     void_moves = sum(r["status"] == "void" for r in in_period(moves_every, "moved_on", period))
-    return analytics_report(
-        period,
-        _BASIS,
-        rind=_rind(
+    rind_sections: dict[str, object] = {
+        "rind": _rind(
             in_period(defects_all, "detected_on", period),
             defects_all,
             in_period(treatments_all, "treated_on", period),
@@ -217,8 +215,8 @@ def rind_care_report(store: Store, period: str) -> dict[str, object]:
             period,
             end,
         ),
-        movements=_movements(moves, moves_all, wheels, rooms, held, void_moves, end),
-        previous_period={
+        "movements": _movements(moves, moves_all, wheels, rooms, held, void_moves, end),
+        "previous_period": {
             "period": previous,
             **{
                 f"{name}_delta": len(in_period(rows, field, period))
@@ -226,7 +224,8 @@ def rind_care_report(store: Store, period: str) -> dict[str, object]:
                 for name, rows, field in cohorts
             },
         },
-        treatment_material_cost_cents=None,
-        movement_reason_code=None,
-        defect_root_cause=None,
-    )
+        "treatment_material_cost_cents": None,
+        "movement_reason_code": None,
+        "defect_root_cause": None,
+    }
+    return analytics_report(period, _BASIS, rind_sections)

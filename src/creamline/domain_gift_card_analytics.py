@@ -255,11 +255,9 @@ def gift_card_flow_report(store: Store, period: str) -> dict[str, object]:
     closing = sum(closing_by_card.values())
     expected = opening + issued_cents - redeemed_cents - forfeited
     previous = _headline(live, on_live, by_card, previous_period(period))
-    return analytics_report(
-        period,
-        _BASIS,
-        issued=_issued_section(issued, voided),
-        redemptions=_redemption_section(
+    gift_card_sections: dict[str, object] = {
+        "issued": _issued_section(issued, voided),
+        "redemptions": _redemption_section(
             flow,
             beside,
             by_code,
@@ -268,7 +266,7 @@ def gift_card_flow_report(store: Store, period: str) -> dict[str, object]:
             period,
             issued_cents,
         ),
-        movement={
+        "movement": {
             "opening_cents": opening,
             "issued_cents": issued_cents,
             "redeemed_cents": redeemed_cents,
@@ -279,20 +277,20 @@ def gift_card_flow_report(store: Store, period: str) -> dict[str, object]:
             "reconciles": closing == expected,
             "outstanding_cards": sum(1 for cents in closing_by_card.values() if cents > 0),
         },
-        expiry=expiry,
-        integrity=integrity_section(live, on_live, by_code),
-        cells={
+        "expiry": expiry,
+        "integrity": integrity_section(live, on_live, by_code),
+        "cells": {
             "denomination": denomination_cells(issued, live, closing_by_card),
             "purchaser": purchaser_cells(issued),
             "till": till_cells(flow),
             "weekday": weekday_cells(issued, flow),
         },
-        previous={
+        "previous": {
             "period": previous_period(period),
             **previous,
             "issued_delta_cents": issued_cents - int(str(previous["issued_cents"])),
             "redeemed_delta_cents": redeemed_cents - int(str(previous["redeemed_cents"])),
             "closing_delta_cents": closing - int(str(previous["closing_cents"])),
         },
-        gaps=dict(_GAPS),
-    )
+    }
+    return analytics_report(period, _BASIS, gift_card_sections, gaps=dict(_GAPS))

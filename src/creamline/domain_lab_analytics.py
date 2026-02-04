@@ -270,20 +270,19 @@ def lab_nonconformance_report(store: Store, period: str) -> dict[str, object]:
     overall = _overall(store, period)
     previous = _overall(store, previous_period(period))
     now_bp, before_bp = overall["nonconforming_bp"], previous["nonconforming_bp"]
-    return analytics_report(
-        period,
-        _BASIS,
-        voided_in_period=voided,
-        composition=_composition(rows["composition_result"]),
-        micro=_micro(rows["micro_result"]),
-        proficiency=_proficiency(rows["lab_proficiency"]),
-        instruments=_instruments(store, rows["instrument_check"], end),
-        swabs=_swabs(rows["allergen_swab"]),
-        overall=overall,
-        previous_period=previous_period(period),
-        previous_overall=previous,
-        nonconforming_bp_delta=(
+    lab_sections: dict[str, object] = {
+        "voided_in_period": voided,
+        "composition": _composition(rows["composition_result"]),
+        "micro": _micro(rows["micro_result"]),
+        "proficiency": _proficiency(rows["lab_proficiency"]),
+        "instruments": _instruments(store, rows["instrument_check"], end),
+        "swabs": _swabs(rows["allergen_swab"]),
+        "overall": overall,
+        "previous_period": previous_period(period),
+        "previous_overall": previous,
+        "nonconforming_bp_delta": (
             None if now_bp is None or before_bp is None else int(str(now_bp)) - int(str(before_bp))
         ),
-        turnaround_days=None,
-    )
+        "turnaround_days": None,
+    }
+    return analytics_report(period, _BASIS, lab_sections)
