@@ -4,6 +4,7 @@ from creamline.commands import ON_ARG, Context, date_value, write_command
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_labour_analytics import labour_cost_report
+from creamline.domain_roster_flow import roster_flow_report
 from creamline.domain_training import build_refresher_plans
 from creamline.domain_training_reports import (
     assessment_report,
@@ -38,6 +39,11 @@ workforce.dated(
 workforce.period("overtime", "approved overtime minutes and pay by person", overtime_report)
 workforce.on("competency-coverage", "competent cover per required skill", competency_coverage)
 workforce.period("timesheets", "paid minutes by person and long weeks", timesheet_report)
+workforce.period(
+    "roster-flow",
+    "absence load, shift fill, swaps, and roster conflicts",
+    roster_flow_report,
+)
 workforce.on("swap-register", "open shift swaps and acceptance rate", swap_register)
 
 workforce.dated("training-compliance", "mandatory-skill gaps for active staff", training_compliance)
