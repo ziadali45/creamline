@@ -130,21 +130,21 @@ def sales_target_attainment(store: Store, period: str) -> dict[str, object]:
     rows.sort(key=lambda row: str(row["channel"]))
     total_goal = sum(int(str(row["target_cents"])) for row in rows)
     total_actual = sum(int(str(row["invoiced_cents"])) for row in rows)
-    return period_report(
-        period,
-        channels=rows,
-        target_cents=total_goal,
-        invoiced_cents=total_actual,
-        attainment_bp=ratio_bp(total_actual, total_goal) if total_goal else 0,
-        channels_met=sum(1 for row in rows if row["met"]),
-        unconfirmed_targets=len(
+    sales_target_attainment_figures: dict[str, object] = {
+        "channels": rows,
+        "target_cents": total_goal,
+        "invoiced_cents": total_actual,
+        "attainment_bp": ratio_bp(total_actual, total_goal) if total_goal else 0,
+        "channels_met": sum(1 for row in rows if row["met"]),
+        "unconfirmed_targets": len(
             [
                 row
                 for row in store.all_records("sales_target", filters={"period": period})
                 if row["status"] == "draft"
             ]
         ),
-    )
+    }
+    return period_report(period, **sales_target_attainment_figures)
 
 
 def _credit_row(terms: Record, owed: dict[str, int], overdue: dict[str, int]) -> dict[str, object]:

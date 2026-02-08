@@ -260,13 +260,12 @@ def export_lane_report(store: Store, period: str) -> dict[str, object]:
         )
         for destination, rows in sorted(grouped_by(cohort, "destination_country").items())
     ]
-    return period_report(
-        period,
-        consignments=len(cohort),
-        lanes=lanes,
-        freight_cents=sum(int(str(lane["freight_cents"])) for lane in lanes),
-        manifest_weight_grams=sum(int(str(lane["manifest_weight_grams"])) for lane in lanes),
-        basis={
+    export_lane_report_figures: dict[str, object] = {
+        "consignments": len(cohort),
+        "lanes": lanes,
+        "freight_cents": sum(int(str(lane["freight_cents"])) for lane in lanes),
+        "manifest_weight_grams": sum(int(str(lane["manifest_weight_grams"])) for lane in lanes),
+        "basis": {
             "cohort": "shipped_on in period plus still-prepared; cancelled excluded; "
             "joined records are the cohort's regardless of their own dates",
             "lane": "destination_country; no origin or route field exists",
@@ -286,4 +285,5 @@ def export_lane_report(store: Store, period: str) -> dict[str, object]:
             "summed max_load_grams of the lane's pallets",
             "temperature": "triggered share of read indicators joined pack to lane",
         },
-    )
+    }
+    return period_report(period, **export_lane_report_figures)

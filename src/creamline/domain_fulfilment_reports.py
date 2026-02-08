@@ -59,16 +59,16 @@ def wave_report(store: Store, period: str) -> dict[str, object]:
     rows = [_wave_row(wave, by_wave.get(str(wave["code"]), [])) for wave in waves]
     planned = sum(int(str(row["planned_boxes"])) for row in rows)
     packed = sum(int(str(row["packed_boxes"])) for row in rows)
-    return period_report(
-        period,
-        waves=sorted_by(rows, "wave_on"),
-        planned_boxes=planned,
-        packed_boxes=packed,
-        packed_bp=ratio_bp(packed, planned) if planned else 0,
-        dispatched=count_where(rows, "status", "dispatched"),
-        partially_dispatched=count_where(rows, "status", "partially_dispatched"),
-        held_assignments=sum(int(str(row["held"])) for row in rows),
-    )
+    wave_report_figures: dict[str, object] = {
+        "waves": sorted_by(rows, "wave_on"),
+        "planned_boxes": planned,
+        "packed_boxes": packed,
+        "packed_bp": ratio_bp(packed, planned) if planned else 0,
+        "dispatched": count_where(rows, "status", "dispatched"),
+        "partially_dispatched": count_where(rows, "status", "partially_dispatched"),
+        "held_assignments": sum(int(str(row["held"])) for row in rows),
+    }
+    return period_report(period, **wave_report_figures)
 
 
 def box_content_report(store: Store, box_code: str) -> dict[str, object]:
@@ -137,19 +137,18 @@ def churn_report(store: Store, period: str) -> dict[str, object]:
     subscriptions = records_by_code(store, "subscription")
     cancelled = count_where(subscriptions.values(), "status", "cancelled")
     scores = [int(row["satisfaction_score"] or 0) for row in surveys]
-    return period_report(
-        period,
-        surveys=len(surveys),
-        by_reason=count_by(surveys, "reason"),
-        average_satisfaction_x100=sum(scores) * 100 // len(scores) if scores else 0,
-        would_return=sum(1 for row in surveys if row["would_return"]),
-        would_return_bp=ratio_bp(sum(1 for row in surveys if row["would_return"]), len(surveys))
+    churn_report_figures: dict[str, object] = {
+        "surveys": len(surveys),
+        "by_reason": count_by(surveys, "reason"),
+        "average_satisfaction_x100": sum(scores) * 100 // len(scores) if scores else 0,
+        "would_return": sum(1 for row in surveys if row["would_return"]),
+        "would_return_bp": ratio_bp(sum(1 for row in surveys if row["would_return"]), len(surveys))
         if surveys
         else 0,
-        reviewed=count_where(surveys, "status", "reviewed"),
-        cancelled_subscriptions=cancelled,
-        survey_coverage_bp=ratio_bp(len(surveys), cancelled) if cancelled else 0,
-        rows=sorted_by(
+        "reviewed": count_where(surveys, "status", "reviewed"),
+        "cancelled_subscriptions": cancelled,
+        "survey_coverage_bp": ratio_bp(len(surveys), cancelled) if cancelled else 0,
+        "rows": sorted_by(
             [
                 pick(
                     row,
@@ -165,7 +164,8 @@ def churn_report(store: Store, period: str) -> dict[str, object]:
             ],
             "surveyed_on",
         ),
-    )
+    }
+    return period_report(period, **churn_report_figures)
 
 
 def _assignment_row(row: Record, subscriptions: dict[str, Record]) -> dict[str, object]:

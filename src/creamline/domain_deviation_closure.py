@@ -262,21 +262,20 @@ def deviation_closure_report(store: Store, period: str) -> dict[str, object]:
     )
     closure, _days = _closure(incidents, detected)
     severity_counts = count_by(incidents, "severity")
-    return period_report(
-        period,
-        period_end=period_end.isoformat(),
-        sla_days=dict(SLA_DAYS),
-        incidents=len(incidents),
-        by_severity={severity: severity_counts.get(severity, 0) for severity in SEVERITIES},
-        by_status=count_by(incidents, "status"),
-        by_limit=by_limit,
-        repeat_limits=repeats,
-        repeat_share_bp=ratio_bp_or_none(
+    deviation_closure_report_figures: dict[str, object] = {
+        "period_end": period_end.isoformat(),
+        "sla_days": dict(SLA_DAYS),
+        "incidents": len(incidents),
+        "by_severity": {severity: severity_counts.get(severity, 0) for severity in SEVERITIES},
+        "by_status": count_by(incidents, "status"),
+        "by_limit": by_limit,
+        "repeat_limits": repeats,
+        "repeat_share_bp": ratio_bp_or_none(
             sum(int(str(row["incidents"])) for row in repeats), len(incidents)
         ),
-        closure_days=closure,
-        open=_open_pressure(incidents, detected, period_end),
-        root_causes={
+        "closure_days": closure,
+        "open": _open_pressure(incidents, detected, period_end),
+        "root_causes": {
             "repeats": [
                 {"root_cause": cause, "incidents": count}
                 for cause, count in sorted(causes.items(), key=lambda item: (-item[1], item[0]))
@@ -293,6 +292,7 @@ def deviation_closure_report(store: Store, period: str) -> dict[str, object]:
                 if row["status"] == "closed" and not str(row["root_cause"] or "").strip()
             ),
         },
-        corrective_linkage=_linkage(store, incidents, period_end),
-        monitoring=_monitoring(store, period, limits),
-    )
+        "corrective_linkage": _linkage(store, incidents, period_end),
+        "monitoring": _monitoring(store, period, limits),
+    }
+    return period_report(period, **deviation_closure_report_figures)

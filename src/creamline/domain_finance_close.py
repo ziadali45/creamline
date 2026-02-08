@@ -224,14 +224,14 @@ def trial_balance(store: Store, period: str) -> dict[str, object]:
     ]
     total_debit = sum(totals["debit_cents"] for totals in accounts.values())
     total_credit = sum(totals["credit_cents"] for totals in accounts.values())
-    return period_report(
-        period,
-        posted_entries=len(posted),
-        accounts=rows,
-        total_debit_cents=total_debit,
-        total_credit_cents=total_credit,
-        balanced=total_debit == total_credit,
-    )
+    trial_balance_figures: dict[str, object] = {
+        "posted_entries": len(posted),
+        "accounts": rows,
+        "total_debit_cents": total_debit,
+        "total_credit_cents": total_credit,
+        "balanced": total_debit == total_credit,
+    }
+    return period_report(period, **trial_balance_figures)
 
 
 def close_checklist(store: Store, period: str) -> dict[str, object]:
@@ -279,11 +279,11 @@ def journal_register(store: Store, period: str) -> dict[str, object]:
     grouped = lines_by_entry(store, code_list(entries))
     rows = [_journal_row(entry, grouped[str(entry["code"])]) for entry in entries]
     by_status = count_by(entries, "status")
-    return period_report(
-        period,
-        entries=rows,
-        by_status=by_status,
-        unbalanced_drafts=[
+    journal_register_figures: dict[str, object] = {
+        "entries": rows,
+        "by_status": by_status,
+        "unbalanced_drafts": [
             row["code"] for row in rows if row["status"] == "draft" and not row["balanced"]
         ],
-    )
+    }
+    return period_report(period, **journal_register_figures)

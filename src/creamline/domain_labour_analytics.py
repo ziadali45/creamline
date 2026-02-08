@@ -219,34 +219,33 @@ def labour_cost_report(store: Store, period: str) -> dict[str, object]:
     )
     night = sum(_night_minutes(r) for r in worked)
     shift_days = count_where(shifts, "status", ("scheduled", "worked", "absent"))
-    return period_report(
-        period,
-        shifts_by_status=count_by(shifts, "status"),
-        worked_minutes=worked_minutes,
-        priced_shift_cost_cents=shift_cost,
-        by_role=_role_rows(shifts, rates, overtime["pay_by_role"]),  # type: ignore[arg-type]
-        agency_proxy={
+    labour_cost_report_figures: dict[str, object] = {
+        "shifts_by_status": count_by(shifts, "status"),
+        "worked_minutes": worked_minutes,
+        "priced_shift_cost_cents": shift_cost,
+        "by_role": _role_rows(shifts, rates, overtime["pay_by_role"]),  # type: ignore[arg-type]
+        "agency_proxy": {
             "unpriced_names": sorted({str(r["staff_name"]) for r in unpriced}),
             "unpriced_minutes": unpriced_minutes,
             "share_bp": ratio_bp_or_none(unpriced_minutes, worked_minutes),
             "basis": "no agency flag exists; worked names matching no non-left "
             "staff member are the proxy and stay unpriced",
         },
-        overtime=overtime,
-        absence=_absence(store, start, end, shift_days),
-        timesheets={
+        "overtime": overtime,
+        "absence": _absence(store, start, end, shift_days),
+        "timesheets": {
             "entries": len(entries),
             "paid_minutes": sum(sheet_minutes.values()),
             "cost_cents": sheet_cost,
             "variance_vs_shift_minutes": sum(sheet_minutes.values()) - worked_minutes,
             "basis": "reported beside shift cost, never added to it",
         },
-        weekend_minutes=weekend,
-        weekend_share_bp=ratio_bp_or_none(weekend, worked_minutes),
-        night_minutes=night,
-        night_share_bp=ratio_bp_or_none(night, worked_minutes),
-        understaffed_dates=_understaffed(shifts),
-        production={
+        "weekend_minutes": weekend,
+        "weekend_share_bp": ratio_bp_or_none(weekend, worked_minutes),
+        "night_minutes": night,
+        "night_share_bp": ratio_bp_or_none(night, worked_minutes),
+        "understaffed_dates": _understaffed(shifts),
+        "production": {
             "completed_batches": batches,
             "batch_codes": production["batch_codes"],
             "milk_ml": milk_ml,
@@ -258,12 +257,13 @@ def labour_cost_report(store: Store, period: str) -> dict[str, object]:
             "basis": "priced shift cost + approved overtime; batches by "
             "started_on in period (no completed_on field exists)",
         },
-        total_labour_cost_cents=total_cost,
-        gaps=[
+        "total_labour_cost_cents": total_cost,
+        "gaps": [
             "shift has no area, rate, or agency flag; role is the only grouping",
             "shift spans may not cross midnight (validator splits overnight work)",
             "vat_batch has no completed_on; period membership uses started_on",
             "absence names staff by code while shift names people as text; "
             "the two cannot be joined person-by-person with certainty",
         ],
-    )
+    }
+    return period_report(period, **labour_cost_report_figures)

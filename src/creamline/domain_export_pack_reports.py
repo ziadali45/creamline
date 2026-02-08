@@ -166,18 +166,18 @@ def pack_register(store: Store, period: str) -> dict[str, object]:
     packs = period_rows(store, "export_pack", "packed_on", period)
     inspections = period_rows(store, "pack_inspection", "inspected_on", period)
     indicators = period_rows(store, "temperature_indicator", "read_on", period)
-    return period_report(
-        period,
-        packs=len(packs),
-        packs_by_status=count_by(packs, "status"),
-        gross_grams=sum(_grams(pack, "gross_grams") for pack in packs),
-        net_grams=sum(_grams(pack, "net_grams") for pack in packs),
-        sealed_with_seal_number=sum(
+    pack_register_figures: dict[str, object] = {
+        "packs": len(packs),
+        "packs_by_status": count_by(packs, "status"),
+        "gross_grams": sum(_grams(pack, "gross_grams") for pack in packs),
+        "net_grams": sum(_grams(pack, "net_grams") for pack in packs),
+        "sealed_with_seal_number": sum(
             1 for pack in packs if pack["status"] == "sealed" and pack.get("seal_number")
         ),
-        inspections=len(inspections),
-        inspections_by_result=count_by(inspections, "result"),
-        defects_found=sum(_grams(row, "defect_count") for row in inspections),
-        indicators_read=len(indicators),
-        indicators_triggered=sum(1 for row in indicators if int(str(row["triggered"] or 0))),
-    )
+        "inspections": len(inspections),
+        "inspections_by_result": count_by(inspections, "result"),
+        "defects_found": sum(_grams(row, "defect_count") for row in inspections),
+        "indicators_read": len(indicators),
+        "indicators_triggered": sum(1 for row in indicators if int(str(row["triggered"] or 0))),
+    }
+    return period_report(period, **pack_register_figures)

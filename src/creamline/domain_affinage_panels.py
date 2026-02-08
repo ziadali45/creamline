@@ -167,15 +167,15 @@ def cave_health_report(store: Store, period: str) -> dict[str, object]:
     rooms = records_by_code(store, "aging_room")
     ordered = sorted(excursions, key=lambda item: str(item["started_on"]))
     rows = [_excursion_row(row, rooms.get(str(row["room"]))) for row in ordered]
-    return period_report(
-        period,
-        excursions=len(rows),
-        excursion_days=sum(int(str(row["duration_days"])) for row in rows),
-        wheels_affected=sum(int(str(row["wheels_affected"])) for row in rows),
-        by_cause=count_by(excursions, "cause"),
-        by_room=count_by(excursions, "room"),
-        register=rows,
-    )
+    cave_health_report_figures: dict[str, object] = {
+        "excursions": len(rows),
+        "excursion_days": sum(int(str(row["duration_days"])) for row in rows),
+        "wheels_affected": sum(int(str(row["wheels_affected"])) for row in rows),
+        "by_cause": count_by(excursions, "cause"),
+        "by_room": count_by(excursions, "room"),
+        "register": rows,
+    }
+    return period_report(period, **cave_health_report_figures)
 
 
 def panel_report(store: Store, panel_code: str) -> dict[str, object]:

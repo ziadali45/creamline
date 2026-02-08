@@ -77,13 +77,13 @@ def promotion_report(store: Store, period: str) -> dict[str, object]:
         if str(promo["starts_on"]) <= end.isoformat() and str(promo["ends_on"]) >= start.isoformat()
     ]
     rows = [_promotion_row(p, start, end) for p in promotions]
-    return period_report(
-        period,
-        promotions=ranked_by(rows, "discount_bp"),
-        active_count=count_where(promotions, "status", "active"),
-        whole_shop_count=sum(1 for p in promotions if not p["product_name"]),
-        deepest_discount_bp=max((int(p["discount_bp"] or 0) for p in promotions), default=0),
-    )
+    promotion_report_figures: dict[str, object] = {
+        "promotions": ranked_by(rows, "discount_bp"),
+        "active_count": count_where(promotions, "status", "active"),
+        "whole_shop_count": sum(1 for p in promotions if not p["product_name"]),
+        "deepest_discount_bp": max((int(p["discount_bp"] or 0) for p in promotions), default=0),
+    }
+    return period_report(period, **promotion_report_figures)
 
 
 def _till_row(row: Record) -> dict[str, object]:
@@ -112,16 +112,16 @@ def till_report(store: Store, period: str) -> dict[str, object]:
         }
         for till, group in sorted(grouped_by(rows, "till").items())
     ]
-    return period_report(
-        period,
-        reconciliations=len(detailed),
-        total_expected_cents=sum(int(r["expected_cents"] or 0) for r in rows),
-        total_variance_cents=sum(till_variance_cents(r) for r in rows),
-        largest_shortage_cents=min((till_variance_cents(r) for r in rows), default=0),
-        awaiting_approval=count_where(rows, "status", "recorded"),
-        by_till=by_till,
-        rows=sorted(detailed, key=lambda row: (str(row["business_on"]), str(row["till"]))),
-    )
+    till_report_figures: dict[str, object] = {
+        "reconciliations": len(detailed),
+        "total_expected_cents": sum(int(r["expected_cents"] or 0) for r in rows),
+        "total_variance_cents": sum(till_variance_cents(r) for r in rows),
+        "largest_shortage_cents": min((till_variance_cents(r) for r in rows), default=0),
+        "awaiting_approval": count_where(rows, "status", "recorded"),
+        "by_till": by_till,
+        "rows": sorted(detailed, key=lambda row: (str(row["business_on"]), str(row["till"]))),
+    }
+    return period_report(period, **till_report_figures)
 
 
 def _expiry_bucket(card: Record, today: date) -> str:

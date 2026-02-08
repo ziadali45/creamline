@@ -186,13 +186,13 @@ def guide_roster_report(store: Store, period: str) -> dict[str, object]:
     guides = records_by_code(store, "tour_guide")
     by_guide = grouped_by(assignments, "guide", where=lambda row: row["status"] != "cancelled")
     rows = [_roster_row(code, own, guides.get(code)) for code, own in sorted(by_guide.items())]
-    return period_report(
-        period,
-        assignments=len(assignments),
-        visitors=sum(int(str(row["visitors"])) for row in rows),
-        guide_cost_cents=sum(int(str(row["guide_cost_cents"])) for row in rows),
-        guides=rows,
-    )
+    guide_roster_report_figures: dict[str, object] = {
+        "assignments": len(assignments),
+        "visitors": sum(int(str(row["visitors"])) for row in rows),
+        "guide_cost_cents": sum(int(str(row["guide_cost_cents"])) for row in rows),
+        "guides": rows,
+    }
+    return period_report(period, **guide_roster_report_figures)
 
 
 def incident_register(store: Store, period: str) -> dict[str, object]:
@@ -206,14 +206,14 @@ def incident_register(store: Store, period: str) -> dict[str, object]:
         for row in sorted(incidents, key=lambda item: str(item["occurred_on"]))
         if row["status"] != "resolved"
     ]
-    return period_report(
-        period,
-        incidents=len(incidents),
-        by_kind=count_by(incidents, "kind"),
-        by_severity=count_by(incidents, "severity"),
-        resolved=count_where(incidents, "status", "resolved"),
-        open_incidents=open_rows,
-    )
+    incident_register_figures: dict[str, object] = {
+        "incidents": len(incidents),
+        "by_kind": count_by(incidents, "kind"),
+        "by_severity": count_by(incidents, "severity"),
+        "resolved": count_where(incidents, "status", "resolved"),
+        "open_incidents": open_rows,
+    }
+    return period_report(period, **incident_register_figures)
 
 
 def season_pass_report(store: Store, today: date) -> dict[str, object]:

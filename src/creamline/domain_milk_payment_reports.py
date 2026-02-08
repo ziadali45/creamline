@@ -101,19 +101,19 @@ def deduction_register(store: Store, period: str) -> dict[str, object]:
     rows = store.all_records("quality_deduction", filters={"period": period})
     by_reason = sum_by(rows, "reason", "amount_cents")
     by_status = sum_by(rows, "status", "amount_cents")
-    return period_report(
-        period,
-        deductions=sorted_by(
+    deduction_register_figures: dict[str, object] = {
+        "deductions": sorted_by(
             [
                 pick(row, "code", "supplier", "reason", "amount_cents", "loads_affected", "status")
                 for row in rows
             ],
             "supplier",
         ),
-        by_reason_cents=by_reason,
-        by_status_cents=by_status,
-        assessed_cents=by_status.get("assessed", 0),
-    )
+        "by_reason_cents": by_reason,
+        "by_status_cents": by_status,
+        "assessed_cents": by_status.get("assessed", 0),
+    }
+    return period_report(period, **deduction_register_figures)
 
 
 def _bonus_row(row: Record) -> dict[str, object]:
@@ -137,16 +137,16 @@ def bonus_ledger(store: Store, period: str) -> dict[str, object]:
     period_bounds(period)
     bonuses = store.all_records("volume_bonus", filters={"period": period})
     rows = [_bonus_row(row) for row in bonuses]
-    return period_report(
-        period,
-        bonuses=ranked_by(rows, "earned_cents"),
-        earned_cents=sum(
+    bonus_ledger_figures: dict[str, object] = {
+        "bonuses": ranked_by(rows, "earned_cents"),
+        "earned_cents": sum(
             int(str(row["earned_cents"])) for row in rows if row["status"] in ("earned", "paid")
         ),
-        forfeited_cents=sum(
+        "forfeited_cents": sum(
             int(str(row["earned_cents"])) for row in rows if row["status"] == "forfeited"
         ),
-    )
+    }
+    return period_report(period, **bonus_ledger_figures)
 
 
 def _unpaid_run_row(row: Record, today: date) -> dict[str, object]:

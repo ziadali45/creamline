@@ -126,15 +126,15 @@ def tender_report(store: Store, period: str) -> dict[str, object]:
         _tender_row(tender, bids_by_tender.get(str(tender["code"]), []))
         for tender in sorted(tenders, key=lambda row: str(row["issued_on"]))
     ]
-    return period_report(
-        period,
-        tenders=len(rows),
-        awarded=count_where(rows, "status", "awarded"),
-        single_bid_open=sum(
+    tender_report_figures: dict[str, object] = {
+        "tenders": len(rows),
+        "awarded": count_where(rows, "status", "awarded"),
+        "single_bid_open": sum(
             1 for row in rows if row["status"] == "open" and int(str(row["bids"])) < 2
         ),
-        register=rows,
-    )
+        "register": rows,
+    }
+    return period_report(period, **tender_report_figures)
 
 
 def _vendor_audit_row(code: str, audit: Record | None, today: date) -> dict[str, object]:
