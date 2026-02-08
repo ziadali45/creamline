@@ -142,15 +142,15 @@ def session_register(store: Store, period: str) -> dict[str, object]:
     attended = outcomes_total.get("attended", 0)
     no_shows = outcomes_total.get("no_show", 0)
     decided = attended + no_shows
-    return period_report(
-        period,
-        sessions=len(rows),
-        sessions_by_status=count_by(sessions, "status"),
-        attended=attended,
-        no_shows=no_shows,
-        attendance_bp=ratio_bp(attended, decided) if decided else 0,
-        register=rows,
-    )
+    session_register_figures: dict[str, object] = {
+        "sessions": len(rows),
+        "sessions_by_status": count_by(sessions, "status"),
+        "attended": attended,
+        "no_shows": no_shows,
+        "attendance_bp": ratio_bp(attended, decided) if decided else 0,
+        "register": rows,
+    }
+    return period_report(period, **session_register_figures)
 
 
 def _skill_row(skill: str, attempts: list[Record]) -> dict[str, object]:
@@ -174,13 +174,13 @@ def assessment_report(store: Store, period: str) -> dict[str, object]:
     by_skill = grouped_by(attempts, "skill")
     skill_rows = [_skill_row(skill, rows) for skill, rows in sorted(by_skill.items())]
     total_passes = count_where(attempts, "result", "pass")
-    return period_report(
-        period,
-        attempts=len(attempts),
-        passes=total_passes,
-        pass_bp=ratio_bp(total_passes, len(attempts)) if attempts else 0,
-        by_skill=skill_rows,
-    )
+    assessment_report_figures: dict[str, object] = {
+        "attempts": len(attempts),
+        "passes": total_passes,
+        "pass_bp": ratio_bp(total_passes, len(attempts)) if attempts else 0,
+        "by_skill": skill_rows,
+    }
+    return period_report(period, **assessment_report_figures)
 
 
 def _refresher_row(plan: Record, today: date) -> dict[str, object]:

@@ -127,19 +127,20 @@ def events_report(store: Store, period: str) -> dict[str, object]:
     events = period_rows(store, "private_event", "event_on", period)
     live = [e for e in events if e["status"] in ("confirmed", "completed")]
     confirmed = [e for e in live if e["status"] == "confirmed"]
-    return period_report(
-        period,
-        events=len(events),
-        confirmed_or_completed=len(live),
-        enquiries=count_where(events, "status", "enquiry"),
-        cancelled=count_where(events, "status", "cancelled"),
-        hire_revenue_cents=_field(live, "hire_fee_cents"),
-        deposits_held_cents=_field(confirmed, "deposit_cents"),
-        balance_due_cents=_field(confirmed, "hire_fee_cents") - _field(confirmed, "deposit_cents"),
-        by_venue=[
+    events_report_figures: dict[str, object] = {
+        "events": len(events),
+        "confirmed_or_completed": len(live),
+        "enquiries": count_where(events, "status", "enquiry"),
+        "cancelled": count_where(events, "status", "cancelled"),
+        "hire_revenue_cents": _field(live, "hire_fee_cents"),
+        "deposits_held_cents": _field(confirmed, "deposit_cents"),
+        "balance_due_cents": _field(confirmed, "hire_fee_cents")
+        - _field(confirmed, "deposit_cents"),
+        "by_venue": [
             _venue_row(venue, rows) for venue, rows in sorted(grouped_by(live, "venue").items())
         ],
-    )
+    }
+    return period_report(period, **events_report_figures)
 
 
 def _share(part: int, rows: list[Record]) -> int:
@@ -159,21 +160,21 @@ def _source_row(source: str, rows: list[Record]) -> dict[str, object]:
 def feedback_report(store: Store, period: str) -> dict[str, object]:
     """Ratings by source, would-return share, low ratings named."""
     rows = period_rows(store, "visitor_feedback", "visit_on", period, only_statuses=("recorded",))
-    return period_report(
-        period,
-        responses=len(rows),
-        average_rating_tenths=_field(rows, "rating") * 10 // len(rows) if rows else 0,
-        would_return_bp=_share(sum(1 for r in rows if r["would_return"]), rows),
-        five_star_share_bp=_share(sum(1 for r in rows if int(r["rating"] or 0) == 5), rows),
-        by_source=[
+    feedback_report_figures: dict[str, object] = {
+        "responses": len(rows),
+        "average_rating_tenths": _field(rows, "rating") * 10 // len(rows) if rows else 0,
+        "would_return_bp": _share(sum(1 for r in rows if r["would_return"]), rows),
+        "five_star_share_bp": _share(sum(1 for r in rows if int(r["rating"] or 0) == 5), rows),
+        "by_source": [
             _source_row(source, own) for source, own in sorted(grouped_by(rows, "source").items())
         ],
-        low_ratings=[
+        "low_ratings": [
             pick(row, "code", "visit_on", "source", "rating", "comment")
             for row in sorted(rows, key=lambda r: (int(r["rating"] or 0), str(r["visit_on"])))
             if int(row["rating"] or 0) <= 2
         ],
-    )
+    }
+    return period_report(period, **feedback_report_figures)
 
 
 def _mode_row(mode: str, rows: list[Record]) -> dict[str, object]:
@@ -203,20 +204,20 @@ def freight_report(store: Store, period: str) -> dict[str, object]:
         if (departs := date_of(b["departs_on"])) and (arrives := date_of(b["arrives_on"]))
     ]
     freight_total = _field(bookings, "freight_cost_cents")
-    return period_report(
-        period,
-        bookings=len(bookings),
-        freight_cents=freight_total,
-        insurance_cents=_field(bookings, "insurance_cents"),
-        manifest_weight_grams=total_weight,
-        freight_cents_per_kg=freight_total * 1000 // total_weight if total_weight else 0,
-        average_transit_days_tenths=sum(transit) * 10 // len(transit) if transit else 0,
-        by_mode=[
+    freight_report_figures: dict[str, object] = {
+        "bookings": len(bookings),
+        "freight_cents": freight_total,
+        "insurance_cents": _field(bookings, "insurance_cents"),
+        "manifest_weight_grams": total_weight,
+        "freight_cents_per_kg": freight_total * 1000 // total_weight if total_weight else 0,
+        "average_transit_days_tenths": sum(transit) * 10 // len(transit) if transit else 0,
+        "by_mode": [
             _mode_row(mode, rows) for mode, rows in sorted(grouped_by(bookings, "mode").items())
         ],
-        in_transit=count_where(bookings, "status", "in_transit"),
-        delivered=count_where(bookings, "status", "delivered"),
-    )
+        "in_transit": count_where(bookings, "status", "in_transit"),
+        "delivered": count_where(bookings, "status", "delivered"),
+    }
+    return period_report(period, **freight_report_figures)
 
 
 def _customs_row(declaration: Record, today: date) -> dict[str, object]:

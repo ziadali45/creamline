@@ -55,21 +55,21 @@ def monitoring_compliance(store: Store, period: str) -> dict[str, object]:
             )
     total = len(records)
     breach_count = sum(cell["breaches"] for cell in checkpoints.values())
-    return period_report(
-        period,
-        records=total,
-        breaches=breach_count,
-        compliance_bp=ratio_bp(total - breach_count, total) if total else 0,
-        by_checkpoint={
+    monitoring_compliance_figures: dict[str, object] = {
+        "records": total,
+        "breaches": breach_count,
+        "compliance_bp": ratio_bp(total - breach_count, total) if total else 0,
+        "by_checkpoint": {
             name: {
                 **cell,
                 "compliance_bp": ratio_bp(cell["records"] - cell["breaches"], cell["records"]),
             }
             for name, cell in sorted(checkpoints.items())
         },
-        breach_records=sorted_by(breaches, "recorded_on"),
-        active_limits=count_where(limits.values(), "status", "active"),
-    )
+        "breach_records": sorted_by(breaches, "recorded_on"),
+        "active_limits": count_where(limits.values(), "status", "active"),
+    }
+    return period_report(period, **monitoring_compliance_figures)
 
 
 def _incident_limit(
@@ -156,13 +156,12 @@ def exercise_report(store: Store, period: str) -> dict[str, object]:
     ]
     finished = [row for row in rows if row["status"] in ("completed", "failed", "reviewed")]
     passed = [row for row in finished if row["passed"]]
-    return period_report(
-        period,
-        exercises=sorted_by(rows, "exercised_on"),
-        finished=len(finished),
-        passed=len(passed),
-        pass_rate_bp=ratio_bp(len(passed), len(finished)) if finished else 0,
-        fastest_trace_minutes=min(
+    exercise_report_figures: dict[str, object] = {
+        "exercises": sorted_by(rows, "exercised_on"),
+        "finished": len(finished),
+        "passed": len(passed),
+        "pass_rate_bp": ratio_bp(len(passed), len(finished)) if finished else 0,
+        "fastest_trace_minutes": min(
             (
                 int(str(row["traced_minutes"]))
                 for row in finished
@@ -170,8 +169,9 @@ def exercise_report(store: Store, period: str) -> dict[str, object]:
             ),
             default=0,
         ),
-        unreviewed=sum(1 for row in finished if row["status"] != "reviewed"),
-    )
+        "unreviewed": sum(1 for row in finished if row["status"] != "reviewed"),
+    }
+    return period_report(period, **exercise_report_figures)
 
 
 def notification_coverage(store: Store, recall_code: str) -> dict[str, object]:

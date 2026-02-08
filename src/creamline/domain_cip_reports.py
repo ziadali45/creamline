@@ -92,15 +92,15 @@ def validation_report(store: Store, period: str) -> dict[str, object]:
         if not row["passed"] and str(row["recipe"]) in recipes
     ]
     total = pass_cell(runs)
-    return period_report(
-        period,
-        runs=total["runs"],
-        passed=total["passed"],
-        pass_rate_bp=total["pass_rate_bp"],
-        by_circuit=circuits,
-        failed_runs=sorted_by(failed, "run_on"),
-        verified=count_where(runs, "status", "verified"),
-    )
+    validation_report_figures: dict[str, object] = {
+        "runs": total["runs"],
+        "passed": total["passed"],
+        "pass_rate_bp": total["pass_rate_bp"],
+        "by_circuit": circuits,
+        "failed_runs": sorted_by(failed, "run_on"),
+        "verified": count_where(runs, "status", "verified"),
+    }
+    return period_report(period, **validation_report_figures)
 
 
 def _alarm_row(row: Record, equipment: dict[str, Record], today: date) -> dict[str, object]:
@@ -166,14 +166,14 @@ def stock_check_report(store: Store, period: str) -> dict[str, object]:
     rows = [_stock_check_row(row, lots) for row in checks]
     by_status = count_by(rows, "status")
     shortage = sum_by(rows, "status", lambda r: max(0, -int(str(r["variance_ml"]))))
-    return period_report(
-        period,
-        checks=sorted_by(rows, "checked_on"),
-        total_variance_ml=sum(sum_by(rows, "status", "variance_ml").values()),
-        shortage_ml=sum(shortage.values()),
-        investigating=by_status.get("investigated", 0),
-        unreconciled=len(rows) - by_status.get("reconciled", 0),
-    )
+    stock_check_report_figures: dict[str, object] = {
+        "checks": sorted_by(rows, "checked_on"),
+        "total_variance_ml": sum(sum_by(rows, "status", "variance_ml").values()),
+        "shortage_ml": sum(shortage.values()),
+        "investigating": by_status.get("investigated", 0),
+        "unreconciled": len(rows) - by_status.get("reconciled", 0),
+    }
+    return period_report(period, **stock_check_report_figures)
 
 
 def water_reuse_report(store: Store, period: str) -> dict[str, object]:
@@ -194,15 +194,15 @@ def water_reuse_report(store: Store, period: str) -> dict[str, object]:
         }
         for equipment, cell in cells.items()
     ]
-    return period_report(
-        period,
-        records=total["records"],
-        by_equipment=ranked_by(ranked, "reused_ml"),
-        recovered_ml=recovered,
-        reused_ml=reused,
-        reuse_bp=ratio_bp(reused, recovered) if recovered else 0,
-        unaccounted_ml=total["unaccounted_ml"],
-    )
+    water_reuse_report_figures: dict[str, object] = {
+        "records": total["records"],
+        "by_equipment": ranked_by(ranked, "reused_ml"),
+        "recovered_ml": recovered,
+        "reused_ml": reused,
+        "reuse_bp": ratio_bp(reused, recovered) if recovered else 0,
+        "unaccounted_ml": total["unaccounted_ml"],
+    }
+    return period_report(period, **water_reuse_report_figures)
 
 
 def _recipe_row(row: Record, latest: dict[str, dict[str, object]]) -> dict[str, object]:

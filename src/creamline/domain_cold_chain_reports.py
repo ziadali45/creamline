@@ -95,20 +95,20 @@ def reading_compliance(store: Store, period: str) -> dict[str, object]:
         if is_warm(row["corrected_mdeg"])
     ]
     total_warm = warm_count(readings, "corrected_mdeg")
-    return period_report(
-        period,
-        readings=len(readings),
-        warm_readings=total_warm,
-        compliance_bp=ratio_bp(len(readings) - total_warm, len(readings)) if readings else 0,
-        by_store={
+    reading_compliance_figures: dict[str, object] = {
+        "readings": len(readings),
+        "warm_readings": total_warm,
+        "compliance_bp": ratio_bp(len(readings) - total_warm, len(readings)) if readings else 0,
+        "by_store": {
             name: {
                 **cell,
                 "compliance_bp": ratio_bp(cell["readings"] - cell["warm"], cell["readings"]),
             }
             for name, cell in sorted(stores.items())
         },
-        warm=warm,
-    )
+        "warm": warm,
+    }
+    return period_report(period, **reading_compliance_figures)
 
 
 def _assessment_row(row: Record, excursions: dict[str, Record]) -> dict[str, object]:
@@ -169,12 +169,11 @@ def vehicle_check_report(store: Store, period: str) -> dict[str, object]:
         vehicle: "within" if row["within_band"] else "outside"
         for vehicle, row in latest_by(checks, "vehicle", "checked_on", "checked_at").items()
     }
-    return period_report(
-        period,
-        checks=len(checks),
-        within_band=within,
-        within_band_bp=ratio_bp(within, len(checks)) if checks else 0,
-        by_vehicle={
+    vehicle_check_report_figures: dict[str, object] = {
+        "checks": len(checks),
+        "within_band": within,
+        "within_band_bp": ratio_bp(within, len(checks)) if checks else 0,
+        "by_vehicle": {
             code: {
                 "checks": cell["checks"],
                 "within_band": cell["within_band"],
@@ -184,27 +183,28 @@ def vehicle_check_report(store: Store, period: str) -> dict[str, object]:
             }
             for code, cell in sorted(cells.items())
         },
-        vehicles_latest_outside=sorted(
+        "vehicles_latest_outside": sorted(
             code for code, verdict in latest_by_vehicle.items() if verdict == "outside"
         ),
-    )
+    }
+    return period_report(period, **vehicle_check_report_figures)
 
 
 def handover_report(store: Store, period: str) -> dict[str, object]:
     """Cold-chain handovers in a period: warmth, disputes, parties."""
     handovers = period_rows(store, "cold_chain_handover", "handed_over_on", period)
     warm = [row for row in handovers if is_warm(row["temperature_mdeg"])]
-    return period_report(
-        period,
-        handovers=len(handovers),
-        by_status=count_by(handovers, "status"),
-        warm_handovers=len(warm),
-        warmest_mdeg=max((int(row["temperature_mdeg"] or 0) for row in handovers), default=0),
-        disputed=count_where(handovers, "status", "disputed"),
-        unsealed=sum(1 for row in handovers if not str(row["seal_number"] or "").strip()),
-        by_party=handover_party_counts(handovers),
-        warm_shipments=sorted(str(row["shipment"]) for row in warm),
-    )
+    handover_report_figures: dict[str, object] = {
+        "handovers": len(handovers),
+        "by_status": count_by(handovers, "status"),
+        "warm_handovers": len(warm),
+        "warmest_mdeg": max((int(row["temperature_mdeg"] or 0) for row in handovers), default=0),
+        "disputed": count_where(handovers, "status", "disputed"),
+        "unsealed": sum(1 for row in handovers if not str(row["seal_number"] or "").strip()),
+        "by_party": handover_party_counts(handovers),
+        "warm_shipments": sorted(str(row["shipment"]) for row in warm),
+    }
+    return period_report(period, **handover_report_figures)
 
 
 def _calibration_row(row: Record, today: date) -> dict[str, object]:

@@ -85,28 +85,28 @@ def collections_report(store: Store, period: str) -> dict[str, object]:
     kept = [row for row in promises if row["status"] == "kept"]
     broken = [row for row in promises if row["status"] == "broken"]
     decided = len(kept) + len(broken)
-    return period_report(
-        period,
-        notices_sent=len(notices),
-        notices_by_level=count_by(notices, "level"),
-        notices_by_channel=count_by(notices, "channel"),
-        fees_charged_cents=sum(int(str(row["fee_cents"] or 0)) for row in notices),
-        promises_made=len(promises),
-        promises_kept=len(kept),
-        promises_broken=len(broken),
-        promise_kept_bp=ratio_bp_or_none(len(kept), decided) or 0,
-        live_promises=len(live_promises),
-        live_promised_cents=sum(int(str(row["amount_cents"] or 0)) for row in live_promises),
-        write_offs_proposed=len(write_offs),
-        write_offs_by_status=count_by(write_offs, "status"),
-        write_offs_by_reason=count_by(write_offs, "reason"),
-        proposed_write_off_cents=sum(int(str(row["amount_cents"] or 0)) for row in write_offs),
-        approved_write_off_cents=sum(
+    collections_report_figures: dict[str, object] = {
+        "notices_sent": len(notices),
+        "notices_by_level": count_by(notices, "level"),
+        "notices_by_channel": count_by(notices, "channel"),
+        "fees_charged_cents": sum(int(str(row["fee_cents"] or 0)) for row in notices),
+        "promises_made": len(promises),
+        "promises_kept": len(kept),
+        "promises_broken": len(broken),
+        "promise_kept_bp": ratio_bp_or_none(len(kept), decided) or 0,
+        "live_promises": len(live_promises),
+        "live_promised_cents": sum(int(str(row["amount_cents"] or 0)) for row in live_promises),
+        "write_offs_proposed": len(write_offs),
+        "write_offs_by_status": count_by(write_offs, "status"),
+        "write_offs_by_reason": count_by(write_offs, "reason"),
+        "proposed_write_off_cents": sum(int(str(row["amount_cents"] or 0)) for row in write_offs),
+        "approved_write_off_cents": sum(
             int(str(row["amount_cents"] or 0))
             for row in write_offs
             if row["status"] in ("approved", "recovered")
         ),
-    )
+    }
+    return period_report(period, **collections_report_figures)
 
 
 def _hold_row(hold: Record, overdue: list[Record], today: date) -> dict[str, object]:

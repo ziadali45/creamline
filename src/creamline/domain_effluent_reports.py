@@ -71,14 +71,14 @@ def consent_compliance(store: Store, period: str) -> dict[str, object]:
         for parameter, group in by_parameter.items()
     ]
     breaches = [{k: v for k, v in row.items()} for row in rows if row["breach"]]
-    return period_report(
-        period,
-        results=len(results),
-        breach_count=len(breaches),
-        breaches=breaches,
-        parameters=parameters,
-        active_consents=count_where(consents.values(), "status", "active"),
-    )
+    consent_compliance_figures: dict[str, object] = {
+        "results": len(results),
+        "breach_count": len(breaches),
+        "breaches": breaches,
+        "parameters": parameters,
+        "active_consents": count_where(consents.values(), "status", "active"),
+    }
+    return period_report(period, **consent_compliance_figures)
 
 
 def water_balance_report(store: Store, period: str) -> dict[str, object]:
@@ -114,14 +114,16 @@ def water_balance_report(store: Store, period: str) -> dict[str, object]:
         }
         for row in balances
     ]
-    return period_report(
-        period,
-        recorded=current is not None,
-        intake_ml=intake,
-        shares_bp=shares,
-        unaccounted_flagged=bool(current and shares.get("unaccounted_ml", 0) > UNACCOUNTED_FLAG_BP),
-        trend=trend,
-    )
+    water_balance_report_figures: dict[str, object] = {
+        "recorded": current is not None,
+        "intake_ml": intake,
+        "shares_bp": shares,
+        "unaccounted_flagged": bool(
+            current and shares.get("unaccounted_ml", 0) > UNACCOUNTED_FLAG_BP
+        ),
+        "trend": trend,
+    }
+    return period_report(period, **water_balance_report_figures)
 
 
 def _bill_row(bill: Record, contract: Record, period: str) -> dict[str, object]:
@@ -150,18 +152,18 @@ def utility_bill_report(store: Store, period: str) -> dict[str, object]:
         for bill in sorted(bills, key=lambda row: str(row["code"]))
         if (contract := contracts.get(str(bill["contract"]))) is not None
     ]
-    return period_report(
-        period,
-        bills=len(rows),
-        bills_by_status=count_by(bills, "status"),
-        billed_cents=sum(int(str(row["billed_cents"])) for row in rows),
-        expected_cents=sum(int(str(row["expected_cents"])) for row in rows),
-        variance_cents=sum(int(str(row["variance_cents"])) for row in rows),
-        disputed_cents=sum(
+    utility_bill_report_figures: dict[str, object] = {
+        "bills": len(rows),
+        "bills_by_status": count_by(bills, "status"),
+        "billed_cents": sum(int(str(row["billed_cents"])) for row in rows),
+        "expected_cents": sum(int(str(row["expected_cents"])) for row in rows),
+        "variance_cents": sum(int(str(row["variance_cents"])) for row in rows),
+        "disputed_cents": sum(
             int(str(row["billed_cents"])) for row in rows if row["status"] == "disputed"
         ),
-        register=rows,
-    )
+        "register": rows,
+    }
+    return period_report(period, **utility_bill_report_figures)
 
 
 def _peak_row(utility: str, rows: list[Record]) -> dict[str, object]:

@@ -118,24 +118,24 @@ def complaints_report(store: Store, period: str) -> dict[str, object]:
         for r in resolved
     ]
     open_rows = [r for r in complaints if r["status"] in ("open", "investigating")]
-    return period_report(
-        period,
-        complaints=len(complaints),
-        by_category=by_category,
-        by_severity=by_severity,
-        open_count=len(open_rows),
-        open_critical=[
+    complaints_report_figures: dict[str, object] = {
+        "complaints": len(complaints),
+        "by_category": by_category,
+        "by_severity": by_severity,
+        "open_count": len(open_rows),
+        "open_critical": [
             pick(r, "code", "received_on", "product_name", "lot_reference")
             for r in open_rows
             if r["severity"] == "critical"
         ],
-        resolved_count=len(resolved),
-        average_resolution_days_tenths=(
+        "resolved_count": len(resolved),
+        "average_resolution_days_tenths": (
             sum(resolution_days) * 10 // len(resolution_days) if resolution_days else 0
         ),
-        foreign_body_count=by_category.get("foreign_body", 0),
-        lots_named=len({str(r["lot_reference"]) for r in complaints if r["lot_reference"]}),
-    )
+        "foreign_body_count": by_category.get("foreign_body", 0),
+        "lots_named": len({str(r["lot_reference"]) for r in complaints if r["lot_reference"]}),
+    }
+    return period_report(period, **complaints_report_figures)
 
 
 def retained_samples(store: Store, today: date) -> dict[str, object]:
@@ -203,14 +203,13 @@ def composition_report(store: Store, period: str) -> dict[str, object]:
         for r in results
         if not r["within_spec"]
     ]
-    return period_report(
-        period,
-        results=len(results),
-        within_spec=sum(1 for r in results if r["within_spec"]),
-        pass_rate_bp=ratio_bp(sum(1 for r in results if r["within_spec"]), len(results))
+    composition_report_figures: dict[str, object] = {
+        "results": len(results),
+        "within_spec": sum(1 for r in results if r["within_spec"]),
+        "pass_rate_bp": ratio_bp(sum(1 for r in results if r["within_spec"]), len(results))
         if results
         else 0,
-        by_test_type=[
+        "by_test_type": [
             {
                 "test_type": test_type,
                 "results": cell["results"],
@@ -222,5 +221,6 @@ def composition_report(store: Store, period: str) -> dict[str, object]:
             }
             for test_type, cell in cells.items()
         ],
-        failures=failures,
-    )
+        "failures": failures,
+    }
+    return period_report(period, **composition_report_figures)

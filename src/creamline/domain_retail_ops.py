@@ -110,18 +110,18 @@ def returns_wastage_report(store: Store, period: str) -> dict[str, object]:
         (_product_row(name, returned.get(name, []), wasted.get(name, [])) for name in names),
         key=lambda row: -(int(str(row["refund_cents"])) + int(str(row["wastage_cents"]))),
     )
-    return period_report(
-        period,
-        returns=len(returns),
-        refund_cents=sum(int_field(row, "refund_cents") for row in returns),
-        returns_by_reason=count_by(returns, "reason"),
-        refund_by_reason=sum_by(returns, "reason", "refund_cents"),
-        quarantined=count_where(returns, "condition", "quarantine"),
-        wastage_lines=len(wastage),
-        wastage_cents=wastage_value,
-        wastage_by_reason=count_by(wastage, "reason"),
-        products=products,
-    )
+    returns_wastage_report_figures: dict[str, object] = {
+        "returns": len(returns),
+        "refund_cents": sum(int_field(row, "refund_cents") for row in returns),
+        "returns_by_reason": count_by(returns, "reason"),
+        "refund_by_reason": sum_by(returns, "reason", "refund_cents"),
+        "quarantined": count_where(returns, "condition", "quarantine"),
+        "wastage_lines": len(wastage),
+        "wastage_cents": wastage_value,
+        "wastage_by_reason": count_by(wastage, "reason"),
+        "products": products,
+    }
+    return period_report(period, **returns_wastage_report_figures)
 
 
 def _lead_days(row: Record) -> int | None:
@@ -140,18 +140,18 @@ def click_collect_report(store: Store, period: str) -> dict[str, object]:
     no_show = [row for row in orders if row["status"] == "no_show"]
     decided = len(collected) + len(no_show)
     lead_days = [days for row in orders if (days := _lead_days(row)) is not None]
-    return period_report(
-        period,
-        orders=len(orders),
-        orders_by_status=count_by(orders, "status"),
-        collected_cents=total_cents(collected),
-        no_show_cents=total_cents(no_show),
-        no_show_bp=ratio_bp(len(no_show), decided) if decided else 0,
-        average_lead_days=sum(lead_days) // len(lead_days) if lead_days else 0,
-        open_value_cents=total_cents(
+    click_collect_report_figures: dict[str, object] = {
+        "orders": len(orders),
+        "orders_by_status": count_by(orders, "status"),
+        "collected_cents": total_cents(collected),
+        "no_show_cents": total_cents(no_show),
+        "no_show_bp": ratio_bp(len(no_show), decided) if decided else 0,
+        "average_lead_days": sum(lead_days) // len(lead_days) if lead_days else 0,
+        "open_value_cents": total_cents(
             [row for row in orders if row["status"] in ("placed", "ready")]
         ),
-    )
+    }
+    return period_report(period, **click_collect_report_figures)
 
 
 def _days_left(row: Record, today: date) -> int:

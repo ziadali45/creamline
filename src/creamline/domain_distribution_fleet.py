@@ -108,14 +108,14 @@ def excursion_report(store: Store, period: str) -> dict[str, object]:
     )
     rows = [_excursion_row(row) for row in excursions]
     rows.sort(key=lambda row: (str(row["started_on"]), str(row["code"])))
-    return period_report(
-        period,
-        excursions=rows,
-        excursion_count=len(rows),
-        open_count=count_where(rows, "status", "open"),
-        by_disposition=count_by(excursions, "disposition"),
-        units_affected=sum(int(row["units_affected"] or 0) for row in excursions),
-    )
+    excursion_report_figures: dict[str, object] = {
+        "excursions": rows,
+        "excursion_count": len(rows),
+        "open_count": count_where(rows, "status", "open"),
+        "by_disposition": count_by(excursions, "disposition"),
+        "units_affected": sum(int(row["units_affected"] or 0) for row in excursions),
+    }
+    return period_report(period, **excursion_report_figures)
 
 
 def _precheck_validate(store: Store, values: Record, existing: Record | None) -> None:
@@ -178,15 +178,15 @@ def exception_report(store: Store, period: str) -> dict[str, object]:
     rows = [pick(row, *fields, "units_affected", "credit_cents") for row in exceptions]
     credit_by_customer = sum_by(exceptions, "customer", "credit_cents")
     rows.sort(key=lambda row: (str(row["reported_on"]), str(row["code"])))
-    return period_report(
-        period,
-        exceptions=rows,
-        exception_count=len(rows),
-        open_count=count_where(rows, "status", "open"),
-        by_type=count_by(exceptions, "exception_type"),
-        credit_by_customer_cents=credit_by_customer,
-        total_credit_cents=sum(credit_by_customer.values()),
-    )
+    exception_report_figures: dict[str, object] = {
+        "exceptions": rows,
+        "exception_count": len(rows),
+        "open_count": count_where(rows, "status", "open"),
+        "by_type": count_by(exceptions, "exception_type"),
+        "credit_by_customer_cents": credit_by_customer,
+        "total_credit_cents": sum(credit_by_customer.values()),
+    }
+    return period_report(period, **exception_report_figures)
 
 
 def _fuel_validate(store: Store, values: Record) -> None:
@@ -226,12 +226,12 @@ def fuel_report(store: Store, period: str) -> dict[str, object]:
     )
     per_vehicle = grouped_by(purchases, "vehicle")
     rows = [_vehicle_fuel_row(vehicle, per_vehicle[vehicle]) for vehicle in sorted(per_vehicle)]
-    return period_report(
-        period,
-        vehicles=rows,
-        total_litres_ml=sum(int(str(row["litres_ml"])) for row in rows),
-        total_cost_cents=sum(int(str(row["cost_cents"])) for row in rows),
-    )
+    fuel_report_figures: dict[str, object] = {
+        "vehicles": rows,
+        "total_litres_ml": sum(int(str(row["litres_ml"])) for row in rows),
+        "total_cost_cents": sum(int(str(row["cost_cents"])) for row in rows),
+    }
+    return period_report(period, **fuel_report_figures)
 
 
 register(

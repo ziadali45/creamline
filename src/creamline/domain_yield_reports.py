@@ -76,17 +76,17 @@ def curd_loss_by_stage(store: Store, period: str) -> dict[str, object]:
     }
     expected = sum(expected_cheese_grams(row) for row in batches.values())
     net = sum(cell["lost_grams"] - cell["recovered_grams"] for cell in stages.values())
-    return period_report(
-        period,
-        batches=len(batches),
-        by_stage={
+    curd_loss_by_stage_figures: dict[str, object] = {
+        "batches": len(batches),
+        "by_stage": {
             stage: {**cell, "net_grams": cell["lost_grams"] - cell["recovered_grams"]}
             for stage, cell in sorted(stages.items())
         },
-        net_loss_grams=net,
-        expected_cheese_grams=expected,
-        net_loss_share_bp=ratio_bp(net, expected) if expected else 0,
-    )
+        "net_loss_grams": net,
+        "expected_cheese_grams": expected,
+        "net_loss_share_bp": ratio_bp(net, expected) if expected else 0,
+    }
+    return period_report(period, **curd_loss_by_stage_figures)
 
 
 def whey_recovery(store: Store, period: str) -> dict[str, object]:
@@ -105,18 +105,18 @@ def whey_recovery(store: Store, period: str) -> dict[str, object]:
         int(batches[str(row["batch"])]["whey_ml"] or 0) * int(row["fat_bp"] or 0) for row in samples
     )
     sampled_whey = sum(int(batches[str(row["batch"])]["whey_ml"] or 0) for row in samples)
-    return period_report(
-        period,
-        batches=len(batches),
-        samples=len(samples),
-        by_disposition=by_disposition,
-        held=count_where(samples, "status", "held"),
-        whey_ml=whey_ml,
-        weighted_whey_fat_bp=fat_weighted // sampled_whey if sampled_whey else 0,
-        fat_left_in_whey_grams=fat_weighted * whey_ml // (sampled_whey * 10000)
+    whey_recovery_figures: dict[str, object] = {
+        "batches": len(batches),
+        "samples": len(samples),
+        "by_disposition": by_disposition,
+        "held": count_where(samples, "status", "held"),
+        "whey_ml": whey_ml,
+        "weighted_whey_fat_bp": fat_weighted // sampled_whey if sampled_whey else 0,
+        "fat_left_in_whey_grams": fat_weighted * whey_ml // (sampled_whey * 10000)
         if sampled_whey
         else 0,
-    )
+    }
+    return period_report(period, **whey_recovery_figures)
 
 
 def _deviation_row(row: Record, sheets: dict[str, Record]) -> dict[str, object]:
@@ -149,13 +149,13 @@ def deviation_register(store: Store, period: str) -> dict[str, object]:
     }
     deviations = [r for r in store.all_records("make_deviation") if str(r["sheet"]) in sheets]
     rows = [_deviation_row(row, sheets) for row in deviations]
-    return period_report(
-        period,
-        deviations=sorted_by(rows, "step_name"),
-        by_severity=count_by(rows, "severity"),
-        by_step=count_by(rows, "step_name"),
-        unverified=sum(1 for row in rows if row["status"] != "verified"),
-    )
+    deviation_register_figures: dict[str, object] = {
+        "deviations": sorted_by(rows, "step_name"),
+        "by_severity": count_by(rows, "severity"),
+        "by_step": count_by(rows, "step_name"),
+        "unverified": sum(1 for row in rows if row["status"] != "verified"),
+    }
+    return period_report(period, **deviation_register_figures)
 
 
 def turnaround_report(store: Store, period: str) -> dict[str, object]:
@@ -180,11 +180,11 @@ def turnaround_report(store: Store, period: str) -> dict[str, object]:
         for vat, cell in by_vat.items()
     ]
     total_downtime = sum(int(row["downtime_minutes"] or 0) for row in rows)
-    return period_report(
-        period,
-        turnarounds=len(rows),
-        by_vat=ranked_by(ranked, "downtime_minutes"),
-        total_downtime_minutes=total_downtime,
-        average_downtime_minutes=total_downtime // len(rows) if rows else 0,
-        unreviewed=count_where(rows, "status", "logged"),
-    )
+    turnaround_report_figures: dict[str, object] = {
+        "turnarounds": len(rows),
+        "by_vat": ranked_by(ranked, "downtime_minutes"),
+        "total_downtime_minutes": total_downtime,
+        "average_downtime_minutes": total_downtime // len(rows) if rows else 0,
+        "unreviewed": count_where(rows, "status", "logged"),
+    }
+    return period_report(period, **turnaround_report_figures)

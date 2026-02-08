@@ -113,14 +113,14 @@ def refrigerant_report(store: Store, period: str) -> dict[str, object]:
     rows = [
         _gas_row(gas, group) for gas, group in sorted(grouped_by(events, "refrigerant").items())
     ]
-    return period_report(
-        period,
-        visits=len(events),
-        by_refrigerant=rows,
-        total_net_grams=sum(int(str(row["net_grams"])) for row in rows),
-        total_co2e_kg=sum(int(str(row["co2e_kg"])) for row in rows),
-        systems_serviced=distinct_of(events, "system_name"),
-    )
+    refrigerant_report_figures: dict[str, object] = {
+        "visits": len(events),
+        "by_refrigerant": rows,
+        "total_net_grams": sum(int(str(row["net_grams"])) for row in rows),
+        "total_co2e_kg": sum(int(str(row["co2e_kg"])) for row in rows),
+        "systems_serviced": distinct_of(events, "system_name"),
+    }
+    return period_report(period, **refrigerant_report_figures)
 
 
 def _meter_row(
@@ -165,13 +165,13 @@ def water_usage(store: Store, period: str) -> dict[str, object]:
         and start.isoformat() <= str(row["received_on"]) <= end.isoformat()
     )
     total_usage = sum(int(str(row["usage_ml"])) for row in rows)
-    return period_report(
-        period,
-        meters=rows,
-        total_usage_ml=total_usage,
-        milk_intake_ml=intake_ml,
-        water_per_milk_bp=ratio_bp(total_usage, intake_ml) if intake_ml else 0,
-    )
+    water_usage_figures: dict[str, object] = {
+        "meters": rows,
+        "total_usage_ml": total_usage,
+        "milk_intake_ml": intake_ml,
+        "water_per_milk_bp": ratio_bp(total_usage, intake_ml) if intake_ml else 0,
+    }
+    return period_report(period, **water_usage_figures)
 
 
 def discharge_breaches(record: Record) -> list[str]:
@@ -208,25 +208,25 @@ def discharge_compliance(store: Store, period: str) -> dict[str, object]:
         if discharge_breaches(row)
     ]
     volume = sum(int(row["volume_ml"] or 0) for row in days)
-    return period_report(
-        period,
-        discharge_days=len(days),
-        total_volume_ml=volume,
-        average_daily_ml=volume // len(days) if days else 0,
-        bod_load_grams=sum(
+    discharge_compliance_figures: dict[str, object] = {
+        "discharge_days": len(days),
+        "total_volume_ml": volume,
+        "average_daily_ml": volume // len(days) if days else 0,
+        "bod_load_grams": sum(
             _load_grams(int(r["volume_ml"] or 0), int(r["bod_mg_per_litre"] or 0)) for r in days
         ),
-        cod_load_grams=sum(
+        "cod_load_grams": sum(
             _load_grams(int(r["volume_ml"] or 0), int(r["cod_mg_per_litre"] or 0)) for r in days
         ),
-        solids_load_grams=sum(
+        "solids_load_grams": sum(
             _load_grams(int(r["volume_ml"] or 0), int(r["suspended_solids_mg_per_litre"] or 0))
             for r in days
         ),
-        breach_days=breach_days,
-        compliant_share_bp=ratio_bp(len(days) - len(breach_days), len(days)) if days else 0,
-        peak_bod_mg_per_litre=max((int(r["bod_mg_per_litre"] or 0) for r in days), default=0),
-    )
+        "breach_days": breach_days,
+        "compliant_share_bp": ratio_bp(len(days) - len(breach_days), len(days)) if days else 0,
+        "peak_bod_mg_per_litre": max((int(r["bod_mg_per_litre"] or 0) for r in days), default=0),
+    }
+    return period_report(period, **discharge_compliance_figures)
 
 
 def spill_register(store: Store, today: date) -> dict[str, object]:
