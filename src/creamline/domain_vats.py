@@ -174,17 +174,17 @@ def yield_variance(store: Store, period: str) -> dict[str, object]:
         }
     total_expected = sum(cell["expected_grams"] for cell in styles.values())
     total_actual = sum(cell["actual_grams"] for cell in styles.values())
-    return period_report(
-        period,
-        completed_batches=len(batches),
-        by_style=by_style,
-        expected_grams=total_expected,
-        actual_grams=total_actual,
-        variance_bp=ratio_bp(total_actual - total_expected, total_expected)
+    yield_variance_figures: dict[str, object] = {
+        "completed_batches": len(batches),
+        "by_style": by_style,
+        "expected_grams": total_expected,
+        "actual_grams": total_actual,
+        "variance_bp": ratio_bp(total_actual - total_expected, total_expected)
         if total_expected
         else 0,
-        worst_batch=worst,
-    )
+        "worst_batch": worst,
+    }
+    return period_report(period, **yield_variance_figures)
 
 
 register("culture_dose", validate_create=_dose_validate, after_create=_dose_after_create)

@@ -119,11 +119,11 @@ def supplier_statement_report(store: Store, period: str) -> dict[str, object]:
         for row in statements
         if forecasts.get(str(row["supplier"]))
     )
-    return period_report(
-        period,
-        statements=rows,
-        statement_count=len(rows),
+    supplier_statement_report_figures: dict[str, object] = {
+        "statements": rows,
+        "statement_count": len(rows),
         **{field: sum(int(str(item[field])) for item in rows) for field in _TOTALS},
-        forecast_cents=forecast_cents,
-        forecast_variance_bp=_variance_bp(forecast_actual, forecast_cents),
-    )
+        "forecast_cents": forecast_cents,
+        "forecast_variance_bp": _variance_bp(forecast_actual, forecast_cents),
+    }
+    return period_report(period, **supplier_statement_report_figures)

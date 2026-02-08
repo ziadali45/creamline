@@ -197,10 +197,9 @@ def lab_quality_report(store: Store, period: str) -> dict[str, object]:
         for row in sorted(micro, key=lambda item: str(item["sampled_on"]))
         if int_field(row, "count_cfu") > int_field(row, "limit_cfu")
     ]
-    return period_report(
-        period,
-        proficiency_results=len(proficiency),
-        proficiency_questionable=[
+    lab_quality_report_figures: dict[str, object] = {
+        "proficiency_results": len(proficiency),
+        "proficiency_questionable": [
             {
                 "result": row["code"],
                 "analyte": row["analyte"],
@@ -208,7 +207,7 @@ def lab_quality_report(store: Store, period: str) -> dict[str, object]:
             }
             for row in questionable
         ],
-        proficiency_action=[
+        "proficiency_action": [
             {
                 "result": row["code"],
                 "analyte": row["analyte"],
@@ -216,19 +215,20 @@ def lab_quality_report(store: Store, period: str) -> dict[str, object]:
             }
             for row in action
         ],
-        instrument_checks=len(checks),
-        instrument_failures=len(failed_checks),
-        instrument_pass_bp=(
+        "instrument_checks": len(checks),
+        "instrument_failures": len(failed_checks),
+        "instrument_pass_bp": (
             ratio_bp(len(checks) - len(failed_checks), len(checks)) if checks else 0
         ),
-        latest_drift_milli=drift_by_instrument,
-        swabs=len(swabs),
-        swab_failures=len(failed_swabs),
-        swab_fail_bp=ratio_bp(len(failed_swabs), len(swabs)) if swabs else 0,
-        swab_failures_by_location=count_by(failed_swabs, "location"),
-        micro_results=len(micro),
-        micro_exceedances=exceedances,
-    )
+        "latest_drift_milli": drift_by_instrument,
+        "swabs": len(swabs),
+        "swab_failures": len(failed_swabs),
+        "swab_fail_bp": ratio_bp(len(failed_swabs), len(swabs)) if swabs else 0,
+        "swab_failures_by_location": count_by(failed_swabs, "location"),
+        "micro_results": len(micro),
+        "micro_exceedances": exceedances,
+    }
+    return period_report(period, **lab_quality_report_figures)
 
 
 def label_proof_report(store: Store, today: date) -> dict[str, object]:

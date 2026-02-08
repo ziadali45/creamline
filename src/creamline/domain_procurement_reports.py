@@ -182,9 +182,8 @@ def vendor_performance(store: Store, period: str) -> dict[str, object]:
             int(claim["claim_amount_cents"] or 0) for claim in vendor_claims
         )
         vendors[vendor] = bucket
-    return period_report(
-        period,
-        vendors=[
+    vendor_performance_figures: dict[str, object] = {
+        "vendors": [
             {
                 "vendor": vendor,
                 **totals,
@@ -197,7 +196,8 @@ def vendor_performance(store: Store, period: str) -> dict[str, object]:
             }
             for vendor, totals in sorted(vendors.items())
         ],
-    )
+    }
+    return period_report(period, **vendor_performance_figures)
 
 
 def contract_prices(store: Store, today: date) -> dict[str, object]:

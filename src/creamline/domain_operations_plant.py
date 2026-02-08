@@ -205,16 +205,16 @@ def downtime_report(store: Store, period: str) -> dict[str, object]:
     by_equipment = sum_by(rows, "equipment", "minutes")
     lost_ml = sum(int(str(row["production_lost_ml"] or 0)) for row in rows)
     rows.sort(key=lambda row: (-int(str(row["minutes"])), str(row["code"])))
-    return period_report(
-        period,
-        stoppages=rows,
-        stoppage_count=len(rows),
-        total_minutes=sum(by_cause.values()),
-        minutes_by_cause=by_cause,
-        minutes_by_equipment=by_equipment,
-        production_lost_ml=lost_ml,
-        open_count=store.count_by_status("equipment_downtime").get("open", 0),
-    )
+    downtime_report_figures: dict[str, object] = {
+        "stoppages": rows,
+        "stoppage_count": len(rows),
+        "total_minutes": sum(by_cause.values()),
+        "minutes_by_cause": by_cause,
+        "minutes_by_equipment": by_equipment,
+        "production_lost_ml": lost_ml,
+        "open_count": store.count_by_status("equipment_downtime").get("open", 0),
+    }
+    return period_report(period, **downtime_report_figures)
 
 
 def _boiler_validate(store: Store, values: Record) -> None:

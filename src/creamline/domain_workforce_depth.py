@@ -193,15 +193,15 @@ def overtime_report(store: Store, period: str) -> dict[str, object]:
     pending = period_rows(
         store, "overtime_claim", "worked_on", period, only_statuses=("submitted",)
     )
-    return period_report(
-        period,
-        approved_claims=len(claims),
-        approved_minutes=sum(int(c["minutes"] or 0) for c in claims),
-        approved_pay_cents=sum(p["pay_cents"] for p in per_person.values()),
-        pending_claims=len(pending),
-        pending_minutes=sum(int(c["minutes"] or 0) for c in pending),
-        by_staff=[{"staff": code, **totals} for code, totals in sorted(per_person.items())],
-    )
+    overtime_report_figures: dict[str, object] = {
+        "approved_claims": len(claims),
+        "approved_minutes": sum(int(c["minutes"] or 0) for c in claims),
+        "approved_pay_cents": sum(p["pay_cents"] for p in per_person.values()),
+        "pending_claims": len(pending),
+        "pending_minutes": sum(int(c["minutes"] or 0) for c in pending),
+        "by_staff": [{"staff": code, **totals} for code, totals in sorted(per_person.items())],
+    }
+    return period_report(period, **overtime_report_figures)
 
 
 def _skill_cover(skill: str, holders: list[Record], today: date) -> dict[str, object]:

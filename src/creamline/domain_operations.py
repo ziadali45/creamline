@@ -209,15 +209,15 @@ def labour_cost(store: Store, period: str) -> dict[str, object]:
         }
         for name in sorted(minutes)
     ]
-    return period_report(
-        period,
-        people=people,
-        unpriced_names=[name for name in sorted(minutes) if name not in rates],
-        total_minutes=sum(minutes.values()),
-        total_cost_cents=sum(
+    labour_cost_figures: dict[str, object] = {
+        "people": people,
+        "unpriced_names": [name for name in sorted(minutes) if name not in rates],
+        "total_minutes": sum(minutes.values()),
+        "total_cost_cents": sum(
             int(str(person["cost_cents"])) for person in people if person["cost_cents"] is not None
         ),
-    )
+    }
+    return period_report(period, **labour_cost_figures)
 
 
 def _calibration_validate(store: Store, values: Record, existing: Record | None) -> None:

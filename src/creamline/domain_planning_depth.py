@@ -156,16 +156,16 @@ def forecast_accuracy(store: Store, period: str) -> dict[str, object]:
     ]
     total_forecast = sum(int(str(row["forecast_units"])) for row in rows)
     total_packed = sum(int(str(row["packed_units"])) for row in rows)
-    return period_report(
-        period,
-        styles=sorted_by(rows, "style"),
-        total_forecast_units=total_forecast,
-        total_packed_units=total_packed,
-        overall_error_bp=(
+    forecast_accuracy_figures: dict[str, object] = {
+        "styles": sorted_by(rows, "style"),
+        "total_forecast_units": total_forecast,
+        "total_packed_units": total_packed,
+        "overall_error_bp": (
             ratio_bp(abs(total_forecast - total_packed), total_forecast) if total_forecast else 0
         ),
-        styles_within_ten_percent=sum(1 for row in rows if row["within_ten_percent"]),
-    )
+        "styles_within_ten_percent": sum(1 for row in rows if row["within_ten_percent"]),
+    }
+    return period_report(period, **forecast_accuracy_figures)
 
 
 def shortage_grams(requirement: Record) -> int:

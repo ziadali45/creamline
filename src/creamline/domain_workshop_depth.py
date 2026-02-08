@@ -196,9 +196,8 @@ def part_receipts(store: Store, period: str) -> dict[str, object]:
     )
     units, spent = sum_by(receipts, "part", "units"), sum_by(receipts, "part", receipt_spend)
     grouped = grouped_by(receipts, "part")
-    return period_report(
-        period,
-        parts=[
+    part_receipts_figures: dict[str, object] = {
+        "parts": [
             {
                 "part": part,
                 "receipts": len(grouped[part]),
@@ -207,8 +206,9 @@ def part_receipts(store: Store, period: str) -> dict[str, object]:
             }
             for part in sorted(grouped)
         ],
-        receipt_count=len(receipts),
-        units_received=sum(int(r["units"] or 0) for r in receipts),
-        spend_cents=sum(spent.values()),
-        suppliers=sorted({str(r["supplier_name"]) for r in receipts if r["supplier_name"]}),
-    )
+        "receipt_count": len(receipts),
+        "units_received": sum(int(r["units"] or 0) for r in receipts),
+        "spend_cents": sum(spent.values()),
+        "suppliers": sorted({str(r["supplier_name"]) for r in receipts if r["supplier_name"]}),
+    }
+    return period_report(period, **part_receipts_figures)

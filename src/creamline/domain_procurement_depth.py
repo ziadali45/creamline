@@ -180,17 +180,17 @@ def stock_variance(store: Store, period: str) -> dict[str, object]:
         for row in rows
         if int(str(row["variance_value_cents"])) < 0
     )
-    return period_report(
-        period,
-        counts=len(counts),
-        exact_counts=count_where(rows, "variance_units", 0),
-        shrinkage_value_cents=shrinkage,
-        surplus_value_cents=sum(
+    stock_variance_figures: dict[str, object] = {
+        "counts": len(counts),
+        "exact_counts": count_where(rows, "variance_units", 0),
+        "shrinkage_value_cents": shrinkage,
+        "surplus_value_cents": sum(
             int(str(row["variance_value_cents"]))
             for row in rows
             if int(str(row["variance_value_cents"])) > 0
         ),
-        shrinkage_bp_of_expected=ratio_bp(shrinkage, expected_value) if expected_value else 0,
-        awaiting_approval=count_where(counts, "status", "recorded"),
-        rows=rows,
-    )
+        "shrinkage_bp_of_expected": ratio_bp(shrinkage, expected_value) if expected_value else 0,
+        "awaiting_approval": count_where(counts, "status", "recorded"),
+        "rows": rows,
+    }
+    return period_report(period, **stock_variance_figures)

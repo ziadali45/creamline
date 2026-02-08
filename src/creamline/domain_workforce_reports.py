@@ -53,17 +53,17 @@ def timesheet_report(store: Store, period: str) -> dict[str, object]:
         for key, minutes in sorted(weekly.items())
         if minutes > 40 * 60
     ]
-    return period_report(
-        period,
-        entries=len(entries),
-        paid_minutes=sum(p["paid_minutes"] for p in per_person.values()),
-        approved_entries=count_where(entries, "status", "approved"),
-        by_staff=[
+    timesheet_report_figures: dict[str, object] = {
+        "entries": len(entries),
+        "paid_minutes": sum(p["paid_minutes"] for p in per_person.values()),
+        "approved_entries": count_where(entries, "status", "approved"),
+        "by_staff": [
             {"staff": code, **totals, "paid_hours_tenths": totals["paid_minutes"] * 10 // 60}
             for code, totals in sorted(per_person.items())
         ],
-        weeks_over_forty_hours=long_weeks,
-    )
+        "weeks_over_forty_hours": long_weeks,
+    }
+    return period_report(period, **timesheet_report_figures)
 
 
 def swap_register(store: Store, today: date) -> dict[str, object]:

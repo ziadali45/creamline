@@ -109,15 +109,15 @@ def substitution_report(store: Store, period: str) -> dict[str, object]:
     substitute_units = sum_by(swaps, "substitute_product", "units")
     affected = {str(swap["box"]) for swap in swaps}
     ranked = sorted(substitute_units.items(), key=lambda kv: (-kv[1], kv[0]))[:5]
-    return period_report(
-        period,
-        boxes_packed=len(boxes),
-        boxes_with_substitution=len(affected),
-        affected_share_bp=ratio_bp(len(affected), len(boxes)) if boxes else 0,
-        substituted_units=sum(units_by_reason.values()),
-        units_by_reason=units_by_reason,
-        top_substitutes=[{"product": name, "units": units} for name, units in ranked],
-    )
+    substitution_report_figures: dict[str, object] = {
+        "boxes_packed": len(boxes),
+        "boxes_with_substitution": len(affected),
+        "affected_share_bp": ratio_bp(len(affected), len(boxes)) if boxes else 0,
+        "substituted_units": sum(units_by_reason.values()),
+        "units_by_reason": units_by_reason,
+        "top_substitutes": [{"product": name, "units": units} for name, units in ranked],
+    }
+    return period_report(period, **substitution_report_figures)
 
 
 def gift_liability(store: Store, today: date) -> dict[str, object]:
