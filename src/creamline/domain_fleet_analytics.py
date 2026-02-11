@@ -44,6 +44,12 @@ PRECHECK_ITEMS = ("tyres_ok", "lights_ok", "refrigeration_ok")
 REPEAT_FAILURE_MINIMUM = 2
 
 
+_FLEET_BASIS = (
+    "exceptions per returned run in bp; fuel per-km needs two odometer "
+    "reads in period; handover gaps are whole days (no clock field)"
+)
+
+
 def failed_precheck_items(row: Mapping[str, object]) -> list[str]:
     """Precheck items recorded as failed; validator and reports agree."""
     return [name for name in PRECHECK_ITEMS if not int(str(row.get(name) or 0))]
@@ -194,11 +200,8 @@ def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
     ]
     check_cells = vehicle_check_cells(checks)
     out_of_band = sum(int(str(cell["out_of_band"])) for cell in check_cells.values())
-    return analytics_report(
-        period,
-        "exceptions per returned run in bp; fuel per-km needs two odometer "
-        "reads in period; handover gaps are whole days (no clock field)",
-        prechecks={
+    fleet_sections: dict[str, object] = {
+        "prechecks": {
             "checks": len(prechecks),
             "failed": sum(1 for row in prechecks if failed_precheck_items(row)),
             "pass_bp": ratio_bp_or_none(
@@ -211,7 +214,7 @@ def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
                 key=lambda v: (-int(str(precheck_by_vehicle[v]["failed"])), v),
             ),
         },
-        exceptions={
+        "exceptions": {
             "exceptions": len(exceptions),
             "by_type": sorted_counts(exceptions, "exception_type"),
             "by_vehicle": {k: len(g) for k, g in grouped_by(exceptions, exception_vehicle).items()},
@@ -226,7 +229,7 @@ def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
             "completed_runs": len(completed),
             "exception_rate_per_completed_run_bp": share_of(exceptions, completed),
         },
-        fuel={
+        "fuel": {
             "by_vehicle": fuel_rows,
             "total_cost_cents": sum(int(str(row["cost_cents"])) for row in fuel_rows),
             "total_litres_ml": sum(int(str(row["litres_ml"])) for row in fuel_rows),
@@ -237,7 +240,7 @@ def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
                 str(r["vehicle"]) for r in fuel_rows if r["purchases"] == 1
             ],
         },
-        vehicle_temperature_checks={
+        "vehicle_temperature_checks": {
             "checks": len(checks),
             "out_of_band": out_of_band,
             "out_of_band_bp": ratio_bp_or_none(out_of_band, len(checks)),
@@ -250,7 +253,7 @@ def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
                 ]
             ),
         },
-        handovers={
+        "handovers": {
             "handovers": len(handovers),
             "by_status": sorted_counts(handovers, "status"),
             "warm_handovers": warm_count(handovers, "temperature_mdeg"),
@@ -264,4 +267,5 @@ def fleet_reliability_report(store: Store, period: str) -> dict[str, object]:
                 str(r["shipment"]) for r in handovers if is_warm(r["temperature_mdeg"])
             ),
         },
-    )
+    }
+    return analytics_report(period, _FLEET_BASIS, fleet_sections)

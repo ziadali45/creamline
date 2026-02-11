@@ -72,6 +72,15 @@ class _Entry:
         return self.value - self.base_value
 
 
+_TIER_BASIS = {
+    "tiers": "derived earned-premium bands; no stored tier table exists",
+    "below_base": "composition at or below contract base earns no premium, never a penalty",
+    "commitment": "min/max judged only for contracts covering the whole period",
+    "quality_penalty_cents": "no contract penalty rate; deductions are payment figures",
+    "transport_cost_cents": "no transport rate is recorded on a contract or load",
+}
+
+
 def _entries(store: Store, period: str) -> tuple[list[Record], list[_Entry], list[Record]]:
     paid = paid_loads(period_rows(store, "milk_intake", "received_on", period))
     contracts = grouped_by(store.all_records("contract"), "supplier")
@@ -245,42 +254,33 @@ def payment_tier_report(store: Store, period: str) -> dict[str, object]:
     total = int(str(head["value_cents"]))
     suppliers = _grouped(entries, "supplier", total)
     prices = [e.price for e in entries]
-    return analytics_report(
-        period,
-        {
-            "tiers": "derived earned-premium bands; no stored tier table exists",
-            "below_base": "composition at or below contract base earns no premium, never a penalty",
-            "commitment": "min/max judged only for contracts covering the whole period",
-            "quality_penalty_cents": "no contract penalty rate; deductions are payment figures",
-            "transport_cost_cents": "no transport rate is recorded on a contract or load",
-        },
-        head,
-        paid_loads=len(paid),
-        paid_volume_ml=load_volume_ml(paid),
-        priced_loads=len(entries),
-        priced_volume_ml=sum(e.volume for e in entries),
-        priced_coverage_bp=share_of(entries, paid),
-        unpriced_loads=sorted_codes(unpriced),
-        unpriced_volume_ml=load_volume_ml(unpriced),
-        unpriced_suppliers=sorted({str(r["supplier"]) for r in unpriced}),
-        tiers=_bands(entries, total),
-        composition=_composition(entries),
-        by_supplier=suppliers,
-        top_supplier_share_bp=suppliers[0]["value_share_bp"] if suppliers else None,
-        top_three_supplier_share_bp=ratio_bp_or_none(
+    tier_sections: dict[str, object] = {
+        "paid_loads": len(paid),
+        "paid_volume_ml": load_volume_ml(paid),
+        "priced_loads": len(entries),
+        "priced_volume_ml": sum(e.volume for e in entries),
+        "priced_coverage_bp": share_of(entries, paid),
+        "unpriced_loads": sorted_codes(unpriced),
+        "unpriced_volume_ml": load_volume_ml(unpriced),
+        "unpriced_suppliers": sorted({str(r["supplier"]) for r in unpriced}),
+        "tiers": _bands(entries, total),
+        "composition": _composition(entries),
+        "by_supplier": suppliers,
+        "top_supplier_share_bp": suppliers[0]["value_share_bp"] if suppliers else None,
+        "top_three_supplier_share_bp": ratio_bp_or_none(
             sum(int(str(r["value_cents"])) for r in suppliers[:3]), total
         ),
-        cheapest_loads=sorted(
+        "cheapest_loads": sorted(
             str(e.load["code"]) for e in entries if prices and e.price == min(prices)
         ),
-        priciest_loads=sorted(
+        "priciest_loads": sorted(
             str(e.load["code"]) for e in entries if prices and e.price == max(prices)
         ),
-        price_spread_cents_per_litre=(max(prices) - min(prices)) if prices else None,
-        plus_100bp_fat_delta_cents=_scenario(entries, 100, 0),
-        plus_100bp_protein_delta_cents=_scenario(entries, 0, 100),
-        contracts=_contracts(store, entries, total, start, end),
-        value_vs_previous={
+        "price_spread_cents_per_litre": (max(prices) - min(prices)) if prices else None,
+        "plus_100bp_fat_delta_cents": _scenario(entries, 100, 0),
+        "plus_100bp_protein_delta_cents": _scenario(entries, 0, 100),
+        "contracts": _contracts(store, entries, total, start, end),
+        "value_vs_previous": {
             "current": total,
             "previous": prev_head["value_cents"],
             "delta": total - int(str(prev_head["value_cents"])),
@@ -292,6 +292,7 @@ def payment_tier_report(store: Store, period: str) -> dict[str, object]:
             "premium_share_bp": head["premium_share_bp"],
             "previous_premium_share_bp": prev_head["premium_share_bp"],
         },
-        quality_penalty_cents=None,
-        transport_cost_cents=None,
-    )
+        "quality_penalty_cents": None,
+        "transport_cost_cents": None,
+    }
+    return analytics_report(period, _TIER_BASIS, {**head, **tier_sections})

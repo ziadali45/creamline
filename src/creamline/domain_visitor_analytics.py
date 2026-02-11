@@ -33,6 +33,25 @@ ATTENDED_TOUR = ("checked_in", "completed")
 RECORDED = ("recorded",)
 
 
+_VISITOR_BASIS = {
+    "attended": "tour checked_in/completed party; tasting attended seats "
+    "via sessions in period (bookings carry no date)",
+    "tasting_conversion": "attended tour party whose trimmed lower-cased "
+    "visitor_name attended a tasting that day; no customer id exists",
+    "revenue_per_visitor": "attended tour+tasting+completed event fees over "
+    "their visitors (guests expected, no headcount); pass proxy excluded",
+    "guide_utilisation_gap": "no assignment duration (90-minute convention) "
+    "and no guide roster/available hours; assigned exact, utilisation None",
+    "feedback": "recorded feedback by source; no booking link exists",
+    "guide_cost": "assigned minutes x hourly_rate_cents // 60 per guide; "
+    "a retired guide with assignments in period is still costed",
+    "pass_break_even": "ceil(price / median attended tour ticket), None "
+    "without one; expired cohort valid_to in period, not revoked",
+    "incident_rate": "incidents over experience visitors plus pass-visit "
+    "party admitted; per-1000 scaled x100, bp alongside",
+}
+
+
 def _key(name: object, on: object) -> tuple[str, str]:
     """Tasting-conversion match key: trimmed lower-cased name and day."""
     return str(name).strip().lower(), str(on)
@@ -156,26 +175,8 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
     seats_offered = _people(sessions, "seats", ("scheduled", "held"))
     seats_booked = _people(tastings, "seats", ("booked", "attended", "no_show"))
     no_show_visitors = _people(tours, "party_size", ("no_show",))
-    return analytics_report(
-        period,
-        {
-            "attended": "tour checked_in/completed party; tasting attended seats "
-            "via sessions in period (bookings carry no date)",
-            "tasting_conversion": "attended tour party whose trimmed lower-cased "
-            "visitor_name attended a tasting that day; no customer id exists",
-            "revenue_per_visitor": "attended tour+tasting+completed event fees over "
-            "their visitors (guests expected, no headcount); pass proxy excluded",
-            "guide_utilisation_gap": "no assignment duration (90-minute convention) "
-            "and no guide roster/available hours; assigned exact, utilisation None",
-            "feedback": "recorded feedback by source; no booking link exists",
-            "guide_cost": "assigned minutes x hourly_rate_cents // 60 per guide; "
-            "a retired guide with assignments in period is still costed",
-            "pass_break_even": "ceil(price / median attended tour ticket), None "
-            "without one; expired cohort valid_to in period, not revoked",
-            "incident_rate": "incidents over experience visitors plus pass-visit "
-            "party admitted; per-1000 scaled x100, bp alongside",
-        },
-        tours={
+    visitor_sections: dict[str, object] = {
+        "tours": {
             "bookings": len(tours),
             "by_status": count_by(tours, "status"),
             "party_booked": _people(tours, "party_size", (*ATTENDED_TOUR, "booked", "no_show")),
@@ -192,7 +193,7 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
             ),
             "mean_party_tenths": per_of(tour_visitors, len(attended_tours), 10),
         },
-        tastings={
+        "tastings": {
             "sessions": len(sessions),
             "sessions_by_status": count_by(sessions, "status"),
             "seats_offered": seats_offered,
@@ -206,7 +207,7 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
             "sessions_held": count_where(sessions, "status", "held"),
             "mean_seats_attended_tenths": per_of(tasting_visitors, len(sessions), 10),
         },
-        tasting_conversion={
+        "tasting_conversion": {
             "matched_tour_parties": matched,
             "attended_tour_parties": len(attended_tours),
             "conversion_bp": ratio_bp_or_none(matched, len(attended_tours)),
@@ -214,13 +215,13 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
                 tasting_visitors, tour_visitors
             ),
         },
-        events={
+        "events": {
             "by_status": count_by(events, "status"),
             "completed_guests": event_guests,
             "completed_revenue_cents": event_revenue,
             "confirmed_pipeline_cents": _people(events, "hire_fee_cents", ("confirmed",)),
         },
-        revenue={
+        "revenue": {
             "experience_revenue_cents": revenue,
             "experience_visitors": experience_visitors,
             "revenue_per_visitor_cents": per_of(revenue, experience_visitors),
@@ -233,7 +234,7 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
                 if str(row["valid_from"]).startswith(period) and row["status"] != "revoked"
             ),
         },
-        guides={
+        "guides": {
             "rows": guide_rows,
             "assignments": len(assignments),
             "guides_with_assignments": len(guide_rows),
@@ -251,14 +252,14 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
                 and code not in {str(row["guide"]) for row in guide_rows}
             ),
         },
-        feedback={
+        "feedback": {
             "overall": _feedback_cell(feedback),
             "by_source": {
                 source: _feedback_cell(rows)
                 for source, rows in sorted(grouped_by(feedback, "source").items())
             },
         },
-        season_passes={
+        "season_passes": {
             "reference_ticket_cents": reference_ticket,
             "expired_in_period": len(pass_rows),
             "below_break_even": len(below),
@@ -273,7 +274,7 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
             "active_passes": count_where(passes, "status", "active"),
             "period_distinct_passes": distinct_of(pass_visits, "season_pass"),
         },
-        incidents={
+        "incidents": {
             "count": len(incidents),
             "by_kind": count_by(incidents, "kind"),
             "by_severity": count_by(incidents, "severity"),
@@ -285,4 +286,5 @@ def visitor_funnel_report(store: Store, period: str) -> dict[str, object]:
             "per_1000_visitors_x100": per_of(len(incidents) * 100_000, denominator),
             "bp_of_visitors": ratio_bp_or_none(len(incidents), denominator),
         },
-    )
+    }
+    return analytics_report(period, _VISITOR_BASIS, visitor_sections)

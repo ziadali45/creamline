@@ -250,18 +250,17 @@ def box_margin_report(store: Store, period: str) -> _Row:
     packed = sum(int_value(w["packed_boxes"]) for w in waves)
     completed = count_where(assigned, "status", ("packed", "shipped"))
     worst = sorted(valued, key=lambda f: (int_value(f["margin_cents"]), str(f["code"])))[:5]
-    return period_report(
-        period,
-        boxes=len(figures),
-        by_plan=[
+    box_margin_report_figures: dict[str, object] = {
+        "boxes": len(figures),
+        "by_plan": [
             _plan_row(plan, group, plan_credit.get(plan, 0)) for plan, group in by_plan.items()
         ],
-        margin_distribution={
+        "margin_distribution": {
             **distribution(margins),
             "q1": median_of(margins[:half]) if half else (margins[0] if margins else None),
             "q3": median_of(margins[-half:]) if half else (margins[0] if margins else None),
         },
-        worst_margin_boxes=[
+        "worst_margin_boxes": [
             {
                 **pick(f, "code", "plan", "revenue_cents", "content_value_cents"),
                 **pick(f, "margin_cents", "substitution_delta_cents"),
@@ -269,24 +268,25 @@ def box_margin_report(store: Store, period: str) -> _Row:
             }
             for f in worst
         ],
-        substitution_swaps=sum(len(swaps.get(str(b["code"]), [])) for b in boxes),
-        substitution_delta_cents=sum(int_value(f["substitution_delta_cents"]) for f in figures),
-        unvalued_substitution_swaps=sum(int_value(f["unvalued_substitutions"]) for f in figures),
-        credit_redeemed_cents=credited,
-        credit_per_box_cents=credited // len(figures) if figures else 0,
-        credit_without_period_box_cents=credited
+        "substitution_swaps": sum(len(swaps.get(str(b["code"]), [])) for b in boxes),
+        "substitution_delta_cents": sum(int_value(f["substitution_delta_cents"]) for f in figures),
+        "unvalued_substitution_swaps": sum(int_value(f["unvalued_substitutions"]) for f in figures),
+        "credit_redeemed_cents": credited,
+        "credit_per_box_cents": credited // len(figures) if figures else 0,
+        "credit_without_period_box_cents": credited
         - sum(cents for plan, cents in plan_credit.items() if plan in by_plan),
-        gift_boxes_claimed=gift_claimed,
-        gift_share_bp=_bp(gift_claimed, gift_claimed + len(figures)),
-        waves=len(waves),
-        wave_packed_boxes=packed,
-        packed_boxes_per_wave_tenths=packed * 10 // len(waves) if waves else 0,
-        wave_assignments=len(assigned),
-        wave_assignment_completion_bp=_bp(completed, len(assigned)),
-        wave_held_assignments=count_where(assigned, "status", "held"),
-        wave_cost_per_box_cents=None,
-        wave_cost_basis="fulfilment_wave carries no cost or labour fields",
-        boxes_not_fully_valued=len(figures) - len(valued),
-        unvalued_units=sum(int_value(f["unvalued_units"]) for f in figures),
-        content_value_basis="no cost field: lot unit_price_cents, else subscription price_entry",
-    )
+        "gift_boxes_claimed": gift_claimed,
+        "gift_share_bp": _bp(gift_claimed, gift_claimed + len(figures)),
+        "waves": len(waves),
+        "wave_packed_boxes": packed,
+        "packed_boxes_per_wave_tenths": packed * 10 // len(waves) if waves else 0,
+        "wave_assignments": len(assigned),
+        "wave_assignment_completion_bp": _bp(completed, len(assigned)),
+        "wave_held_assignments": count_where(assigned, "status", "held"),
+        "wave_cost_per_box_cents": None,
+        "wave_cost_basis": "fulfilment_wave carries no cost or labour fields",
+        "boxes_not_fully_valued": len(figures) - len(valued),
+        "unvalued_units": sum(int_value(f["unvalued_units"]) for f in figures),
+        "content_value_basis": "no cost field: lot unit_price_cents, else subscription price_entry",
+    }
+    return period_report(period, **box_margin_report_figures)

@@ -44,6 +44,18 @@ STALE_AFTER_DAYS = 180
 _STRUCK = ("published", "superseded")
 
 
+_RECIPE_BASIS = {
+    "cohort": "latest struck (published/superseded) costing per recipe "
+    "costed in period vs latest struck before period; drafts apart",
+    "per_kg": "previous and current both at today's target_yield_bp "
+    "(no yield history on the recipe); movement is cost-only",
+    "trial_yield": "verified trials dated on/before period end; "
+    "None when a recipe has none, target never substituted",
+    "volume": "costing carries no milk volume, so no money-weighted period impact is stated",
+    "stale": f"published costing older than {STALE_AFTER_DAYS} days at period end",
+}
+
+
 def _component_rows(
     current: Record, previous: Record | None, current_total: int, previous_total: int | None
 ) -> list[dict[str, object]]:
@@ -258,38 +270,27 @@ def costing_variance_report(store: Store, period: str) -> dict[str, object]:
         if recipe["status"] == "active" and code not in published_by_recipe
     )
     ranked = sorted(comparable, key=lambda row: int(str(row["delta_bp"])))
-    return analytics_report(
-        period,
-        {
-            "cohort": "latest struck (published/superseded) costing per recipe "
-            "costed in period vs latest struck before period; drafts apart",
-            "per_kg": "previous and current both at today's target_yield_bp "
-            "(no yield history on the recipe); movement is cost-only",
-            "trial_yield": "verified trials dated on/before period end; "
-            "None when a recipe has none, target never substituted",
-            "volume": "costing carries no milk volume, so no money-weighted "
-            "period impact is stated",
-            "stale": f"published costing older than {STALE_AFTER_DAYS} days at period end",
-        },
-        recipes=rows,
-        recipes_recosted=len(rows),
-        comparable_recipes=len(comparable),
-        first_costings=count_where(rows, "direction", "first"),
-        increases=count_where(rows, "direction", "up"),
-        decreases=count_where(rows, "direction", "down"),
-        flat=count_where(rows, "direction", "flat"),
-        delta_bp_distribution=distribution(int(str(row["delta_bp"])) for row in comparable),
-        component_totals=component_totals,
-        previous_totals_cents_per_100l=previous_totals,
-        biggest_increase=(
+    recipe_sections: dict[str, object] = {
+        "recipes": rows,
+        "recipes_recosted": len(rows),
+        "comparable_recipes": len(comparable),
+        "first_costings": count_where(rows, "direction", "first"),
+        "increases": count_where(rows, "direction", "up"),
+        "decreases": count_where(rows, "direction", "down"),
+        "flat": count_where(rows, "direction", "flat"),
+        "delta_bp_distribution": distribution(int(str(row["delta_bp"])) for row in comparable),
+        "component_totals": component_totals,
+        "previous_totals_cents_per_100l": previous_totals,
+        "biggest_increase": (
             {"recipe": ranked[-1]["recipe"], "delta_bp": ranked[-1]["delta_bp"]} if ranked else None
         ),
-        biggest_decrease=(
+        "biggest_decrease": (
             {"recipe": ranked[0]["recipe"], "delta_bp": ranked[0]["delta_bp"]} if ranked else None
         ),
-        by_style=_style_rows(rows),
-        draft_costings_in_period=drafts,
-        stale_published_costings=stale,
-        stale_after_days=STALE_AFTER_DAYS,
-        active_recipes_without_published_costing=unpriced_active,
-    )
+        "by_style": _style_rows(rows),
+        "draft_costings_in_period": drafts,
+        "stale_published_costings": stale,
+        "stale_after_days": STALE_AFTER_DAYS,
+        "active_recipes_without_published_costing": unpriced_active,
+    }
+    return analytics_report(period, _RECIPE_BASIS, recipe_sections)

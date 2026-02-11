@@ -46,6 +46,13 @@ _BASIS = {
 _HAND_SOURCES = ("manual", "correction")
 
 
+_JOURNAL_GAPS = {
+    "approval_lag_days": None,
+    "approver_concentration": None,
+    "account_type_mix": None,
+}
+
+
 def _values(entries: list[Record], grouped: dict[str, list[Record]]) -> dict[str, int]:
     return {str(e["code"]): line_totals(grouped[str(e["code"])])[0] for e in entries}
 
@@ -213,13 +220,4 @@ def journal_analytics_report(store: Store, period: str) -> dict[str, object]:
         "backlog": _backlog_figures(backlog, grouped, period),
         "previous": _previous_figures(store, period, _headline(posted, grouped)),
     }
-    return analytics_report(
-        period,
-        _BASIS,
-        journal_sections,
-        gaps={
-            "approval_lag_days": None,
-            "approver_concentration": None,
-            "account_type_mix": None,
-        },
-    )
+    return analytics_report(period, _BASIS, journal_sections, gaps=dict(_JOURNAL_GAPS))

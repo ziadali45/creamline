@@ -45,6 +45,14 @@ _BASIS = {
 }
 
 
+_RECONCILIATION_GAPS = {
+    "item_cleared_lag_days": None,
+    "vat_taxable_base_cents": None,
+    "close_reopen_count": None,
+    "reconciliation_reviewer": None,
+}
+
+
 def _largest(totals: dict[str, int], whole: int) -> dict[str, object] | None:
     if not totals:
         return None
@@ -288,13 +296,5 @@ def reconciliation_analytics_report(store: Store, period: str) -> dict[str, obje
         "period_close": _close_figures(store, period, end),
     }
     return analytics_report(
-        period,
-        _BASIS,
-        reconciliation_sections,
-        gaps={
-            "item_cleared_lag_days": None,
-            "vat_taxable_base_cents": None,
-            "close_reopen_count": None,
-            "reconciliation_reviewer": None,
-        },
+        period, _BASIS, reconciliation_sections, gaps=dict(_RECONCILIATION_GAPS)
     )

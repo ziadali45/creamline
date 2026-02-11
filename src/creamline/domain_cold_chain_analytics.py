@@ -43,6 +43,12 @@ SEVERITY_BANDS = (("minor", 0), ("moderate", 60), ("major", 240), ("severe", 720
 _Read = tuple[str, str, str, int]  # day, clock, code, temperature_mdeg
 
 
+_SEVERITY_BASIS = "peak excess held for whole duration; no time series recorded or claimed"
+
+
+_SEVERITY_BASIS = "logs at midnight + corrected logger readings; drift vs mean log same store/date"
+
+
 def excursion_duration_minutes(record: Mapping[str, object]) -> int | None:
     """Start-to-end minutes across dates, or None when open-ended."""
     started, ended = date_of(record.get("started_on")), date_of(record.get("ended_on"))
@@ -150,32 +156,31 @@ def excursion_severity_report(store: Store, period: str) -> dict[str, object]:
     open_codes = sorted_codes(severity, lambda r: r["duration_minutes"] is None)
     unassessed = sorted_codes(severity, lambda r: r["assessment_code"] is None)
     lags = [int_value(v) for r in severity if (v := r["assessment_lag_days"]) is not None]
-    return analytics_report(
-        period,
-        "peak excess held for whole duration; no time series recorded or claimed",
-        threshold_mdeg=THRESHOLD_MDEG,
-        severity_band_lower_bounds=dict(SEVERITY_BANDS),
-        excursions=ordered_by(severity, "started_on"),
-        excursion_count=len(severity),
-        closed_excursions=len(closed),
-        open_ended_excursions=open_codes,
-        total_degree_minutes=total_of(closed, "degree_minutes"),
-        total_exposure_units=total_of(closed, "exposure_units"),
-        bands=_band_counts(closed),
-        by_store=_ranked(
+    severity_sections: dict[str, object] = {
+        "threshold_mdeg": THRESHOLD_MDEG,
+        "severity_band_lower_bounds": dict(SEVERITY_BANDS),
+        "excursions": ordered_by(severity, "started_on"),
+        "excursion_count": len(severity),
+        "closed_excursions": len(closed),
+        "open_ended_excursions": open_codes,
+        "total_degree_minutes": total_of(closed, "degree_minutes"),
+        "total_exposure_units": total_of(closed, "exposure_units"),
+        "bands": _band_counts(closed),
+        "by_store": _ranked(
             [_store_severity(c, g) for c, g in by_store_groups.items()],
             "total_exposure_units",
             "cold_store",
         ),
-        worst_excursions=_ranked(closed, "exposure_units")[:5],
-        assessment_coverage={
+        "worst_excursions": _ranked(closed, "exposure_units")[:5],
+        "assessment_coverage": {
             "assessed_excursions": assessed,
             "total_excursions": len(severity),
             "coverage_bp": ratio_bp_or_none(assessed, len(severity)),
             "unassessed_excursions": unassessed,
             "lag_days": distribution(lags),
         },
-    )
+    }
+    return analytics_report(period, _SEVERITY_BASIS, severity_sections)
 
 
 def _stability_row(row: Record, readings: list[_Read], src: dict[str, int]) -> dict[str, object]:
@@ -278,19 +283,18 @@ def store_stability_report(store: Store, period: str) -> dict[str, object]:
         for key, group in log_groups.items()
     }
     drift, unmatched_logger, matched_days = _drift(logger_readings, loggers, log_means)
-    return analytics_report(
-        period,
-        "logs at midnight + corrected logger readings; drift vs mean log same store/date",
-        threshold_mdeg=THRESHOLD_MDEG,
-        target_band_mdeg=TARGET_BAND_MDEG,
-        drift_tolerance_mdeg=DRIFT_TOLERANCE_MDEG,
-        stores=store_rows,
-        zero_reading_stores=[str(row["code"]) for row in store_rows if row["readings"] == 0],
-        warm_readings=total_of(store_rows, "warm_readings"),
-        logger_drift=drift,
-        drift_flagged_loggers=[str(row["logger"]) for row in drift if row["drift_flagged"]],
-        unmatched_logger_readings=unmatched_logger,
-        unmatched_temperature_logs=sum(
+    severity_sections: dict[str, object] = {
+        "threshold_mdeg": THRESHOLD_MDEG,
+        "target_band_mdeg": TARGET_BAND_MDEG,
+        "drift_tolerance_mdeg": DRIFT_TOLERANCE_MDEG,
+        "stores": store_rows,
+        "zero_reading_stores": [str(row["code"]) for row in store_rows if row["readings"] == 0],
+        "warm_readings": total_of(store_rows, "warm_readings"),
+        "logger_drift": drift,
+        "drift_flagged_loggers": [str(row["logger"]) for row in drift if row["drift_flagged"]],
+        "unmatched_logger_readings": unmatched_logger,
+        "unmatched_temperature_logs": sum(
             1 for row in logs if (str(row["cold_store"]), str(row["logged_on"])) not in matched_days
         ),
-    )
+    }
+    return analytics_report(period, _SEVERITY_BASIS, severity_sections)

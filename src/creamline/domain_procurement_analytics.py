@@ -45,6 +45,16 @@ from creamline.units import int_field, mean_of, period_bounds, ratio_bp
 QUALITY_KINDS = ("quality", "damaged")
 
 
+_PROCUREMENT_BASIS = {
+    "cohort": "approved/received orders ordered in period, receipts whenever recorded",
+    "otif": "in-full and last receipt on/before expected_on; no date, no denominator",
+    "price_variance": "contract item equals description, window covers ordered_on",
+    "quality": "quality/damaged claims over spend; no rejection entity exists",
+    "tender": "bids submitted in period; win is a currently awarded bid",
+    "agreement_utilisation": "lifetime in-window spend over committed minimum",
+}
+
+
 def _price_variance(facts: list[LineFact], prices: dict[str, list[Record]]) -> dict[str, object]:
     priced = [(fact, contract_price_for(fact, prices)) for fact in facts]
     matched = [(fact, price) for fact, price in priced if price is not None]
@@ -239,34 +249,25 @@ def supplier_scorecard_report(store: Store, period: str) -> dict[str, object]:
         ),
         key=lambda f: (str(f.expected_on), f.code),
     )
-    return analytics_report(
-        period,
-        {
-            "cohort": "approved/received orders ordered in period, receipts whenever recorded",
-            "otif": "in-full and last receipt on/before expected_on; no date, no denominator",
-            "price_variance": "contract item equals description, window covers ordered_on",
-            "quality": "quality/damaged claims over spend; no rejection entity exists",
-            "tender": "bids submitted in period; win is a currently awarded bid",
-            "agreement_utilisation": "lifetime in-window spend over committed minimum",
-        },
-        orders=len(cohort),
-        lines=len(facts),
-        excluded_orders=len(excluded),
-        excluded_by_status={
+    procurement_sections: dict[str, object] = {
+        "orders": len(cohort),
+        "lines": len(facts),
+        "excluded_orders": len(excluded),
+        "excluded_by_status": {
             status: sum(1 for r in excluded if r["status"] == status)
             for status in sorted({str(r["status"]) for r in excluded})
         },
-        total_spend_cents=total_spend,
-        vendors=rows,
-        vendor_count=len(rows),
-        top1_share_bp=ratio_bp_or_none(shares[0] if shares else 0, total_spend),
-        top3_share_bp=ratio_bp_or_none(sum(shares[:3]), total_spend),
-        concentration_hhi_bp=(
+        "total_spend_cents": total_spend,
+        "vendors": rows,
+        "vendor_count": len(rows),
+        "top1_share_bp": ratio_bp_or_none(shares[0] if shares else 0, total_spend),
+        "top3_share_bp": ratio_bp_or_none(sum(shares[:3]), total_spend),
+        "concentration_hhi_bp": (
             sum(s * s for s in shares) * 10000 // (total_spend**2) if total_spend else None
         ),
-        otif_bp=ratio_bp_or_none(sum(1 for f in judged if f.otif), len(judged)),
-        no_expected_date_lines=[f.code for f in facts if f.expected_on is None],
-        worst_late_lines=[
+        "otif_bp": ratio_bp_or_none(sum(1 for f in judged if f.otif), len(judged)),
+        "no_expected_date_lines": [f.code for f in facts if f.expected_on is None],
+        "worst_late_lines": [
             {
                 "line": f.code,
                 "order": f.order,
@@ -279,7 +280,7 @@ def supplier_scorecard_report(store: Store, period: str) -> dict[str, object]:
             }
             for f in late[:10]
         ],
-        overdue_incomplete_lines=[
+        "overdue_incomplete_lines": [
             {
                 "line": f.code,
                 "order": f.order,
@@ -292,4 +293,5 @@ def supplier_scorecard_report(store: Store, period: str) -> dict[str, object]:
             }
             for f in overdue
         ],
-    )
+    }
+    return analytics_report(period, _PROCUREMENT_BASIS, procurement_sections)
