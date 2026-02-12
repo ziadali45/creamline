@@ -137,14 +137,14 @@ def reservation_register(store: Store, today: date) -> dict[str, object]:
         for row in sorted(held, key=lambda row: str(row["collect_by"]))
     ]
     expired = [row for row in store.all_records("wheel_reservation") if row["status"] == "expired"]
-    return as_of_report(
-        today,
-        held=len(rows),
-        overdue=sum(1 for row in rows if int(str(row["days_left"])) < 0),
-        deposits_held_cents=sum(int(str(row["deposit_cents"])) for row in rows),
-        deposits_on_expired_cents=sum(int_field(row, "deposit_cents") for row in expired),
-        register=rows,
-    )
+    reservation_register_figures: dict[str, object] = {
+        "held": len(rows),
+        "overdue": sum(1 for row in rows if int(str(row["days_left"])) < 0),
+        "deposits_held_cents": sum(int(str(row["deposit_cents"])) for row in rows),
+        "deposits_on_expired_cents": sum(int_field(row, "deposit_cents") for row in expired),
+        "register": rows,
+    }
+    return as_of_report(today, **reservation_register_figures)
 
 
 def _excursion_row(row: Record, room: Record | None) -> dict[str, object]:

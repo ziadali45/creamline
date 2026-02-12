@@ -62,16 +62,16 @@ def ageing_report(store: Store, today: date) -> dict[str, object]:
     customer_rows = ranked_by(customer_rows, "overdue_cents")
     total = sum(buckets.values())
     overdue = total - buckets["current_cents"]
-    return as_of_report(
-        today,
+    ageing_report_figures: dict[str, object] = {
         **buckets,
-        total_cents=total,
-        overdue_cents=overdue,
-        overdue_bp=ratio_bp_or_none(overdue, total) or 0,
-        open_invoices=open_count,
-        customers_with_balance=len(customer_rows),
-        by_customer=customer_rows,
-    )
+        "total_cents": total,
+        "overdue_cents": overdue,
+        "overdue_bp": ratio_bp_or_none(overdue, total) or 0,
+        "open_invoices": open_count,
+        "customers_with_balance": len(customer_rows),
+        "by_customer": customer_rows,
+    }
+    return as_of_report(today, **ageing_report_figures)
 
 
 def collections_report(store: Store, period: str) -> dict[str, object]:
@@ -133,12 +133,12 @@ def credit_holds_report(store: Store, today: date) -> dict[str, object]:
         _hold_row(hold, overdue_by_customer.get(str(hold["customer"]), []), today)
         for hold in sorted(holds, key=lambda row: str(row["placed_on"]))
     ]
-    return as_of_report(
-        today,
-        active_holds=len(rows),
-        releasable_holds=sum(1 for row in rows if row["releasable"]),
-        holds=rows,
-    )
+    credit_holds_report_figures: dict[str, object] = {
+        "active_holds": len(rows),
+        "releasable_holds": sum(1 for row in rows if row["releasable"]),
+        "holds": rows,
+    }
+    return as_of_report(today, **credit_holds_report_figures)
 
 
 def _snapshot_row(row: Record) -> dict[str, object]:

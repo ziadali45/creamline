@@ -222,17 +222,16 @@ def affinage_forecast_report(store: Store, today: date) -> dict[str, object]:
         for room, rows in tasks_by_room.items()
     ]
     task_rows.sort(key=lambda row: (-int(str(row["overdue_tasks"])), str(row["room"])))
-    return as_of_report(
-        today,
-        aging_wheels=sum(1 for w in wheels if w.status == "aging"),
-        ready_wheels=ready_now,
-        excluded_wheels_by_status=count_by(
+    affinage_forecast_report_figures: dict[str, object] = {
+        "aging_wheels": sum(1 for w in wheels if w.status == "aging"),
+        "ready_wheels": ready_now,
+        "excluded_wheels_by_status": count_by(
             (row for row in all_wheels if row["status"] not in ("aging", "ready")), "status"
         ),
-        age_buckets=_buckets(wheels),
+        "age_buckets": _buckets(wheels),
         **_window_fields(wheels, today),
-        overdue_aging_count=len(overdue),
-        overdue_aging=[
+        "overdue_aging_count": len(overdue),
+        "overdue_aging": [
             {
                 "wheel": w.code,
                 "style": w.style,
@@ -245,13 +244,13 @@ def affinage_forecast_report(store: Store, today: date) -> dict[str, object]:
             }
             for w in overdue
         ],
-        unknown_rate_count=len(unknown),
-        unknown_rate_wheels=sorted(unknown),
-        by_style=[
+        "unknown_rate_count": len(unknown),
+        "unknown_rate_wheels": sorted(unknown),
+        "by_style": [
             _style_row(style, rows, plans.get(style), today)
             for style, rows in sorted(by_style.items())
         ],
-        reservations={
+        "reservations": {
             "held": len(held),
             "due_within_30_days": sum(
                 1 for row in held if (date_of(row["collect_by"]) or today) <= horizon
@@ -267,6 +266,7 @@ def affinage_forecast_report(store: Store, today: date) -> dict[str, object]:
             ),
             "deposits_held_cents": total_of(held, "deposit_cents"),
         },
-        overdue_tasks=len(overdue_tasks),
-        overdue_tasks_by_room=task_rows,
-    )
+        "overdue_tasks": len(overdue_tasks),
+        "overdue_tasks_by_room": task_rows,
+    }
+    return as_of_report(today, **affinage_forecast_report_figures)

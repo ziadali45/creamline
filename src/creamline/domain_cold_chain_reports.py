@@ -54,17 +54,17 @@ def logger_health(store: Store, today: date) -> dict[str, object]:
     loggers = store.all_records("temperature_logger")
     rows = [_logger_row(row, latest.get(str(row["code"])), today) for row in loggers]
     live = [row for row in rows if row["status"] != "retired"]
-    return as_of_report(
-        today,
-        loggers=sorted_by(rows, "serial"),
-        live_loggers=len(live),
-        calibration_overdue=[row["code"] for row in live if row["calibration_overdue"]],
-        due_within_30_days=[
+    logger_health_figures: dict[str, object] = {
+        "loggers": sorted_by(rows, "serial"),
+        "live_loggers": len(live),
+        "calibration_overdue": [row["code"] for row in live if row["calibration_overdue"]],
+        "due_within_30_days": [
             row["code"] for row in live if 0 <= int(str(row["days_to_calibration_due"])) <= 30
         ],
-        silent_loggers=[row["code"] for row in live if row["latest_reading"] is None],
-        warm_readings=warm_readings,
-    )
+        "silent_loggers": [row["code"] for row in live if row["latest_reading"] is None],
+        "warm_readings": warm_readings,
+    }
+    return as_of_report(today, **logger_health_figures)
 
 
 def reading_compliance(store: Store, period: str) -> dict[str, object]:
@@ -141,20 +141,20 @@ def assessment_register(store: Store, today: date) -> dict[str, object]:
         for code, row in excursions.items()
         if row["status"] == "open" and code not in assessed_excursions
     ]
-    return as_of_report(
-        today,
-        assessments=sorted_by(rows, "assessed_on"),
-        by_disposition=count_by(rows, "product_disposition"),
-        by_status=count_by(rows, "status"),
-        product_at_risk_grams=sum(int(str(row["product_at_risk_grams"])) for row in rows),
-        destroy_grams=sum(
+    assessment_register_figures: dict[str, object] = {
+        "assessments": sorted_by(rows, "assessed_on"),
+        "by_disposition": count_by(rows, "product_disposition"),
+        "by_status": count_by(rows, "status"),
+        "product_at_risk_grams": sum(int(str(row["product_at_risk_grams"])) for row in rows),
+        "destroy_grams": sum(
             int(str(row["product_at_risk_grams"]))
             for row in rows
             if row["product_disposition"] == "destroy"
         ),
-        open_excursions_without_assessment=sorted(open_excursions),
-        awaiting_approval=count_where(rows, "status", "draft"),
-    )
+        "open_excursions_without_assessment": sorted(open_excursions),
+        "awaiting_approval": count_where(rows, "status", "draft"),
+    }
+    return as_of_report(today, **assessment_register_figures)
 
 
 def vehicle_check_report(store: Store, period: str) -> dict[str, object]:

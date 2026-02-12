@@ -138,15 +138,15 @@ def alarm_register(store: Store, today: date) -> dict[str, object]:
     open_rows = [row for row in rows if row["status"] != "cleared"]
     open_by_severity = count_by(open_rows, "severity")
     open_by_status = count_by(open_rows, "status")
-    return as_of_report(
-        today,
-        alarms=rows,
-        open_count=len(open_rows),
-        critical_open=open_by_severity.get("critical", 0),
-        escalated=open_by_status.get("escalated", 0),
-        by_type=count_by(rows, "alarm_type"),
-        oldest_open_age_days=max((int(str(row["age_days"])) for row in open_rows), default=0),
-    )
+    alarm_register_figures: dict[str, object] = {
+        "alarms": rows,
+        "open_count": len(open_rows),
+        "critical_open": open_by_severity.get("critical", 0),
+        "escalated": open_by_status.get("escalated", 0),
+        "by_type": count_by(rows, "alarm_type"),
+        "oldest_open_age_days": max((int(str(row["age_days"])) for row in open_rows), default=0),
+    }
+    return as_of_report(today, **alarm_register_figures)
 
 
 def _stock_check_row(row: Record, lots: dict[str, Record]) -> dict[str, object]:
@@ -237,14 +237,14 @@ def recipe_register(store: Store, today: date) -> dict[str, object]:
     }
     active = store.all_records("cip_recipe", filters={"status": "active"})
     rows = [_recipe_row(row, latest) for row in active]
-    return as_of_report(
-        today,
-        recipes=sorted_by(rows, "circuit"),
-        active_recipes=len(rows),
-        unvalidated=[row["code"] for row in rows if not row["validated"]],
-        latest_failed=[
+    recipe_register_figures: dict[str, object] = {
+        "recipes": sorted_by(rows, "circuit"),
+        "active_recipes": len(rows),
+        "unvalidated": [row["code"] for row in rows if not row["validated"]],
+        "latest_failed": [
             row["code"]
             for row in rows
             if isinstance(row["latest_validation"], dict) and not row["latest_validation"]["passed"]
         ],
-    )
+    }
+    return as_of_report(today, **recipe_register_figures)

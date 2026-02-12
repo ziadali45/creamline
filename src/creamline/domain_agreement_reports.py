@@ -83,14 +83,14 @@ def agreement_register(store: Store, today: date) -> dict[str, object]:
         )
         for agreement in sorted(agreements, key=lambda row: str(row["ends_on"]))
     ]
-    return as_of_report(
-        today,
-        active_agreements=len(rows),
-        total_spend_cents=sum(int(str(row["spend_cents"])) for row in rows),
-        total_rebate_cents=sum(int(str(row["rebate_accrued_cents"])) for row in rows),
-        expiring_inside_notice=sum(1 for row in rows if row["expiry_inside_notice"]),
-        register=rows,
-    )
+    agreement_register_figures: dict[str, object] = {
+        "active_agreements": len(rows),
+        "total_spend_cents": sum(int(str(row["spend_cents"])) for row in rows),
+        "total_rebate_cents": sum(int(str(row["rebate_accrued_cents"])) for row in rows),
+        "expiring_inside_notice": sum(1 for row in rows if row["expiry_inside_notice"]),
+        "register": rows,
+    }
+    return as_of_report(today, **agreement_register_figures)
 
 
 def _tender_row(tender: Record, tender_bids: list[Record]) -> dict[str, object]:
@@ -166,11 +166,11 @@ def vendor_audit_report(store: Store, today: date) -> dict[str, object]:
     latest = latest_by(audits, "vendor", "audited_on")
     vendors = records_by_code(store, "vendor")
     rows = [_vendor_audit_row(code, latest.get(code), today) for code in sorted(vendors)]
-    return as_of_report(
-        today,
-        vendors=len(rows),
-        never_audited=sum(1 for row in rows if not row["audited"]),
-        weak=sum(1 for row in rows if row.get("weak")),
-        overdue=sum(1 for row in rows if row["overdue"]),
-        register=rows,
-    )
+    vendor_audit_report_figures: dict[str, object] = {
+        "vendors": len(rows),
+        "never_audited": sum(1 for row in rows if not row["audited"]),
+        "weak": sum(1 for row in rows if row.get("weak")),
+        "overdue": sum(1 for row in rows if row["overdue"]),
+        "register": rows,
+    }
+    return as_of_report(today, **vendor_audit_report_figures)

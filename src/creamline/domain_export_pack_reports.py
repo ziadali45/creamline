@@ -152,13 +152,13 @@ def export_readiness(store: Store, today: date) -> dict[str, object]:
         _readiness_row(consignment, packs_by_consignment, inspections, triggered_by_pack)
         for consignment in sorted(consignments, key=lambda row: str(row["code"]))
     ]
-    return as_of_report(
-        today,
-        prepared_consignments=len(rows),
-        ready_consignments=sum(1 for row in rows if row["ready"]),
-        blocked_consignments=sum(1 for row in rows if not row["ready"]),
-        consignments=rows,
-    )
+    export_readiness_figures: dict[str, object] = {
+        "prepared_consignments": len(rows),
+        "ready_consignments": sum(1 for row in rows if row["ready"]),
+        "blocked_consignments": sum(1 for row in rows if not row["ready"]),
+        "consignments": rows,
+    }
+    return as_of_report(today, **export_readiness_figures)
 
 
 def pack_register(store: Store, period: str) -> dict[str, object]:

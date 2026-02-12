@@ -234,9 +234,8 @@ def spill_register(store: Store, today: date) -> dict[str, object]:
     spills = store.all_records("chemical_spill")
     open_spills = [s for s in spills if s["status"] in ("reported", "contained")]
     by_substance = sum_by(spills, "substance", "volume_ml")
-    return as_of_report(
-        today,
-        open_spills=[
+    spill_register_figures: dict[str, object] = {
+        "open_spills": [
             pick(
                 s,
                 "code",
@@ -250,12 +249,13 @@ def spill_register(store: Store, today: date) -> dict[str, object]:
             )
             for s in sorted(open_spills, key=lambda s: str(s["occurred_on"]))
         ],
-        open_count=len(open_spills),
-        awaiting_authority_notification=sum(
+        "open_count": len(open_spills),
+        "awaiting_authority_notification": sum(
             1 for s in open_spills if s["reached_drain"] and not s["authority_notified"]
         ),
-        closed_count=count_where(spills, "status", "closed"),
-        total_volume_ml=sum(int(s["volume_ml"] or 0) for s in spills),
-        volume_by_substance_ml=by_substance,
-        cleanup_cost_cents=sum(int(s["cleanup_cost_cents"] or 0) for s in spills),
-    )
+        "closed_count": count_where(spills, "status", "closed"),
+        "total_volume_ml": sum(int(s["volume_ml"] or 0) for s in spills),
+        "volume_by_substance_ml": by_substance,
+        "cleanup_cost_cents": sum(int(s["cleanup_cost_cents"] or 0) for s in spills),
+    }
+    return as_of_report(today, **spill_register_figures)

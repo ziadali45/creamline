@@ -121,14 +121,14 @@ def preference_register(store: Store, today: date) -> dict[str, object]:
     preferences = store.all_records("member_preference", filters={"status": "active"})
     rows = [_preference_row(row, subscriptions) for row in preferences]
     members = {str(row["subscription"]) for row in rows}
-    return as_of_report(
-        today,
-        preferences=sorted_by(rows, "preference_type"),
-        by_type=count_by(rows, "preference_type"),
-        members_with_preferences=len(members),
-        active_subscriptions=count_where(subscriptions.values(), "status", "active"),
-        preferences_on_paused=count_where(rows, "subscription_status", "paused"),
-    )
+    preference_register_figures: dict[str, object] = {
+        "preferences": sorted_by(rows, "preference_type"),
+        "by_type": count_by(rows, "preference_type"),
+        "members_with_preferences": len(members),
+        "active_subscriptions": count_where(subscriptions.values(), "status", "active"),
+        "preferences_on_paused": count_where(rows, "subscription_status", "paused"),
+    }
+    return as_of_report(today, **preference_register_figures)
 
 
 def churn_report(store: Store, period: str) -> dict[str, object]:

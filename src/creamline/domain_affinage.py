@@ -236,14 +236,14 @@ def defect_register(store: Store, today: date) -> dict[str, object]:
     defects = [d for d in store.all_records("rind_defect") if d["status"] in ("open", "treated")]
     rows = [_defect_row(defect, today) for defect in defects]
     rows.sort(key=lambda row: (-int(str(row["age_days"])), str(row["code"])))
-    return as_of_report(
-        today,
-        unresolved=rows,
-        unresolved_count=len(rows),
-        by_severity=count_by(defects, "severity"),
-        by_type=count_by(defects, "defect_type"),
-        critical_open=[row["code"] for row in rows if row["severity"] == "critical"],
-    )
+    defect_register_figures: dict[str, object] = {
+        "unresolved": rows,
+        "unresolved_count": len(rows),
+        "by_severity": count_by(defects, "severity"),
+        "by_type": count_by(defects, "defect_type"),
+        "critical_open": [row["code"] for row in rows if row["severity"] == "critical"],
+    }
+    return as_of_report(today, **defect_register_figures)
 
 
 def wheel_weight_curve(store: Store, wheel_code: str) -> dict[str, object]:

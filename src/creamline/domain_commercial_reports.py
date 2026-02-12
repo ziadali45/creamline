@@ -50,16 +50,16 @@ def discount_register(store: Store, today: date) -> dict[str, object]:
     active = store.all_records("discount_agreement", filters={"status": "active"})
     rows = [_discount_row(row, today) for row in active]
     rows.sort(key=lambda row: (str(row["ends_on"]), str(row["code"])))
-    return as_of_report(
-        today,
-        agreements=rows,
-        active_agreements=len(rows),
-        live_today=sum(1 for row in rows if row["live_today"]),
-        expiring_within_30d=sum(1 for row in rows if 0 <= int(str(row["days_left"])) <= 30),
-        expired_but_active=sum(1 for row in rows if int(str(row["days_left"])) < 0),
-        deepest_discount_bp=max((int(str(row["discount_bp"])) for row in rows), default=0),
-        customers_covered=distinct_of(rows, "customer"),
-    )
+    discount_register_figures: dict[str, object] = {
+        "agreements": rows,
+        "active_agreements": len(rows),
+        "live_today": sum(1 for row in rows if row["live_today"]),
+        "expiring_within_30d": sum(1 for row in rows if 0 <= int(str(row["days_left"])) <= 30),
+        "expired_but_active": sum(1 for row in rows if int(str(row["days_left"])) < 0),
+        "deepest_discount_bp": max((int(str(row["discount_bp"])) for row in rows), default=0),
+        "customers_covered": distinct_of(rows, "customer"),
+    }
+    return as_of_report(today, **discount_register_figures)
 
 
 def _price_change_row(row: Record, today: date) -> dict[str, object]:
@@ -190,19 +190,19 @@ def credit_exposure(store: Store, today: date) -> dict[str, object]:
     rows = [_credit_row(terms, owed, overdue) for terms in active_terms]
     rows.sort(key=lambda row: (-int(str(row["owed_cents"])), str(row["customer"])))
     governed = {str(row["customer"]) for row in rows}
-    return as_of_report(
-        today,
-        customers=rows,
-        active_terms=len(rows),
-        total_owed_cents=sum(int(str(row["owed_cents"])) for row in rows),
-        total_overdue_cents=sum(int(str(row["overdue_cents"])) for row in rows),
-        over_limit_customers=[str(row["customer"]) for row in rows if row["over_limit"]],
-        customers_without_terms=sorted(
+    credit_exposure_figures: dict[str, object] = {
+        "customers": rows,
+        "active_terms": len(rows),
+        "total_owed_cents": sum(int(str(row["owed_cents"])) for row in rows),
+        "total_overdue_cents": sum(int(str(row["overdue_cents"])) for row in rows),
+        "over_limit_customers": [str(row["customer"]) for row in rows if row["over_limit"]],
+        "customers_without_terms": sorted(
             str(c["code"])
             for c in store.all_records("customer")
             if c["status"] == "active" and str(c["code"]) not in governed
         ),
-        owed_without_terms_cents=sum(
+        "owed_without_terms_cents": sum(
             balance for customer, balance in owed.items() if customer not in governed
         ),
-    )
+    }
+    return as_of_report(today, **credit_exposure_figures)

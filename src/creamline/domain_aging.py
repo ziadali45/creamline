@@ -236,12 +236,12 @@ def aging_inventory(store: Store, today: date) -> dict[str, object]:
             held, lambda wheel: str(wheel["style"] or "unspecified")
         ).items()
     }
-    return as_of_report(
-        today,
-        by_style=bands,
-        total_wheels=len(held),
-        total_weight_grams=sum(weight_of(wheel) for wheel in held),
-    )
+    aging_inventory_figures: dict[str, object] = {
+        "by_style": bands,
+        "total_wheels": len(held),
+        "total_weight_grams": sum(weight_of(wheel) for wheel in held),
+    }
+    return as_of_report(today, **aging_inventory_figures)
 
 
 register(
