@@ -122,14 +122,14 @@ def chemical_stock_report(store: Store, today: date) -> dict[str, object]:
     rows = [_lot_row(lot, drawn.get(str(lot["code"]), 0), today) for lot in lots]
     rows.sort(key=lambda row: (str(row["expires_on"]), str(row["code"])))
     active = [row for row in rows if row["status"] == "active"]
-    return as_of_report(
-        today,
-        lots=rows,
-        lot_count=len(rows),
-        remaining_by_chemical_ml=sum_by(active, "chemical", "remaining_ml"),
-        expiring_soon=[row["code"] for row in rows if row["expiring_soon"]],
-        expired=[row["code"] for row in rows if row["expired"]],
-    )
+    chemical_stock_report_figures: dict[str, object] = {
+        "lots": rows,
+        "lot_count": len(rows),
+        "remaining_by_chemical_ml": sum_by(active, "chemical", "remaining_ml"),
+        "expiring_soon": [row["code"] for row in rows if row["expiring_soon"]],
+        "expired": [row["code"] for row in rows if row["expired"]],
+    }
+    return as_of_report(today, **chemical_stock_report_figures)
 
 
 def _downtime_span(record: Record) -> tuple[date, int, date, int] | None:

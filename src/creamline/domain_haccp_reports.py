@@ -114,14 +114,14 @@ def incident_register(store: Store, today: date) -> dict[str, object]:
         )
     )
     open_rows = [row for row in rows if row["status"] != "closed"]
-    return as_of_report(
-        today,
-        incidents=rows,
-        open_count=len(open_rows),
-        critical_open=count_where(open_rows, "severity", "critical"),
-        held_grams=sum(int(str(row["product_held_grams"])) for row in open_rows),
-        oldest_open_age_days=max((int(str(row["age_days"])) for row in open_rows), default=0),
-    )
+    incident_register_figures: dict[str, object] = {
+        "incidents": rows,
+        "open_count": len(open_rows),
+        "critical_open": count_where(open_rows, "severity", "critical"),
+        "held_grams": sum(int(str(row["product_held_grams"])) for row in open_rows),
+        "oldest_open_age_days": max((int(str(row["age_days"])) for row in open_rows), default=0),
+    }
+    return as_of_report(today, **incident_register_figures)
 
 
 def exercise_report(store: Store, period: str) -> dict[str, object]:
@@ -233,14 +233,14 @@ def limit_register(store: Store, today: date) -> dict[str, object]:
         }
         for row in store.all_records("critical_limit", filters={"status": "active"})
     ]
-    return as_of_report(
-        today,
-        limits=sorted_by(rows, "checkpoint"),
-        active_limits=len(rows),
-        unmonitored=[row["code"] for row in rows if not row["monitored"]],
-        currently_breaching=[
+    limit_register_figures: dict[str, object] = {
+        "limits": sorted_by(rows, "checkpoint"),
+        "active_limits": len(rows),
+        "unmonitored": [row["code"] for row in rows if not row["monitored"]],
+        "currently_breaching": [
             row["code"]
             for row in rows
             if isinstance(row["latest"], dict) and not row["latest"]["within_limit"]
         ],
-    )
+    }
+    return as_of_report(today, **limit_register_figures)

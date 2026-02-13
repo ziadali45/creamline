@@ -196,17 +196,17 @@ def ingredient_shortages(store: Store, today: date) -> dict[str, object]:
         (_shortage_row(row, today) for row in requirements if shortage_grams(row) > 0),
         key=lambda row: (str(row["needed_on"]), str(row["ingredient"])),
     )
-    return as_of_report(
-        today,
-        shortages=short,
-        shortage_count=len(short),
-        overdue_count=sum(1 for row in short if int(str(row["days_until_needed"])) < 0),
-        due_within_7d=sum(1 for row in short if 0 <= int(str(row["days_until_needed"])) <= 7),
-        total_shortage_grams=sum(int(str(row["shortage_grams"])) for row in short),
-        fulfilled_count=len(
+    ingredient_shortages_figures: dict[str, object] = {
+        "shortages": short,
+        "shortage_count": len(short),
+        "overdue_count": sum(1 for row in short if int(str(row["days_until_needed"])) < 0),
+        "due_within_7d": sum(1 for row in short if 0 <= int(str(row["days_until_needed"])) <= 7),
+        "total_shortage_grams": sum(int(str(row["shortage_grams"])) for row in short),
+        "fulfilled_count": len(
             store.all_records("ingredient_requirement", filters={"status": "fulfilled"})
         ),
-    )
+    }
+    return as_of_report(today, **ingredient_shortages_figures)
 
 
 def seasonal_capacity(store: Store, year: int) -> dict[str, object]:
@@ -275,14 +275,14 @@ def vat_utilisation(store: Store, today: date) -> dict[str, object]:
     vat_groups = sorted(grouped_by(reservations, "vat").items())
     rows = [_vat_row(code, group, vats.get(code)) for code, group in vat_groups]
     purpose_groups = grouped_by(reservations, "purpose")
-    return as_of_report(
-        today,
-        horizon_days=14,
-        reservations=len(reservations),
-        reserved_ml=sum(int(r["milk_ml"] or 0) for r in reservations),
-        by_vat=rows,
-        by_purpose={
+    vat_utilisation_figures: dict[str, object] = {
+        "horizon_days": 14,
+        "reservations": len(reservations),
+        "reserved_ml": sum(int(r["milk_ml"] or 0) for r in reservations),
+        "by_vat": rows,
+        "by_purpose": {
             purpose: sum(int(r["milk_ml"] or 0) for r in purpose_groups.get(purpose, []))
             for purpose in ("production", "trial", "cleaning")
         },
-    )
+    }
+    return as_of_report(today, **vat_utilisation_figures)

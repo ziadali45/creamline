@@ -254,13 +254,13 @@ def label_proof_report(store: Store, today: date) -> dict[str, object]:
         }
         for product in sorted({str(row["product_name"]) for row in proofs})
     ]
-    return as_of_report(
-        today,
-        products=len(products),
-        without_approved=sum(1 for row in products if not row["approved_version"]),
-        drafts_waiting=sum(len(rows) for rows in drafts.values()),
-        register=products,
-    )
+    label_proof_report_figures: dict[str, object] = {
+        "products": len(products),
+        "without_approved": sum(1 for row in products if not row["approved_version"]),
+        "drafts_waiting": sum(len(rows) for rows in drafts.values()),
+        "register": products,
+    }
+    return as_of_report(today, **label_proof_report_figures)
 
 
 register("lab_proficiency", validate=_proficiency_validate)

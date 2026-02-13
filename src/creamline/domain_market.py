@@ -128,19 +128,19 @@ def subscription_retention(store: Store, today: date) -> dict[str, object]:
     total = len(subscriptions)
     cancelled = by_status.get("cancelled", 0)
     active = by_status.get("active", 0)
-    return as_of_report(
-        today,
-        by_status=by_status,
-        total_subscriptions=total,
-        churn_bp=cancelled * 10_000 // total if total else 0,
-        monthly_revenue_cents=monthly_revenue_cents(subscriptions, plans),
-        boxes_sent_total=sum(int(row["boxes_sent"] or 0) for row in subscriptions),
-        average_boxes_per_active_tenths=(
+    subscription_retention_figures: dict[str, object] = {
+        "by_status": by_status,
+        "total_subscriptions": total,
+        "churn_bp": cancelled * 10_000 // total if total else 0,
+        "monthly_revenue_cents": monthly_revenue_cents(subscriptions, plans),
+        "boxes_sent_total": sum(int(row["boxes_sent"] or 0) for row in subscriptions),
+        "average_boxes_per_active_tenths": (
             sum(int(row["boxes_sent"] or 0) for row in subscriptions if row["status"] == "active")
             * 10
             // active
             if active
             else 0
         ),
-        cohorts_by_start_month=dict(sorted(cohorts.items())),
-    )
+        "cohorts_by_start_month": dict(sorted(cohorts.items())),
+    }
+    return as_of_report(today, **subscription_retention_figures)

@@ -162,11 +162,11 @@ def unpaid_runs(store: Store, today: date) -> dict[str, object]:
         r for r in store.all_records("milk_payment_run") if r["status"] in ("draft", "approved")
     ]
     rows = [_unpaid_run_row(row, today) for row in open_runs]
-    return as_of_report(
-        today,
-        runs=sorted_by(rows, "period"),
-        outstanding_cents=sum(int(str(row["total_cents"])) for row in rows),
-        approved_cents=sum(
+    unpaid_runs_figures: dict[str, object] = {
+        "runs": sorted_by(rows, "period"),
+        "outstanding_cents": sum(int(str(row["total_cents"])) for row in rows),
+        "approved_cents": sum(
             int(str(row["total_cents"])) for row in rows if row["status"] == "approved"
         ),
-    )
+    }
+    return as_of_report(today, **unpaid_runs_figures)

@@ -253,13 +253,13 @@ def calibration_status(store: Store, today: date) -> dict[str, object]:
         for row in store.all_records("equipment")
         if row["status"] != "retired" and str(row["code"]) not in latest
     )
-    return as_of_report(
-        today,
-        overdue=overdue,
-        failed=failed,
-        uncalibrated_equipment=uncalibrated,
-        calibrated_count=len(latest) - len(overdue) - len(failed),
-    )
+    calibration_status_figures: dict[str, object] = {
+        "overdue": overdue,
+        "failed": failed,
+        "uncalibrated_equipment": uncalibrated,
+        "calibrated_count": len(latest) - len(overdue) - len(failed),
+    }
+    return as_of_report(today, **calibration_status_figures)
 
 
 register("shift", validate=_shift_validate)

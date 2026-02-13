@@ -83,18 +83,18 @@ def credit_ledger(store: Store, today: date) -> dict[str, object]:
     overdue = [c for c in outstanding if str(c["expires_on"]) < stamp]
     redeemed = sum(int(c["amount_cents"] or 0) for c in credits if c["status"] == "redeemed")
     issued_total = sum(int(c["amount_cents"] or 0) for c in credits if c["status"] != "void")
-    return as_of_report(
-        today,
-        outstanding_cents=sum(by_reason.values()),
-        outstanding_by_reason_cents=by_reason,
-        outstanding_count=len(outstanding),
-        expiring_within_30d=expiring,
-        expiring_within_30d_cents=sum(int(c["amount_cents"] or 0) for c in expiring),
-        past_expiry_still_issued=len(overdue),
-        past_expiry_cents=sum(int(c["amount_cents"] or 0) for c in overdue),
-        redeemed_cents=redeemed,
-        redemption_rate_bp=ratio_bp(redeemed, issued_total) if issued_total else 0,
-    )
+    credit_ledger_figures: dict[str, object] = {
+        "outstanding_cents": sum(by_reason.values()),
+        "outstanding_by_reason_cents": by_reason,
+        "outstanding_count": len(outstanding),
+        "expiring_within_30d": expiring,
+        "expiring_within_30d_cents": sum(int(c["amount_cents"] or 0) for c in expiring),
+        "past_expiry_still_issued": len(overdue),
+        "past_expiry_cents": sum(int(c["amount_cents"] or 0) for c in overdue),
+        "redeemed_cents": redeemed,
+        "redemption_rate_bp": ratio_bp(redeemed, issued_total) if issued_total else 0,
+    }
+    return as_of_report(today, **credit_ledger_figures)
 
 
 def substitution_report(store: Store, period: str) -> dict[str, object]:
@@ -129,20 +129,20 @@ def gift_liability(store: Store, today: date) -> dict[str, object]:
         key=lambda row: (int(str(row["days_to_expiry"])), str(row["code"])),
     )
     lapsed = scan("gift_subscription", filters={"status": "expired"})
-    return as_of_report(
-        today,
-        open_gifts=len(rows),
-        unclaimed_boxes=total_of(rows, "unclaimed_boxes"),
-        liability_cents=total_of(rows, "liability_cents"),
-        expiring_within_30d_cents=sum(
+    gift_liability_figures: dict[str, object] = {
+        "open_gifts": len(rows),
+        "unclaimed_boxes": total_of(rows, "unclaimed_boxes"),
+        "liability_cents": total_of(rows, "liability_cents"),
+        "expiring_within_30d_cents": sum(
             int(str(row["liability_cents"]))
             for row in rows
             if 0 <= int(str(row["days_to_expiry"])) <= 30
         ),
-        already_past_expiry=sum(1 for row in rows if int(str(row["days_to_expiry"])) < 0),
-        lapsed_gifts=len(lapsed),
-        gifts=rows,
-    )
+        "already_past_expiry": sum(1 for row in rows if int(str(row["days_to_expiry"])) < 0),
+        "lapsed_gifts": len(lapsed),
+        "gifts": rows,
+    }
+    return as_of_report(today, **gift_liability_figures)
 
 
 def _gift_row(gift: Record, plans: dict[str, Record], today: date) -> dict[str, object]:

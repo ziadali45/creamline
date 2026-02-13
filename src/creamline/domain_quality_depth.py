@@ -142,23 +142,23 @@ def retained_samples(store: Store, today: date) -> dict[str, object]:
     """Stored retained samples, disposal overdue and expiring named."""
     samples = store.all_records("retained_sample")
     stored = [s for s in samples if s["status"] in ("stored", "tested")]
-    return as_of_report(
-        today,
-        stored_count=len(stored),
-        stored_grams=sum(int(s["quantity_grams"] or 0) for s in stored),
-        disposal_overdue=[
+    retained_samples_figures: dict[str, object] = {
+        "stored_count": len(stored),
+        "stored_grams": sum(int(s["quantity_grams"] or 0) for s in stored),
+        "disposal_overdue": [
             pick(s, "code", "finished_lot", "retain_until", "storage_location")
             for s in stored
             if str(s["retain_until"]) < today.isoformat()
         ],
-        expiring_within_30d=[
+        "expiring_within_30d": [
             pick(s, "code", "finished_lot", "retain_until")
             for s in due_within(stored, "retain_until", today, 30)
         ],
-        tested_count=count_where(samples, "status", "tested"),
-        disposed_count=count_where(samples, "status", "disposed"),
-        lots_covered=distinct_of(stored, "finished_lot"),
-    )
+        "tested_count": count_where(samples, "status", "tested"),
+        "disposed_count": count_where(samples, "status", "disposed"),
+        "lots_covered": distinct_of(stored, "finished_lot"),
+    }
+    return as_of_report(today, **retained_samples_figures)
 
 
 def _running_row(test: Record, today: date) -> dict[str, object]:
@@ -179,15 +179,15 @@ def shelf_life_report(store: Store, today: date) -> dict[str, object]:
     tests = store.all_records("shelf_life_test")
     running = [_running_row(test, today) for test in tests if test["status"] == "running"]
     passed = [t for t in tests if t["status"] == "passed"]
-    return as_of_report(
-        today,
-        running=sorted(running, key=lambda row: str(row["completes_on"])),
-        running_count=len(running),
-        passed_count=len(passed),
-        failed_count=count_where(tests, "status", "failed"),
-        longest_proven_days=max((int(t["target_days"] or 0) for t in passed), default=0),
-        products_proven=sorted({str(t["product_name"]) for t in passed}),
-    )
+    shelf_life_report_figures: dict[str, object] = {
+        "running": sorted(running, key=lambda row: str(row["completes_on"])),
+        "running_count": len(running),
+        "passed_count": len(passed),
+        "failed_count": count_where(tests, "status", "failed"),
+        "longest_proven_days": max((int(t["target_days"] or 0) for t in passed), default=0),
+        "products_proven": sorted({str(t["product_name"]) for t in passed}),
+    }
+    return as_of_report(today, **shelf_life_report_figures)
 
 
 def composition_report(store: Store, period: str) -> dict[str, object]:

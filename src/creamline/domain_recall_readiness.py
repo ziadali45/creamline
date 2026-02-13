@@ -221,21 +221,23 @@ def recall_readiness_report(store: Store, today: date) -> dict[str, object]:
         )
     )
     scores = [int(str(row["readiness_score_bp"])) for row in rows]
-    return as_of_report(
-        today,
-        score_formula="max(0, coverage_bp - 50 * days_open)",
-        open_cases=len(rows),
-        by_status={
+    recall_readiness_report_figures: dict[str, object] = {
+        "score_formula": "max(0, coverage_bp - 50 * days_open)",
+        "open_cases": len(rows),
+        "by_status": {
             status: sum(1 for r in rows if r["status"] == status)
             for status in ("open", "contained")
         },
-        cases=rows,
-        scope_customers_total=sum(int(str(row["scope_count"])) for row in rows),
-        unnotified_total=sum(int(str(row["unnotified_count"])) for row in rows),
-        cases_fully_notified=sum(1 for row in rows if row["scope_count"] and not row["unnotified"]),
-        cases_without_scope=[row["code"] for row in rows if not row["scope_count"]],
-        worst_case=rows[0]["code"] if rows else None,
-        mean_readiness_score_bp=sum(scores) // len(scores) if scores else None,
-        notification_lag_days=_lag(cases, notices),
-        practice=_practice(store, today),
-    )
+        "cases": rows,
+        "scope_customers_total": sum(int(str(row["scope_count"])) for row in rows),
+        "unnotified_total": sum(int(str(row["unnotified_count"])) for row in rows),
+        "cases_fully_notified": sum(
+            1 for row in rows if row["scope_count"] and not row["unnotified"]
+        ),
+        "cases_without_scope": [row["code"] for row in rows if not row["scope_count"]],
+        "worst_case": rows[0]["code"] if rows else None,
+        "mean_readiness_score_bp": sum(scores) // len(scores) if scores else None,
+        "notification_lag_days": _lag(cases, notices),
+        "practice": _practice(store, today),
+    }
+    return as_of_report(today, **recall_readiness_report_figures)

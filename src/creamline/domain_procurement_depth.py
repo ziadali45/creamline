@@ -105,20 +105,20 @@ def requisition_pipeline(store: Store, today: date) -> dict[str, object]:
         for r in open_rows
         if r["status"] == "submitted" and (today - (date_of(r["submitted_on"]) or today)).days > 14
     ]
-    return as_of_report(
-        today,
-        open_count=len(open_rows),
-        awaiting_approval=count_where(open_rows, "status", "submitted"),
-        approved_not_ordered=count_where(open_rows, "status", "approved"),
-        open_estimated_cost_cents=sum(int(r["estimated_cost_cents"] or 0) for r in open_rows),
-        by_urgency=[
+    requisition_pipeline_figures: dict[str, object] = {
+        "open_count": len(open_rows),
+        "awaiting_approval": count_where(open_rows, "status", "submitted"),
+        "approved_not_ordered": count_where(open_rows, "status", "approved"),
+        "open_estimated_cost_cents": sum(int(r["estimated_cost_cents"] or 0) for r in open_rows),
+        "by_urgency": [
             {"urgency": urgency, **totals} for urgency, totals in sorted(by_urgency.items())
         ],
-        overdue=sorted(overdue, key=lambda row: str(row["needed_on"])),
-        stale_submitted_over_14d=stale,
-        ordered_count=count_where(requisitions, "status", "ordered"),
-        declined_count=count_where(requisitions, "status", "declined"),
-    )
+        "overdue": sorted(overdue, key=lambda row: str(row["needed_on"])),
+        "stale_submitted_over_14d": stale,
+        "ordered_count": count_where(requisitions, "status", "ordered"),
+        "declined_count": count_where(requisitions, "status", "declined"),
+    }
+    return as_of_report(today, **requisition_pipeline_figures)
 
 
 def claims_report(store: Store, period: str) -> dict[str, object]:
