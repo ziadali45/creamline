@@ -46,7 +46,7 @@ _Read = tuple[str, str, str, int]  # day, clock, code, temperature_mdeg
 _SEVERITY_BASIS = "peak excess held for whole duration; no time series recorded or claimed"
 
 
-_SEVERITY_BASIS = "logs at midnight + corrected logger readings; drift vs mean log same store/date"
+_STABILITY_BASIS = "logs at midnight + corrected logger readings; drift vs mean log same store/date"
 
 
 def excursion_duration_minutes(record: Mapping[str, object]) -> int | None:
@@ -283,7 +283,7 @@ def store_stability_report(store: Store, period: str) -> dict[str, object]:
         for key, group in log_groups.items()
     }
     drift, unmatched_logger, matched_days = _drift(logger_readings, loggers, log_means)
-    severity_sections: dict[str, object] = {
+    stability_sections: dict[str, object] = {
         "threshold_mdeg": THRESHOLD_MDEG,
         "target_band_mdeg": TARGET_BAND_MDEG,
         "drift_tolerance_mdeg": DRIFT_TOLERANCE_MDEG,
@@ -297,4 +297,4 @@ def store_stability_report(store: Store, period: str) -> dict[str, object]:
             1 for row in logs if (str(row["cold_store"]), str(row["logged_on"])) not in matched_days
         ),
     }
-    return analytics_report(period, _SEVERITY_BASIS, severity_sections)
+    return analytics_report(period, _STABILITY_BASIS, stability_sections)
