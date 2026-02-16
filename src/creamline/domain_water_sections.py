@@ -172,4 +172,8 @@ def discharge_cell(rows: list[Record], balance: Record | None) -> dict[str, obje
         "discharge_share_of_balance_bp": (
             ratio_bp_or_none(volume_ml, balance_effluent) if balance_effluent is not None else None
         ),
+        "by_weekday": count_by(
+            rows,
+            lambda row: WEEKDAYS[(date_of(row.get("discharged_on")) or date(2000, 1, 3)).weekday()],
+        ),
     }
