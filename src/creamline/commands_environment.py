@@ -25,6 +25,7 @@ from creamline.domain_environment_depth import (
     water_usage,
 )
 from creamline.domain_waste_carbon_analytics import waste_carbon_report
+from creamline.domain_water_integrity import water_integrity_report
 
 environment = area_commands("environment")
 
@@ -62,6 +63,11 @@ environment.period(
 
 environment.period("refrigerant", "net refrigerant added and CO2e by gas", refrigerant_report)
 environment.period("water-usage", "water usage per meter against milk intake", water_usage)
+environment.period(
+    "water-integrity",
+    "meter cadence, estimated share, staleness, balance reconciliation",
+    water_integrity_report,
+)
 environment.period("discharge", "effluent loads and consent breaches", discharge_compliance)
 environment.on("spills", "open chemical spills and notification state", spill_register)
 
