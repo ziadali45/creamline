@@ -241,13 +241,13 @@ def customs_register(store: Store, today: date) -> dict[str, object]:
     def total(field: str, subset: list[dict[str, object]] = rows) -> int:
         return sum(int(str(row[field])) for row in subset)
 
-    return as_of_report(
-        today,
-        declarations=sorted_by(rows, "declared_on"),
-        held_count=len(held),
-        held_value_cents=total("customs_value_cents", held),
-        cleared_count=count_where(rows, "status", "cleared"),
-        total_expected_duty_cents=total("expected_duty_cents"),
-        total_duty_paid_cents=total("duty_paid_cents"),
-        total_variance_cents=total("variance_cents"),
-    )
+    customs_register_figures: dict[str, object] = {
+        "declarations": sorted_by(rows, "declared_on"),
+        "held_count": len(held),
+        "held_value_cents": total("customs_value_cents", held),
+        "cleared_count": count_where(rows, "status", "cleared"),
+        "total_expected_duty_cents": total("expected_duty_cents"),
+        "total_duty_paid_cents": total("duty_paid_cents"),
+        "total_variance_cents": total("variance_cents"),
+    }
+    return as_of_report(today, **customs_register_figures)

@@ -260,11 +260,10 @@ def loyalty_liability_report(store: Store, today: date) -> dict[str, object]:
     txns = store.all_records("loyalty_transaction", filters={"status": "recorded"})
     cards = store.all_records("gift_card")
     redemptions = store.all_records("gift_card_redemption", filters={"status": "recorded"})
-    return as_of_report(
-        today,
-        loyalty=_member_section(members, txns, today),
-        gift_cards=_card_section(cards, redemptions, today),
-        basis={
+    loyalty_liability_report_figures: dict[str, object] = {
+        "loyalty": _member_section(members, txns, today),
+        "gift_cards": _card_section(cards, redemptions, today),
+        "basis": {
             "programme": "no programme field declared; tier is the only split",
             "points_expiry": "no expiry date declared; FIFO earn lots aged "
             f"against a {POINTS_EXPIRY_DAYS}-day convention",
@@ -273,4 +272,5 @@ def loyalty_liability_report(store: Store, today: date) -> dict[str, object]:
             "unaged_points": "balance minus FIFO lots; nonzero means points "
             "seeded or moved outside recorded transactions",
         },
-    )
+    }
+    return as_of_report(today, **loyalty_liability_report_figures)

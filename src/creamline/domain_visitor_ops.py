@@ -231,15 +231,15 @@ def season_pass_report(store: Store, today: date) -> dict[str, object]:
         }
         for row in sorted(passes, key=lambda item: str(item["valid_to"]))
     ]
-    return as_of_report(
-        today,
-        active_passes=len(rows),
-        revenue_cents=sum(int_field(row, "price_cents") for row in passes),
-        visits_remaining=sum(int(str(row["visits_remaining"])) for row in rows),
-        exhausted=sum(1 for row in rows if int(str(row["visits_remaining"])) == 0),
-        expiring_within_30_days=sum(1 for row in rows if 0 <= int(str(row["days_left"])) <= 30),
-        register=rows,
-    )
+    season_pass_report_figures: dict[str, object] = {
+        "active_passes": len(rows),
+        "revenue_cents": sum(int_field(row, "price_cents") for row in passes),
+        "visits_remaining": sum(int(str(row["visits_remaining"])) for row in rows),
+        "exhausted": sum(1 for row in rows if int(str(row["visits_remaining"])) == 0),
+        "expiring_within_30_days": sum(1 for row in rows if 0 <= int(str(row["days_left"])) <= 30),
+        "register": rows,
+    }
+    return as_of_report(today, **season_pass_report_figures)
 
 
 register("tour_guide", validate=_guide_validate)

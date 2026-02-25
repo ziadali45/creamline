@@ -145,14 +145,14 @@ def training_matrix(
     people = [matrix_row(member) for member in current_staff]
     compliant = sum(1 for row in people if row["compliant"])
     people.sort(key=lambda row: str(row["staff"]))
-    return as_of_report(
-        today,
-        required_courses=list(required),
-        people=people,
-        compliant_count=compliant,
-        staff_count=len(people),
-        compliance_bp=compliant * 10_000 // len(people) if people else 0,
-    )
+    training_matrix_figures: dict[str, object] = {
+        "required_courses": list(required),
+        "people": people,
+        "compliant_count": compliant,
+        "staff_count": len(people),
+        "compliance_bp": compliant * 10_000 // len(people) if people else 0,
+    }
+    return as_of_report(today, **training_matrix_figures)
 
 
 register("absence", validate=_absence_validate)

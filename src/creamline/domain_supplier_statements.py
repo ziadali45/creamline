@@ -160,14 +160,13 @@ def price_schedule_report(store: Store, today: date) -> dict[str, object]:
     seasonal = [int_field(row, "seasonal_adjustment_bp") for row in current.values()]
     suppliers = store.all_records("supplier", filters={"status": "active"})
     active = code_list(suppliers)
-    return as_of_report(
-        today,
-        current=[
+    price_schedule_report_figures: dict[str, object] = {
+        "current": [
             {"schedule": row["code"], **pick(row, *_SCHEDULE_ROW)}
             for _, row in sorted(current.items())
         ],
-        current_count=len(current),
-        expiring=[
+        "current_count": len(current),
+        "expiring": [
             {
                 "schedule": row["code"],
                 **pick(row, "supplier", "effective_to"),
@@ -175,12 +174,13 @@ def price_schedule_report(store: Store, today: date) -> dict[str, object]:
             }
             for row in expiring
         ],
-        active_without_schedule=sorted(code for code in active if code not in current),
-        seasonal_min_bp=min(seasonal, default=0),
-        seasonal_max_bp=max(seasonal, default=0),
+        "active_without_schedule": sorted(code for code in active if code not in current),
+        "seasonal_min_bp": min(seasonal, default=0),
+        "seasonal_max_bp": max(seasonal, default=0),
         # ratio_bp(sum, n*10000) is the signed mean, half away from zero.
-        seasonal_mean_bp=ratio_bp(sum(seasonal), len(seasonal) * 10000) if seasonal else 0,
-    )
+        "seasonal_mean_bp": ratio_bp(sum(seasonal), len(seasonal) * 10000) if seasonal else 0,
+    }
+    return as_of_report(today, **price_schedule_report_figures)
 
 
 register("price_schedule", validate=_schedule_validate, before_transition=_schedule_transition)

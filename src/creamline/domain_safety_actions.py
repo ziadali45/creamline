@@ -109,15 +109,15 @@ def corrective_register(store: Store, today: date) -> dict[str, object]:
         if action["status"] in OPEN_ACTION_STATES
     ]
     rows.sort(key=lambda row: (not row["overdue"], str(row["due_on"]), str(row["code"])))
-    return as_of_report(
-        today,
-        open=rows,
-        open_count=len(rows),
-        overdue_count=sum(1 for row in rows if row["overdue"]),
-        by_severity=count_by(rows, "severity"),
-        by_owner=count_by(rows, "owner"),
-        critical_open=[row["code"] for row in rows if row["severity"] == "critical"],
-    )
+    corrective_register_figures: dict[str, object] = {
+        "open": rows,
+        "open_count": len(rows),
+        "overdue_count": sum(1 for row in rows if row["overdue"]),
+        "by_severity": count_by(rows, "severity"),
+        "by_owner": count_by(rows, "owner"),
+        "critical_open": [row["code"] for row in rows if row["severity"] == "critical"],
+    }
+    return as_of_report(today, **corrective_register_figures)
 
 
 def _drill_validate(store: Store, values: Record, existing: Record | None) -> None:

@@ -126,17 +126,17 @@ def cohort_retention_report(store: Store, today: date) -> _Row:
     months = sorted(cohorts)
     paused = [r for r in members if str(r["code"]) in held]
     paused_gone = count_where(paused, "status", "cancelled")
-    return as_of_report(
-        today,
-        cohorts=[_cohort_row(m, cohorts[m], sent, surveys) for m in months[-12:]],
-        members_before_shown_cohorts=sum(len(cohorts[m]) for m in months[:-12]),
-        paused_members=len(paused),
-        paused_then_cancelled=paused_gone,
-        paused_still_member=len(paused) - paused_gone,
-        pause_to_cancel_bp=_bp(paused_gone, len(paused)),
-        monthly_churn=_monthly_churn(members, surveys, today),
-        cancelled_on_basis=CANCELLED_BASIS,
-    )
+    cohort_retention_report_figures: dict[str, object] = {
+        "cohorts": [_cohort_row(m, cohorts[m], sent, surveys) for m in months[-12:]],
+        "members_before_shown_cohorts": sum(len(cohorts[m]) for m in months[:-12]),
+        "paused_members": len(paused),
+        "paused_then_cancelled": paused_gone,
+        "paused_still_member": len(paused) - paused_gone,
+        "pause_to_cancel_bp": _bp(paused_gone, len(paused)),
+        "monthly_churn": _monthly_churn(members, surveys, today),
+        "cancelled_on_basis": CANCELLED_BASIS,
+    }
+    return as_of_report(today, **cohort_retention_report_figures)
 
 
 def _price(prices: _Prices, product: object) -> int | None:

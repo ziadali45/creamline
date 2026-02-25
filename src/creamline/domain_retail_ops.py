@@ -194,13 +194,13 @@ def shop_floor_report(store: Store, today: date) -> dict[str, object]:
         for row in transfers
         if _days_in_transit(row, today) > STUCK_TRANSFER_DAYS
     ]
-    return as_of_report(
-        today,
-        active_labels=len(labels),
-        labels_expiring_soon=sorted(expiring, key=lambda row: int(str(row["days_left"]))),
-        in_transit=len(transfers),
-        stuck_transfers=stuck,
-    )
+    shop_floor_report_figures: dict[str, object] = {
+        "active_labels": len(labels),
+        "labels_expiring_soon": sorted(expiring, key=lambda row: int(str(row["days_left"]))),
+        "in_transit": len(transfers),
+        "stuck_transfers": stuck,
+    }
+    return as_of_report(today, **shop_floor_report_figures)
 
 
 register("price_label", validate=_label_validate, before_transition=_label_before_transition)

@@ -109,13 +109,13 @@ def pest_report(store: Store, today: date) -> dict[str, object]:
         if area not in latest or str(visit["visited_on"]) > str(latest[area]["visited_on"]):
             latest[area] = visit
     rows = [_pest_row(area, latest[area], today) for area in sorted(latest)]
-    return as_of_report(
-        today,
-        areas=rows,
-        area_count=len(rows),
-        overdue_areas=[row["area"] for row in rows if row["overdue"]],
-        total_findings=sum(int(str(row["findings"] or 0)) for row in rows),
-    )
+    pest_report_figures: dict[str, object] = {
+        "areas": rows,
+        "area_count": len(rows),
+        "overdue_areas": [row["area"] for row in rows if row["overdue"]],
+        "total_findings": sum(int(str(row["findings"] or 0)) for row in rows),
+    }
+    return as_of_report(today, **pest_report_figures)
 
 
 register(

@@ -94,17 +94,17 @@ def training_compliance(store: Store, today: date) -> dict[str, object]:
     ]
     expiring.sort(key=lambda row: str(row["expires_on"]))
     required = len(staff_rows) * len(mandatory)
-    return as_of_report(
-        today,
-        mandatory_courses=len(mandatory),
-        active_staff=len(staff_rows),
-        required_cover=required,
-        covered=covered,
-        compliance_bp=ratio_bp(covered, required) if required else 10_000,
-        gaps=gaps,
-        gap_count=len(gaps),
-        competencies_expiring_soon=expiring,
-    )
+    training_compliance_figures: dict[str, object] = {
+        "mandatory_courses": len(mandatory),
+        "active_staff": len(staff_rows),
+        "required_cover": required,
+        "covered": covered,
+        "compliance_bp": ratio_bp(covered, required) if required else 10_000,
+        "gaps": gaps,
+        "gap_count": len(gaps),
+        "competencies_expiring_soon": expiring,
+    }
+    return as_of_report(today, **training_compliance_figures)
 
 
 def _session_row(row: Record, course_title: object, enrolments: list[Record]) -> dict[str, object]:
@@ -202,10 +202,10 @@ def refresher_register(store: Store, today: date) -> dict[str, object]:
     rows = [
         _refresher_row(plan, today) for plan in sorted(plans, key=lambda row: str(row["due_on"]))
     ]
-    return as_of_report(
-        today,
-        live_plans=len(rows),
-        overdue_plans=sum(1 for row in rows if row["overdue"]),
-        unbooked_plans=count_where(rows, "status", "planned"),
-        plans=rows,
-    )
+    refresher_register_figures: dict[str, object] = {
+        "live_plans": len(rows),
+        "overdue_plans": sum(1 for row in rows if row["overdue"]),
+        "unbooked_plans": count_where(rows, "status", "planned"),
+        "plans": rows,
+    }
+    return as_of_report(today, **refresher_register_figures)
