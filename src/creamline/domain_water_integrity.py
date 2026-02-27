@@ -24,7 +24,9 @@ from __future__ import annotations
 from creamline.declarations import Record
 from creamline.domain_water_sections import (
     balance_cell,
+    concentration_cell,
     discharge_cell,
+    interval_extremes_cell,
     meter_cell,
     reuse_cell,
 )
@@ -102,6 +104,26 @@ def water_integrity_report(store: Store, period: str) -> dict[str, object]:
     ]
     headline = _headline(readings, period)
     previous = _headline(readings, previous_period(period))
+    previous_balance = next(
+        (
+            row
+            for row in balances
+            if row["status"] == "recorded" and str(row["period"]) == previous_period(period)
+        ),
+        None,
+    )
+    period_readings = [
+        row for row in in_period(readings, "read_on", period) if row["status"] == "recorded"
+    ]
+    week_buckets: dict[str, dict[str, int]] = {}
+    for row in period_readings:
+        read_day = int(str(row["read_on"])[8:10])
+        bucket_start = (read_day - 1) // 7 * 7 + 1
+        bucket_end = min(bucket_start + 6, (end - start).days + 1)
+        bucket = f"days_{bucket_start}_{bucket_end}"
+        cell = week_buckets.setdefault(bucket, {"readings": 0, "estimated": 0})
+        cell["readings"] += 1
+        cell["estimated"] += 1 if row["estimated"] else 0
     integrity_sections: dict[str, object] = {
         "meters": cells,
         "integrity": {
@@ -130,6 +152,18 @@ def water_integrity_report(store: Store, period: str) -> dict[str, object]:
             ),
             "period_days": (end - start).days + 1,
         },
+        "concentration": concentration_cell(cells),
+        "interval_extremes": interval_extremes_cell(cells),
+        "reading_coverage": {
+            "by_week_bucket": dict(sorted(week_buckets.items())),
+            "meters_read_in_final_week": sorted(
+                {
+                    str(row["meter"])
+                    for row in period_readings
+                    if int(str(row["read_on"])[8:10]) > (end - start).days + 1 - 7
+                }
+            ),
+        },
         "reconciliation": balance_cell(balance, usage_ml),
         "reuse": reuse_cell(period_reuse),
         "discharge": discharge_cell(period_discharge, balance),
@@ -138,6 +172,18 @@ def water_integrity_report(store: Store, period: str) -> dict[str, object]:
             **previous,
             "usage_delta_ml": int(str(headline["usage_ml"])) - int(str(previous["usage_ml"])),
             "readings_delta": int(str(headline["readings"])) - int(str(previous["readings"])),
+            "balance_recorded": previous_balance is not None,
+            "balance_intake_ml": (
+                int(previous_balance["intake_ml"] or 0) if previous_balance else None
+            ),
+            "balance_unaccounted_ml": (
+                int(previous_balance["unaccounted_ml"] or 0) if previous_balance else None
+            ),
+            "intake_delta_ml": (
+                int(balance["intake_ml"] or 0) - int(previous_balance["intake_ml"] or 0)
+                if balance and previous_balance
+                else None
+            ),
         },
     }
     return analytics_report(period, _BASIS, integrity_sections, gaps=dict(_GAPS))

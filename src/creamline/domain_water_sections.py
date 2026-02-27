@@ -176,4 +176,87 @@ def discharge_cell(rows: list[Record], balance: Record | None) -> dict[str, obje
             rows,
             lambda row: WEEKDAYS[(date_of(row.get("discharged_on")) or date(2000, 1, 3)).weekday()],
         ),
+        "bod_load_grams": sum(
+            int(row["volume_ml"] or 0) * int(row["bod_mg_per_litre"] or 0) // 1_000_000
+            for row in rows
+        ),
+        "cod_load_grams": sum(
+            int(row["volume_ml"] or 0) * int(row["cod_mg_per_litre"] or 0) // 1_000_000
+            for row in rows
+        ),
+        "solids_load_grams": sum(
+            int(row["volume_ml"] or 0) * int(row["suspended_solids_mg_per_litre"] or 0) // 1_000_000
+            for row in rows
+        ),
+        "peak_bod_mg_per_litre": max(
+            (int(row["bod_mg_per_litre"] or 0) for row in rows), default=0
+        ),
+    }
+
+
+def concentration_cell(cells: list[dict[str, object]]) -> dict[str, object]:
+    """Metered usage concentration across meters."""
+    usages = {str(cell["meter"]): int(str(cell["usage_ml"])) for cell in cells}
+    total = sum(usages.values())
+    ranked = sorted(usages.items(), key=lambda item: (-item[1], item[0]))
+    return {
+        "usage_ml_by_meter": dict(sorted(usages.items())),
+        "usage_shares_bp": {
+            meter: ratio_bp_or_none(usage, total) for meter, usage in sorted(usages.items())
+        },
+        "largest_meter": (
+            {
+                "meter": ranked[0][0],
+                "usage_ml": ranked[0][1],
+                "share_bp": ratio_bp_or_none(ranked[0][1], total),
+            }
+            if ranked
+            else None
+        ),
+        "top_two_share_bp": ratio_bp_or_none(sum(usage for _meter, usage in ranked[:2]), total),
+        "usage_distribution_ml": distribution(usages.values()),
+    }
+
+
+def interval_extremes_cell(cells: list[dict[str, object]]) -> dict[str, object]:
+    """Fastest, slowest, and longest reading intervals across meters."""
+    intervals: list[dict[str, object]] = []
+    for cell in cells:
+        rows = cell["interval_rows"]
+        if not isinstance(rows, list):
+            continue
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            days = int(str(row["days"]))
+            intervals.append(
+                {
+                    "meter": cell["meter"],
+                    **row,
+                    "daily_usage_ml": int(str(row["usage_ml"])) // days if days else None,
+                }
+            )
+    rated = [row for row in intervals if row["daily_usage_ml"] is not None]
+    fastest = max(
+        rated,
+        key=lambda row: (int(str(row["daily_usage_ml"])), str(row["to_on"])),
+        default=None,
+    )
+    slowest = min(
+        rated,
+        key=lambda row: (int(str(row["daily_usage_ml"])), str(row["to_on"])),
+        default=None,
+    )
+    longest_gap = max(
+        intervals,
+        key=lambda row: (int(str(row["days"])), str(row["to_on"])),
+        default=None,
+    )
+    return {
+        "intervals": len(intervals),
+        "gap_days": distribution(int(str(row["days"])) for row in intervals),
+        "estimated_intervals": sum(1 for row in intervals if row["estimated"]),
+        "fastest_interval": fastest,
+        "slowest_interval": slowest,
+        "longest_gap_interval": longest_gap,
     }
