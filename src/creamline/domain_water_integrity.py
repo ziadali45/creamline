@@ -118,8 +118,8 @@ def water_integrity_report(store: Store, period: str) -> dict[str, object]:
     week_buckets: dict[str, dict[str, int]] = {}
     for row in period_readings:
         read_day = int(str(row["read_on"])[8:10])
-        bucket_start = (read_day - 1) // 7 * 7 + 1
-        bucket_end = min(bucket_start + 6, (end - start).days + 1)
+        bucket_start = min((read_day - 1) // 7 * 7 + 1, 22)
+        bucket_end = (end - start).days + 1 if bucket_start == 22 else bucket_start + 6
         bucket = f"days_{bucket_start}_{bucket_end}"
         cell = week_buckets.setdefault(bucket, {"readings": 0, "estimated": 0})
         cell["readings"] += 1
