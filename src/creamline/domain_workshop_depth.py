@@ -138,22 +138,22 @@ def inspection_due(store: Store, today: date) -> dict[str, object]:
     rows = [_inspection_row(equipment, row, today) for equipment, row in sorted(latest.items())]
     rows.sort(key=lambda row: (str(row["next_due_on"]), str(row["equipment"])))
     inspected = set(latest)
-    return as_of_report(
-        today,
-        equipment=rows,
-        inspected_equipment=len(rows),
-        overdue=sum(1 for row in rows if row["overdue"]),
-        due_within_30d=sum(1 for row in rows if 0 <= int(str(row["days_until_due"])) <= 30),
-        unsafe_equipment=[str(row["equipment"]) for row in rows if row["unsafe"]],
-        never_inspected=sorted(
+    inspection_due_figures: dict[str, object] = {
+        "equipment": rows,
+        "inspected_equipment": len(rows),
+        "overdue": sum(1 for row in rows if row["overdue"]),
+        "due_within_30d": sum(1 for row in rows if 0 <= int(str(row["days_until_due"])) <= 30),
+        "unsafe_equipment": [str(row["equipment"]) for row in rows if row["unsafe"]],
+        "never_inspected": sorted(
             str(item["code"])
             for item in store.all_records("equipment")
             if item["status"] != "retired" and str(item["code"]) not in inspected
         ),
-        unverified_inspections=len(
+        "unverified_inspections": len(
             store.all_records("equipment_inspection", filters={"status": "recorded"})
         ),
-    )
+    }
+    return as_of_report(today, **inspection_due_figures)
 
 
 def _tool_loan_row(row: Record, today: date) -> dict[str, object]:
@@ -171,17 +171,17 @@ def tool_loans(store: Store, today: date) -> dict[str, object]:
     loaned = store.all_records("tool_loan", filters={"status": "loaned"})
     rows = [_tool_loan_row(row, today) for row in loaned]
     rows.sort(key=lambda row: (-int(str(row["days_overdue"])), str(row["tool_name"])))
-    return as_of_report(
-        today,
-        loans=rows,
-        tools_out=len(rows),
-        overdue_loans=sum(1 for row in rows if row["overdue"]),
-        borrowers=sorted({str(row["borrower"]) for row in rows}),
-        lost_tools=[
+    tool_loans_figures: dict[str, object] = {
+        "loans": rows,
+        "tools_out": len(rows),
+        "overdue_loans": sum(1 for row in rows if row["overdue"]),
+        "borrowers": sorted({str(row["borrower"]) for row in rows}),
+        "lost_tools": [
             str(row["tool_name"])
             for row in store.all_records("tool_loan", filters={"status": "lost"})
         ],
-    )
+    }
+    return as_of_report(today, **tool_loans_figures)
 
 
 def receipt_spend(row: Mapping[str, object]) -> int:

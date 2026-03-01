@@ -238,30 +238,30 @@ def competency_coverage_report(store: Store, today: date) -> dict[str, object]:
             if str(r["expires_on"]) < today.isoformat() and str(r["staff"]) in staff
         )
     ]
-    return as_of_report(
-        today,
-        employed_staff=len(staff),
-        staff_by_role=count_by(list(staff.values()), "role"),
-        required_skills_by_role={role: sorted(s) for role, s in sorted(required.items())},
-        required_basis="distinct skills ever recorded for employed staff of the role; "
+    competency_coverage_report_figures: dict[str, object] = {
+        "employed_staff": len(staff),
+        "staff_by_role": count_by(list(staff.values()), "role"),
+        "required_skills_by_role": {role: sorted(s) for role, s in sorted(required.items())},
+        "required_basis": "distinct skills ever recorded for employed staff of the role; "
         "competency carries no role/area field, role joins via staff_member",
-        by_skill=skills,
-        by_role_skill=_role_skill_rows(staff, required, holders),
-        single_point_of_failure=[
+        "by_skill": skills,
+        "by_role_skill": _role_skill_rows(staff, required, holders),
+        "single_point_of_failure": [
             {"skill": r["skill"], "holder": r["holders"][0]}  # type: ignore[index]
             for r in skills
             if r["single_point_of_failure"]
         ],
-        zero_cover_skills=[r["skill"] for r in skills if r["holder_count"] == 0],
-        expiring_within_30d=[r for r in expiring if int(str(r["days_left"])) <= 30],
-        expiring_31_to_90d=[r for r in expiring if 30 < int(str(r["days_left"])) <= 90],
-        lapsed_holders=sorted(lapsed, key=lambda r: str(r["expires_on"])),
-        training_completion_90d=_training_pace(store, today),
-        assessments_365d=_assessment_rows(store, today),
-        refresher_interval=_interval_compliance(store, current, soon, today),
-        gaps=[
+        "zero_cover_skills": [r["skill"] for r in skills if r["holder_count"] == 0],
+        "expiring_within_30d": [r for r in expiring if int(str(r["days_left"])) <= 30],
+        "expiring_31_to_90d": [r for r in expiring if 30 < int(str(r["days_left"])) <= 90],
+        "lapsed_holders": sorted(lapsed, key=lambda r: str(r["expires_on"])),
+        "training_completion_90d": _training_pace(store, today),
+        "assessments_365d": _assessment_rows(store, today),
+        "refresher_interval": _interval_compliance(store, current, soon, today),
+        "gaps": [
             "competency has no role/area field; requirement is derived, not declared",
             "refresher_plan has no completed_on; completion timing is unknowable",
             "no appraisal entity exists; assessment attempts are the only scored record",
         ],
-    )
+    }
+    return as_of_report(today, **competency_coverage_report_figures)

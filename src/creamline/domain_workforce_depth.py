@@ -231,11 +231,11 @@ def competency_coverage(store: Store, today: date) -> dict[str, object]:
         if str(row["expires_on"]) < today.isoformat()
     ]
     covered = sum(1 for row in skills if row["covered"])
-    return as_of_report(
-        today,
-        skills=skills,
-        skills_covered=covered,
-        skills_required=len(REQUIRED_SKILLS),
-        coverage_bp=ratio_bp(covered, len(REQUIRED_SKILLS)),
-        expired_still_current=[pick(r, "code", "staff", "skill", "expires_on") for r in expired],
-    )
+    competency_coverage_figures: dict[str, object] = {
+        "skills": skills,
+        "skills_covered": covered,
+        "skills_required": len(REQUIRED_SKILLS),
+        "coverage_bp": ratio_bp(covered, len(REQUIRED_SKILLS)),
+        "expired_still_current": [pick(r, "code", "staff", "skill", "expires_on") for r in expired],
+    }
+    return as_of_report(today, **competency_coverage_figures)

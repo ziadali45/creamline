@@ -72,14 +72,14 @@ def swap_register(store: Store, today: date) -> dict[str, object]:
     open_swaps = ordered_by((s for s in swaps if s["status"] == "requested"), "shift_on")
     by_status = count_by(swaps, "status")
     decided = by_status.get("accepted", 0) + by_status.get("declined", 0)
-    return as_of_report(
-        today,
-        open_requests=[
+    swap_register_figures: dict[str, object] = {
+        "open_requests": [
             pick(s, "code", "requester", "counterpart", "shift_on", "shift_label")
             for s in open_swaps
         ],
-        open_count=len(open_swaps),
-        overdue_open=sum(1 for s in open_swaps if str(s["shift_on"]) < today.isoformat()),
-        by_status=by_status,
-        acceptance_rate_bp=ratio_bp(by_status.get("accepted", 0), decided) if decided else 0,
-    )
+        "open_count": len(open_swaps),
+        "overdue_open": sum(1 for s in open_swaps if str(s["shift_on"]) < today.isoformat()),
+        "by_status": by_status,
+        "acceptance_rate_bp": ratio_bp(by_status.get("accepted", 0), decided) if decided else 0,
+    }
+    return as_of_report(today, **swap_register_figures)

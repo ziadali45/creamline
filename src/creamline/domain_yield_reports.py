@@ -47,13 +47,13 @@ def open_investigations(store: Store, today: date) -> dict[str, object]:
     ]
     rows = [_investigation_row(row, batches, today) for row in open_cases]
     rows.sort(key=lambda row: -abs(int(str(row["variance_bp"]))))
-    return as_of_report(
-        today,
-        investigations=rows,
-        open_count=len(rows),
-        escalated_count=count_where(rows, "status", "escalated"),
-        oldest_age_days=max((int(str(row["age_days"])) for row in rows), default=0),
-    )
+    open_investigations_figures: dict[str, object] = {
+        "investigations": rows,
+        "open_count": len(rows),
+        "escalated_count": count_where(rows, "status", "escalated"),
+        "oldest_age_days": max((int(str(row["age_days"])) for row in rows), default=0),
+    }
+    return as_of_report(today, **open_investigations_figures)
 
 
 def curd_loss_by_stage(store: Store, period: str) -> dict[str, object]:
