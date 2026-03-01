@@ -37,6 +37,17 @@ def _june_water(seeded: SeedStore) -> None:
     seeded.move("water_meter_reading", "wm-old-void", "void")
     seed_balance(
         seeded,
+        "wb-2026-05",
+        period="2026-05",
+        intake_ml=2_800_000,
+        process_ml=1_100_000,
+        cip_ml=700_000,
+        domestic_ml=140_000,
+        effluent_ml=650_000,
+        unaccounted_ml=210_000,
+    )
+    seed_balance(
+        seeded,
         intake_ml=3_000_000,
         process_ml=1_200_000,
         cip_ml=750_000,
@@ -173,6 +184,10 @@ def test_previous_period_and_gaps_are_stated(seeded: SeedStore) -> None:
         "usage_ml": 0,
         "usage_delta_ml": 2_850_000,
         "readings_delta": 7,
+        "balance_recorded": True,
+        "balance_intake_ml": 2_800_000,
+        "balance_unaccounted_ml": 210_000,
+        "intake_delta_ml": 200_000,
     }
     assert report["gaps"] == {
         "meter_register_maximum_ml": None,
