@@ -265,12 +265,11 @@ def capacity_forecast_report(store: Store, period: str) -> dict[str, object]:
         return str(day - timedelta(days=day.weekday()))
 
     batches_by_week = grouped_by(completed, monday)
-    return period_report(
-        period,
-        days=days,
-        plans=len(plans),
-        by_style=_style_rows(plans, allocations, completed, packed),
-        by_week=[
+    capacity_forecast_report_figures: dict[str, object] = {
+        "days": days,
+        "plans": len(plans),
+        "by_style": _style_rows(plans, allocations, completed, packed),
+        "by_week": [
             {
                 "week_start": week,
                 "planned_budget_ml": total_of(plans_by_week.get(week, []), "milk_budget_ml"),
@@ -283,18 +282,19 @@ def capacity_forecast_report(store: Store, period: str) -> dict[str, object]:
             }
             for week in sorted(set(plans_by_week) | set(batches_by_week))
         ],
-        forecast=_forecast_cell(published, packed),
-        vats=vat_rows,
-        idle_vats=[row["vat"] for row in vat_rows if not row["batches"]],
-        ingredients=_ingredient_cell(
+        "forecast": _forecast_cell(published, packed),
+        "vats": vat_rows,
+        "idle_vats": [row["vat"] for row in vat_rows if not row["batches"]],
+        "ingredients": _ingredient_cell(
             requirements,
             _only(store.all_records("starter_culture"), "active"),
             _only(store.all_records("rennet_lot"), "active"),
         ),
-        bottleneck=_bottleneck_cell(
+        "bottleneck": _bottleneck_cell(
             _only(scan("equipment_downtime", "started_on"), "open", "closed"),
             store.all_records("equipment"),
             _only(scan("vat_turnaround", "drained_on"), "logged", "reviewed"),
             days,
         ),
-    )
+    }
+    return period_report(period, **capacity_forecast_report_figures)

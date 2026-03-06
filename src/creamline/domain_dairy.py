@@ -139,11 +139,11 @@ def whey_value(store: Store, period: str) -> dict[str, object]:
         if str(row["starts_on"]) <= period_start <= str(row["ends_on"]):
             contract = row
             break
-    result: dict[str, object] = period_report(
-        period,
-        animal_feed_volume_ml=volume_ml,
-        contract=contract["code"] if contract is not None else None,
-    )
+    whey_value_figures: dict[str, object] = {
+        "animal_feed_volume_ml": volume_ml,
+        "contract": contract["code"] if contract is not None else None,
+    }
+    result: dict[str, object] = period_report(period, **whey_value_figures)
     if contract is None:
         result["value_cents"] = None
         result["note"] = "no active whey contract covers this period"
