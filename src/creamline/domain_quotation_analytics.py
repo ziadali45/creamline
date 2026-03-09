@@ -44,7 +44,7 @@ from creamline.summaries import (
 )
 from creamline.units import period_bounds
 
-_BASIS = {
+_QUOTATION_BASIS = {
     "cohort": "quotations quoted in period, status as it stands; withdrawn lines apart",
     "list_price": "latest non-draft price entry for product+channel effective <= quoted_on",
     "decided": "accepted, declined, or expired; draft and sent are undecided",
@@ -216,4 +216,4 @@ def quotation_economics_report(store: Store, period: str) -> dict[str, object]:
         ),
         "converted_orders": None,
     }
-    return analytics_report(period, _BASIS, margin_totals(rows), quotation_sections)
+    return analytics_report(period, _QUOTATION_BASIS, margin_totals(rows), quotation_sections)

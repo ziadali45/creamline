@@ -41,7 +41,7 @@ from creamline.summaries import (
 )
 from creamline.units import period_bounds
 
-_BASIS = {
+_PACKAGING_BASIS = {
     "cohort": "packaging runs packed in period; lots/labels/pallets join by run or lot",
     "period_activity": "reprints and pallet movements dated in period, any cohort",
     "lot_value": "units x unit_price_cents at list price; gross value, not revenue",
@@ -250,4 +250,4 @@ def packaging_economics_report(store: Store, period: str) -> dict[str, object]:
         "labels": _labels(store, period, runs, batches),
         "pallets": _pallets(store, period, lots, pallets),
     }
-    return analytics_report(period, _BASIS, packaging_sections)
+    return analytics_report(period, _PACKAGING_BASIS, packaging_sections)

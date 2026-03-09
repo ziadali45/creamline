@@ -36,7 +36,7 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, int_field, mean_of, per_of, period_bounds
 
-_BASIS = {
+_QUALITY_BASIS = {
     "cohort": "start-dated in period per section; status read as it stands now",
     "complaint_days": "resolved_on-received_on days; unresolved/draft registers as of period end",
     "shelf_life": "started cohort; pass bp over concluded only, no concluded date stored",
@@ -289,4 +289,4 @@ def quality_outcomes_report(store: Store, period: str) -> dict[str, object]:
         "sensory": _sensory(store, period_rows(store, "sensory_panel", "held_on", period)),
         "competition": _competition(period_rows(store, "competition_entry", "entered_on", period)),
     }
-    return analytics_report(period, _BASIS, quality_sections)
+    return analytics_report(period, _QUALITY_BASIS, quality_sections)

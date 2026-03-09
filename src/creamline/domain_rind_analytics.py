@@ -39,7 +39,7 @@ from creamline.units import date_of, period_bounds, previous_period
 
 dist = distribution
 bp = ratio_bp_or_none
-_BASIS = {
+_RIND_BASIS = {
     "rind": "defects detected in period, status as stands; held wheels aging/ready now",
     "treatments": "recorded treatments; intervals are successive gaps ending in period",
     "movements": "recorded moves in period; drift is current room vs latest destination",
@@ -228,4 +228,4 @@ def rind_care_report(store: Store, period: str) -> dict[str, object]:
         "movement_reason_code": None,
         "defect_root_cause": None,
     }
-    return analytics_report(period, _BASIS, rind_sections)
+    return analytics_report(period, _RIND_BASIS, rind_sections)

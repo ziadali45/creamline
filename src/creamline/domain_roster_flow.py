@@ -39,7 +39,7 @@ from creamline.store_api import Store
 from creamline.summaries import count_by, distribution, grouped_by, in_period, ratio_bp_or_none
 from creamline.units import WEEKDAYS, date_of, minutes_of_day, period_bounds, previous_period
 
-_BASIS = {
+_ROSTER_FLOW_BASIS = {
     "absences": "approved absence windows clipped to the period; "
     "requested, declined, and cancelled clipped days beside",
     "concurrency": "approved absences covering each period day; "
@@ -57,7 +57,7 @@ _BASIS = {
     "derivations over the previous period; deltas current less previous",
 }
 
-_GAPS = {
+_ROSTER_FLOW_GAPS = {
     "absence_requested_on": None,
     "absence_paid": None,
     "swap_decided_on": None,
@@ -247,4 +247,6 @@ def roster_flow_report(store: Store, period: str) -> dict[str, object]:
             - int(str(previous["accepted_swaps"])),
         },
     }
-    return analytics_report(period, _BASIS, roster_sections, gaps=dict(_GAPS))
+    return analytics_report(
+        period, _ROSTER_FLOW_BASIS, roster_sections, gaps=dict(_ROSTER_FLOW_GAPS)
+    )

@@ -37,7 +37,7 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, delta_bp, period_bounds, previous_period
 
-_BASIS = {
+_RECONCILIATION_BASIS = {
     "reconciliations": "live records naming the period; items recorded or cleared as they stand",
     "bank_lines": "booked in period; unmatched ageing is every line unmatched at period end",
     "vat": "return naming the period beside returns filed inside it; net output minus input",
@@ -296,5 +296,5 @@ def reconciliation_analytics_report(store: Store, period: str) -> dict[str, obje
         "period_close": _close_figures(store, period, end),
     }
     return analytics_report(
-        period, _BASIS, reconciliation_sections, gaps=dict(_RECONCILIATION_GAPS)
+        period, _RECONCILIATION_BASIS, reconciliation_sections, gaps=dict(_RECONCILIATION_GAPS)
     )

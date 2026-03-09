@@ -38,7 +38,7 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, mean_of, per_of, period_bounds, stored_int_field
 
-_BASIS = {
+_MOULDING_BASIS = {
     "capture": "moulded grams per batch over actual_cheese_grams; zero named, excluded",
     "immersion_duration": "whole days; late when days x 24 exceeds planned_hours",
     "labour_and_value": "no labour/price field; both None, press minutes are machine time",
@@ -289,4 +289,4 @@ def moulding_yield_report(store: Store, period: str) -> dict[str, object]:
         "brine": _brine(store, period, runs, store.all_records("brine_immersion")),
         "wheels": _wheels(runs, store.all_records("cheese_wheel")),
     }
-    return analytics_report(period, _BASIS, moulding_sections)
+    return analytics_report(period, _MOULDING_BASIS, moulding_sections)

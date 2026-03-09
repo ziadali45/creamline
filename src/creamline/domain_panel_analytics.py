@@ -39,14 +39,14 @@ from creamline.units import (
 )
 
 _ASPECTS = ("appearance", "texture", "flavour")
-_BASIS = {"panels": "dated panel_on in period; cancelled beside, scheduled+held figured",
+_PANEL_BASIS = {"panels": "dated panel_on in period; cancelled beside, scheduled+held figured",
           "scores": "recorded on those panels; void and cancelled-panel scores beside",
           "completeness": "expected cells = member_count x wheels scored at the panel",
           "mean_tenths": "aspect total x10 over 3x scores, floored; deviation vs cohort",
           "disagreement": "per panel+wheel spread of scorer aspect totals (0-300)",
           "gaps": "duration, blind tasting, qualification, comments, temperature None",
           }  # fmt: skip
-_GAPS = dict.fromkeys(("duration_minutes", "blind_tasting", "scorer_qualification",
+_PANEL_GAPS = dict.fromkeys(("duration_minutes", "blind_tasting", "scorer_qualification",
                        "comments", "serving_temperature_mdeg"))  # fmt: skip
 
 
@@ -293,4 +293,4 @@ def panel_analytics_report(store: Store, period: str) -> dict[str, object]:
         "wheels": _wheel_figures(store, live, scores),
         "previous": previous,
     }
-    return analytics_report(period, dict(_BASIS), panel_sections, gaps=dict(_GAPS))
+    return analytics_report(period, dict(_PANEL_BASIS), panel_sections, gaps=dict(_PANEL_GAPS))
