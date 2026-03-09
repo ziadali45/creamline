@@ -46,14 +46,14 @@ from creamline.units import (
     previous_period,
 )
 
-_BASIS = {
+_EXPENSE_BASIS = {
     "cohort": "expense incurred_on in period; approved figured, recorded and void beside",
     "supplier": "free-text supplier_name; unstated counted apart, never a supplier",
     "pending": "recorded expenses incurred on or before period end, aged at period end",
     "duplicates": "same supplier, amount and incurred date among live expenses",
     "gaps": "receipt, tax, payment, budget and approver unrecorded",
 }
-_GAPS = dict.fromkeys(
+_EXPENSE_GAPS = dict.fromkeys(
     ("receipt_ref", "tax_cents", "paid_on", "payment_method", "budget_cents", "approver")
 )
 _AGE_BUCKETS = ((7, "0_7_days"), (30, "8_30_days"), (90, "31_90_days"))
@@ -282,4 +282,4 @@ def expense_analytics_report(store: Store, period: str) -> dict[str, object]:
             "void": count_where(prior, "status", "void"),
         },
     }
-    return analytics_report(period, _BASIS, expense_sections, gaps=dict(_GAPS))
+    return analytics_report(period, _EXPENSE_BASIS, expense_sections, gaps=dict(_EXPENSE_GAPS))

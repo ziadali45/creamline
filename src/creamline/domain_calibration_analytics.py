@@ -41,13 +41,13 @@ from creamline.units import (
     previous_period,
 )
 
-_BASIS = {"records": "calibrated_on in period, recorded; void counted beside",
+_CALIBRATION_BASIS = {"records": "calibrated_on in period, recorded; void counted beside",
           "interval_days": "due_on minus calibrated_on for the cohort record",
           "lateness": "calibrated_on minus previous recorded due_on, same equipment",
           "coverage": "latest recorded calibration on/before period end per equipment",
           "gaps": "cost, downtime, as-found error, technician, standard, readings None",
           }  # fmt: skip
-_GAPS = dict.fromkeys(("cost_cents", "downtime_minutes", "as_found_error", "technician",
+_CALIBRATION_GAPS = dict.fromkeys(("cost_cents", "downtime_minutes", "as_found_error", "technician",
                        "standard_reference", "measured_values"))  # fmt: skip
 
 
@@ -285,4 +285,6 @@ def calibration_analytics_report(store: Store, period: str) -> dict[str, object]
         "coverage": _coverage(store, history, end),
         "previous": previous,
     }
-    return analytics_report(period, dict(_BASIS), calibration_sections, gaps=dict(_GAPS))
+    return analytics_report(
+        period, dict(_CALIBRATION_BASIS), calibration_sections, gaps=dict(_CALIBRATION_GAPS)
+    )

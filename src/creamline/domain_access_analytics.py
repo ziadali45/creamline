@@ -36,7 +36,7 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, int_field, period_bounds
 
-_BASIS = {
+_ACCESS_BASIS = {
     "snapshot": "register as it stands, aged at the period end; "
     "created/set/issued cohorts are dated inside the period",
     "expiry": "usable through expires_on, refused after; expired "
@@ -266,4 +266,4 @@ def access_governance_report(store: Store, period: str) -> dict[str, object]:
         "actors": _actor_section(actors, period, end),
         "tokens": _token_section(tokens, {str(r["code"]): r for r in actors}, period, end),
     }
-    return analytics_report(period, _BASIS, access_sections)
+    return analytics_report(period, _ACCESS_BASIS, access_sections)

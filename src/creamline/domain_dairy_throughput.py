@@ -37,7 +37,7 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, int_field, per_of, period_bounds, previous_period, ratio_bp
 
-_BASIS = {
+_DAIRY_THROUGHPUT_BASIS = {
     "cohort": "rows dated in period; voided/discarded apart, status as it stands",
     "fat": "fat units are volume x fat bp; closure cream+skim over input, shortfall in sludge",
     "utilisation": "active over calendar days; no duration, line, or capacity recorded",
@@ -288,4 +288,4 @@ def line_throughput_report(store: Store, period: str) -> dict[str, object]:
         "hourly_throughput_ml": None,
         "capacity_utilisation_bp": None,
     }
-    return analytics_report(period, _BASIS, throughput_sections)
+    return analytics_report(period, _DAIRY_THROUGHPUT_BASIS, throughput_sections)

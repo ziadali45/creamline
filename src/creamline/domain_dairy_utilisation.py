@@ -39,7 +39,7 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, int_field, period_bounds
 
-_BASIS = {
+_DAIRY_UTILISATION_BASIS = {
     "packing_cohort": "runs packed in period, recorded only; voided apart",
     "parent_cohort": "parents made in period, all-time recorded drawdown as it "
     "stands (packing after the period included), waste inside drawdown",
@@ -277,4 +277,4 @@ def line_utilisation_report(store: Store, period: str) -> dict[str, object]:
         "line_capacity_utilisation_bp": None,
         "skim_value_cents": None,
     }
-    return analytics_report(period, _BASIS, utilisation_sections)
+    return analytics_report(period, _DAIRY_UTILISATION_BASIS, utilisation_sections)

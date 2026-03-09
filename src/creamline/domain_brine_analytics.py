@@ -47,7 +47,7 @@ from creamline.units import (
     stored_int_field,
 )
 
-_BASIS = {
+_BRINE_BASIS = {
     "concentration_now": "latest recorded test by period end, else declared strength",
     "reuse_delta": "reuse_count minus non-void immersions; voids explain at most their count",
     "correction": "period action test paired with next same-tank test by period end",
@@ -293,4 +293,4 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
         "tank_turnover_timing": None,
         "actual_immersion_hours": None,
     }
-    return analytics_report(period, _BASIS, brine_sections)
+    return analytics_report(period, _BRINE_BASIS, brine_sections)

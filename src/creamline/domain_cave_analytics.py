@@ -47,7 +47,7 @@ deviations_of = reading_deviations
 dist = distribution
 bp = ratio_bp_or_none
 _n = stored_int_field
-_BASIS = {
+_CAVE_BASIS = {
     "climate": "recorded readings in period; judged only where room states both targets",
     "excursions": "degree-days peak excess x duration; union room-days clipped to period",
     "corroboration": "judged out-of-band reading in the room inside the excursion window",
@@ -294,4 +294,4 @@ def cave_climate_report(store: Store, period: str) -> dict[str, object]:
         "sensor_calibration_drift": None,
         "hourly_temperature_profile": None,
     }
-    return analytics_report(period, _BASIS, cave_sections)
+    return analytics_report(period, _CAVE_BASIS, cave_sections)

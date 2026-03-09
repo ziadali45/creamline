@@ -43,7 +43,7 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, delta_bp, period_bounds, previous_period, stored_int_field
 
-_BASIS = {
+_CULTURE_BASIS = {
     "cohort": "recorded propagations dated in period, void apart",
     "multiplication_x100": "doses produced x100 per parent dose spent (one each)",
     "generation": "recorded parent-map depth; bought-in lots are generation 0",
@@ -289,4 +289,4 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
         "viability_bp": None,
         "cost_per_dose_cents": None,
     }
-    return analytics_report(period, _BASIS, culture_sections)
+    return analytics_report(period, _CULTURE_BASIS, culture_sections)

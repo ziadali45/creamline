@@ -37,7 +37,7 @@ from creamline.units import period_bounds, previous_period
 
 _FIELDS = ("created_at", "actor", "action", "entity", "record_code", "detail", "entry_hash")
 _SECURITY_ACTIONS = ("credential_failure", "credential_success", "token_use")
-_BASIS = {
+_AUDIT_BASIS = {
     "cohort": "entries whose UTC timestamp falls in the period; "
     "previous period is the calendar month before",
     "hours": "UTC hour buckets; local time is not recorded",
@@ -221,4 +221,4 @@ def audit_activity_report(store: Store, period: str) -> dict[str, object]:
         "read_volume": None,
         "refused_dispatches": None,
     }
-    return analytics_report(period, _BASIS, audit_sections)
+    return analytics_report(period, _AUDIT_BASIS, audit_sections)

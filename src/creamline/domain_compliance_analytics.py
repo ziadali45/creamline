@@ -36,7 +36,7 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, delta_bp, period_bounds, previous_period
 
-_BASIS = {
+_COMPLIANCE_BASIS = {
     "inspections": "inspected in period, result and status as stands at reading",
     "actions_due": "deadline cohort due in period; lag is done_on minus due_on",
     "backlog": "open actions due on or before period end, aged to period end",
@@ -281,4 +281,4 @@ def compliance_analytics_report(store: Store, period: str) -> dict[str, object]:
         "actions": _action_figures(actions, period, end),
         "certificates": _certificate_figures(certificates, period, end),
     }
-    return analytics_report(period, _BASIS, compliance_sections)
+    return analytics_report(period, _COMPLIANCE_BASIS, compliance_sections)
