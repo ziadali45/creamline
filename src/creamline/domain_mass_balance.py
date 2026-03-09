@@ -30,7 +30,7 @@ from creamline.units import (
     weighted_average_bp,
 )
 
-_BASIS = "1 ml counted as 1 g; solids apply_bp per record, half up, then summed"
+_MASS_BALANCE_BASIS = "1 ml counted as 1 g; solids apply_bp per record, half up, then summed"
 
 
 def _solids(rows: list[Record], volume: str, component_bp: str) -> int:
@@ -170,7 +170,7 @@ def mass_balance_report(store: Store, period: str) -> dict[str, object]:
         "daily": daily,
         "worst_gap_days": worst,
     }
-    return analytics_report(period, _BASIS, intake_balance_sections)
+    return analytics_report(period, _MASS_BALANCE_BASIS, intake_balance_sections)
 
 
 def _component(
@@ -255,4 +255,4 @@ def fat_recovery_report(store: Store, period: str) -> dict[str, object]:
         "protein": _component(sampled, samples, "protein_bp"),
         "by_style": by_style,
     }
-    return analytics_report(period, _BASIS, batch_balance_sections)
+    return analytics_report(period, _MASS_BALANCE_BASIS, batch_balance_sections)

@@ -38,7 +38,7 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, delta_or_none, int_field, period_bounds, previous_period
 
-_BASIS = {
+_HYGIENE_BASIS = {
     "swabs": "swabbed in period, void beside; pass flag tied to limit by validator",
     "changeovers": "cleaned in period, verification as stands; unverified aged to end",
     "pest": "visited in period; lapsed is latest next due passed by period end",
@@ -47,7 +47,7 @@ _BASIS = {
 _ALLERGENS = ("milk", "egg", "soy", "nut", "gluten", "sesame")
 _METHODS = ("wet_clean", "dry_clean", "flush", "full_cip")
 _NEAR_LIMIT_BP, _UNVERIFIED_STALE_DAYS = 8000, 7
-_GAPS = dict.fromkeys(("swab_operator", "cleaning_duration_minutes",
+_HYGIENE_GAPS = dict.fromkeys(("swab_operator", "cleaning_duration_minutes",
                        "changeover_downtime_minutes", "pest_species",
                        "treatment_applied"))  # fmt: skip
 
@@ -275,4 +275,4 @@ def hygiene_analytics_report(store: Store, period: str) -> dict[str, object]:
         "changeovers": _changeover_figures(store, period, end),
         "pest": _pest_figures(store, period, end),
     }
-    return analytics_report(period, _BASIS, hygiene_sections, gaps=_GAPS)
+    return analytics_report(period, _HYGIENE_BASIS, hygiene_sections, gaps=_HYGIENE_GAPS)

@@ -40,7 +40,7 @@ from creamline.store_api import Store
 from creamline.summaries import count_by, distribution, grouped_by, in_period, ratio_bp_or_none
 from creamline.units import date_of, int_field, period_bounds, previous_period
 
-_BASIS = {
+_HANDOVER_CHAIN_BASIS = {
     "cohort": "handovers handed over in the period; chain links are "
     "judged where the later handover falls in the period",
     "ordering": "a shipment's handovers ordered by handed_over_on, "
@@ -58,7 +58,7 @@ _BASIS = {
     "previous period; deltas are current less previous",
 }
 
-_GAPS = {
+_HANDOVER_CHAIN_GAPS = {
     "handed_over_at": None,
     "vehicle": None,
     "signature": None,
@@ -206,4 +206,6 @@ def handover_chain_report(store: Store, period: str) -> dict[str, object]:
             - int(str(previous["uncovered_units"])),
         },
     }
-    return analytics_report(period, _BASIS, chain_sections, gaps=dict(_GAPS))
+    return analytics_report(
+        period, _HANDOVER_CHAIN_BASIS, chain_sections, gaps=dict(_HANDOVER_CHAIN_GAPS)
+    )

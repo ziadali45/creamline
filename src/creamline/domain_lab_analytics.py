@@ -37,7 +37,7 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, int_field, mean_of, period_bounds, previous_period
 
-_BASIS = {
+_LAB_BASIS = {
     "cohort": "recorded rows dated in period per bench; voided counted apart",
     "headroom_bp": "(limit-result)*10000//limit floor; near: comp 0..500, micro >=8000 of limit",
     "overall": "one opportunity per recorded result; zero-tolerance checks pass only at 0",
@@ -285,4 +285,4 @@ def lab_nonconformance_report(store: Store, period: str) -> dict[str, object]:
         ),
         "turnaround_days": None,
     }
-    return analytics_report(period, _BASIS, lab_sections)
+    return analytics_report(period, _LAB_BASIS, lab_sections)

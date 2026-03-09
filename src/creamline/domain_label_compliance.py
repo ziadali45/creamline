@@ -32,7 +32,7 @@ from creamline.store_api import Store
 from creamline.summaries import count_by, distribution, grouped_by, in_period, ratio_bp_or_none
 from creamline.units import date_of, int_field, previous_period
 
-_BASIS = {
+_LABEL_COMPLIANCE_BASIS = {
     "cohort": "packaging runs packed in the period, abandoned beside; "
     "label batches and reprints dated in the period on their own dates",
     "governance": "exact product_name join to approved proofs proofed "
@@ -54,7 +54,7 @@ _BASIS = {
     "the previous period; deltas are current less previous",
 }
 
-_GAPS = {
+_LABEL_COMPLIANCE_GAPS = {
     "artwork_reference": None,
     "barcode": None,
     "print_cost_cents": None,
@@ -228,4 +228,6 @@ def label_compliance_report(store: Store, period: str) -> dict[str, object]:
             - int(str(previous["governed_units"])),
         },
     }
-    return analytics_report(period, _BASIS, label_sections, gaps=dict(_GAPS))
+    return analytics_report(
+        period, _LABEL_COMPLIANCE_BASIS, label_sections, gaps=dict(_LABEL_COMPLIANCE_GAPS)
+    )

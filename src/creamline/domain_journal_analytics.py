@@ -36,7 +36,7 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, delta_bp, period_bounds, previous_period
 
-_BASIS = {
+_JOURNAL_BASIS = {
     "cohort": "entries dated in period, status as stands; void stays in the denominator",
     "posted_value": "debit cents of posted entries; balanced, so credits equal it",
     "backlog": "draft and approved entries dated in period, aged to the period end",
@@ -220,4 +220,4 @@ def journal_analytics_report(store: Store, period: str) -> dict[str, object]:
         "backlog": _backlog_figures(backlog, grouped, period),
         "previous": _previous_figures(store, period, _headline(posted, grouped)),
     }
-    return analytics_report(period, _BASIS, journal_sections, gaps=dict(_JOURNAL_GAPS))
+    return analytics_report(period, _JOURNAL_BASIS, journal_sections, gaps=dict(_JOURNAL_GAPS))

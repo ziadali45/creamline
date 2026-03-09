@@ -53,7 +53,7 @@ from creamline.summaries import (
 )
 from creamline.units import int_field, per_of, period_bounds, previous_period
 
-_BASIS = {
+_GIFT_CARD_BASIS = {
     "issued": "live cards with sold_on in period; void cards beside, never inside",
     "redemptions": "recorded redemptions with redeemed_on in period on live cards, "
     "whatever the card's age; void and void-card redemptions beside",
@@ -75,7 +75,7 @@ _BASIS = {
     "previous period; deltas are current less previous",
 }
 
-_GAPS = dict.fromkeys(
+_GIFT_CARD_GAPS = dict.fromkeys(
     (
         "recipient",
         "purchaser_customer",
@@ -293,4 +293,6 @@ def gift_card_flow_report(store: Store, period: str) -> dict[str, object]:
             "closing_delta_cents": closing - int(str(previous["closing_cents"])),
         },
     }
-    return analytics_report(period, _BASIS, gift_card_sections, gaps=dict(_GAPS))
+    return analytics_report(
+        period, _GIFT_CARD_BASIS, gift_card_sections, gaps=dict(_GIFT_CARD_GAPS)
+    )

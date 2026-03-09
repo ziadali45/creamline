@@ -45,7 +45,7 @@ from creamline.units import (
     span_days,
 )
 
-_BASIS = {
+_HACCP_LAB_BASIS = {
     "checks": "due in period, status as stands; lateness checked_on minus due_on",
     "samples": "sampled in period, void beside; results follow the sample cohort",
     "utilisation_bp": "result x10000 over limit, positive limits only; zero apart",
@@ -57,7 +57,7 @@ _SOURCES = ("intake", "silo", "wheel", "lot", "environment")
 _ANALYTES = ("listeria", "salmonella", "ecoli", "somatic_cell",
              "bacterial", "antibiotic", "moisture", "fat")  # fmt: skip
 _NEAR_LIMIT_BP, _OPEN_STALE_DAYS = 8000, 7
-_GAPS = dict.fromkeys(("checker", "check_duration_minutes", "sample_turnaround_hours",
+_HACCP_LAB_GAPS = dict.fromkeys(("checker", "check_duration_minutes", "sample_turnaround_hours",
                        "lab_method", "retest_of"))  # fmt: skip
 
 
@@ -285,6 +285,6 @@ def haccp_lab_report(store: Store, period: str) -> dict[str, object]:
     """Period HACCP due cohort and lab sample/result computation."""
     _start, end = period_bounds(period)
     return analytics_report(
-        period, _BASIS, checks=_check_figures(store, period, end),
-        lab=_lab_figures(store, period), gaps=_GAPS,
+        period, _HACCP_LAB_BASIS, checks=_check_figures(store, period, end),
+        lab=_lab_figures(store, period), gaps=_HACCP_LAB_GAPS,
     )  # fmt: skip

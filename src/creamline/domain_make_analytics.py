@@ -40,14 +40,14 @@ from creamline.summaries import (
 )
 from creamline.units import delta_bp, int_field, per_of, previous_period
 
-_BASIS = {
+_MAKE_BASIS = {
     "cohort": "vat_batch started_on in period; abandoned beside, sheets/steps joined by code",
     "timing": "planned against actual minutes on done steps; skipped and pending counted beside",
     "sequence": "step names against the canonical sequence; missing/repeated named per sheet",
     "readings": "temperature and pH means cover steps that recorded them, coverage stated beside",
     "gaps": "step timestamps, operator, target temperature/pH, verification date unrecorded",
 }
-_GAPS = dict.fromkeys(
+_MAKE_GAPS = dict.fromkeys(
     (
         "step_started_at",
         "step_operator",
@@ -279,4 +279,4 @@ def make_process_report(store: Store, period: str) -> dict[str, object]:
         "readings": _readings(joined),
         "previous_period": _previous(store, period, headline),
     }
-    return analytics_report(period, _BASIS, make_sections, gaps=_GAPS)
+    return analytics_report(period, _MAKE_BASIS, make_sections, gaps=_MAKE_GAPS)

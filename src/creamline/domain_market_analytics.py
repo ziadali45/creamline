@@ -46,14 +46,14 @@ from creamline.units import (
     previous_period,
 )
 
-_BASIS = {
+_MARKET_BASIS = {
     "sales": "sold in period, recorded; void counted beside, never in revenue",
     "pitch_fees": "fee per market-day occurrence in period, traded or not",
     "fee_cover_bp": "period revenue over period pitch fees; no fee is None",
     "off_day": "sold weekday differs from the stall's market day, named as recorded",
     "gaps": "product cost/margin, footfall, weather, unsold stock None",
 }
-_GAPS = dict.fromkeys(("product_cost_cents", "margin_cents", "footfall",
+_MARKET_GAPS = dict.fromkeys(("product_cost_cents", "margin_cents", "footfall",
                        "weather", "unsold_units_returned"))  # fmt: skip
 
 
@@ -209,4 +209,4 @@ def market_analytics_report(store: Store, period: str) -> dict[str, object]:
         "revenue_change_cents": revenue - previous_revenue,
         "units_change": units - total_of(previous, "units"),
     }
-    return analytics_report(period, _BASIS, sales=figures, gaps=_GAPS)
+    return analytics_report(period, _MARKET_BASIS, sales=figures, gaps=_MARKET_GAPS)

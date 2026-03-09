@@ -33,7 +33,7 @@ _ASPECTS = ("appearance_score", "texture_score", "flavour_score")
 _FLOOR_SUM = {"premium": 255, "first": 210, "second": 150, "reject": 0}
 _NEXT_SUM: dict[str, int | None] = {"premium": None, "first": 255, "second": 210, "reject": 150}
 _RANK = {"reject": 0, "second": 1, "first": 2, "premium": 3}
-_BASIS = {
+_GRADING_BASIS = {
     "cohort": "verified grade_assessment rows assessed in period; draft/void apart",
     "score_sum": "appearance+texture+flavour, 0-300; band floors 255/210/150",
     "migration": "latest verified before period vs latest verified inside, per wheel",
@@ -296,4 +296,4 @@ def grading_outcomes_report(store: Store, period: str) -> dict[str, object]:
         "price_realisation_cents": None,
         "assessor_consistency": None,
     }
-    return analytics_report(period, _BASIS, grading_sections)
+    return analytics_report(period, _GRADING_BASIS, grading_sections)
