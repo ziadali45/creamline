@@ -35,7 +35,7 @@ from creamline.store_api import Store
 from creamline.summaries import distribution, grouped_by, in_period, ratio_bp_or_none
 from creamline.units import period_bounds, previous_period
 
-_BASIS = {
+_WATER_INTEGRITY_BASIS = {
     "meters": "recorded readings per meter; opening is the last reading "
     "before the period or the first inside it, closing the last inside",
     "intervals": "consecutive reading pairs from opening through closing; "
@@ -52,7 +52,7 @@ _BASIS = {
     "the previous period; deltas current less previous",
 }
 
-_GAPS = {
+_WATER_INTEGRITY_GAPS = {
     "meter_register_maximum_ml": None,
     "rollover_count": None,
     "reader_identity": None,
@@ -186,4 +186,6 @@ def water_integrity_report(store: Store, period: str) -> dict[str, object]:
             ),
         },
     }
-    return analytics_report(period, _BASIS, integrity_sections, gaps=dict(_GAPS))
+    return analytics_report(
+        period, _WATER_INTEGRITY_BASIS, integrity_sections, gaps=dict(_WATER_INTEGRITY_GAPS)
+    )

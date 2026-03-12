@@ -47,7 +47,7 @@ from creamline.summaries import (
 )
 from creamline.units import previous_period
 
-_BASIS = {
+_SALES_MARGIN_BASIS = {
     "cohort": "orders ordered in period, fulfilled; confirmed is pipeline, apart",
     "list_price": "latest non-draft price entry for product+channel effective <= ordered_on",
     "leakage": "list value minus realised revenue on priced lines; unpriced named apart",
@@ -202,4 +202,4 @@ def sales_margin_report(store: Store, period: str) -> dict[str, object]:
         "contribution_bp": ratio_bp_or_none(invoiced - expense_cents, invoiced),
         "gross_margin_cents": None,
     }
-    return analytics_report(period, _BASIS, totals, sales_margin_sections)
+    return analytics_report(period, _SALES_MARGIN_BASIS, totals, sales_margin_sections)

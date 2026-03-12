@@ -41,7 +41,7 @@ from creamline.summaries import (
 from creamline.units import date_of, period_bounds
 from creamline.units import stored_int_field as _ml
 
-_BASIS = {
+_STORAGE_BASIS = {
     "snapshot": "silo/culture/rennet current state, read at report time",
     "period_activity": "transfers and pasteurisation runs dated in period",
     "ledger_delta_ml": "recorded level minus completed-transfer replay, all time",
@@ -271,4 +271,4 @@ def storage_utilisation_report(store: Store, period: str) -> dict[str, object]:
         "time_weighted_utilisation_bp": None,
         "spoilage_attribution": None,
     }
-    return analytics_report(period, _BASIS, storage_sections)
+    return analytics_report(period, _STORAGE_BASIS, storage_sections)

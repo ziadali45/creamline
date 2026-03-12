@@ -40,14 +40,16 @@ from creamline.units import (
     previous_period,
 )
 
-_BASIS = {"expected": "weekday dates in period inside the window, active as they stand",
-          "generated": "sales orders carrying the exact generation note, ordered in period",
-          "matched": "generated ordered_on equals an expected date, not cancelled",
-          "beside": "paused/cancelled would-be occurrences, cancelled generated orders",
-          "drift": "generated lines against the standing product, units and price",
-          "gaps": "pause history, skip reasons and amendments unrecorded"}  # fmt: skip
-_GAPS = dict.fromkeys(("pause_history", "skip_reason", "amendment_history",
-                       "price_list_ref", "delivery_slot"))  # fmt: skip
+_STANDING_ORDER_BASIS = {
+    "expected": "weekday dates in period inside the window, active as they stand",
+    "generated": "sales orders carrying the exact generation note, ordered in period",
+    "matched": "generated ordered_on equals an expected date, not cancelled",
+    "beside": "paused/cancelled would-be occurrences, cancelled generated orders",
+    "drift": "generated lines against the standing product, units and price",
+    "gaps": "pause history, skip reasons and amendments unrecorded"}  # fmt: skip
+_STANDING_ORDER_GAPS = dict.fromkeys(
+    ("pause_history", "skip_reason", "amendment_history", "price_list_ref", "delivery_slot")
+)
 
 
 def _standing_code(order: Record) -> str | None:
@@ -292,4 +294,6 @@ def standing_order_analytics_report(store: Store, period: str) -> dict[str, obje
             ),
         },
     }
-    return analytics_report(period, _BASIS, standing_order_sections, gaps=dict(_GAPS))
+    return analytics_report(
+        period, _STANDING_ORDER_BASIS, standing_order_sections, gaps=dict(_STANDING_ORDER_GAPS)
+    )

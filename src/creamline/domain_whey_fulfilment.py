@@ -41,7 +41,7 @@ from creamline.store_api import Store
 from creamline.summaries import count_by, distribution, grouped_by, in_period, ratio_bp_or_none
 from creamline.units import date_of, int_field, per_of, period_bounds, previous_period
 
-_BASIS = {
+_WHEY_FULFILMENT_BASIS = {
     "cohort": "whey batches collected in the period, every status; "
     "fulfilment counts only used animal-feed batches",
     "coverage": "an active contract covers the period days inside its "
@@ -62,7 +62,7 @@ _BASIS = {
     "over the previous period; deltas are current less previous",
 }
 
-_GAPS = {
+_WHEY_FULFILMENT_GAPS = {
     "buyer_collection_on": None,
     "haulage_cost_cents": None,
     "protein_price_cents": None,
@@ -222,4 +222,6 @@ def whey_fulfilment_report(store: Store, period: str) -> dict[str, object]:
             - int(str(previous["uncovered_ml"])),
         },
     }
-    return analytics_report(period, _BASIS, whey_sections, gaps=dict(_GAPS))
+    return analytics_report(
+        period, _WHEY_FULFILMENT_BASIS, whey_sections, gaps=dict(_WHEY_FULFILMENT_GAPS)
+    )

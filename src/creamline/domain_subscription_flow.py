@@ -39,7 +39,7 @@ from creamline.store_api import Store
 from creamline.summaries import count_by, distribution, grouped_by, in_period, ratio_bp_or_none
 from creamline.units import WEEKDAYS, date_of, int_field, period_bounds, previous_period
 
-_BASIS = {
+_FLOW_BASIS = {
     "pauses": "recorded pause windows clipped to the period; pause "
     "days are clipped window days, open-ended pauses run to period end",
     "credit_movement": "opening is issued-status value issued before "
@@ -60,7 +60,7 @@ _BASIS = {
     "previous period; deltas are current less previous",
 }
 
-_GAPS = {
+_FLOW_GAPS = {
     "cancelled_on": None,
     "pause_requested_on": None,
     "credit_spend_reference": None,
@@ -254,7 +254,7 @@ def subscription_flow_report(store: Store, period: str) -> dict[str, object]:
     packed = in_period(boxes, "packed_on", period)
     headline = _headline(pauses, credits, period)
     previous = _headline(pauses, credits, previous_period(period))
-    flow_sections: dict[str, object] = {
+    sections: dict[str, object] = {
         "pauses": _pause_section(pauses, start, end),
         "credits": _credit_section(credits, period, start, end),
         "cadence": _cadence_section(subscriptions, pauses, end),
@@ -296,4 +296,4 @@ def subscription_flow_report(store: Store, period: str) -> dict[str, object]:
             - int(str(previous["expected_closing_cents"])),
         },
     }
-    return analytics_report(period, _BASIS, flow_sections, gaps=dict(_GAPS))
+    return analytics_report(period, _FLOW_BASIS, sections, gaps=dict(_FLOW_GAPS))

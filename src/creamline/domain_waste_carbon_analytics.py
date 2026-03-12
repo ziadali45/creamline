@@ -40,7 +40,7 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, delta_bp, int_field, per_of, period_bounds, previous_period
 
-_BASIS = {
+_WASTE_CARBON_BASIS = {
     "waste": "recorded collections dated in period; void counted beside, never in grams",
     "cost_per_kg": "cost cents times 1000 over grams, floored; zero grams is None",
     "cadence": "gaps between a stream's in-period collections, days since last at period end",
@@ -285,4 +285,4 @@ def waste_carbon_report(store: Store, period: str) -> dict[str, object]:
         "carbon": _carbon_figures(store, period),
         "spills": _spill_figures(store, period, end),
     }
-    return analytics_report(period, _BASIS, waste_carbon_sections)
+    return analytics_report(period, _WASTE_CARBON_BASIS, waste_carbon_sections)
