@@ -48,9 +48,12 @@ def receivables(store: Store, today: date) -> dict[str, object]:
         name: sum(int(str(r["outstanding_cents"])) for r in rows if r["bucket"] == name)
         for name in ("current", "1_30_days", "31_60_days", "over_60_days")
     }
-    return as_of_report(
-        today, buckets_cents=buckets, total_outstanding_cents=sum(buckets.values()), invoices=rows
-    )
+    ageing_figures: dict[str, object] = {
+        "buckets_cents": buckets,
+        "total_outstanding_cents": sum(buckets.values()),
+        "invoices": rows,
+    }
+    return as_of_report(today, **ageing_figures)
 
 
 def customer_statement(store: Store, customer_code: str, today: date) -> dict[str, object]:

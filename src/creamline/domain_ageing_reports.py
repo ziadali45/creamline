@@ -160,6 +160,9 @@ def snapshot_history(store: Store, period: str) -> dict[str, object]:
         if len(snapshots) >= 2
         else 0
     )
-    return period_report(
-        period, snapshots=snapshots, snapshot_count=len(snapshots), total_movement_cents=movement
-    )
+    snapshot_figures: dict[str, object] = {
+        "snapshots": snapshots,
+        "snapshot_count": len(snapshots),
+        "total_movement_cents": movement,
+    }
+    return period_report(period, **snapshot_figures)
