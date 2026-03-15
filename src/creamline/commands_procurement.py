@@ -10,6 +10,7 @@ from creamline.domain_agreement_reports import (
 )
 from creamline.domain_procurement import order_total_cents, procurement_summary
 from creamline.domain_procurement_analytics import supplier_scorecard_report
+from creamline.domain_procurement_cycle import procurement_cycle_report
 from creamline.domain_procurement_depth import (
     claims_report,
     requisition_pipeline,
@@ -37,6 +38,11 @@ procurement.code(
 
 procurement.on("requisitions", "open requisitions, overdue and stale named", requisition_pipeline)
 procurement.period("claims", "supplier claims claimed versus recovered", claims_report)
+procurement.period(
+    "procurement-cycle",
+    "requisition to order to receipt to claim flow",
+    procurement_cycle_report,
+)
 procurement.period("stock-variance", "count variance valued at cost", stock_variance)
 procurement.period(
     "vendor-performance", "spend, on-time receipts, claims by vendor", vendor_performance
