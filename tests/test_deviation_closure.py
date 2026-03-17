@@ -10,7 +10,7 @@ from creamline.domain_deviation_closure import deviation_closure_report
 from creamline.summaries import distribution, median_of
 
 
-def _scenario(seeded: SeedStore) -> None:
+def _deviation_closure_scenario(seeded: SeedStore) -> None:
     seed_limit(seeded)
     seed_limit(seeded, "limit-cold", checkpoint="cold-store", minimum_value=0, maximum_value=5000)
     for code, checkpoint in (("limit-brine", "brine-tank"), ("limit-idle", "aging-room")):
@@ -98,7 +98,7 @@ def _scenario(seeded: SeedStore) -> None:
 
 
 def test_closure_sla_repeats_and_linkage(seeded: SeedStore) -> None:
-    _scenario(seeded)
+    _deviation_closure_scenario(seeded)
     report = deviation_closure_report(seeded, "2026-06")
     assert report["period_end"] == "2026-06-30"
     assert report["sla_days"] == {"critical": 7, "major": 30, "minor": 90}
@@ -174,7 +174,7 @@ def test_closure_sla_repeats_and_linkage(seeded: SeedStore) -> None:
 
 
 def test_empty_period_and_distribution_shape(seeded: SeedStore) -> None:
-    _scenario(seeded)
+    _deviation_closure_scenario(seeded)
     report = deviation_closure_report(seeded, "2026-05")
     assert report["incidents"] == 0
     assert report["by_severity"] == {"minor": 0, "major": 0, "critical": 0}

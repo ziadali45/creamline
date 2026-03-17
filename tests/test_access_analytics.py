@@ -36,7 +36,7 @@ _TOKENS = [
 ]
 
 
-def _scenario(seeded: SeedStore) -> dict:
+def _access_scenario(seeded: SeedStore) -> dict:
     for code, role in (("ruth", "admin"), ("sam", "maker"), ("ola", "viewer")):
         seeded.make("actor", code, display_name=code.title(), role=role)
     for row in _ACTOR_PATCHES:
@@ -59,7 +59,7 @@ def _scenario(seeded: SeedStore) -> dict:
 
 
 def test_actor_governance_figures(seeded: SeedStore) -> None:
-    actors = _scenario(seeded)["actors"]
+    actors = _access_scenario(seeded)["actors"]
     assert (actors["actors"], actors["active"], actors["active_share_bp"]) == (7, 5, 7143)
     assert {"role": "admin", "status": "active", "count": 2} in actors["by_role_status"]
     assert {"role": "maker", "status": "suspended", "count": 1} in actors["by_role_status"]
@@ -102,7 +102,7 @@ def test_actor_governance_figures(seeded: SeedStore) -> None:
 
 
 def test_token_governance_figures(seeded: SeedStore) -> None:
-    tokens = _scenario(seeded)["tokens"]
+    tokens = _access_scenario(seeded)["tokens"]
     assert (tokens["tokens"], tokens["active"]) == (7, 6)
     assert {"scope": "admin", "status": "revoked", "count": 1} in tokens["by_scope_status"]
     assert tokens["active_by_scope"] == [

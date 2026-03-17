@@ -48,7 +48,7 @@ _NOTICES = (
 )  # fmt: skip
 
 
-def _scenario(seeded: SeedStore) -> dict:
+def _intake_scenario(seeded: SeedStore) -> dict:
     seed_supplier(seeded)
     for code in ("vale-farm", "moor-farm"):
         seeded.make("supplier", code, name=code.title())
@@ -75,7 +75,7 @@ def _scenario(seeded: SeedStore) -> dict:
 
 
 def test_dock_flow_and_identity(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _intake_scenario(seeded)
     assert (report["loads"], report["volume_ml"]) == (7, 16_200_000)
     assert report["by_status"]["accepted"] == {"loads": 4, "volume_ml": 11_500_000,
                                                "volume_share_bp": 7099}  # fmt: skip
@@ -108,7 +108,7 @@ def test_dock_flow_and_identity(seeded: SeedStore) -> None:
 
 
 def test_dock_headroom_tests_notices_slots(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _intake_scenario(seeded)
     acceptance = report["acceptance"]
     kinds = {name: cell["loads"] for name, cell in acceptance["by_kind"].items()}
     assert kinds == {"supplier_inactive": 0, "temperature": 1, "antibiotic": 2,

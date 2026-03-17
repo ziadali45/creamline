@@ -81,7 +81,7 @@ def _rows(seeded: SeedStore, seed: object, fields: str, table: list[tuple[object
         seed(seeded, str(values.pop("code")), **values)  # type: ignore[operator]
 
 
-def _scenario(seeded: SeedStore) -> dict[str, object]:
+def _dairy_utilisation_scenario(seeded: SeedStore) -> dict[str, object]:
     seed_silo(seeded)
     seed_churn(seeded)  # cream-1 -> churn-1, 54kg butter
     _rows(seeded, seed_cream, _CREAM_TABLE_FIELDS, _CREAMS)
@@ -109,7 +109,7 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
 
 
 def test_packing_drawdown_cohorts(seeded: SeedStore) -> None:
-    result = _scenario(seeded)
+    result = _dairy_utilisation_scenario(seeded)
     butter, yog = result["butter_packing"], result["yoghurt_packing"]  # type: ignore[assignment]
     assert (butter["runs"], butter["voided"], butter["active_days"], butter["packs"]) == (
         3,
@@ -164,7 +164,7 @@ def test_packing_drawdown_cohorts(seeded: SeedStore) -> None:
 
 
 def test_skim_account_and_whey_disposition(seeded: SeedStore) -> None:
-    result = _scenario(seeded)
+    result = _dairy_utilisation_scenario(seeded)
     skim, whey = result["skim"], result["whey"]  # type: ignore[assignment]
     assert (skim["dispatched_rows"], skim["voided"], skim["dispatched_ml"]) == (3, 1, 1_000_000)
     assert skim["by_disposition"] == [

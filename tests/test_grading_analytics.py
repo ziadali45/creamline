@@ -51,7 +51,7 @@ _YIELDS = (
 _YIELD_FIELDS = ("recorded_on", "milk_volume_ml", "cheese_grams", "whey_ml", "yield_bp")
 
 
-def _scenario(seeded: Store) -> dict[str, object]:
+def _grading_scenario(seeded: Store) -> dict[str, object]:
     room = {
         "name": "Big Cave",
         "capacity_wheels": 50,
@@ -78,7 +78,7 @@ def _scenario(seeded: Store) -> dict[str, object]:
 
 
 def test_grading_outcomes_exact_figures(seeded: Store) -> None:
-    grading = _scenario(seeded)
+    grading = _grading_scenario(seeded)
     head = grading["assessments"]  # type: ignore[assignment]
     assert (head["verified"], head["draft_in_period"], head["void_in_period"]) == (5, 1, 1)
     assert head["wheels_graded"] == 4

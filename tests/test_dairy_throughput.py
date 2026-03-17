@@ -46,7 +46,7 @@ _YOGHURTS = [
 ]
 
 
-def _scenario(seeded: SeedStore) -> dict[str, object]:
+def _dairy_throughput_scenario(seeded: SeedStore) -> dict[str, object]:
     seed_silo(seeded)
     seed_silo(seeded, "silo-2", capacity=6_000_000)
     seeded.make(
@@ -82,7 +82,7 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
 
 
 def test_separator_throughput_and_fat_closure(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _dairy_throughput_scenario(seeded)
     sep = report["separator"]  # type: ignore[assignment]
     assert (sep["runs"], sep["voided"], sep["calendar_days"], sep["active_days"]) == (3, 1, 30, 2)
     assert (sep["active_day_share_bp"], sep["runs_per_active_day_x100"]) == (667, 150)
@@ -154,7 +154,7 @@ def test_separator_throughput_and_fat_closure(seeded: SeedStore) -> None:
 
 
 def test_cream_churn_and_yoghurt_cohorts(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _dairy_throughput_scenario(seeded)
     cream, churn, yog = report["cream"], report["churn"], report["yoghurt"]  # type: ignore[assignment]
     assert (cream["batches"], cream["by_status"]) == (
         6,

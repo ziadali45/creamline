@@ -39,7 +39,7 @@ _EXCURSIONS = (  # code, room, started, ended, peak, cause, wheels
 )  # fmt: skip
 
 
-def _scenario(seeded: SeedStore) -> dict:
+def _cave_scenario(seeded: SeedStore) -> dict:
     for code, capacity, temperature, humidity in _ROOMS:
         make(seeded, "aging_room", code, name=code, capacity_wheels=capacity,
              temperature_mdeg=temperature, humidity_bp=humidity)  # fmt: skip
@@ -58,7 +58,7 @@ def _scenario(seeded: SeedStore) -> dict:
 
 
 def test_climate_deviation_and_direction(seeded: SeedStore) -> None:
-    climate = _scenario(seeded)["climate"]
+    climate = _cave_scenario(seeded)["climate"]
     assert (climate["recorded_readings"], climate["void_readings"],
             climate["judged_readings"], climate["unjudged_readings"]) == (10, 1, 9, 1)  # fmt: skip
     assert climate["rooms_without_targets"] == ["cave-bare"]
@@ -82,7 +82,7 @@ def test_climate_deviation_and_direction(seeded: SeedStore) -> None:
 
 
 def test_climate_by_source_and_room(seeded: SeedStore) -> None:
-    climate = _scenario(seeded)["climate"]
+    climate = _cave_scenario(seeded)["climate"]
     assert climate["by_source"]["logger"] == {
         "readings": 6,
         "judged": 6,
@@ -114,7 +114,7 @@ def test_climate_by_source_and_room(seeded: SeedStore) -> None:
 
 
 def test_excursion_severity_and_corroboration(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _cave_scenario(seeded)
     excursions = report["excursions"]
     assert excursions["started_in_period"] == 4
     duration = excursions["duration_days"]

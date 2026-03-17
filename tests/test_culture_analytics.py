@@ -30,7 +30,7 @@ _DOSES = (  # code, batch, culture, doses, on, void
 )  # fmt: skip
 
 
-def _scenario(seeded: SeedStore) -> dict:
+def _culture_scenario(seeded: SeedStore) -> dict:
     for code, received, expires, doses, supplier, strain in _CULTURES:
         seed_culture(seeded, code, received_on=received, expires_on=expires, doses=doses,
                      supplier_name=supplier, strain=strain)  # fmt: skip
@@ -50,7 +50,7 @@ def _scenario(seeded: SeedStore) -> dict:
 
 
 def test_propagation_cohort_and_generations(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _culture_scenario(seeded)
     cohort = report["cohort"]
     assert (
         cohort["propagations"],
@@ -82,7 +82,7 @@ def test_propagation_cohort_and_generations(seeded: SeedStore) -> None:
 
 
 def test_parent_timing_and_child_outcome(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _culture_scenario(seeded)
     parents, children = report["parents"], report["children"]
     ages, shelf = parents["age_days_at_propagation"], parents["shelf_days_left_at_propagation"]
     assert (ages["mean"], ages["median"], ages["min"], ages["max"]) == (29, 33, 8, 44)
@@ -99,7 +99,7 @@ def test_parent_timing_and_child_outcome(seeded: SeedStore) -> None:
 
 
 def test_dose_balance_inventory_and_previous(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _culture_scenario(seeded)
     dose_use, inventory = report["dose_use"], report["inventory"]
     assert (dose_use["recorded_dose_rows"], dose_use["void_dose_rows"], dose_use["doses_dosed"],
             dose_use["batches_dosed"], dose_use["cultures_dosed"]) == (3, 1, 9, 2, 3)  # fmt: skip

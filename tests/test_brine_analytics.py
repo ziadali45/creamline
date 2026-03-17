@@ -36,7 +36,7 @@ _IMMERSIONS = (  # code, brine, run, wheels, on, planned_hours, removed_on or vo
 )  # fmt: skip
 
 
-def _scenario(seeded: SeedStore) -> dict:
+def _brine_scenario(seeded: SeedStore) -> dict:
     seed_run(seeded)
     seed_run(seeded, "run-2", moulded_on="2026-06-10")
     for code, concentration, volume, made, max_reuses in _TANKS:
@@ -60,7 +60,7 @@ def _scenario(seeded: SeedStore) -> dict:
 
 
 def test_tank_register_and_reuse(seeded: SeedStore) -> None:
-    tanks = _scenario(seeded)["tanks"]
+    tanks = _brine_scenario(seeded)["tanks"]
     assert (tanks["by_status"], tanks["active_volume_ml"], tanks["active_tested"]) == (
         {"active": 4, "spent": 1}, 3_900_000, 3)  # fmt: skip
     assert (tanks["volume_weighted_concentration_bp"],
@@ -76,7 +76,7 @@ def test_tank_register_and_reuse(seeded: SeedStore) -> None:
 
 
 def test_testing_corrections_and_episodes(seeded: SeedStore) -> None:
-    testing = _scenario(seeded)["testing"]
+    testing = _brine_scenario(seeded)["testing"]
     gaps = testing["gap_days_between_tests"]
     assert (gaps["count"], gaps["mean"], gaps["median"], gaps["min"], gaps["max"]) == (
         6,
@@ -113,7 +113,7 @@ def test_testing_corrections_and_episodes(seeded: SeedStore) -> None:
 
 
 def test_load_forecast_and_previous(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _brine_scenario(seeded)
     load = report["load"]
     assert (load["wheels_per_1000l_active_volume_x100"],
             load["planned_wheel_hours_per_1000l_x100"]) == (1282, 46769)  # fmt: skip

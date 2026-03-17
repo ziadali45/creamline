@@ -27,7 +27,7 @@ def _rooms(seeded: SeedStore) -> None:
     seeded.make("aging_room", "cave-2", name="Second Cave", capacity_wheels=50)
 
 
-def _scenario(seeded: SeedStore) -> None:
+def _affinage_forecast_scenario(seeded: SeedStore) -> None:
     """Cheddar on a 90-day plan, brie on wheel minimum age, as of 2026-09-01."""
     _rooms(seeded)
     seed_plan(seeded, target_age_days=90)
@@ -93,7 +93,7 @@ def _scenario(seeded: SeedStore) -> None:
 
 
 def test_forecast_windows_buckets_and_overdue(seeded: SeedStore) -> None:
-    _scenario(seeded)
+    _affinage_forecast_scenario(seeded)
     report = affinage_forecast_report(seeded, TODAY)
     assert report["as_of"] == "2026-09-01"
     assert (report["aging_wheels"], report["ready_wheels"]) == (5, 1)
@@ -110,7 +110,7 @@ def test_forecast_windows_buckets_and_overdue(seeded: SeedStore) -> None:
 
 
 def test_forecast_style_rows_median_and_projection(seeded: SeedStore) -> None:
-    _scenario(seeded)
+    _affinage_forecast_scenario(seeded)
     rows = _style_rows(seeded)
     cheddar, brie = rows["cheddar"], rows["brie"]
     assert cheddar["plan_target_age_days"] == 90
@@ -130,7 +130,7 @@ def test_forecast_style_rows_median_and_projection(seeded: SeedStore) -> None:
 
 
 def test_forecast_reservation_cover_and_overdue_tasks(seeded: SeedStore) -> None:
-    _scenario(seeded)
+    _affinage_forecast_scenario(seeded)
     report = affinage_forecast_report(seeded, TODAY)
     cover = report["reservations"]
     assert cover["held"] == 5

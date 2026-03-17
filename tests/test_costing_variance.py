@@ -47,7 +47,7 @@ def _recosted_cheddar(seeded: SeedStore) -> None:
     seeded.move("cheese_recipe", "cheddar-1", "active")
 
 
-def _scenario(seeded: SeedStore) -> dict[str, object]:
+def _costing_variance_scenario(seeded: SeedStore) -> dict[str, object]:
     _recosted_cheddar(seeded)
     seed_recipe(seeded, "gouda-1", name="Young Gouda", style="gouda", target_yield_bp=1200)
     _published(
@@ -105,7 +105,7 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
 
 
 def test_component_movement_and_contributions(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _costing_variance_scenario(seeded)
     rows = {row["recipe"]: row for row in report["recipes"]}  # type: ignore[union-attr]
     cheddar = rows["cheddar-1"]
     assert cheddar["total_cents_per_100l"] == 6390
@@ -162,7 +162,7 @@ def test_component_movement_and_contributions(seeded: SeedStore) -> None:
 
 
 def test_first_costing_trial_yield_and_gaps(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _costing_variance_scenario(seeded)
     rows = {row["recipe"]: row for row in report["recipes"]}  # type: ignore[union-attr]
     gouda = rows["gouda-1"]
     assert gouda["direction"] == "first"

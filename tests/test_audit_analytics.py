@@ -34,7 +34,7 @@ _ENTRIES = [
 ]
 
 
-def _scenario(store: Store, monkeypatch: pytest.MonkeyPatch) -> dict:
+def _audit_scenario(store: Store, monkeypatch: pytest.MonkeyPatch) -> dict:
     for code, role in (
         ("ada", "admin"),
         ("mia", "maker"),
@@ -59,7 +59,7 @@ def _scenario(store: Store, monkeypatch: pytest.MonkeyPatch) -> dict:
 
 
 def test_audit_volume_and_timing(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
-    report = _scenario(store, monkeypatch)
+    report = _audit_scenario(store, monkeypatch)
     assert (report["entries"], report["previous_entries"]) == (12, 2)
     assert report["previous_period"] == "2026-05"
     assert (report["delta"], report["delta_bp"]) == (10, 50000)
@@ -96,7 +96,7 @@ def test_audit_volume_and_timing(store: Store, monkeypatch: pytest.MonkeyPatch) 
 
 
 def test_audit_actors_records_and_security(store: Store, monkeypatch: pytest.MonkeyPatch) -> None:
-    report = _scenario(store, monkeypatch)
+    report = _audit_scenario(store, monkeypatch)
     by_action = {row["action"]: (row["entries"], row["share_bp"]) for row in report["by_action"]}
     assert by_action == {
         "create": (2, 1667),
