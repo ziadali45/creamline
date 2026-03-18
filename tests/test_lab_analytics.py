@@ -78,7 +78,7 @@ _SWABS = (
 _SWAB_FIELDS = ("location", "swabbed_on", "allergen", "result", "corrective_action")
 
 
-def _scenario(seeded: SeedStore) -> dict[str, object]:
+def _lab_scenario(seeded: SeedStore) -> dict[str, object]:
     seed_composition(seeded)
     for code, *rest in _COMP:
         seed_composition(seeded, code, **dict(zip(_COMP_FIELDS, rest, strict=True)))
@@ -99,7 +99,7 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
 
 
 def test_lab_nonconformance_exact_figures(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _lab_scenario(seeded)
     comp = report["composition"]  # type: ignore[assignment]
     assert (comp["results"], comp["nonconforming"], comp["nonconforming_bp"]) == (6, 1, 1667)
     assert comp["headroom_bp"] == {

@@ -18,7 +18,7 @@ def _approve(seeded: SeedStore, code: str) -> None:
     seeded.move("purchase_order", code, "approved", actor=ADMIN)
 
 
-def _scenario(seeded: SeedStore) -> dict[str, object]:
+def _procurement_scenario(seeded: SeedStore) -> dict[str, object]:
     # Culture: late-complete, short, and OTIF lines. Pack: OTIF plus
     # a complete line with no promise date. One draft order excluded.
     seeded.make("vendor", "pack-co", name="Pack Co", supplies="packaging")
@@ -90,7 +90,7 @@ def _vendor(report: dict[str, object], code: str) -> dict[str, object]:
 
 
 def test_otif_fill_and_lead_by_vendor(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _procurement_scenario(seeded)
     culture = _vendor(report, "culture-co")
     assert (culture["orders"], culture["lines"], culture["spend_cents"]) == (2, 3, 55_400)
     assert (culture["ordered_units"], culture["received_units"]) == (190, 170)
@@ -118,7 +118,7 @@ def test_otif_fill_and_lead_by_vendor(seeded: SeedStore) -> None:
 
 
 def test_price_claims_tender_agreement_and_concentration(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _procurement_scenario(seeded)
     culture = _vendor(report, "culture-co")
     # Mesophilic lines pay 1000c + 800c over the 240c contract value 33600c.
     assert culture["matched_lines"] == 2
@@ -162,7 +162,7 @@ def test_price_claims_tender_agreement_and_concentration(seeded: SeedStore) -> N
 
 
 def test_late_overdue_excluded_and_empty_period(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _procurement_scenario(seeded)
     assert (report["orders"], report["lines"], report["excluded_orders"]) == (4, 5, 1)
     assert report["excluded_by_status"] == {"draft": 1}
     late = report["worst_late_lines"]  # type: ignore[assignment]

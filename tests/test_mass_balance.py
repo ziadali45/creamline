@@ -31,7 +31,7 @@ def _batch(seeded: SeedStore, code: str, **overrides: object) -> None:
         seeded.move("vat_batch", code, target)
 
 
-def _scenario(seeded: SeedStore) -> None:
+def _mass_balance_scenario(seeded: SeedStore) -> None:
     """June: 6.0M ml counted intake, 8.0M ml completed vats (draws stock)."""
     seed_supplier(seeded)
     seeded.make("supplier", "valley", name="Valley Farm", region="south")
@@ -84,7 +84,7 @@ def _scenario(seeded: SeedStore) -> None:
 
 
 def test_mass_balance_closure_yield_and_exclusions(seeded: SeedStore) -> None:
-    _scenario(seeded)
+    _mass_balance_scenario(seeded)
     report = mass_balance_report(seeded, "2026-06")
     assert report["intake_loads"] == 2
     assert report["archived_excluded_loads"] == 1
@@ -106,7 +106,7 @@ def test_mass_balance_closure_yield_and_exclusions(seeded: SeedStore) -> None:
 
 
 def test_mass_balance_style_supplier_and_daily_rows(seeded: SeedStore) -> None:
-    _scenario(seeded)
+    _mass_balance_scenario(seeded)
     june = mass_balance_report(seeded, "2026-06")
     cheddar, brie = june["by_style"][1], june["by_style"][0]
     assert (cheddar["batches"], cheddar["milk_ml"], cheddar["cheese_grams"]) == (
@@ -142,7 +142,7 @@ def test_mass_balance_style_supplier_and_daily_rows(seeded: SeedStore) -> None:
 
 
 def test_fat_recovery_latest_sample_and_unsampled_named(seeded: SeedStore) -> None:
-    _scenario(seeded)
+    _mass_balance_scenario(seeded)
     for code, batch, sampled, fat, protein, disposition in (
         ("whey-old", "batch-1", "2026-06-03", 50, 90, "animal_feed"),  # superseded by whey-1
         ("whey-1", "batch-1", "2026-06-04", 40, 80, "reuse"),

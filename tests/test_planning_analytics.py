@@ -12,7 +12,7 @@ from test_vats import seed_batch, seed_completed_batch
 from creamline.domain_planning_analytics import capacity_forecast_report
 
 
-def _scenario(seeded: SeedStore) -> dict[str, object]:
+def _planning_scenario(seeded: SeedStore) -> dict[str, object]:
     seed_confirmed(seeded)  # vat-1 2,000,000ml; cheddar plan week 06-08, 40 wheels, 4M ml
     seed_vat(seeded, "vat-2", name="Vat 2", capacity_ml=1_000_000)
     seed_allocation(seeded, "alloc-1")  # 1.5M ml on 06-09
@@ -155,7 +155,7 @@ def _style(report: dict[str, object], style: str) -> dict[str, object]:
 
 
 def test_planned_vs_actual_by_style_and_week(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _planning_scenario(seeded)
     assert (report["days"], report["plans"]) == (30, 2)
     cheddar = _style(report, "cheddar")
     assert (cheddar["target_wheels"], cheddar["milk_budget_ml"]) == (40, 4_000_000)
@@ -179,7 +179,7 @@ def test_planned_vs_actual_by_style_and_week(seeded: SeedStore) -> None:
 
 
 def test_forecast_mape_and_bias(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _planning_scenario(seeded)
     forecast = report["forecast"]  # type: ignore[assignment]
     rows = {row["style"]: row for row in forecast["by_style"]}  # type: ignore[index,union-attr]
     assert set(rows) == {"brie", "cheddar"}  # draft gouda forecast excluded
@@ -192,7 +192,7 @@ def test_forecast_mape_and_bias(seeded: SeedStore) -> None:
 
 
 def test_vat_load_ingredient_risk_and_bottleneck(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _planning_scenario(seeded)
     vats = {row["vat"]: row for row in report["vats"]}  # type: ignore[union-attr]
     # Vat-1 loads three completed batches plus the filling batch-4.
     assert (vats["vat-1"]["batches"], vats["vat-1"]["batch_milk_ml"]) == (4, 4_600_000)

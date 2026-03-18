@@ -25,7 +25,7 @@ _EXTRA = (  # supplier, contract, starts, ends, approve
 )  # fmt: skip
 
 
-def _scenario(seeded: SeedStore) -> dict:
+def _payment_tiers_scenario(seeded: SeedStore) -> dict:
     seed_contract(seeded, min_volume_ml=10_000_000, max_volume_ml=12_000_000)
     seeded.move("contract", "hill-2026", "approved", ADMIN)
     for supplier, contract, starts, ends, approve in _EXTRA:
@@ -44,7 +44,7 @@ def _scenario(seeded: SeedStore) -> dict:
 
 
 def test_tier_premium_and_bands(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _payment_tiers_scenario(seeded)
     assert (report["paid_loads"], report["paid_volume_ml"], report["priced_loads"],
             report["priced_coverage_bp"]) == (6, 12_000_000, 5, 8333)  # fmt: skip
     assert (report["unpriced_loads"], report["unpriced_volume_ml"],
@@ -77,7 +77,7 @@ def test_tier_premium_and_bands(seeded: SeedStore) -> None:
 
 
 def test_tier_suppliers_contracts_previous(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _payment_tiers_scenario(seeded)
     hill, vale = report["by_supplier"]
     assert (hill["supplier"], hill["value_cents"], hill["premium_cents"],
             hill["effective_cents_per_litre"]) == ("hill-farm", 324_000, 9000, 43)  # fmt: skip

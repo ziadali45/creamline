@@ -11,7 +11,7 @@ from creamline.domain_moulding_analytics import moulding_yield_report
 from creamline.store import Store
 
 
-def _scenario(seeded: Store) -> dict[str, object]:
+def _moulding_scenario(seeded: Store) -> dict[str, object]:
     runs = (
         (
             "run-1",
@@ -171,7 +171,7 @@ def _scenario(seeded: Store) -> dict[str, object]:
 
 
 def test_moulding_yield_exact_figures(seeded: Store) -> None:
-    report = _scenario(seeded)
+    report = _moulding_scenario(seeded)
     runs = report["runs"]  # type: ignore[assignment]
     assert runs["count"] == 3 and runs["abandoned"] == 1
     assert runs["by_status"] == {"completed": 1, "planned": 1, "pressing": 1}
@@ -200,7 +200,7 @@ def test_moulding_yield_exact_figures(seeded: Store) -> None:
 
 
 def test_press_brine_and_wheel_figures(seeded: Store) -> None:
-    report = _scenario(seeded)
+    report = _moulding_scenario(seeded)
     press = report["press"]  # type: ignore[assignment]
     assert press["cycles"] == 4 and press["by_status"] == {"done": 3, "skipped": 1}
     assert press["planned_minutes"] == 225 and press["actual_minutes_recorded"] == 165

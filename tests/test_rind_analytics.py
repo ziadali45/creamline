@@ -38,7 +38,7 @@ _MOVES = (  # code, wheel, from, to, on
 )  # fmt: skip
 
 
-def _scenario(seeded: SeedStore) -> dict:
+def _rind_scenario(seeded: SeedStore) -> dict:
     for code, capacity in (("cave-1", 50), ("cave-2", 40), ("cave-bare", 10)):
         make(seeded, "aging_room", code, name=code, capacity_wheels=capacity,
              temperature_mdeg=12_000, humidity_bp=9_000)  # fmt: skip
@@ -66,7 +66,7 @@ def _scenario(seeded: SeedStore) -> dict:
 
 
 def test_defect_cohort_and_resolution(seeded: SeedStore) -> None:
-    rind = _scenario(seeded)["rind"]
+    rind = _rind_scenario(seeded)["rind"]
     assert rind["defects_detected"] == 4
     assert rind["by_severity"] == {"critical": 1, "major": 1, "minor": 2}
     assert rind["by_type"] == {"cracks": 1, "mites": 1, "mould_bloom": 1, "slime": 1}
@@ -90,7 +90,7 @@ def test_defect_cohort_and_resolution(seeded: SeedStore) -> None:
 
 
 def test_treatment_cover_intervals_and_joins(seeded: SeedStore) -> None:
-    rind = _scenario(seeded)["rind"]
+    rind = _rind_scenario(seeded)["rind"]
     assert rind["treatments_in_period"] == 5
     assert rind["treatments_by_type"] == {
         "brine_wipe": 1,
@@ -115,7 +115,7 @@ def test_treatment_cover_intervals_and_joins(seeded: SeedStore) -> None:
 
 
 def test_movement_flow_dwell_and_drift(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _rind_scenario(seeded)
     moves = report["movements"]
     assert (moves["recorded_moves"], moves["void_moves"]) == (3, 1)
     assert moves["flow"] == {"cave-1->cave-2": 1, "cave-2->cave-1": 1, "cave-2->cave-bare": 1}

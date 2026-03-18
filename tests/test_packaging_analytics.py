@@ -10,7 +10,7 @@ from creamline.domain_packaging_analytics import packaging_economics_report
 from creamline.store import Store
 
 
-def _scenario(seeded: Store) -> dict[str, object]:
+def _packaging_scenario(seeded: Store) -> dict[str, object]:
     seed_wheel(seeded, "wheel-p1", weight_grams=60_000, style="cheddar")
     seed_wheel(seeded, "wheel-p2", weight_grams=22_000, style="brie")
     cut = {
@@ -153,7 +153,7 @@ def _scenario(seeded: Store) -> dict[str, object]:
 
 
 def test_packaging_run_and_source_figures(seeded: Store) -> None:
-    report = _scenario(seeded)
+    report = _packaging_scenario(seeded)
     runs = report["runs"]  # type: ignore[assignment]
     assert runs["count"] == 4 and runs["abandoned"] == 1
     assert runs["by_status"] == {"completed": 1, "packing": 1, "planned": 2}
@@ -192,7 +192,7 @@ def test_packaging_run_and_source_figures(seeded: Store) -> None:
 
 
 def test_packaging_lot_label_pallet_figures(seeded: Store) -> None:
-    report = _scenario(seeded)
+    report = _packaging_scenario(seeded)
     lots = report["lots"]  # type: ignore[assignment]
     assert lots["count"] == 5 and lots["units"] == 165
     assert lots["conversion_bp"] == 7857 and lots["un_lotted_units"] == 45

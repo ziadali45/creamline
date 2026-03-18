@@ -15,7 +15,7 @@ from creamline.domain_recall_readiness import recall_readiness_report
 TODAY = date(2026, 9, 30)
 
 
-def _scenario(seeded: SeedStore) -> None:
+def _recall_readiness_scenario(seeded: SeedStore) -> None:
     for code in ("cafe", "grocer", "hotel"):
         seeded.make("customer", code, name=code.title())
     seed_lot(seeded, "lot-1", units=100)
@@ -92,7 +92,7 @@ def _scenario(seeded: SeedStore) -> None:
 
 
 def test_coverage_score_ranking_and_lag(seeded: SeedStore) -> None:
-    _scenario(seeded)
+    _recall_readiness_scenario(seeded)
     report = recall_readiness_report(seeded, TODAY)
     assert report["as_of"] == "2026-09-30"
     assert report["score_formula"] == "max(0, coverage_bp - 50 * days_open)"
@@ -130,7 +130,7 @@ def test_coverage_score_ranking_and_lag(seeded: SeedStore) -> None:
 
 
 def test_practice_window_pass_rates_and_accuracy(seeded: SeedStore) -> None:
-    _scenario(seeded)
+    _recall_readiness_scenario(seeded)
     practice = recall_readiness_report(seeded, TODAY)["practice"]  # type: ignore[assignment]
     assert practice["window_start"] == "2025-10-01"
     drills = practice["drills"]

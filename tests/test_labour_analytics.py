@@ -23,7 +23,7 @@ SHIFTS = [
 BATCH_FLOW = ("filling", "ripening", "cutting", "cooking", "draining", "completed")
 
 
-def _scenario(seeded: SeedStore) -> dict[str, object]:
+def _labour_scenario(seeded: SeedStore) -> dict[str, object]:
     seed_staff(seeded, hourly_rate_cents=1800)  # mia
     seed_staff(seeded, "tom", name="Tom Packer", role="packer", hourly_rate_cents=1600)
     for code, name, role, day, starts, ends, status in SHIFTS:
@@ -59,7 +59,7 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
 
 
 def test_role_cost_overtime_and_agency_proxy(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _labour_scenario(seeded)
     assert report["worked_minutes"] == 1290
     assert report["priced_shift_cost_cents"] == 29900  # Mia 17100 + Tom 12800
     by_role = {r["role"]: r for r in report["by_role"]}  # type: ignore[union-attr]
@@ -82,7 +82,7 @@ def test_role_cost_overtime_and_agency_proxy(seeded: SeedStore) -> None:
 
 
 def test_absence_understaffed_timesheet_and_unit_cost(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _labour_scenario(seeded)
     absence = report["absence"]  # type: ignore[assignment]
     assert absence["absence_days"] == 4  # Mia clipped to 2 + Tom 2
     assert absence["days_by_kind"] == {"holiday": 2, "sick": 2}

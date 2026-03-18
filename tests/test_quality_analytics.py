@@ -130,7 +130,7 @@ def _walk(
         seeded.move(entity, code, step, actor=actor)
 
 
-def _scenario(seeded: SeedStore) -> dict[str, object]:
+def _quality_scenario(seeded: SeedStore) -> dict[str, object]:
     seed_complaint(seeded, resolved_on="2026-06-12")
     for step in ("investigating", "resolved"):
         seeded.move("customer_complaint", "comp-1", step)
@@ -192,7 +192,7 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
 
 
 def test_quality_outcomes_exact_figures(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _quality_scenario(seeded)
     comp = report["complaints"]  # type: ignore[assignment]
     assert comp["complaints"] == 5
     assert comp["by_status"] == {"open": 1, "rejected": 1, "resolved": 3}

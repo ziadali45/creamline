@@ -54,7 +54,7 @@ _RENNET = (
 _RENNET_FIELDS = ("expires_on", "remaining_ml", "strength_imcu")
 
 
-def _scenario(seeded: Store) -> dict[str, object]:
+def _storage_scenario(seeded: Store) -> dict[str, object]:
     accepted_load(seeded)
     for code, *rest in _SILOS:
         make(seeded, "silo", code, name=code, **dict(zip(_SILO_FIELDS, rest, strict=True)))
@@ -84,7 +84,7 @@ def _scenario(seeded: Store) -> dict[str, object]:
 
 
 def test_storage_utilisation_exact_figures(seeded: Store) -> None:
-    storage = _scenario(seeded)
+    storage = _storage_scenario(seeded)
     snap = storage["snapshot"]  # type: ignore[assignment]
     assert (snap["capacity_ml"], snap["current_ml"], snap["headroom_ml"]) == (
         18_500_000,
