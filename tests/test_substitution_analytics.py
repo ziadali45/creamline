@@ -32,7 +32,7 @@ _APPROVED = (
 )
 
 
-def _scenario(seeded: SeedStore) -> dict[str, object]:
+def _substitution_scenario(seeded: SeedStore) -> dict[str, object]:
     for code, name, style, target in _RECIPES:
         seed_recipe(seeded, code, name=name, style=style, target_yield_bp=target)
     for code, recipe, ingredient, grams in _DOSES:
@@ -74,7 +74,7 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
 
 
 def test_dose_mass_breakeven_and_cost_gap(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _substitution_scenario(seeded)
     swaps = {row["code"]: row for row in report["swaps"]}  # type: ignore[union-attr]
     rennet = swaps["swap-ched-rennet"]
     assert rennet["direction"] == "heavier"
@@ -120,7 +120,7 @@ def test_dose_mass_breakeven_and_cost_gap(seeded: SeedStore) -> None:
 
 
 def test_coverage_by_original_and_reuse(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _substitution_scenario(seeded)
     coverage = {row["recipe"]: row for row in report["coverage"]}  # type: ignore[union-attr]
     cheddar = coverage["cheddar-1"]
     assert cheddar["stated_ingredients"] == ["rennet", "salt", "starter_culture"]

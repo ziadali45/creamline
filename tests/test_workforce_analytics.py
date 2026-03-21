@@ -38,7 +38,7 @@ ATTEMPTS = [
 ]
 
 
-def _scenario(seeded: SeedStore) -> dict[str, object]:
+def _workforce_scenario(seeded: SeedStore) -> dict[str, object]:
     seed_staff(seeded)  # mia, maker
     seed_staff(seeded, "quinn", name="Quinn Maker", role="maker")
     seed_staff(seeded, "tom", name="Tom Packer", role="packer", hourly_rate_cents=1600)
@@ -76,7 +76,7 @@ def _scenario(seeded: SeedStore) -> dict[str, object]:
 
 
 def test_role_cover_fragility_and_expiry(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _workforce_scenario(seeded)
     assert report["employed_staff"] == 4
     assert report["required_skills_by_role"] == {
         "maker": ["driving", "vat_operation"],
@@ -102,7 +102,7 @@ def test_role_cover_fragility_and_expiry(seeded: SeedStore) -> None:
 
 
 def test_training_pace_assessments_and_intervals(seeded: SeedStore) -> None:
-    report = _scenario(seeded)
+    report = _workforce_scenario(seeded)
     pace = report["training_completion_90d"]  # type: ignore[assignment]
     assert pace["due"] == 3 and pace["completed"] == 1 and pace["completion_bp"] == 3333
     assert pace["overdue_live_plans"] == 2
