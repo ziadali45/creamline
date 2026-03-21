@@ -289,6 +289,5 @@ def affinage_task_analytics_report(store: Store, period: str) -> dict[str, objec
             ),
         },
     }
-    return analytics_report(
-        period, _TASK_BASIS, {**_completion(rows), **affinage_task_sections}, gaps=_TASK_GAPS
-    )
+    task_sections = {**_completion(rows), **affinage_task_sections}
+    return analytics_report(period, _TASK_BASIS, task_sections, gaps=_TASK_GAPS)

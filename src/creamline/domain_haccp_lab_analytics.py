@@ -284,7 +284,8 @@ def _lab_figures(store: Store, period: str) -> dict[str, object]:
 def haccp_lab_report(store: Store, period: str) -> dict[str, object]:
     """Period HACCP due cohort and lab sample/result computation."""
     _start, end = period_bounds(period)
-    return analytics_report(
-        period, _HACCP_LAB_BASIS, checks=_check_figures(store, period, end),
-        lab=_lab_figures(store, period), gaps=_HACCP_LAB_GAPS,
-    )  # fmt: skip
+    haccp_sections: dict[str, object] = {
+        "checks": _check_figures(store, period, end),
+        "lab": _lab_figures(store, period),
+    }
+    return analytics_report(period, _HACCP_LAB_BASIS, haccp_sections, gaps=_HACCP_LAB_GAPS)

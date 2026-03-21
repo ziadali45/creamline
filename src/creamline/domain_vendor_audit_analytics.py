@@ -270,6 +270,5 @@ def vendor_audit_analytics_report(store: Store, period: str) -> dict[str, object
             ),
         },
     }
-    return analytics_report(
-        period, _AUDIT_BASIS, {**_headline(rows, voided), **vendor_audit_sections}, gaps=_AUDIT_GAPS
-    )
+    audit_sections = {**_headline(rows, voided), **vendor_audit_sections}
+    return analytics_report(period, _AUDIT_BASIS, audit_sections, gaps=_AUDIT_GAPS)
