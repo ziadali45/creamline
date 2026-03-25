@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import date, timedelta
 
 from creamline.declarations import Record
@@ -19,7 +20,7 @@ def _shelf_days(row: Record) -> int | None:
     return (expires - received).days if received and expires else None
 
 
-def _expiry_bucket(row: Record, end: date) -> str:
+def _expiry_bucket(row: Mapping[str, object], end: date) -> str:
     expires = date_of(row.get("expires_on"))
     if expires is None:
         return "unstated"
