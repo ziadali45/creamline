@@ -8,8 +8,8 @@ from test_vats import seed_vat_batch
 
 from creamline.domain_input_expiry import input_expiry_report
 
-_CULTURE_FIELDS = ("received_on", "expires_on", "doses", "supplier_name", "strain")
-_CULTURES = (
+_INPUT_CULTURE_FIELDS = ("received_on", "expires_on", "doses", "supplier_name", "strain")
+_INPUT_CULTURES = (
     ("cult-a", None, "2026-06-02", "2026-09-30", 24, "Culture Co", "Lactococcus lactis"),
     ("cult-b", None, "2026-06-10", "2026-07-20", 10, "Alpine Labs", "Streptococcus thermophilus"),
     ("cult-c", "expired", "2026-05-01", "2026-06-15", 5, "Culture Co", "Lactococcus lactis"),
@@ -26,8 +26,14 @@ _CULTURES = (
     ("cult-f", None, "2026-05-20", "2026-08-10", 15, "Alpine Labs", "Streptococcus thermophilus"),
     ("cult-may", None, "2026-05-05", "2026-11-01", 11, "Culture Co", "Lactococcus lactis"),
 )
-_RENNET_FIELDS = ("received_on", "expires_on", "remaining_ml", "strength_imcu", "source")
-_RENNET = (
+_INPUT_INPUT_RENNET_FIELDS = (
+    "received_on",
+    "expires_on",
+    "remaining_ml",
+    "strength_imcu",
+    "source",
+)
+_INPUT_RENNET = (
     ("ren-a", None, "2026-06-03", "2026-12-03", 4000, 2000, "Rennet Co"),
     ("ren-b", None, "2026-06-12", "2026-07-12", 1500, 1500, "Alpine Labs"),
     ("ren-c", "expired", "2026-05-01", "2026-06-18", 500, 1000, "Rennet Co"),
@@ -36,7 +42,7 @@ _RENNET = (
     ("ren-f", None, "2026-05-15", "2026-09-15", 2500, 1600, "Alpine Labs"),
     ("ren-may", None, "2026-05-08", "2026-10-08", 3000, 1400, "Rennet Co"),
 )
-_DOSES = (
+_INPUT_DOSES = (
     ("dose-a", "cult-a", 4, "2026-06-12", False),
     ("dose-f", "cult-f", 3, "2026-06-18", False),
     ("dose-b", "cult-b", 2, "2026-06-22", True),
@@ -45,17 +51,17 @@ _DOSES = (
 
 
 def _june_inputs(seeded: SeedStore) -> None:
-    for code, status, *rest in _CULTURES:
-        seed_culture(seeded, code, **dict(zip(_CULTURE_FIELDS, rest, strict=True)))
+    for code, status, *rest in _INPUT_CULTURES:
+        seed_culture(seeded, code, **dict(zip(_INPUT_CULTURE_FIELDS, rest, strict=True)))
         if status:
             seeded.move("starter_culture", code, status)
-    for code, status, *rest in _RENNET:
-        values = dict(zip(_RENNET_FIELDS, rest, strict=True))
+    for code, status, *rest in _INPUT_RENNET:
+        values = dict(zip(_INPUT_INPUT_RENNET_FIELDS, rest, strict=True))
         make(seeded, "rennet_lot", code, name=code, **values)
         if status:
             seeded.move("rennet_lot", code, status)
     seed_vat_batch(seeded)
-    for code, culture, doses, dosed_on, void in _DOSES:
+    for code, culture, doses, dosed_on, void in _INPUT_DOSES:
         seeded.make(
             "culture_dose",
             code,
