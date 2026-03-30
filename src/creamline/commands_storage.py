@@ -17,6 +17,7 @@ from creamline.commands import (
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_culture_analytics import culture_propagation_report
+from creamline.domain_input_expiry import input_expiry_report
 from creamline.domain_storage import (
     complete_transfer,
     culture_lineage,
@@ -43,6 +44,12 @@ storage.period(
     "culture-propagation",
     "propagation multiplication, generations and dose balance",
     culture_propagation_report,
+)
+
+storage.period(
+    "input-expiry",
+    "culture and rennet receipt, expiry, dose use and wastage",
+    input_expiry_report,
 )
 
 storage.period(
