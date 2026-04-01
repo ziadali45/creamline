@@ -1,13 +1,11 @@
 """Intake dock analytics: flow, headroom, tests, notices, slots.
 
-Cohort: loads received in the period, status as it stands; archived
-apart. Failure kinds are ``acceptance_failure_parts`` as records stand
-now, so a supplier suspended after acceptance shows on a paid load,
-named. Limit utilisation is value x 10000 // limit; near 8000..10000.
-Gaps ``None`` with basis: no arrival clock time (window adherence,
-unloading minutes undeterminable), no dock bay recorded. Slot
-capacity is summed active capacity per supplier-weekday; a slot
-without capacity adds window minutes but no capacity denominator.
+Cohort: loads received in the period, status as it stands; archived apart.
+Failure kinds are ``acceptance_failure_parts`` as records stand now, so a
+supplier suspended after acceptance shows on a paid load, named. Limit
+utilisation is value x 10000 // limit; near 8000..10000. Gaps ``None`` with
+basis: no arrival clock time or dock bay recorded. Slot capacity is summed
+active capacity per supplier-weekday.
 """
 
 from __future__ import annotations
@@ -45,6 +43,14 @@ _KINDS = ("supplier_inactive", "temperature", "antibiotic", "somatic_cell", "bac
 _LIMITS = (("temperature", "temperature_mdeg", MAX_TEMPERATURE_MDEG),
            ("somatic_cell", "somatic_cell_count", MAX_SOMATIC_CELL),
            ("bacterial", "bacterial_count", MAX_BACTERIAL))  # fmt: skip
+
+
+_INTAKE_BASIS = {
+    "arrival_window_adherence_bp": "no arrival clock time is recorded on a load",
+    "unloading_minutes": "no dock start or finish time is recorded",
+    "dock_bay_utilisation_bp": "no dock bay is recorded on a load or slot",
+    "slot_capacity": "summed active slot capacity per supplier-weekday",
+}
 
 
 def _day(row: Record, field: str = "received_on") -> date:
@@ -269,30 +275,26 @@ def intake_dock_report(store: Store, period: str) -> dict[str, object]:
     loads = period_rows(store, "milk_intake", "received_on", period)
     previous = period_rows(store, "milk_intake", "received_on", previous_period(period))
     total, paid = load_volume_ml(loads), paid_loads(loads)
-    return analytics_report(
-        period,
-        {
-            "arrival_window_adherence_bp": "no arrival clock time is recorded on a load",
-            "unloading_minutes": "no dock start or finish time is recorded",
-            "dock_bay_utilisation_bp": "no dock bay is recorded on a load or slot",
-            "slot_capacity": "summed active slot capacity per supplier-weekday",
-        },
-        loads=len(loads),
-        volume_ml=total,
-        by_status=cells_of(grouped_by(loads, "status"), lambda rows: _cell(rows, total)),
-        paid=_cell(paid, total),
-        load_size_ml=distribution(int(r["volume_ml"] or 0) for r in loads),
-        paid_load_size_ml=distribution(int(r["volume_ml"] or 0) for r in paid),
-        daily=_daily(loads, start, end),
-        identity=_identity(loads),
-        acceptance=_failures(store, loads),
-        tests=_tests(store, loads),
-        notices=_notices(store, loads),
-        slots=_slots(store, loads, start, end),
-        loads_vs_previous=_delta(len(loads), len(previous)),
-        volume_vs_previous=_delta(total, load_volume_ml(previous)),
-        paid_volume_vs_previous=_delta(load_volume_ml(paid), load_volume_ml(paid_loads(previous))),
-        arrival_window_adherence_bp=None,
-        unloading_minutes=None,
-        dock_bay_utilisation_bp=None,
-    )
+    intake_sections: dict[str, object] = {
+        "loads": len(loads),
+        "volume_ml": total,
+        "by_status": cells_of(grouped_by(loads, "status"), lambda rows: _cell(rows, total)),
+        "paid": _cell(paid, total),
+        "load_size_ml": distribution(int(r["volume_ml"] or 0) for r in loads),
+        "paid_load_size_ml": distribution(int(r["volume_ml"] or 0) for r in paid),
+        "daily": _daily(loads, start, end),
+        "identity": _identity(loads),
+        "acceptance": _failures(store, loads),
+        "tests": _tests(store, loads),
+        "notices": _notices(store, loads),
+        "slots": _slots(store, loads, start, end),
+        "loads_vs_previous": _delta(len(loads), len(previous)),
+        "volume_vs_previous": _delta(total, load_volume_ml(previous)),
+        "paid_volume_vs_previous": _delta(
+            load_volume_ml(paid), load_volume_ml(paid_loads(previous))
+        ),
+        "arrival_window_adherence_bp": None,
+        "unloading_minutes": None,
+        "dock_bay_utilisation_bp": None,
+    }
+    return analytics_report(period, _INTAKE_BASIS, intake_sections)

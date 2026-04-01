@@ -14,10 +14,8 @@ Till rows carry no operator field, so repeat-variance operators
 group by ``created_by``, the actor who counted. Promotions carry
 discount_bp and a window but no redemption or sales linkage, so
 markdown exposure is promo-days and depth, and discount share of
-sales is ``None``. The combined known-shrink figure adds wastage
-value, count shortages and till shortages; the three can overlap
-(the same missing cheese counted twice), so components always
-stand beside the total.
+sales is ``None``. Combined known shrink adds wastage, count shortages
+and till shortages; the three can overlap, so components stand beside it.
 """
 
 from __future__ import annotations
@@ -45,6 +43,17 @@ from creamline.summaries import (
     total_of,
 )
 from creamline.units import date_of, int_field, per_of, period_bounds
+
+
+_SHRINK_BASIS = {
+    "sales": "no shop sale entity; till expected_cents is the denominator proxy",
+    "category_and_weight": "shop_wastage has no category or grams field; "
+    "units and cents only, weight rate None",
+    "operator": "till rows have no operator field; created_by counted the till",
+    "markdown": "promotions have no redemption linkage; discount share of sales None",
+    "combined": "wastage + count shortage + till shortage can double-count "
+    "the same missing stock; components stand beside the total",
+}
 
 
 def _share_rows(
@@ -272,28 +281,19 @@ def shrink_report(store: Store, period: str) -> dict[str, object]:
         + int(str(stock["shortage_cents"]))
         + int(str(till_section["shortage_cents"]))
     )
-    return analytics_report(
-        period,
-        {
-            "sales": "no shop sale entity; till expected_cents is the denominator proxy",
-            "category_and_weight": "shop_wastage has no category or grams field; "
-            "units and cents only, weight rate None",
-            "operator": "till rows have no operator field; created_by counted the till",
-            "markdown": "promotions have no redemption linkage; discount share of sales None",
-            "combined": "wastage + count shortage + till shortage can double-count "
-            "the same missing stock; components stand beside the total",
-        },
-        sales_proxy_expected_cents=expected,
-        wastage=wastage,
-        stock_counts=stock,
-        tills=till_section,
-        markdown=_markdown_section(store.all_records("shop_promotion"), period),
-        refunds=_refund_section(
+    shrink_sections: dict[str, object] = {
+        "sales_proxy_expected_cents": expected,
+        "wastage": wastage,
+        "stock_counts": stock,
+        "tills": till_section,
+        "markdown": _markdown_section(store.all_records("shop_promotion"), period),
+        "refunds": _refund_section(
             period_rows(
                 store, "customer_return", "returned_on", period, only_statuses=("recorded",)
             ),
             expected,
         ),
-        known_shrink_cents=known,
-        known_shrink_bp_of_expected_takings=ratio_bp_or_none(known, expected),
-    )
+        "known_shrink_cents": known,
+        "known_shrink_bp_of_expected_takings": ratio_bp_or_none(known, expected),
+    }
+    return analytics_report(period, _SHRINK_BASIS, shrink_sections)
