@@ -44,7 +44,6 @@ from creamline.summaries import (
 )
 from creamline.units import date_of, int_field, per_of, period_bounds
 
-
 _SHRINK_BASIS = {
     "sales": "no shop sale entity; till expected_cents is the denominator proxy",
     "category_and_weight": "shop_wastage has no category or grams field; "
