@@ -33,6 +33,7 @@ from creamline.domain_payment_plans import (
     plan_position,
 )
 from creamline.domain_reconciliation_analytics import reconciliation_analytics_report
+from creamline.domain_recovery_flow import recovery_flow_report
 from creamline.summaries import pick
 
 finance = area_commands("finance")
@@ -162,4 +163,10 @@ finance.period(
     "dunning-effectiveness",
     "notice conversion, promises, plans, holds, DSO",
     dunning_effectiveness_report,
+)
+
+finance.period(
+    "recovery-flow",
+    "invoice, payment, escalation, and write-off flow",
+    recovery_flow_report,
 )
