@@ -17,6 +17,7 @@ recovery amount is recorded: those figures are ``None``.
 from __future__ import annotations
 
 from creamline.declarations import Record
+from creamline.domain_recovery_cohort import cohort_cells
 from creamline.domain_recovery_sections import (
     dunning_cells,
     hold_writeoff_cells,
@@ -39,6 +40,7 @@ _RECOVERY_BASIS = {
     "promises_plans": "promises dated and plans first due in the "
     "period; kept share over kept plus broken",
     "holds_writeoffs": "holds placed, write-offs proposed, and credit notes issued in the period",
+    "cohort": "period-end outstanding of issued invoices by overdue bucket, concentration, notice and promise coverage",
     "previous": "the same issued, paid, and claimed derivations "
     "over the previous period; deltas current less previous",
 }
@@ -99,6 +101,13 @@ def recovery_flow_report(store: Store, period: str) -> dict[str, object]:
             in_period(holds, "placed_on", period),
             in_period(write_offs, "proposed_on", period),
             in_period(credits, "issued_on", period),
+        ),
+        "cohort": cohort_cells(
+            period_invoices,
+            period_payments,
+            in_period(notices, "sent_on", period),
+            in_period(promises, "promised_on", period),
+            end,
         ),
         "cycle": {
             "issued_cents": invoice_section["amount_cents"],
