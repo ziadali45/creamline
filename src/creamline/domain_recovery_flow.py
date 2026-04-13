@@ -40,7 +40,8 @@ _RECOVERY_BASIS = {
     "promises_plans": "promises dated and plans first due in the "
     "period; kept share over kept plus broken",
     "holds_writeoffs": "holds placed, write-offs proposed, and credit notes issued in the period",
-    "cohort": "period-end outstanding of issued invoices by overdue bucket, concentration, notice and promise coverage",
+    "cohort": "period-end outstanding by overdue bucket, "
+    "concentration, notice and promise coverage",
     "previous": "the same issued, paid, and claimed derivations "
     "over the previous period; deltas current less previous",
 }
