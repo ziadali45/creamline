@@ -18,6 +18,7 @@ from creamline.domain_export_pack_reports import (
     pack_register,
 )
 from creamline.domain_visitor_analytics import visitor_funnel_report
+from creamline.domain_visitor_flow import visitor_flow_report
 from creamline.domain_visitor_ops import (
     guide_roster_report,
     incident_register,
@@ -104,4 +105,10 @@ visitors.period(
 )
 visitors.period(
     "visitor-funnel", "visitor funnel, revenue, guides, pass breakage", visitor_funnel_report
+)
+
+visitors.period(
+    "visitor-flow",
+    "tour, tasting, pass, event, and feedback flow",
+    visitor_flow_report,
 )
