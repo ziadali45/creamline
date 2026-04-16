@@ -6,6 +6,7 @@ from creamline.declarations import Value
 from creamline.domain_gift_card_analytics import gift_card_flow_report
 from creamline.domain_retail import retail_summary
 from creamline.domain_retail_analytics import loyalty_liability_report
+from creamline.domain_retail_flow import retail_flow_report
 from creamline.domain_retail_ops import (
     click_collect_report,
     returns_wastage_report,
@@ -62,3 +63,9 @@ retail.on(
     loyalty_liability_report,
 )
 retail.period("shrink", "wastage, count and till variance, markdown, refunds", shrink_report)
+
+retail.period(
+    "retail-flow",
+    "loyalty, gift-card, promotion, till, and wastage flow",
+    retail_flow_report,
+)
