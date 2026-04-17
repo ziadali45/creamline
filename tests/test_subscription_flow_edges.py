@@ -13,30 +13,30 @@ from creamline.domain_subscription_sections import gift_cells
 
 
 def test_empty_store_states_zeroes_and_none_gaps(seeded: SeedStore) -> None:
-    report = subscription_flow_report(seeded, "2026-06")
-    pauses = section(report, "pauses")
+    subscription_flow_edges_report = subscription_flow_report(seeded, "2026-06")
+    pauses = section(subscription_flow_edges_report, "pauses")
     assert pauses["pause_days"] == 0
     assert pauses["mean_pause_days"] is None
     assert pauses["clipped_days"] == dist(0, 0, None, None, None, None)
     assert pauses["largest_holder"] is None
-    credits = section(report, "credits")
+    credits = section(subscription_flow_edges_report, "credits")
     assert credits["opening_cents"] == 0
     assert credits["closing_cents"] == 0
     assert credits["reconciles"] is True
     pressure = credits["pressure"]
     assert isinstance(pressure, dict)
     assert pressure["largest_holder"] is None
-    cadence = section(report, "cadence")
+    cadence = section(subscription_flow_edges_report, "cadence")
     assert cadence["active_subscriptions"] == 0
     assert cadence["by_plan"] == {}
-    boxes = section(report, "boxes")
+    boxes = section(subscription_flow_edges_report, "boxes")
     assert boxes["packed"] == 0
     assert boxes["value_per_unit_cents"] is None
     assert boxes["served_share_bp"] is None
-    gifts = section(report, "gifts")
+    gifts = section(subscription_flow_edges_report, "gifts")
     assert gifts["overlapping"] == 0
     assert gifts["claim_pace_bp"] is None
-    previous = section(report, "previous")
+    previous = section(subscription_flow_edges_report, "previous")
     assert previous["period"] == "2026-05"
     assert previous["pause_days_delta"] == 0
 

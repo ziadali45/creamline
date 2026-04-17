@@ -93,7 +93,7 @@ def _meter(report: dict[str, object], meter: str) -> dict[str, object]:
 
 def test_meter_cadence_estimation_and_staleness(seeded: SeedStore) -> None:
     _june_water(seeded)
-    report = water_integrity_report(seeded, "2026-06")
+    water_integrity_report = water_integrity_report(seeded, "2026-06")
     main = _meter(report, "main")
     assert main["readings"] == 4
     assert main["estimated_bp"] == 2500
@@ -124,7 +124,7 @@ def test_meter_cadence_estimation_and_staleness(seeded: SeedStore) -> None:
     assert yard["span_days"] == 31
     assert yard["daily_usage_ml"] == 4838
     assert yard["estimated_bp"] == 5000
-    integrity = section(report, "integrity")
+    integrity = section(water_integrity_report, "integrity")
     assert integrity["meters"] == 3
     assert integrity["readings"] == 9
     assert integrity["estimated_bp"] == 3333
@@ -140,8 +140,8 @@ def test_meter_cadence_estimation_and_staleness(seeded: SeedStore) -> None:
 
 def test_balance_reconciliation_reuse_and_discharge(seeded: SeedStore) -> None:
     _june_water(seeded)
-    report = water_integrity_report(seeded, "2026-06")
-    reconciliation = section(report, "reconciliation")
+    water_integrity_report = water_integrity_report(seeded, "2026-06")
+    reconciliation = section(water_integrity_report, "reconciliation")
     assert reconciliation["recorded"] is True
     assert reconciliation["identity_holds"] is True
     assert reconciliation["parts_total_ml"] == 3_000_000
@@ -155,7 +155,7 @@ def test_balance_reconciliation_reuse_and_discharge(seeded: SeedStore) -> None:
         "effluent_ml": 2333,
         "unaccounted_ml": 667,
     }
-    reuse = section(report, "reuse")
+    reuse = section(water_integrity_report, "reuse")
     assert reuse["records"] == 2
     assert reuse["recovered_ml"] == 1_500_000
     assert reuse["reused_ml"] == 1_300_000
@@ -164,7 +164,7 @@ def test_balance_reconciliation_reuse_and_discharge(seeded: SeedStore) -> None:
     assert reuse["turbidity_ntu"] == dist(2, 20, 10, 10, 8, 12)
     assert reuse["by_status"] == {"logged": 1, "reviewed": 1}
     assert reuse["by_equipment"]["past-1"]["reuse_bp"] == 8667
-    discharge = section(report, "discharge")
+    discharge = section(water_integrity_report, "discharge")
     assert discharge["discharge_days"] == 3
     assert discharge["volume_ml"] == 650_000
     assert discharge["daily_volume_ml"] == dist(3, 650_000, 216_666, 250_000, 100_000, 300_000)
@@ -175,8 +175,8 @@ def test_balance_reconciliation_reuse_and_discharge(seeded: SeedStore) -> None:
 
 def test_previous_period_and_gaps_are_stated(seeded: SeedStore) -> None:
     _june_water(seeded)
-    report = water_integrity_report(seeded, "2026-06")
-    assert section(report, "previous") == {
+    water_integrity_report = water_integrity_report(seeded, "2026-06")
+    assert section(water_integrity_report, "previous") == {
         "period": "2026-05",
         "meters": 2,
         "readings": 2,

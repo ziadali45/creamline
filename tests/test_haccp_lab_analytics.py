@@ -247,8 +247,11 @@ def test_lab_cohort_limits_and_cross_checks(seeded: SeedStore) -> None:
 
 def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
     seed_haccp_lab(seeded)
-    report = haccp_lab_report(seeded, "2026-11")
-    checks, lab = section(report, "checks"), section(report, "lab")
+    haccp_lab_analytics_report = haccp_lab_report(seeded, "2026-11")
+    checks, lab = (
+        section(haccp_lab_analytics_report, "checks"),
+        section(haccp_lab_analytics_report, "lab"),
+    )
     assert report["period"] == "2026-11"
     assert checks["count"] == 0  # vat-ph-2 is due 2026-10-25, not November
     assert lab["samples"] == 0
@@ -261,15 +264,18 @@ def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
         "checker": None, "check_duration_minutes": None,
         "sample_turnaround_hours": None, "lab_method": None, "retest_of": None,
     }  # fmt: skip
-    basis = section(report, "basis")
+    basis = section(haccp_lab_analytics_report, "basis")
     assert "zero apart" in str(basis["utilisation_bp"])
     refuses_period(lambda: haccp_lab_report(seeded, "2026-13"))
 
 
 def test_august_period_reads_previous_cohorts(seeded: SeedStore) -> None:
     seed_haccp_lab(seeded)
-    report = haccp_lab_report(seeded, "2026-08")
-    checks, lab = section(report, "checks"), section(report, "lab")
+    haccp_lab_analytics_report = haccp_lab_report(seeded, "2026-08")
+    checks, lab = (
+        section(haccp_lab_analytics_report, "checks"),
+        section(haccp_lab_analytics_report, "lab"),
+    )
     assert checks["count"] == 2
     assert checks["pass_bp"] == 5000
     assert checks["previous_count"] == 0

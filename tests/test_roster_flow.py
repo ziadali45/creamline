@@ -209,8 +209,8 @@ def test_shift_fill_labels_and_streaks(seeded: SeedStore) -> None:
 
 def test_swap_outcomes_and_conflicts_are_named(seeded: SeedStore) -> None:
     _june_roster(seeded)
-    report = roster_flow_report(seeded, "2026-06")
-    swaps = section(report, "swaps")
+    roster_flow_report = roster_flow_report(seeded, "2026-06")
+    swaps = section(roster_flow_report, "swaps")
     assert swaps["swaps"] == 6
     assert swaps["by_status"] == {
         "accepted": 3,
@@ -228,7 +228,7 @@ def test_swap_outcomes_and_conflicts_are_named(seeded: SeedStore) -> None:
     assert by_label["night"]["acceptance_bp"] is None
     assert swaps["counterparts"]["ben"] == 2
     assert swaps["pairs"]["eve->ben"] == 1
-    conflicts = section(report, "conflicts")
+    conflicts = section(roster_flow_report, "conflicts")
     assert [row["shift"] for row in conflicts["worked_while_absent"]] == [
         "shift-mia-1",
         "shift-mia-2",
@@ -249,8 +249,8 @@ def test_swap_outcomes_and_conflicts_are_named(seeded: SeedStore) -> None:
 
 def test_previous_period_and_gaps_are_stated(seeded: SeedStore) -> None:
     _june_roster(seeded)
-    report = roster_flow_report(seeded, "2026-06")
-    assert section(report, "previous") == {
+    roster_flow_report = roster_flow_report(seeded, "2026-06")
+    assert section(roster_flow_report, "previous") == {
         "period": "2026-05",
         "absence_days": 4,
         "approved_touching": 1,

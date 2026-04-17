@@ -265,8 +265,8 @@ def test_cadence_at_period_end_respects_covering_pauses(seeded: SeedStore) -> No
 
 def test_boxes_and_gifts_state_period_flow(seeded: SeedStore) -> None:
     _june_flow(seeded)
-    report = subscription_flow_report(seeded, "2026-06")
-    boxes = section(report, "boxes")
+    subscription_flow_report = subscription_flow_report(seeded, "2026-06")
+    boxes = section(subscription_flow_report, "boxes")
     assert boxes["packed"] == 5
     assert boxes["by_status"] == {"shipped": 2, "packed": 2, "collected": 1}
     assert boxes["units"] == 18
@@ -278,7 +278,7 @@ def test_boxes_and_gifts_state_period_flow(seeded: SeedStore) -> None:
     assert boxes["value_per_unit_cents"] == 1155
     assert boxes["served_share_bp"] == 6667
     assert boxes["by_weekday"] == {"friday": 3, "saturday": 1, "tuesday": 1}
-    gifts = section(report, "gifts")
+    gifts = section(subscription_flow_report, "gifts")
     assert gifts["overlapping"] == 5
     assert gifts["open_gifts"] == 3
     assert gifts["boxes_claimed"] == 9
@@ -307,9 +307,9 @@ def test_boxes_and_gifts_state_period_flow(seeded: SeedStore) -> None:
 
 def test_previous_period_and_gaps_are_stated(seeded: SeedStore) -> None:
     _june_flow(seeded)
-    report = subscription_flow_report(seeded, "2026-06")
+    subscription_flow_report = subscription_flow_report(seeded, "2026-06")
     assert report["period"] == "2026-06"
-    previous = section(report, "previous")
+    previous = section(subscription_flow_report, "previous")
     assert previous == {
         "period": "2026-05",
         "pause_days": 22,

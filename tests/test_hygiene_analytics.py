@@ -269,8 +269,10 @@ def test_pest_coverage_findings_and_lapse(seeded: SeedStore) -> None:
 
 
 def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
-    report = hygiene_analytics_report(seeded, "2026-09")
-    swabs, changeovers, pest = (section(report, name) for name in ("swabs", "changeovers", "pest"))
+    hygiene_analytics_report = hygiene_analytics_report(seeded, "2026-09")
+    swabs, changeovers, pest = (
+        section(hygiene_analytics_report, name) for name in ("swabs", "changeovers", "pest")
+    )
     assert (swabs["count"], swabs["pass_bp"], swabs["previous_pass_bp"]) == (0, None, None)
     assert swabs["pass_bp_delta_bp"] is None
     assert swabs["equipment_without_swabs"] == []
@@ -286,7 +288,7 @@ def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
     assert changeovers["top_verifier"] is None
     assert (pest["count"], pest["coverage_bp"], pest["top_provider"]) == (0, None, None)
     assert pest["findings_per_100_checked"] is None
-    gaps = section(report, "gaps")
+    gaps = section(hygiene_analytics_report, "gaps")
     assert set(gaps.values()) == {None}
     assert set(gaps) == {
         "swab_operator", "cleaning_duration_minutes", "changeover_downtime_minutes",
@@ -297,8 +299,10 @@ def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
 
 def test_august_period_reads_the_previous_cohort(seeded: SeedStore) -> None:
     seed_hygiene(seeded)
-    report = hygiene_analytics_report(seeded, "2026-08")
-    swabs, changeovers, pest = (section(report, name) for name in ("swabs", "changeovers", "pest"))
+    hygiene_analytics_report = hygiene_analytics_report(seeded, "2026-08")
+    swabs, changeovers, pest = (
+        section(hygiene_analytics_report, name) for name in ("swabs", "changeovers", "pest")
+    )
     assert (swabs["count"], swabs["passed"], swabs["pass_bp"]) == (2, 2, 10000)
     assert swabs["by_equipment"] == {"filler-1": 1, "past-1": 1}
     assert swabs["equipment_without_swabs"] == ["churn-1", "press-1"]
@@ -321,24 +325,24 @@ def test_august_period_reads_the_previous_cohort(seeded: SeedStore) -> None:
 
 
 def test_report_envelope_basis_and_empty_distributions(seeded: SeedStore) -> None:
-    report = hygiene_analytics_report(seeded, "2026-09")
+    hygiene_analytics_report = hygiene_analytics_report(seeded, "2026-09")
     assert report["period"] == "2026-09"
     assert set(report) == {"period", "basis", "swabs", "changeovers", "pest", "gaps"}
-    basis = section(report, "basis")
+    basis = section(hygiene_analytics_report, "basis")
     assert set(basis) == {"swabs", "changeovers", "pest", "gaps"}
     empty = {"count": 0, "total": 0, "mean": None, "median": None,
              "min": None, "max": None}  # fmt: skip
-    swabs = section(report, "swabs")
+    swabs = section(hygiene_analytics_report, "swabs")
     assert swabs["rlu"] == empty
     assert swabs["margin_to_limit_bp"] == empty
     assert swabs["gap_days"] == empty
     assert swabs["equipment_cells"] == {}
     assert swabs["failures"] == []
-    changeovers = section(report, "changeovers")
+    changeovers = section(hygiene_analytics_report, "changeovers")
     assert changeovers["unverified_age_days"] == empty
     assert changeovers["unverified"] == []
     assert changeovers["repeat_pairs"] == {}
-    pest = section(report, "pest")
+    pest = section(hygiene_analytics_report, "pest")
     assert pest["visit_coverage_bp"] == empty
     assert pest["findings_per_visit"] == empty
     assert pest["interval_days"] == empty
