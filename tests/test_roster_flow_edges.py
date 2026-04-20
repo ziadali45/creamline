@@ -10,25 +10,25 @@ from creamline.domain_roster_flow import roster_flow_report
 
 
 def test_empty_store_states_zeroes_and_none_gaps(seeded: SeedStore) -> None:
-    roster_flow_edges_report = roster_flow_report(seeded, "2026-06")
-    absences = section(roster_flow_edges_report, "absences")
+    roster_flow_edges_result = roster_flow_report(seeded, "2026-06")
+    absences = section(roster_flow_edges_result, "absences")
     assert absences["absence_days"] == 0
     assert absences["mean_absence_days"] is None
     assert absences["daily_absent"] == dist(30, 0, 0, 0, 0, 0)
     assert absences["peak_absent"] == 0
     assert absences["days_with_none_absent"] == 30
     assert absences["largest_holder"] is None
-    shifts = section(roster_flow_edges_report, "shifts")
+    shifts = section(roster_flow_edges_result, "shifts")
     assert shifts["shifts"] == 0
     assert shifts["fill_bp"] is None
     assert shifts["worked_minutes"] == 0
-    swaps = section(roster_flow_edges_report, "swaps")
+    swaps = section(roster_flow_edges_result, "swaps")
     assert swaps["swaps"] == 0
     assert swaps["acceptance_bp"] is None
-    conflicts = section(roster_flow_edges_report, "conflicts")
+    conflicts = section(roster_flow_edges_result, "conflicts")
     assert conflicts["worked_while_absent"] == []
     assert conflicts["unmatched_shift_names"] == []
-    assert section(roster_flow_edges_report, "previous")["period"] == "2026-05"
+    assert section(roster_flow_edges_result, "previous")["period"] == "2026-05"
 
 
 def test_shift_label_boundaries(seeded: SeedStore) -> None:
@@ -66,12 +66,12 @@ def test_leap_february_absence_and_casefold_name_join(seeded: SeedStore) -> None
         ends_at="14:00",
     )
     seeded.move("shift", "shift-case", "worked")
-    roster_flow_edges_report = roster_flow_report(seeded, "2028-02")
-    absences = section(roster_flow_edges_report, "absences")
+    roster_flow_edges_result = roster_flow_report(seeded, "2028-02")
+    absences = section(roster_flow_edges_result, "absences")
     assert absences["absence_days"] == 29
     assert absences["daily_absent"] == dist(29, 29, 1, 1, 1, 1)
     assert absences["peak_absent"] == 1
-    conflicts = section(roster_flow_edges_report, "conflicts")
+    conflicts = section(roster_flow_edges_result, "conflicts")
     assert [row["shift"] for row in conflicts["worked_while_absent"]] == ["shift-case"]
     assert conflicts["unmatched_shift_names"] == []
 

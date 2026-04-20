@@ -247,12 +247,12 @@ def test_lab_cohort_limits_and_cross_checks(seeded: SeedStore) -> None:
 
 def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
     seed_haccp_lab(seeded)
-    haccp_lab_analytics_report = haccp_lab_report(seeded, "2026-11")
+    haccp_lab_analytics_result = haccp_lab_report(seeded, "2026-11")
     checks, lab = (
-        section(haccp_lab_analytics_report, "checks"),
-        section(haccp_lab_analytics_report, "lab"),
+        section(haccp_lab_analytics_result, "checks"),
+        section(haccp_lab_analytics_result, "lab"),
     )
-    assert report["period"] == "2026-11"
+    assert haccp_lab_analytics_result["period"] == "2026-11"
     assert checks["count"] == 0  # vat-ph-2 is due 2026-10-25, not November
     assert lab["samples"] == 0
     assert lab["failure_bp"] is None
@@ -260,21 +260,21 @@ def test_empty_period_gaps_and_invalid_period(seeded: SeedStore) -> None:
         "antibiotic", "bacterial", "ecoli", "fat",
         "listeria", "moisture", "salmonella", "somatic_cell",
     ]  # fmt: skip
-    assert report["gaps"] == {
+    assert haccp_lab_analytics_result["gaps"] == {
         "checker": None, "check_duration_minutes": None,
         "sample_turnaround_hours": None, "lab_method": None, "retest_of": None,
     }  # fmt: skip
-    basis = section(haccp_lab_analytics_report, "basis")
+    basis = section(haccp_lab_analytics_result, "basis")
     assert "zero apart" in str(basis["utilisation_bp"])
     refuses_period(lambda: haccp_lab_report(seeded, "2026-13"))
 
 
 def test_august_period_reads_previous_cohorts(seeded: SeedStore) -> None:
     seed_haccp_lab(seeded)
-    haccp_lab_analytics_report = haccp_lab_report(seeded, "2026-08")
+    haccp_lab_analytics_result = haccp_lab_report(seeded, "2026-08")
     checks, lab = (
-        section(haccp_lab_analytics_report, "checks"),
-        section(haccp_lab_analytics_report, "lab"),
+        section(haccp_lab_analytics_result, "checks"),
+        section(haccp_lab_analytics_result, "lab"),
     )
     assert checks["count"] == 2
     assert checks["pass_bp"] == 5000

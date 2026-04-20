@@ -265,8 +265,8 @@ def test_cadence_at_period_end_respects_covering_pauses(seeded: SeedStore) -> No
 
 def test_boxes_and_gifts_state_period_flow(seeded: SeedStore) -> None:
     _june_flow(seeded)
-    subscription_flow_report = subscription_flow_report(seeded, "2026-06")
-    boxes = section(subscription_flow_report, "boxes")
+    subscription_flow_result = subscription_flow_report(seeded, "2026-06")
+    boxes = section(subscription_flow_result, "boxes")
     assert boxes["packed"] == 5
     assert boxes["by_status"] == {"shipped": 2, "packed": 2, "collected": 1}
     assert boxes["units"] == 18
@@ -278,7 +278,7 @@ def test_boxes_and_gifts_state_period_flow(seeded: SeedStore) -> None:
     assert boxes["value_per_unit_cents"] == 1155
     assert boxes["served_share_bp"] == 6667
     assert boxes["by_weekday"] == {"friday": 3, "saturday": 1, "tuesday": 1}
-    gifts = section(subscription_flow_report, "gifts")
+    gifts = section(subscription_flow_result, "gifts")
     assert gifts["overlapping"] == 5
     assert gifts["open_gifts"] == 3
     assert gifts["boxes_claimed"] == 9
@@ -307,9 +307,9 @@ def test_boxes_and_gifts_state_period_flow(seeded: SeedStore) -> None:
 
 def test_previous_period_and_gaps_are_stated(seeded: SeedStore) -> None:
     _june_flow(seeded)
-    subscription_flow_report = subscription_flow_report(seeded, "2026-06")
-    assert report["period"] == "2026-06"
-    previous = section(subscription_flow_report, "previous")
+    subscription_flow_result = subscription_flow_report(seeded, "2026-06")
+    assert subscription_flow_result["period"] == "2026-06"
+    previous = section(subscription_flow_result, "previous")
     assert previous == {
         "period": "2026-05",
         "pause_days": 22,
@@ -321,14 +321,14 @@ def test_previous_period_and_gaps_are_stated(seeded: SeedStore) -> None:
         "issued_delta_cents": -1000,
         "closing_delta_cents": -300,
     }
-    assert report["gaps"] == {
+    assert subscription_flow_result["gaps"] == {
         "cancelled_on": None,
         "pause_requested_on": None,
         "credit_spend_reference": None,
         "gift_claim_dates": None,
         "churn_reason": None,
     }
-    basis = report["basis"]
+    basis = subscription_flow_result["basis"]
     assert isinstance(basis, dict)
     assert "clipped" in str(basis["pauses"])
     assert "void" in str(basis["credit_residual"])

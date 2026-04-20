@@ -143,8 +143,8 @@ def test_scores_aspects_and_disagreement(seeded: SeedStore) -> None:
 
 def test_scorer_leniency_and_wheel_cover(seeded: SeedStore) -> None:
     seed_panels(seeded)
-    panel_analytics_report = panel_analytics_report(seeded, "2026-09")
-    scorers = section(panel_analytics_report, "scorers")
+    panel_analytics_result = panel_analytics_report(seeded, "2026-09")
+    scorers = section(panel_analytics_result, "scorers")
     assert scorers["cells"] == {
         "leo": {"scores": 2, "panels": 2, "wheels": 2, "mean_score_tenths": 625,
                 "deviation_tenths": -124, "share_bp": 1538},
@@ -162,7 +162,7 @@ def test_scorer_leniency_and_wheel_cover(seeded: SeedStore) -> None:
         {"panel": "panel-7", "chair": "leo"},
     ]
     assert scorers["chairs_who_scored"] == 3
-    wheels = section(panel_analytics_report, "wheels")
+    wheels = section(panel_analytics_result, "wheels")
     assert wheels["cells"]["wheel-1"] == {"panels": 2, "scores": 5, "mean_score_tenths": 798}
     assert wheels["repeat_wheels"] == ["wheel-1", "wheel-4"]
     assert wheels["by_wheel_status"] == {"aging": 3, "sold": 1}
@@ -177,8 +177,8 @@ def test_scorer_leniency_and_wheel_cover(seeded: SeedStore) -> None:
 
 def test_previous_empty_gaps_and_invalid(seeded: SeedStore) -> None:
     seed_panels(seeded)
-    panel_analytics_report = panel_analytics_report(seeded, "2026-09")
-    assert report["previous"] == {
+    panel_analytics_result = panel_analytics_report(seeded, "2026-09")
+    assert panel_analytics_result["previous"] == {
         "panels": 1, "held_bp": 10000, "held_bp_delta_bp": -3333, "scores": 2,
         "scores_delta_bp": 55000, "mean_score_tenths": 750,
         "mean_tenths_delta_bp": -13}  # fmt: skip
