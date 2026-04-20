@@ -10,18 +10,18 @@ from creamline.domain_procurement_cycle import procurement_cycle_report
 
 
 def test_empty_store_states_zeroes_and_none_rates(seeded: SeedStore) -> None:
-    report = procurement_cycle_report(seeded, "2026-06")
-    requisitions = section(report, "requisitions")
+    procurement_cycle_edges_result = procurement_cycle_report(seeded, "2026-06")
+    requisitions = section(procurement_cycle_edges_result, "requisitions")
     assert requisitions["requisitions"] == 0
     assert requisitions["ordered_bp"] is None
     assert requisitions["largest_estimate"] is None
-    orders = section(report, "orders")
+    orders = section(procurement_cycle_edges_result, "orders")
     assert orders["orders"] == 0
     assert orders["unit_fulfilment_bp"] is None
     assert orders["value_fulfilment_bp"] is None
-    claims = section(report, "claims")
+    claims = section(procurement_cycle_edges_result, "claims")
     assert claims["recovery_bp"] is None
-    cycle = section(report, "cycle")
+    cycle = section(procurement_cycle_edges_result, "cycle")
     assert cycle["order_value_share_of_estimate_bp"] is None
     assert cycle["receipt_share_of_order_value_bp"] is None
 
@@ -52,7 +52,7 @@ def test_leap_february_requisition_lead(seeded: SeedStore) -> None:
         urgency="normal",
         estimated_cost_cents=12_000,
     )
-    report = procurement_cycle_report(seeded, "2028-02")
-    requisitions = section(report, "requisitions")
+    procurement_cycle_edges_result = procurement_cycle_report(seeded, "2028-02")
+    requisitions = section(procurement_cycle_edges_result, "requisitions")
     assert requisitions["lead_days"] == dist(1, 28, 28, 28, 28, 28)
-    assert section(report, "previous")["period"] == "2028-01"
+    assert section(procurement_cycle_edges_result, "previous")["period"] == "2028-01"

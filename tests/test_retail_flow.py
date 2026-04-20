@@ -50,27 +50,27 @@ def _retail_scenario(seeded: SeedStore) -> None:
 
 def test_retail_flow_figures(seeded: SeedStore) -> None:
     _retail_scenario(seeded)
-    report = retail_flow_report(seeded, "2026-06")
-    loyalty = section(report, "loyalty")
+    retail_flow_result = retail_flow_report(seeded, "2026-06")
+    loyalty = section(retail_flow_result, "loyalty")
     assert loyalty["members_joined"] == 2
     assert loyalty["points_earned"] == 170
     assert loyalty["points_redeemed"] == 40
     assert loyalty["net_points"] == 130
     assert loyalty["spend_cents"] == 17_050
     assert loyalty["active_members"] == 2
-    cards = section(report, "gift_cards")
+    cards = section(retail_flow_result, "gift_cards")
     assert cards["cards_sold"] == 2
     assert cards["initial_cents"] == 8_000
     assert cards["redeemed_cents"] == 1_850
     assert cards["balance_cents"] == 6_150
     assert cards["expiring_within_30d_codes"] == ["card-1"]
-    tills = section(report, "tills_wastage")
+    tills = section(retail_flow_result, "tills_wastage")
     assert tills["variance_cents"] == -300
     assert tills["short_tills"] == 1
     assert tills["wastage_value_cents"] == 2_160
-    cycle = section(report, "cycle")
+    cycle = section(retail_flow_result, "cycle")
     assert cycle["redeemed_share_of_spend_bp"] == 1085
-    gaps = section(report, "gaps")
+    gaps = section(retail_flow_result, "gaps")
     assert gaps["promotion_sales_share_bp"] is None
 
 
@@ -83,6 +83,6 @@ def test_retail_flow_cli(cli_admin: Cli) -> None:
         email="ana@example.org",
         joined_on="2026-06-02",
     )
-    report = retail.json("retail-flow", "2026-06")
-    assert report["loyalty"]["members_joined"] == 1
-    assert report["gift_cards"]["cards_sold"] == 0
+    retail_flow_result = retail.json("retail-flow", "2026-06")
+    assert retail_flow_result["loyalty"]["members_joined"] == 1
+    assert retail_flow_result["gift_cards"]["cards_sold"] == 0

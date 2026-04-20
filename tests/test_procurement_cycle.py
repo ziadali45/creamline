@@ -140,8 +140,8 @@ def test_requisition_stage_figures(seeded: SeedStore) -> None:
 
 def test_order_and_receipt_stage_figures(seeded: SeedStore) -> None:
     _june_cycle(seeded)
-    report = procurement_cycle_report(seeded, "2026-06")
-    orders = section(report, "orders")
+    procurement_cycle_result = procurement_cycle_report(seeded, "2026-06")
+    orders = section(procurement_cycle_result, "orders")
     assert orders["orders"] == 4
     assert orders["by_status"] == {
         "approved": 2,
@@ -158,7 +158,7 @@ def test_order_and_receipt_stage_figures(seeded: SeedStore) -> None:
     assert orders["received_value_cents"] == 42_500
     assert orders["value_fulfilment_bp"] == 5000
     assert orders["overdue_open_orders"] == ["po-1", "po-2", "po-3"]
-    receipts = section(report, "receipts")
+    receipts = section(procurement_cycle_result, "receipts")
     assert receipts["receipts"] == 4
     assert receipts["units"] == 175
     assert receipts["value_cents"] == 42_500
@@ -175,8 +175,8 @@ def test_order_and_receipt_stage_figures(seeded: SeedStore) -> None:
 
 def test_claim_cycle_previous_and_gaps(seeded: SeedStore) -> None:
     _june_cycle(seeded)
-    report = procurement_cycle_report(seeded, "2026-06")
-    claims = section(report, "claims")
+    procurement_cycle_result = procurement_cycle_report(seeded, "2026-06")
+    claims = section(procurement_cycle_result, "claims")
     assert claims["claims"] == 3
     assert claims["claimed_cents"] == 10_000
     assert claims["recovered_cents"] == 6000
@@ -185,12 +185,12 @@ def test_claim_cycle_previous_and_gaps(seeded: SeedStore) -> None:
     assert claims["claimed_share_of_order_value_bp"] == 1176
     assert claims["order_to_claim_days"] == dist(3, 49, 16, 14, 11, 24)
     assert claims["open_claimed_cents"] == 3000
-    cycle = section(report, "cycle")
+    cycle = section(procurement_cycle_result, "cycle")
     assert cycle["requisitions_ordered"] == 2
     assert cycle["orders_placed"] == 4
     assert cycle["order_value_share_of_estimate_bp"] == 4722
     assert cycle["receipt_share_of_order_value_bp"] == 5000
-    assert section(report, "previous") == {
+    assert section(procurement_cycle_result, "previous") == {
         "period": "2026-05",
         "requisitions": 1,
         "estimated_cost_cents": 10_000,
@@ -202,7 +202,7 @@ def test_claim_cycle_previous_and_gaps(seeded: SeedStore) -> None:
         "order_value_delta_cents": 80_000,
         "claimed_delta_cents": 9000,
     }
-    assert report["gaps"] == {
+    assert procurement_cycle_result["gaps"] == {
         "requisition_order_link": None,
         "requisition_decided_on": None,
         "claim_settled_on": None,

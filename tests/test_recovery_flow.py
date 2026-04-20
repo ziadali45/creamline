@@ -39,8 +39,8 @@ def _recovery_scenario(seeded: SeedStore) -> None:
 
 def test_recovery_invoice_and_payment_figures(seeded: SeedStore) -> None:
     _recovery_scenario(seeded)
-    report = recovery_flow_report(seeded, "2026-06")
-    invoices = section(report, "invoices")
+    recovery_flow_result = recovery_flow_report(seeded, "2026-06")
+    invoices = section(recovery_flow_result, "invoices")
     assert invoices["invoices"] == 3
     assert invoices["amount_cents"] == 19_500
     assert invoices["paid_cents"] == 11_500
@@ -57,17 +57,17 @@ def test_recovery_invoice_and_payment_figures(seeded: SeedStore) -> None:
         "min": 7,
         "max": 21,
     }
-    payments = section(report, "payments")
+    payments = section(recovery_flow_result, "payments")
     assert payments["payments"] == 3
     assert payments["amount_cents"] == 11_500
     assert payments["invoices_paid"] == 2
     assert payments["late_payments"] == 2
     assert payments["early_or_on_time_payments"] == 1
     assert payments["due_to_payment_days"]["total"] == 5
-    cycle = section(report, "cycle")
+    cycle = section(recovery_flow_result, "cycle")
     assert cycle["paid_share_of_issued_bp"] == 5897
     assert cycle["notices_sent"] == 2
-    previous = section(report, "previous")
+    previous = section(recovery_flow_result, "previous")
     assert previous["issued_cents"] == 8_000
     assert previous["paid_cents"] == 8_000
     assert previous["issued_delta_cents"] == 11_500
@@ -76,22 +76,22 @@ def test_recovery_invoice_and_payment_figures(seeded: SeedStore) -> None:
 
 def test_recovery_escalation_figures(seeded: SeedStore) -> None:
     _recovery_scenario(seeded)
-    report = recovery_flow_report(seeded, "2026-06")
-    dunning = section(report, "dunning")
+    recovery_flow_result = recovery_flow_report(seeded, "2026-06")
+    dunning = section(recovery_flow_result, "dunning")
     assert dunning["notices"] == 2
     assert dunning["fees_cents"] == 500
     assert dunning["repeat_invoices"] == ["inv-c"]
     assert dunning["highest_level"] == 2
     assert dunning["due_to_notice_days"]["total"] == 11
-    promises = section(report, "promises")
+    promises = section(recovery_flow_result, "promises")
     assert promises["promises"] == 1
     assert promises["live_cents"] == 2_000
     assert promises["kept_bp"] is None
-    holds = section(report, "holds_writeoffs")
+    holds = section(recovery_flow_result, "holds_writeoffs")
     assert holds["holds_placed"] == 1
     assert holds["overdue_at_placement_cents"] == 4_000
     assert holds["approved_write_off_cents"] == 1_000
     assert holds["issued_credit_cents"] == 500
-    gaps = section(report, "gaps")
+    gaps = section(recovery_flow_result, "gaps")
     assert gaps["promise_decided_on"] is None
     assert gaps["hold_released_on"] is None

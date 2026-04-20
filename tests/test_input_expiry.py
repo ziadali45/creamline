@@ -136,8 +136,8 @@ def test_rennet_flow_figures(seeded: SeedStore) -> None:
 
 def test_wastage_previous_and_gaps(seeded: SeedStore) -> None:
     _june_inputs(seeded)
-    report = input_expiry_report(seeded, "2026-06")
-    wastage = section(report, "wastage")
+    input_expiry_result = input_expiry_report(seeded, "2026-06")
+    wastage = section(input_expiry_result, "wastage")
     assert wastage["expired_culture_codes"] == ["cult-c"]
     assert wastage["expired_culture_doses_held"] == 5
     assert wastage["expired_rennet_codes"] == ["ren-c"]
@@ -147,7 +147,7 @@ def test_wastage_previous_and_gaps(seeded: SeedStore) -> None:
     assert wastage["used_up_culture_lots"] == 1
     assert wastage["used_up_rennet_lots"] == 1
     assert wastage["expiry_share_of_active_culture_doses_bp"] == 1020
-    assert section(report, "previous") == {
+    assert section(input_expiry_result, "previous") == {
         "period": "2026-05",
         "cultures_received": 3,
         "cultures_expiring": 0,
@@ -157,7 +157,7 @@ def test_wastage_previous_and_gaps(seeded: SeedStore) -> None:
         "doses_used_delta": 2,
         "cultures_received_delta": -1,
     }
-    assert report["gaps"] == {
+    assert input_expiry_result["gaps"] == {
         "lot_price_cents": None,
         "viability_assay": None,
         "rennet_dose_records": None,

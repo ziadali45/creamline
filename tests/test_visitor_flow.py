@@ -41,27 +41,27 @@ def _visitor_scenario(seeded: SeedStore) -> None:
 
 def test_visitor_flow_figures(seeded: SeedStore) -> None:
     _visitor_scenario(seeded)
-    report = visitor_flow_report(seeded, "2026-06")
-    tours = section(report, "tours")
+    visitor_flow_result = visitor_flow_report(seeded, "2026-06")
+    tours = section(visitor_flow_result, "tours")
     assert tours["bookings"] == 2
     assert tours["party_size"] == 10
     assert tours["attended_party"] == 6
     assert tours["attendance_bp"] == 6000
     assert tours["revenue_cents"] == 9_000
     assert tours["assignments"] == 1
-    tastings = section(report, "tastings_passes")
+    tastings = section(visitor_flow_result, "tastings_passes")
     assert tastings["sessions"] == 1
     assert tastings["attended_seats"] == 7
     assert tastings["passes_sold"] == 1
     assert tastings["pass_visit_party"] == 2
-    events = section(report, "events_feedback")
+    events = section(visitor_flow_result, "events_feedback")
     assert events["completed_fee_cents"] == 60_000
     assert events["deposit_share_bp"] == 3333
     assert events["mean_rating_x100"] == 350
     assert events["low_rating_codes"] == ["fb-2"]
-    cycle = section(report, "cycle")
+    cycle = section(visitor_flow_result, "cycle")
     assert cycle["visitors"] == 15
-    gaps = section(report, "gaps")
+    gaps = section(visitor_flow_result, "gaps")
     assert gaps["tour_to_return_conversion_bp"] is None
 
 
@@ -76,6 +76,6 @@ def test_visitor_flow_cli(cli_admin: Cli) -> None:
         party_size=5,
         price_cents_per_person=1_500,
     )
-    report = visitors.json("visitor-flow", "2026-06")
-    assert report["tours"]["bookings"] == 1
-    assert report["tours"]["party_size"] == 5
+    visitor_flow_result = visitors.json("visitor-flow", "2026-06")
+    assert visitor_flow_result["tours"]["bookings"] == 1
+    assert visitor_flow_result["tours"]["party_size"] == 5
