@@ -26,6 +26,7 @@ from creamline.domain_hygiene_analytics import hygiene_analytics_report
 from creamline.domain_recall_readiness import recall_readiness_report
 from creamline.domain_safety import safety_summary, swab_report, trace_scope
 from creamline.domain_safety_actions import corrective_register, drill_report
+from creamline.domain_safety_flow import safety_flow_report
 from creamline.domain_safety_hygiene import changeover_report, pest_report
 
 safety = area_commands("safety")
@@ -125,4 +126,10 @@ safety.period(
     "haccp-lab-analytics",
     "HACCP due cohort lateness and recurrence, lab limits and failures",
     haccp_lab_report,
+)
+
+safety.period(
+    "safety-flow",
+    "corrective, hygiene, recall, drill, and check flow",
+    safety_flow_report,
 )
