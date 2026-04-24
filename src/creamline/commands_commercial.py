@@ -15,6 +15,7 @@ from creamline.domain_commercial import (
     current_price,
     quotation_total_cents,
 )
+from creamline.domain_commercial_flow import commercial_flow_report
 from creamline.domain_commercial_reports import (
     credit_exposure,
     discount_register,
@@ -94,4 +95,10 @@ commercial.period(
     "quotation-economics",
     "quotation funnel, win rate, and quoted discount depth",
     quotation_economics_report,
+)
+
+commercial.period(
+    "commercial-flow",
+    "quotation, price, discount, terms, and target flow",
+    commercial_flow_report,
 )
