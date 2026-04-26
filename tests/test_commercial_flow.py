@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from conftest import Cli, SeedStore, section
+from conftest import ADMIN, Cli, SeedStore, section
 from test_commercial import seed_line, seed_price, seed_quotation
 from test_commercial_depth import seed_discount, seed_target, seed_terms
 
@@ -21,7 +21,7 @@ def _commercial_scenario(seeded: SeedStore) -> None:
         unit_price_cents=1_100,
     )
     seeded.move("quotation", "quote-1", "sent")
-    seeded.move("quotation", "quote-1", "accepted")
+    seeded.move("quotation", "quote-1", "accepted", actor=ADMIN)
     seed_quotation(seeded, "quote-2", quoted_on="2026-06-10", valid_until="2027-06-30")
     seed_line(seeded, "qline-3", quotation="quote-2", units=20, unit_price_cents=900)
     seeded.move("quotation", "quote-2", "sent")
