@@ -20,7 +20,7 @@ from creamline.domain_workshop_flow_sections import (
 )
 from creamline.report_envelope import analytics_report
 from creamline.store_api import Store
-from creamline.summaries import in_period, ratio_bp_or_none
+from creamline.summaries import in_period
 from creamline.units import period_bounds, previous_period
 
 _WORKSHOP_FLOW_BASIS = {
@@ -81,9 +81,10 @@ def workshop_flow_report(store: Store, period: str) -> dict[str, object]:
             "orders_done": order_section["done"],
             "issued_units": part_section["issued_units"],
             "received_units": part_section["received_units"],
-            "units_per_done_order_x100": ratio_bp_or_none(
-                int(str(part_section["issued_units"])) * 100,
-                int(str(order_section["done"])) * 100,
+            "units_per_done_order_x100": (
+                int(str(part_section["issued_units"])) * 100 // int(str(order_section["done"]))
+                if int(str(order_section["done"]))
+                else None
             ),
         },
         "previous": {
