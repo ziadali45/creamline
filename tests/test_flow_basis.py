@@ -21,7 +21,6 @@ def test_commercial_basis_and_gaps(seeded: SeedStore) -> None:
         "prices_discounts",
         "terms_targets",
         "previous",
-        "gaps",
     }
     assert "quoted in the period" in str(basis["quotations"])
     assert "prices effective" in str(basis["prices_discounts"])
