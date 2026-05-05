@@ -29,6 +29,7 @@ from creamline.domain_operations import (
     maintenance_due,
     operations_summary,
 )
+from creamline.domain_operations_flow import operations_flow_report
 from creamline.domain_operations_plant import (
     boiler_report,
     chemical_stock_report,
@@ -174,4 +175,10 @@ operations.period(
     "chemical-efficiency",
     "CIP dose intensity, active chemical, shrinkage, recovery, alarms",
     chemical_efficiency_report,
+)
+
+operations.period(
+    "operations-flow",
+    "maintenance, downtime, CIP, alarm, and boiler flow",
+    operations_flow_report,
 )
