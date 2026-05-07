@@ -6,7 +6,7 @@ from conftest import MAKER, QA, SeedStore, make, section
 from test_cip_validation import seed_alarm
 from test_operations import seed_calibration, seed_maintenance
 from test_operations_flow import _operations_scenario
-from test_operations_plant import seed_downtime, seed_plant
+from test_operations_plant import seed_downtime
 
 from creamline.domain_operations_flow import operations_flow_report
 
@@ -48,7 +48,7 @@ def _plant_depth_scenario(seeded: SeedStore) -> None:
         "alarm-2",
         raised_on="2026-06-20",
         raised_at="14:30",
-        alarm_type="low_caustic",
+        alarm_type="low_concentration",
         severity="major",
     )
     seed_calibration(
@@ -100,7 +100,7 @@ def test_operations_boiler_and_alarm_cells(seeded: SeedStore) -> None:
     assert cip["treatment_ml"] == 550
     assert cip["alarms"] == 2
     assert cip["alarms_by_status"] == {"cleared": 1, "raised": 1}
-    assert cip["alarms_by_type"] == {"low_caustic": 1, "low_temperature": 1}
+    assert cip["alarms_by_type"] == {"low_concentration": 1, "low_temperature": 1}
     assert cip["alarms_by_severity"] == {"critical": 1, "major": 1}
     assert cip["cleared_bp"] == 5000
 
