@@ -78,7 +78,7 @@ def _plant_depth_scenario(seeded: SeedStore) -> None:
         "down-2",
         started_on="2026-06-18",
         started_at="08:00",
-        cause="planned",
+        cause="planned_maintenance",
         production_lost_ml=50_000,
     )
 
@@ -126,7 +126,7 @@ def test_operations_maintenance_depth_cells(seeded: SeedStore) -> None:
     assert maintenance["interval_days"]["total"] == 120
     downtime = section(operations_maintenance_result, "downtime")
     assert downtime["downtime"] == 2
-    assert downtime["by_cause"] == {"breakdown": 1, "planned": 1}
+    assert downtime["by_cause"] == {"breakdown": 1, "planned_maintenance": 1}
     assert downtime["production_lost_ml"] == 300_000
     assert downtime["open_codes"] == ["down-1", "down-2"]
     cycle = section(operations_maintenance_result, "cycle")
