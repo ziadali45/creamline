@@ -76,6 +76,7 @@ def _plant_depth_scenario(seeded: SeedStore) -> None:
     seed_downtime(
         seeded,
         "down-2",
+        equipment="boiler-1",
         started_on="2026-06-18",
         started_at="08:00",
         cause="planned_maintenance",
