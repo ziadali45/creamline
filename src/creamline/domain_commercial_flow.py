@@ -18,7 +18,7 @@ from creamline.domain_commercial_flow_sections import (
     quotation_cells,
     terms_target_cells,
 )
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import in_period
 from creamline.units import period_bounds, previous_period
@@ -40,7 +40,7 @@ _COMMERCIAL_FLOW_GAPS = {
 
 def _commercial_headline(
     quotations: list[Record], prices: list[Record], period: str
-) -> dict[str, object]:
+) -> dict[str, int]:
     """Quoted and priced totals for one period."""
     return {
         "quotations": len(in_period(quotations, "quoted_on", period)),
@@ -81,11 +81,9 @@ def commercial_flow_report(store: Store, period: str) -> dict[str, object]:
             "prices_effective": price_section["prices"],
             "discounts_starting": price_section["discounts"],
         },
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "quotations_delta": int(str(headline["quotations"])) - int(str(previous["quotations"])),
-        },
+        "previous": previous_section(
+            period, previous, quotations_delta=headline["quotations"] - previous["quotations"]
+        ),
     }
     return analytics_report(
         period,

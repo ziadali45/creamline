@@ -35,10 +35,10 @@ from creamline.domain_handover_sections import (
     party_cells,
     shipment_cells,
 )
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import count_by, distribution, grouped_by, in_period, ratio_bp_or_none
-from creamline.units import date_of, int_field, period_bounds, previous_period
+from creamline.units import date_of, int_field, int_value, period_bounds, previous_period
 
 _HANDOVER_CHAIN_BASIS = {
     "cohort": "handovers handed over in the period; chain links are "
@@ -132,7 +132,7 @@ def _link_section(pairs: list[tuple[Record, Record]]) -> dict[str, object]:
     }
 
 
-def _headline(handovers: list[Record], shipments: list[Record], period: str) -> dict[str, object]:
+def _headline(handovers: list[Record], shipments: list[Record], period: str) -> dict[str, int]:
     """Link breaks and delivered coverage for one period."""
     pairs = _links(handovers, period)
     links = _link_section(pairs)
@@ -143,7 +143,7 @@ def _headline(handovers: list[Record], shipments: list[Record], period: str) -> 
     uncovered = [row for row in delivered if str(row["code"]) not in handed]
     return {
         "handovers": len(in_period(handovers, "handed_over_on", period)),
-        "links": links["links"],
+        "links": int_value(links["links"]),
         "party_breaks": len(links["party_break_codes"]),  # type: ignore[arg-type]
         "seal_breaks": len(links["seal_break_codes"]),  # type: ignore[arg-type]
         "delivered_shipments": len(delivered),
@@ -164,6 +164,10 @@ def handover_chain_report(store: Store, period: str) -> dict[str, object]:
     headline = _headline(handovers, shipments, period)
     previous = _headline(handovers, shipments, previous_period(period))
     shipments_by_code = {str(row["code"]): row for row in shipments}
+    chain_previous = previous_section(period, previous,
+        party_breaks_delta=headline["party_breaks"] - previous["party_breaks"],
+        uncovered_units_delta=headline["uncovered_units"] - previous["uncovered_units"],
+    )  # fmt: skip
     chain_sections: dict[str, object] = {
         "cohort": {
             "handovers": len(cohort),
@@ -197,14 +201,7 @@ def handover_chain_report(store: Store, period: str) -> dict[str, object]:
             "chain": chain_cells(handovers, cohort),
             "shipment": shipment_cells(shipments, handovers, shipments_by_code, period),
         },
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "party_breaks_delta": int(str(headline["party_breaks"]))
-            - int(str(previous["party_breaks"])),
-            "uncovered_units_delta": int(str(headline["uncovered_units"]))
-            - int(str(previous["uncovered_units"])),
-        },
+        "previous": chain_previous,
     }
     return analytics_report(
         period, _HANDOVER_CHAIN_BASIS, chain_sections, gaps=dict(_HANDOVER_CHAIN_GAPS)

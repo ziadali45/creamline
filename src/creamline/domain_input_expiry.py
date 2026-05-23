@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from creamline.declarations import Record
 from creamline.domain_input_sections import culture_cells, rennet_cells, wastage_cells
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import in_period
 from creamline.units import period_bounds, previous_period
@@ -49,7 +49,7 @@ def _headline(
     rennet: list[Record],
     doses: list[Record],
     period: str,
-) -> dict[str, object]:
+) -> dict[str, int]:
     """Received, expiring, and dosed counts for one period."""
     return {
         "cultures_received": len(in_period(cultures, "received_on", period)),
@@ -75,6 +75,10 @@ def input_expiry_report(store: Store, period: str) -> dict[str, object]:
     ]
     headline = _headline(cultures, rennet, doses, period)
     previous = _headline(cultures, rennet, doses, previous_period(period))
+    input_previous = previous_section(period, previous,
+        doses_used_delta=headline["doses_used"] - previous["doses_used"],
+        cultures_received_delta=headline["cultures_received"] - previous["cultures_received"],
+    )  # fmt: skip
     input_sections: dict[str, object] = {
         "cultures": culture_cells(
             cultures,
@@ -90,13 +94,7 @@ def input_expiry_report(store: Store, period: str) -> dict[str, object]:
             end,
         ),
         "wastage": wastage_cells(cultures, rennet, start, end),
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "doses_used_delta": int(str(headline["doses_used"])) - int(str(previous["doses_used"])),
-            "cultures_received_delta": int(str(headline["cultures_received"]))
-            - int(str(previous["cultures_received"])),
-        },
+        "previous": input_previous,
     }
     return analytics_report(
         period, _INPUT_EXPIRY_BASIS, input_sections, gaps=dict(_INPUT_EXPIRY_GAPS)

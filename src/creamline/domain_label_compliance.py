@@ -27,10 +27,10 @@ from datetime import date
 
 from creamline.declarations import Record
 from creamline.domain_label_sections import lot_exposure, product_cells, proof_churn, reprint_cells
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import count_by, distribution, grouped_by, in_period, ratio_bp_or_none
-from creamline.units import date_of, int_field, previous_period
+from creamline.units import date_of, int_field, int_value, previous_period
 
 _LABEL_COMPLIANCE_BASIS = {
     "cohort": "packaging runs packed in the period, abandoned beside; "
@@ -107,7 +107,7 @@ def _run_units(runs: list[Record]) -> int:
     return sum(int_field(run, "units") for run in runs)
 
 
-def _headline(runs: list[Record], proofs: list[Record], period: str) -> dict[str, object]:
+def _headline(runs: list[Record], proofs: list[Record], period: str) -> dict[str, int | None]:
     """Governed and ungoverned run figures for one period."""
     dated = in_period(runs, "packed_on", period)
     cohort = [run for run in dated if run["status"] != "abandoned"]
@@ -188,6 +188,11 @@ def label_compliance_report(store: Store, period: str) -> dict[str, object]:
     previous = _headline(runs, proofs, previous_period(period))
     runs_by_code = {str(run["code"]): run for run in runs}
     batches_by_code = {str(batch["code"]): batch for batch in batches}
+    label_previous = previous_section(period, previous,
+        governed_delta_runs=int_value(headline["governed_runs"])
+        - int_value(previous["governed_runs"]),
+        governed_units_delta=int_value(headline["governed_units"])
+        - int_value(previous["governed_units"]))  # fmt: skip
     label_sections: dict[str, object] = {
         "cohort": {
             "runs": len(cohort),
@@ -219,14 +224,7 @@ def label_compliance_report(store: Store, period: str) -> dict[str, object]:
         },
         "churn": proof_churn(proofs, period),
         "lots": lot_exposure(lots, {str(run["product_name"]) for run, _proof in governed}, period),
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "governed_delta_runs": int(str(headline["governed_runs"]))
-            - int(str(previous["governed_runs"])),
-            "governed_units_delta": int(str(headline["governed_units"]))
-            - int(str(previous["governed_units"])),
-        },
+        "previous": label_previous,
     }
     return analytics_report(
         period, _LABEL_COMPLIANCE_BASIS, label_sections, gaps=dict(_LABEL_COMPLIANCE_GAPS)

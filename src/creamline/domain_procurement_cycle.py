@@ -26,10 +26,10 @@ from creamline.domain_procurement_sections import (
     receipt_cells,
     requisition_cells,
 )
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import in_period, ratio_bp_or_none
-from creamline.units import period_bounds, previous_period
+from creamline.units import int_value, period_bounds, previous_period
 
 _PROCUREMENT_CYCLE_BASIS = {
     "requisitions": "submitted in the period; lead is needed less "
@@ -75,7 +75,7 @@ def _headline(
     receipts: list[Record],
     claims: list[Record],
     period: str,
-) -> dict[str, object]:
+) -> dict[str, int]:
     """Stage counts and values for one period."""
     _start, end = period_bounds(period)
     period_requisitions, period_orders, period_receipts, period_claims = _stage_rows(
@@ -88,7 +88,7 @@ def _headline(
             int(row["estimated_cost_cents"] or 0) for row in period_requisitions
         ),
         "orders": len(period_orders),
-        "order_value_cents": order_section["order_value_cents"],
+        "order_value_cents": int_value(order_section["order_value_cents"]),
         "receipts": len(period_receipts),
         "claims": len(period_claims),
         "claimed_cents": sum(int(row["claim_amount_cents"] or 0) for row in period_claims),
@@ -116,6 +116,9 @@ def procurement_cycle_report(store: Store, period: str) -> dict[str, object]:
     )
     headline = _headline(requisitions, orders, lines, receipts, claims, period)
     previous = _headline(requisitions, orders, lines, receipts, claims, previous_period(period))
+    cycle_previous = previous_section(period, previous,
+        order_value_delta_cents=headline["order_value_cents"] - previous["order_value_cents"],
+        claimed_delta_cents=headline["claimed_cents"] - previous["claimed_cents"])  # fmt: skip
     cycle_sections: dict[str, object] = {
         "requisitions": requisition_section,
         "orders": order_section,
@@ -128,7 +131,7 @@ def procurement_cycle_report(store: Store, period: str) -> dict[str, object]:
             ),
             "orders_placed": len(period_orders),
             "estimated_cost_cents": requisition_section["estimated_cost_cents"],
-            "order_value_cents": order_section["order_value_cents"],
+            "order_value_cents": int_value(order_section["order_value_cents"]),
             "order_value_share_of_estimate_bp": ratio_bp_or_none(
                 int(str(order_section["order_value_cents"])),
                 int(str(requisition_section["estimated_cost_cents"])),
@@ -141,14 +144,7 @@ def procurement_cycle_report(store: Store, period: str) -> dict[str, object]:
             "claimed_cents": claim_section["claimed_cents"],
             "recovered_cents": claim_section["recovered_cents"],
         },
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "order_value_delta_cents": int(str(headline["order_value_cents"]))
-            - int(str(previous["order_value_cents"])),
-            "claimed_delta_cents": int(str(headline["claimed_cents"]))
-            - int(str(previous["claimed_cents"])),
-        },
+        "previous": cycle_previous,
     }
     return analytics_report(
         period, _PROCUREMENT_CYCLE_BASIS, cycle_sections, gaps=dict(_PROCUREMENT_CYCLE_GAPS)

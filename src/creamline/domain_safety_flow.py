@@ -18,7 +18,7 @@ from creamline.domain_safety_flow_sections import (
     hygiene_cells,
     recall_cells,
 )
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import in_period
 from creamline.units import period_bounds, previous_period
@@ -37,7 +37,7 @@ _SAFETY_FLOW_GAPS = {
 }
 
 
-def _safety_headline(actions: list[Record], swabs: list[Record], period: str) -> dict[str, object]:
+def _safety_headline(actions: list[Record], swabs: list[Record], period: str) -> dict[str, int]:
     """Opened and swabbed totals for one period."""
     return {
         "actions_opened": len(in_period(actions, "opened_on", period)),
@@ -80,12 +80,9 @@ def safety_flow_report(store: Store, period: str) -> dict[str, object]:
             "swabs_failed": hygiene_section["failed"],
             "pest_findings": hygiene_section["findings"],
         },
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "opened_delta": int(str(headline["actions_opened"]))
-            - int(str(previous["actions_opened"])),
-        },
+        "previous": previous_section(
+            period, previous, opened_delta=headline["actions_opened"] - previous["actions_opened"]
+        ),
     }
     return analytics_report(
         period, _SAFETY_FLOW_BASIS, safety_sections, gaps=dict(_SAFETY_FLOW_GAPS)

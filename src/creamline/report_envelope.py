@@ -26,7 +26,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from creamline.errors import CreamlineError
-from creamline.units import period_bounds
+from creamline.units import period_bounds, previous_period
 
 
 def _check_basis(basis: Mapping[str, str] | str) -> None:
@@ -104,3 +104,16 @@ def analytics_report(
         _check_gaps(gaps)
         report["gaps"] = dict(gaps)
     return report
+
+
+def previous_section(
+    period: str, previous: Mapping[str, object], **extra: object
+) -> dict[str, object]:
+    """Previous-period section: its period, headline figures, then extras.
+
+    Flow reports restated ``{"period": previous_period(period),
+    **previous, <deltas>}`` in sixteen modules; the order is the
+    contract (period first, headline figures, deltas last), so it
+    lives here and callers state only their delta derivations.
+    """
+    return {"period": previous_period(period), **previous, **extra}

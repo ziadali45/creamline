@@ -18,7 +18,7 @@ from creamline.domain_operations_flow_sections import (
     downtime_cells,
     maintenance_cells,
 )
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import in_period
 from creamline.units import period_bounds, previous_period
@@ -39,7 +39,7 @@ _OPERATIONS_FLOW_GAPS = {
 
 def _operations_headline(
     tasks: list[Record], downtime: list[Record], period: str
-) -> dict[str, object]:
+) -> dict[str, int]:
     """Due and started totals for one period."""
     return {
         "tasks_due": len(in_period(tasks, "due_on", period)),
@@ -67,6 +67,8 @@ def operations_flow_report(store: Store, period: str) -> dict[str, object]:
     downtime_section = downtime_cells(in_period(downtime, "started_on", period))
     headline = _operations_headline(tasks, downtime, period)
     previous = _operations_headline(tasks, downtime, previous_period(period))
+    operations_previous = previous_section(period, previous,
+        lost_delta_ml=headline["production_lost_ml"] - previous["production_lost_ml"])  # fmt: skip
     operations_sections: dict[str, object] = {
         "maintenance": maintenance_section,
         "downtime": downtime_section,
@@ -81,12 +83,7 @@ def operations_flow_report(store: Store, period: str) -> dict[str, object]:
             "downtime_events": downtime_section["downtime"],
             "production_lost_ml": downtime_section["production_lost_ml"],
         },
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "lost_delta_ml": int(str(headline["production_lost_ml"]))
-            - int(str(previous["production_lost_ml"])),
-        },
+        "previous": operations_previous,
     }
     return analytics_report(
         period,

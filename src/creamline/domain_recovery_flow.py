@@ -26,7 +26,7 @@ from creamline.domain_recovery_sections import (
     plan_cells,
     promise_cells,
 )
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import in_period, ratio_bp_or_none
 from creamline.units import period_bounds, previous_period
@@ -59,7 +59,7 @@ def _headline(
     payments: list[Record],
     notices: list[Record],
     period: str,
-) -> dict[str, object]:
+) -> dict[str, int]:
     """Issued, paid, and dunned totals for one period."""
     issued = in_period(invoices, "issued_on", period)
     paid = [row for row in in_period(payments, "paid_on", period) if row["status"] == "recorded"]
@@ -92,6 +92,9 @@ def recovery_flow_report(store: Store, period: str) -> dict[str, object]:
     payment_section = payment_cells(period_payments, invoices_by_code)
     headline = _headline(invoices, payments, notices, period)
     previous = _headline(invoices, payments, notices, previous_period(period))
+    recovery_previous = previous_section(period, previous,
+        issued_delta_cents=headline["issued_cents"] - previous["issued_cents"],
+        paid_delta_cents=headline["paid_cents"] - previous["paid_cents"])  # fmt: skip
     recovery_sections: dict[str, object] = {
         "invoices": invoice_section,
         "payments": payment_section,
@@ -120,12 +123,6 @@ def recovery_flow_report(store: Store, period: str) -> dict[str, object]:
             "outstanding_on_issued_cents": invoice_section["outstanding_cents"],
             "notices_sent": headline["notices_sent"],
         },
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "issued_delta_cents": int(str(headline["issued_cents"]))
-            - int(str(previous["issued_cents"])),
-            "paid_delta_cents": int(str(headline["paid_cents"])) - int(str(previous["paid_cents"])),
-        },
+        "previous": recovery_previous,
     }
     return analytics_report(period, _RECOVERY_BASIS, recovery_sections, gaps=dict(_RECOVERY_GAPS))

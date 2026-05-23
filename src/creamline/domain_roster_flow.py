@@ -34,7 +34,7 @@ from creamline.domain_roster_sections import (
     streak_cells,
     swap_cells,
 )
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import count_by, distribution, grouped_by, in_period, ratio_bp_or_none
 from creamline.units import WEEKDAYS, date_of, minutes_of_day, period_bounds, previous_period
@@ -203,7 +203,7 @@ def _swap_section(swaps: list[Record], end: date) -> dict[str, object]:
 
 def _headline(
     absences: list[Record], shifts: list[Record], swaps: list[Record], period: str
-) -> dict[str, object]:
+) -> dict[str, int]:
     """Absence days, worked shifts, and accepted swaps for one period."""
     start, end = period_bounds(period)
     touching = _touching(absences, "approved", start, end)
@@ -231,21 +231,16 @@ def roster_flow_report(store: Store, period: str) -> dict[str, object]:
     period_swaps = in_period(swaps, "shift_on", period)
     headline = _headline(absences, shifts, swaps, period)
     previous = _headline(absences, shifts, swaps, previous_period(period))
+    roster_previous = previous_section(period, previous,
+        absence_days_delta=headline["absence_days"] - previous["absence_days"],
+        worked_minutes_delta=headline["worked_minutes"] - previous["worked_minutes"],
+        accepted_swaps_delta=headline["accepted_swaps"] - previous["accepted_swaps"])  # fmt: skip
     roster_sections: dict[str, object] = {
         "absences": _absence_section(absences, staff, start, end),
         "shifts": _shift_section(period_shifts, start),
         "swaps": _swap_section(period_swaps, end),
         "conflicts": conflict_cells(period_shifts, period_swaps, absences, staff),
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "absence_days_delta": int(str(headline["absence_days"]))
-            - int(str(previous["absence_days"])),
-            "worked_minutes_delta": int(str(headline["worked_minutes"]))
-            - int(str(previous["worked_minutes"])),
-            "accepted_swaps_delta": int(str(headline["accepted_swaps"]))
-            - int(str(previous["accepted_swaps"])),
-        },
+        "previous": roster_previous,
     }
     return analytics_report(
         period, _ROSTER_FLOW_BASIS, roster_sections, gaps=dict(_ROSTER_FLOW_GAPS)

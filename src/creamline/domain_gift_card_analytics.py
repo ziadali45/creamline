@@ -40,7 +40,7 @@ from creamline.domain_gift_card_sections import (
     till_cells,
     weekday_cells,
 )
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import (
     count_by,
@@ -198,7 +198,7 @@ def _headline(
     flow: list[Record],
     by_card: dict[str, list[Record]],
     period: str,
-) -> dict[str, object]:
+) -> dict[str, int]:
     """Issued, redeemed, and closing figures for one period."""
     _start, end = period_bounds(period)
     issued = in_period(live, "sold_on", period)
@@ -255,6 +255,10 @@ def gift_card_flow_report(store: Store, period: str) -> dict[str, object]:
     closing = sum(closing_by_card.values())
     expected = opening + issued_cents - redeemed_cents - forfeited
     previous = _headline(live, on_live, by_card, previous_period(period))
+    gift_card_previous = previous_section(period, previous,
+        issued_delta_cents=issued_cents - previous["issued_cents"],
+        redeemed_delta_cents=redeemed_cents - previous["redeemed_cents"],
+        closing_delta_cents=closing - previous["closing_cents"])  # fmt: skip
     gift_card_sections: dict[str, object] = {
         "issued": _issued_section(issued, voided),
         "redemptions": _redemption_section(
@@ -285,13 +289,7 @@ def gift_card_flow_report(store: Store, period: str) -> dict[str, object]:
             "till": till_cells(flow),
             "weekday": weekday_cells(issued, flow),
         },
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "issued_delta_cents": issued_cents - int(str(previous["issued_cents"])),
-            "redeemed_delta_cents": redeemed_cents - int(str(previous["redeemed_cents"])),
-            "closing_delta_cents": closing - int(str(previous["closing_cents"])),
-        },
+        "previous": gift_card_previous,
     }
     return analytics_report(
         period, _GIFT_CARD_BASIS, gift_card_sections, gaps=dict(_GIFT_CARD_GAPS)

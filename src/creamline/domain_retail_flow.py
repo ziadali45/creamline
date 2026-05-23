@@ -19,7 +19,7 @@ from creamline.domain_retail_flow_sections import (
     promotion_cells,
     till_wastage_cells,
 )
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import in_period, ratio_bp_or_none
 from creamline.units import period_bounds, previous_period
@@ -45,7 +45,7 @@ def _retail_headline(
     transactions: list[Record],
     cards: list[Record],
     period: str,
-) -> dict[str, object]:
+) -> dict[str, int]:
     """Joined, earned, and sold totals for one period."""
     period_transactions = in_period(transactions, "transacted_on", period)
     return {
@@ -83,6 +83,9 @@ def retail_flow_report(store: Store, period: str) -> dict[str, object]:
     )
     headline = _retail_headline(members, transactions, cards, period)
     previous = _retail_headline(members, transactions, cards, previous_period(period))
+    retail_previous = previous_section(period, previous,
+        spend_delta_cents=headline["spend_cents"] - previous["spend_cents"],
+        joined_delta=headline["members_joined"] - previous["members_joined"])  # fmt: skip
     retail_sections: dict[str, object] = {
         "loyalty": loyalty_section,
         "gift_cards": gift_section,
@@ -101,14 +104,7 @@ def retail_flow_report(store: Store, period: str) -> dict[str, object]:
                 int(str(loyalty_section["spend_cents"])),
             ),
         },
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "spend_delta_cents": int(str(headline["spend_cents"]))
-            - int(str(previous["spend_cents"])),
-            "joined_delta": int(str(headline["members_joined"]))
-            - int(str(previous["members_joined"])),
-        },
+        "previous": retail_previous,
     }
     return analytics_report(
         period, _RETAIL_FLOW_BASIS, retail_sections, gaps=dict(_RETAIL_FLOW_GAPS)
