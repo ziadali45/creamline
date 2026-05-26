@@ -10,30 +10,12 @@ from creamline.domain_safety_flow import safety_flow_report
 
 
 def _safety_scenario(seeded: SeedStore) -> None:
-    seed_action(
-        seeded,
-        "ca-1",
-        owner=ADMIN,
-        opened_on="2026-06-02",
-        due_on="2026-06-09",
-    )
-    seed_action(
-        seeded,
-        "ca-2",
-        owner=ADMIN,
-        severity="major",
-        opened_on="2026-06-20",
-        due_on="2026-06-25",
-    )
+    seed_action(seeded, "ca-1", owner=ADMIN, opened_on="2026-06-02", due_on="2026-06-09")
+    seed_action(seeded, "ca-2", owner=ADMIN, severity="major", opened_on="2026-06-20",
+        due_on="2026-06-25")  # fmt: skip
     seed_swab(seeded, "swab-1", swabbed_on="2026-06-10", rlu=42, passed=1)
-    seed_swab(
-        seeded,
-        "swab-2",
-        swabbed_on="2026-06-11",
-        rlu=900,
-        passed=0,
-        corrective_action="re-cleaned and re-swabbed",
-    )
+    seed_swab(seeded, "swab-2", swabbed_on="2026-06-11", rlu=900, passed=0,
+        corrective_action="re-cleaned and re-swabbed")  # fmt: skip
     seed_pest(seeded, "pest-1", visited_on="2026-06-05", next_due_on="2026-07-05")
     seed_haccp(seeded, "past-temp-1", due_on="2026-06-01")
 

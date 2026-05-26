@@ -12,14 +12,8 @@ from creamline.domain_commercial_flow import commercial_flow_report
 def _commercial_scenario(seeded: SeedStore) -> None:
     seed_quotation(seeded, "quote-1", quoted_on="2026-06-01", valid_until="2027-07-15")
     seed_line(seeded, "qline-1", quotation="quote-1", units=40, unit_price_cents=850)
-    seed_line(
-        seeded,
-        "qline-2",
-        quotation="quote-1",
-        product_name="brie 200g",
-        units=10,
-        unit_price_cents=1_100,
-    )
+    seed_line(seeded, "qline-2", quotation="quote-1", product_name="brie 200g", units=10,
+        unit_price_cents=1_100)  # fmt: skip
     seeded.move("quotation", "quote-1", "sent")
     seeded.move("quotation", "quote-1", "accepted", actor=ADMIN)
     seed_quotation(seeded, "quote-2", quoted_on="2026-06-10", valid_until="2027-06-30")

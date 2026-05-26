@@ -14,15 +14,8 @@ def _visitor_scenario(seeded: SeedStore) -> None:
     seed_tour_booking(seeded, "tour-1", tour_on="2026-06-13", party_size=6)
     seeded.move("tour_booking", "tour-1", "checked_in")
     seeded.move("tour_booking", "tour-1", "completed")
-    seed_tour_booking(
-        seeded,
-        "tour-2",
-        visitor_name="Ben",
-        tour_on="2026-06-14",
-        starts_at="11:30",
-        party_size=4,
-        price_cents_per_person=1_200,
-    )
+    seed_tour_booking(seeded, "tour-2", visitor_name="Ben", tour_on="2026-06-14",
+        starts_at="11:30", party_size=4, price_cents_per_person=1_200)  # fmt: skip
     seeded.move("tour_booking", "tour-2", "no_show")
     seed_guide(seeded)
     seed_assignment(seeded, "assign-1", tour_on="2026-06-13", party_size=6)
@@ -67,15 +60,8 @@ def test_visitor_flow_figures(seeded: SeedStore) -> None:
 
 def test_visitor_flow_cli(cli_admin: Cli) -> None:
     visitors = cli_admin.group("visitors")
-    visitors.add(
-        "tour-booking",
-        "tour-cli",
-        visitor_name="Ana",
-        tour_on="2026-06-13",
-        starts_at="10:00",
-        party_size=5,
-        price_cents_per_person=1_500,
-    )
+    visitors.add("tour-booking", "tour-cli", visitor_name="Ana", tour_on="2026-06-13",
+        starts_at="10:00", party_size=5, price_cents_per_person=1_500)  # fmt: skip
     visitor_flow_result = visitors.json("visitor-flow", "2026-06")
     assert visitor_flow_result["tours"]["bookings"] == 1
     assert visitor_flow_result["tours"]["party_size"] == 5

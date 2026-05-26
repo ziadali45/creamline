@@ -16,14 +16,8 @@ def _workshop_scenario(seeded: SeedStore) -> None:
     seeded.move("work_order", "wo-1", "in_progress")
     seeded.update("work_order", "wo-1", completed_on="2026-06-11")
     seeded.move("work_order", "wo-1", "done")
-    seed_order(
-        seeded,
-        "wo-2",
-        title="Inspect pump seal",
-        priority="low",
-        opened_on="2026-06-20",
-        due_on="2026-06-25",
-    )
+    seed_order(seeded, "wo-2", title="Inspect pump seal", priority="low", opened_on="2026-06-20",
+        due_on="2026-06-25")  # fmt: skip
     seed_receipt(seeded, "receipt-1", units=6, received_on="2026-06-05")
     seed_inspection(seeded, "insp-1", inspected_on="2026-06-01")
     seed_loan(seeded, "loan-1", loaned_on="2026-06-10", due_on="2026-06-12")

@@ -14,13 +14,7 @@ def _operations_scenario(seeded: SeedStore) -> None:
     seed_maintenance(seeded, "task-1", due_on="2026-06-10", interval_days=30)
     seeded.update("maintenance_task", "task-1", done_on="2026-06-10", cost_cents=4_500)
     seeded.move("maintenance_task", "task-1", "done")
-    seed_maintenance(
-        seeded,
-        "task-2",
-        task_type="repair",
-        due_on="2026-06-20",
-        interval_days=0,
-    )
+    seed_maintenance(seeded, "task-2", task_type="repair", due_on="2026-06-20", interval_days=0)
     seed_calibration(
         seeded,
         "cal-1",

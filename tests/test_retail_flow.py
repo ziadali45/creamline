@@ -13,36 +13,16 @@ def _retail_scenario(seeded: SeedStore) -> None:
     seed_member(seeded, "ana", joined_on="2026-06-02")
     seed_member(seeded, "ben", name="Ben", email="ben@example.org", joined_on="2026-06-09")
     seed_points(seeded, "pts-ana", member="ana", transacted_on="2026-06-10")
-    seed_points(
-        seeded,
-        "pts-ben",
-        member="ben",
-        transacted_on="2026-06-12",
-        points=50,
-        spend_cents=5_000,
-    )
-    seed_points(
-        seeded,
-        "pts-redeem",
-        member="ana",
-        transacted_on="2026-06-15",
-        kind="redeem",
-        points=-40,
-        spend_cents=0,
-    )
-    seed_gift_card(
-        seeded, "card-1", initial_cents=5_000, sold_on="2026-06-03", expires_on="2026-07-20"
-    )
-    seed_gift_card(
-        seeded, "card-2", initial_cents=3_000, sold_on="2026-06-20", expires_on="2027-06-20"
-    )
-    seeded.make(
-        "gift_card_redemption",
-        "spend-1",
-        card="card-1",
-        redeemed_on="2026-06-18",
-        amount_cents=1_850,
-    )
+    seed_points(seeded, "pts-ben", member="ben", transacted_on="2026-06-12", points=50,
+        spend_cents=5_000)  # fmt: skip
+    seed_points(seeded, "pts-redeem", member="ana", transacted_on="2026-06-15", kind="redeem",
+        points=-40, spend_cents=0)  # fmt: skip
+    seed_gift_card(seeded, "card-1", initial_cents=5_000, sold_on="2026-06-03",
+        expires_on="2026-07-20")  # fmt: skip
+    seed_gift_card(seeded, "card-2", initial_cents=3_000, sold_on="2026-06-20",
+        expires_on="2027-06-20")  # fmt: skip
+    seeded.make("gift_card_redemption", "spend-1", card="card-1", redeemed_on="2026-06-18",
+        amount_cents=1_850)  # fmt: skip
     seed_promotion(seeded, "promo-1")
     seed_till(seeded, "till-1")
     seed_wastage(seeded, "waste-1")
@@ -76,13 +56,7 @@ def test_retail_flow_figures(seeded: SeedStore) -> None:
 
 def test_retail_flow_cli(cli_admin: Cli) -> None:
     retail = cli_admin.group("retail")
-    retail.add(
-        "loyalty-member",
-        "ana",
-        name="Ana",
-        email="ana@example.org",
-        joined_on="2026-06-02",
-    )
+    retail.add("loyalty-member", "ana", name="Ana", email="ana@example.org", joined_on="2026-06-02")
     retail_flow_result = retail.json("retail-flow", "2026-06")
     assert retail_flow_result["loyalty"]["members_joined"] == 1
     assert retail_flow_result["gift_cards"]["cards_sold"] == 0

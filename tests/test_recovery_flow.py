@@ -19,15 +19,8 @@ def _recovery_scenario(seeded: SeedStore) -> None:
     seed_payment(seeded, "pay-a2", invoice="inv-a", paid_on="2026-06-20", amount_cents=4_000)
     seed_payment(seeded, "pay-b", invoice="inv-b", paid_on="2026-06-25", amount_cents=1_500)
     seed_notice(seeded, "dun-c1", invoice="inv-c", sent_on="2026-06-19", level=1)
-    seed_notice(
-        seeded,
-        "dun-c2",
-        invoice="inv-c",
-        sent_on="2026-06-26",
-        level=2,
-        channel="post",
-        fee_cents=500,
-    )
+    seed_notice(seeded, "dun-c2", invoice="inv-c", sent_on="2026-06-26", level=2, channel="post",
+        fee_cents=500)  # fmt: skip
     seed_promise(seeded, "prom-c", invoice="inv-c", promised_on="2026-06-28", amount_cents=2_000)
     seeded.move("invoice", "inv-c", "overdue")
     seed_write_off(seeded, "wo-c", invoice="inv-c", proposed_on="2026-06-29", amount_cents=1_000)
