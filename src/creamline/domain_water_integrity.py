@@ -30,7 +30,7 @@ from creamline.domain_water_sections import (
     meter_cell,
     reuse_cell,
 )
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import distribution, grouped_by, in_period, ratio_bp_or_none
 from creamline.units import period_bounds, previous_period
@@ -71,7 +71,7 @@ def _meter_cells(readings: list[Record], period: str) -> list[dict[str, object]]
     ]
 
 
-def _headline(readings: list[Record], period: str) -> dict[str, object]:
+def _headline(readings: list[Record], period: str) -> dict[str, int]:
     cells = _meter_cells(readings, period)
     return {
         "meters": len(cells),
@@ -124,6 +124,21 @@ def water_integrity_report(store: Store, period: str) -> dict[str, object]:
         cell = week_buckets.setdefault(bucket, {"readings": 0, "estimated": 0})
         cell["readings"] += 1
         cell["estimated"] += 1 if row["estimated"] else 0
+    integrity_previous = previous_section(period, previous,
+        usage_delta_ml=headline["usage_ml"] - previous["usage_ml"],
+        readings_delta=headline["readings"] - previous["readings"],
+        balance_recorded=previous_balance is not None,
+        balance_intake_ml=(
+            int(previous_balance["intake_ml"] or 0) if previous_balance else None
+        ),
+        balance_unaccounted_ml=(
+            int(previous_balance["unaccounted_ml"] or 0) if previous_balance else None
+        ),
+        intake_delta_ml=(
+            int(balance["intake_ml"] or 0) - int(previous_balance["intake_ml"] or 0)
+            if balance and previous_balance
+            else None
+        ))  # fmt: skip
     integrity_sections: dict[str, object] = {
         "meters": cells,
         "integrity": {
@@ -167,24 +182,7 @@ def water_integrity_report(store: Store, period: str) -> dict[str, object]:
         "reconciliation": balance_cell(balance, usage_ml),
         "reuse": reuse_cell(period_reuse),
         "discharge": discharge_cell(period_discharge, balance),
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "usage_delta_ml": int(str(headline["usage_ml"])) - int(str(previous["usage_ml"])),
-            "readings_delta": int(str(headline["readings"])) - int(str(previous["readings"])),
-            "balance_recorded": previous_balance is not None,
-            "balance_intake_ml": (
-                int(previous_balance["intake_ml"] or 0) if previous_balance else None
-            ),
-            "balance_unaccounted_ml": (
-                int(previous_balance["unaccounted_ml"] or 0) if previous_balance else None
-            ),
-            "intake_delta_ml": (
-                int(balance["intake_ml"] or 0) - int(previous_balance["intake_ml"] or 0)
-                if balance and previous_balance
-                else None
-            ),
-        },
+        "previous": integrity_previous,
     }
     return analytics_report(
         period, _WATER_INTEGRITY_BASIS, integrity_sections, gaps=dict(_WATER_INTEGRITY_GAPS)

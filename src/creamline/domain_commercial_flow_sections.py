@@ -5,12 +5,8 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
-from creamline.summaries import count_by, distribution, grouped_by, ratio_bp_or_none
-from creamline.units import date_of
-
-
-def _commercial_int(row: Record, field: str) -> int:
-    return int(row[field] or 0)
+from creamline.summaries import count_by, distribution, grouped_by, ratio_bp_or_none, total_of
+from creamline.units import date_of, int_field
 
 
 def quotation_cells(
@@ -22,7 +18,7 @@ def quotation_cells(
     by_quotation = grouped_by(lines, "quotation")
     values = {
         str(row["code"]): sum(
-            _commercial_int(line, "units") * _commercial_int(line, "unit_price_cents")
+            int_field(line, "units") * int_field(line, "unit_price_cents")
             for line in by_quotation.get(str(row["code"]), [])
             if line["status"] == "quoted"
         )
@@ -62,9 +58,7 @@ def quotation_cells(
             and valid <= end
         ),
         "lines": len(lines),
-        "quoted_units": sum(
-            _commercial_int(row, "units") for row in lines if row["status"] == "quoted"
-        ),
+        "quoted_units": sum(int_field(row, "units") for row in lines if row["status"] == "quoted"),
         "lines_by_product": count_by(lines, "product_name"),
     }
 
@@ -79,12 +73,12 @@ def price_discount_cells(
         "prices": len(prices),
         "prices_by_status": count_by(prices, "status"),
         "prices_by_channel": count_by(prices, "channel"),
-        "price_cents": distribution(_commercial_int(row, "price_cents") for row in prices),
+        "price_cents": distribution(int_field(row, "price_cents") for row in prices),
         "products_priced": sorted({str(row["product_name"]) for row in prices}),
         "discounts": len(discounts),
         "discounts_by_status": count_by(discounts, "status"),
-        "discount_bp": distribution(_commercial_int(row, "discount_bp") for row in discounts),
-        "minimum_units": distribution(_commercial_int(row, "minimum_units") for row in discounts),
+        "discount_bp": distribution(int_field(row, "discount_bp") for row in discounts),
+        "minimum_units": distribution(int_field(row, "minimum_units") for row in discounts),
         "active_discount_codes": sorted(
             str(row["code"])
             for row in discounts
@@ -110,26 +104,22 @@ def terms_target_cells(
     return {
         "terms": len(terms),
         "terms_by_status": count_by(terms, "status"),
-        "credit_limit_cents": sum(_commercial_int(row, "credit_limit_cents") for row in terms),
-        "payment_terms_days": distribution(
-            _commercial_int(row, "payment_terms_days") for row in terms
-        ),
+        "credit_limit_cents": total_of(terms, "credit_limit_cents"),
+        "payment_terms_days": distribution(int_field(row, "payment_terms_days") for row in terms),
         "early_discount_bp": distribution(
-            _commercial_int(row, "early_payment_discount_bp") for row in terms
+            int_field(row, "early_payment_discount_bp") for row in terms
         ),
-        "early_window_days": distribution(
-            _commercial_int(row, "early_window_days") for row in terms
-        ),
+        "early_window_days": distribution(int_field(row, "early_window_days") for row in terms),
         "targets": len(targets),
         "targets_by_status": count_by(targets, "status"),
         "targets_by_channel": {
             channel: {
                 "targets": len(group),
-                "target_cents": sum(_commercial_int(row, "target_cents") for row in group),
-                "target_units": sum(_commercial_int(row, "target_units") for row in group),
+                "target_cents": total_of(group, "target_cents"),
+                "target_units": total_of(group, "target_units"),
             }
             for channel, group in sorted(grouped_by(targets, "channel").items())
         },
-        "target_cents": sum(_commercial_int(row, "target_cents") for row in targets),
-        "target_units": sum(_commercial_int(row, "target_units") for row in targets),
+        "target_cents": total_of(targets, "target_cents"),
+        "target_units": total_of(targets, "target_units"),
     }

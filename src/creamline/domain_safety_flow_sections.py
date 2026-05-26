@@ -5,12 +5,8 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
-from creamline.summaries import count_by, distribution, ratio_bp_or_none
-from creamline.units import date_of
-
-
-def _safety_int(row: Record, field: str) -> int:
-    return int(row[field] or 0)
+from creamline.summaries import count_by, distribution, ratio_bp_or_none, total_of
+from creamline.units import date_of, int_field
 
 
 def action_cells(actions: list[Record], end: date) -> dict[str, object]:
@@ -59,7 +55,7 @@ def hygiene_cells(
         "passed": len(swabs) - len(failed),
         "failed": len(failed),
         "pass_bp": ratio_bp_or_none(len(swabs) - len(failed), len(swabs)),
-        "rlu": distribution(_safety_int(row, "rlu") for row in swabs),
+        "rlu": distribution(int_field(row, "rlu") for row in swabs),
         "failed_codes": sorted(str(row["code"]) for row in failed),
         "changeovers": len(changeovers),
         "changeovers_by_status": count_by(changeovers, "status"),
@@ -67,13 +63,13 @@ def hygiene_cells(
         "changeovers_by_method": count_by(changeovers, "method"),
         "pest_visits": len(pest_visits),
         "pest_by_area": count_by(pest_visits, "area"),
-        "stations_checked": sum(_safety_int(row, "bait_stations_checked") for row in pest_visits),
-        "stations_total": sum(_safety_int(row, "bait_stations_total") for row in pest_visits),
+        "stations_checked": total_of(pest_visits, "bait_stations_checked"),
+        "stations_total": total_of(pest_visits, "bait_stations_total"),
         "station_cover_bp": ratio_bp_or_none(
-            sum(_safety_int(row, "bait_stations_checked") for row in pest_visits),
-            sum(_safety_int(row, "bait_stations_total") for row in pest_visits),
+            total_of(pest_visits, "bait_stations_checked"),
+            total_of(pest_visits, "bait_stations_total"),
         ),
-        "findings": sum(_safety_int(row, "findings") for row in pest_visits),
+        "findings": total_of(pest_visits, "findings"),
     }
 
 
@@ -91,18 +87,14 @@ def recall_cells(
         "recalls_by_severity": count_by(recalls, "severity"),
         "drills": len(drills),
         "drills_by_status": count_by(drills, "status"),
-        "drill_minutes": distribution(
-            _safety_int(row, "actual_minutes") for row in completed_drills
-        ),
-        "lots_traced": sum(_safety_int(row, "lots_traced") for row in completed_drills),
-        "lots_in_scope": sum(_safety_int(row, "lots_in_scope") for row in completed_drills),
+        "drill_minutes": distribution(int_field(row, "actual_minutes") for row in completed_drills),
+        "lots_traced": total_of(completed_drills, "lots_traced"),
+        "lots_in_scope": total_of(completed_drills, "lots_in_scope"),
         "trace_bp": ratio_bp_or_none(
-            sum(_safety_int(row, "lots_traced") for row in completed_drills),
-            sum(_safety_int(row, "lots_in_scope") for row in completed_drills),
+            total_of(completed_drills, "lots_traced"),
+            total_of(completed_drills, "lots_in_scope"),
         ),
-        "customers_contacted": sum(
-            _safety_int(row, "customers_contacted") for row in completed_drills
-        ),
+        "customers_contacted": total_of(completed_drills, "customers_contacted"),
         "checks": len(checks),
         "checks_by_status": count_by(checks, "status"),
         "checks_by_area": count_by(checks, "area"),

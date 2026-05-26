@@ -5,12 +5,8 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
-from creamline.summaries import count_by, distribution, grouped_by, ratio_bp_or_none
-from creamline.units import date_of
-
-
-def _operations_int(row: Record, field: str) -> int:
-    return int(row[field] or 0)
+from creamline.summaries import count_by, distribution, grouped_by, ratio_bp_or_none, total_of
+from creamline.units import date_of, int_field
 
 
 def maintenance_cells(
@@ -27,7 +23,7 @@ def maintenance_cells(
         "tasks_by_equipment": count_by(tasks, "equipment"),
         "done": len(done),
         "done_bp": ratio_bp_or_none(len(done), len(tasks)),
-        "cost_cents": sum(_operations_int(row, "cost_cents") for row in done),
+        "cost_cents": total_of(done, "cost_cents"),
         "overdue_codes": sorted(
             str(row["code"])
             for row in tasks
@@ -35,7 +31,7 @@ def maintenance_cells(
             and (due := date_of(row.get("due_on"))) is not None
             and due < end
         ),
-        "interval_days": distribution(_operations_int(row, "interval_days") for row in tasks),
+        "interval_days": distribution(int_field(row, "interval_days") for row in tasks),
         "calibrations": len(calibrations),
         "calibrations_by_status": count_by(calibrations, "status"),
         "calibrations_by_result": count_by(calibrations, "result"),
@@ -58,15 +54,13 @@ def downtime_cells(downtime: list[Record]) -> dict[str, object]:
         "by_equipment": {
             equipment: {
                 "events": len(group),
-                "production_lost_ml": sum(
-                    _operations_int(row, "production_lost_ml") for row in group
-                ),
+                "production_lost_ml": total_of(group, "production_lost_ml"),
             }
             for equipment, group in sorted(grouped_by(downtime, "equipment").items())
         },
-        "production_lost_ml": sum(_operations_int(row, "production_lost_ml") for row in downtime),
+        "production_lost_ml": total_of(downtime, "production_lost_ml"),
         "lost_distribution_ml": distribution(
-            _operations_int(row, "production_lost_ml") for row in downtime
+            int_field(row, "production_lost_ml") for row in downtime
         ),
         "open_codes": sorted(str(row["code"]) for row in downtime if row["status"] == "open"),
         "closed": sum(1 for row in downtime if row["status"] == "closed"),
@@ -86,20 +80,16 @@ def cip_cells(
         "cycles_by_status": count_by(cycles, "status"),
         "cycles_by_equipment": count_by(cycles, "equipment"),
         "verified_bp": ratio_bp_or_none(len(verified), len(cycles)),
-        "duration_minutes": distribution(
-            _operations_int(row, "duration_minutes") for row in cycles
-        ),
-        "caustic_bp": distribution(_operations_int(row, "caustic_bp") for row in cycles),
-        "temperature_mdeg": distribution(
-            _operations_int(row, "temperature_mdeg") for row in cycles
-        ),
+        "duration_minutes": distribution(int_field(row, "duration_minutes") for row in cycles),
+        "caustic_bp": distribution(int_field(row, "caustic_bp") for row in cycles),
+        "temperature_mdeg": distribution(int_field(row, "temperature_mdeg") for row in cycles),
         "alarms": len(alarms),
         "alarms_by_status": count_by(alarms, "status"),
         "alarms_by_type": count_by(alarms, "alarm_type"),
         "alarms_by_severity": count_by(alarms, "severity"),
         "cleared_bp": ratio_bp_or_none(len(cleared), len(alarms)),
         "boiler_logs": len(boiler_logs),
-        "pressure_kpa": distribution(_operations_int(row, "pressure_kpa") for row in boiler_logs),
-        "blowdown_minutes": sum(_operations_int(row, "blowdown_minutes") for row in boiler_logs),
-        "treatment_ml": sum(_operations_int(row, "treatment_ml") for row in boiler_logs),
+        "pressure_kpa": distribution(int_field(row, "pressure_kpa") for row in boiler_logs),
+        "blowdown_minutes": total_of(boiler_logs, "blowdown_minutes"),
+        "treatment_ml": total_of(boiler_logs, "treatment_ml"),
     }

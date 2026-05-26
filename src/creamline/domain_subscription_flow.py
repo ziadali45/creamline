@@ -34,10 +34,10 @@ from creamline.domain_subscription_sections import (
     gift_cells,
     pause_cells,
 )
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import count_by, distribution, grouped_by, in_period, ratio_bp_or_none
-from creamline.units import WEEKDAYS, date_of, int_field, period_bounds, previous_period
+from creamline.units import WEEKDAYS, date_of, int_field, int_value, period_bounds, previous_period
 
 _FLOW_BASIS = {
     "pauses": "recorded pause windows clipped to the period; pause "
@@ -228,17 +228,17 @@ def _cadence_section(
     }
 
 
-def _headline(pauses: list[Record], credits: list[Record], period: str) -> dict[str, object]:
+def _headline(pauses: list[Record], credits: list[Record], period: str) -> dict[str, int]:
     """Pause days and credit movement for one period."""
     start, end = period_bounds(period)
     pause = _pause_section(pauses, start, end)
     credit = _credit_section(credits, period, start, end)
     return {
-        "pause_days": pause["pause_days"],
-        "pauses_touching": pause["pauses_touching"],
-        "issued_cents": credit["issued_cents"],
-        "redeemed_cents": credit["redeemed_cents"],
-        "expected_closing_cents": credit["expected_closing_cents"],
+        "pause_days": int_value(pause["pause_days"]),
+        "pauses_touching": int_value(pause["pauses_touching"]),
+        "issued_cents": int_value(credit["issued_cents"]),
+        "redeemed_cents": int_value(credit["redeemed_cents"]),
+        "expected_closing_cents": int_value(credit["expected_closing_cents"]),
     }
 
 
@@ -254,6 +254,11 @@ def subscription_flow_report(store: Store, period: str) -> dict[str, object]:
     packed = in_period(boxes, "packed_on", period)
     headline = _headline(pauses, credits, period)
     previous = _headline(pauses, credits, previous_period(period))
+    subscription_previous = previous_section(period, previous,
+        pause_days_delta=headline["pause_days"] - previous["pause_days"],
+        issued_delta_cents=headline["issued_cents"] - previous["issued_cents"],
+        closing_delta_cents=headline["expected_closing_cents"] - previous["expected_closing_cents"],
+    )  # fmt: skip
     sections: dict[str, object] = {
         "pauses": _pause_section(pauses, start, end),
         "credits": _credit_section(credits, period, start, end),
@@ -286,14 +291,6 @@ def subscription_flow_report(store: Store, period: str) -> dict[str, object]:
             ),
         },
         "gifts": gift_cells(gifts, plans, start, end),
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "pause_days_delta": int(str(headline["pause_days"])) - int(str(previous["pause_days"])),
-            "issued_delta_cents": int(str(headline["issued_cents"]))
-            - int(str(previous["issued_cents"])),
-            "closing_delta_cents": int(str(headline["expected_closing_cents"]))
-            - int(str(previous["expected_closing_cents"])),
-        },
+        "previous": subscription_previous,
     }
     return analytics_report(period, _FLOW_BASIS, sections, gaps=dict(_FLOW_GAPS))

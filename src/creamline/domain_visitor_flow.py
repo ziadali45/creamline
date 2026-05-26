@@ -18,7 +18,7 @@ from creamline.domain_visitor_flow_sections import (
     tasting_pass_cells,
     tour_cells,
 )
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import in_period, ratio_bp_or_none
 from creamline.units import previous_period
@@ -40,7 +40,7 @@ _VISITOR_FLOW_GAPS = {
 
 def _visitor_headline(
     bookings: list[Record], feedback: list[Record], period: str
-) -> dict[str, object]:
+) -> dict[str, int]:
     """Booking, party, and feedback totals for one period."""
     period_bookings = in_period(bookings, "tour_on", period)
     return {
@@ -92,11 +92,9 @@ def visitor_flow_report(store: Store, period: str) -> dict[str, object]:
                 + int(str(tasting_section["attended_seats"])),
             ),
         },
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "party_delta": int(str(headline["party_size"])) - int(str(previous["party_size"])),
-        },
+        "previous": previous_section(
+            period, previous, party_delta=headline["party_size"] - previous["party_size"]
+        ),
     }
     return analytics_report(
         period, _VISITOR_FLOW_BASIS, visitor_sections, gaps=dict(_VISITOR_FLOW_GAPS)

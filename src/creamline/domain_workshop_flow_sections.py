@@ -5,12 +5,8 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
-from creamline.summaries import count_by, distribution, grouped_by, ratio_bp_or_none
-from creamline.units import date_of
-
-
-def _workshop_int(row: Record, field: str) -> int:
-    return int(row[field] or 0)
+from creamline.summaries import count_by, distribution, grouped_by, ratio_bp_or_none, total_of
+from creamline.units import date_of, int_field
 
 
 def order_cells(orders: list[Record], end: date) -> dict[str, object]:
@@ -52,28 +48,27 @@ def part_cells(
     parts: dict[str, Record],
 ) -> dict[str, object]:
     """Part issues and receipts dated in the period."""
-    issued_units = sum(_workshop_int(row, "units") for row in issues)
-    received_units = sum(_workshop_int(row, "units") for row in receipts)
+    issued_units = total_of(issues, "units")
+    received_units = total_of(receipts, "units")
     return {
         "issues": len(issues),
         "issues_by_status": count_by(issues, "status"),
         "issued_units": issued_units,
         "issued_value_cents": sum(
-            _workshop_int(row, "units")
-            * _workshop_int(parts.get(str(row["part"]), {}), "unit_cost_cents")
+            int_field(row, "units") * int_field(parts.get(str(row["part"]), {}), "unit_cost_cents")
             for row in issues
         ),
         "orders_with_parts": len({str(row["work_order"]) for row in issues}),
         "receipts": len(receipts),
         "received_units": received_units,
         "received_value_cents": sum(
-            _workshop_int(row, "units") * _workshop_int(row, "unit_cost_cents") for row in receipts
+            int_field(row, "units") * int_field(row, "unit_cost_cents") for row in receipts
         ),
         "net_units": received_units - issued_units,
         "by_part": {
             part: {
                 "issues": len(group),
-                "units": sum(_workshop_int(row, "units") for row in group),
+                "units": total_of(group, "units"),
             }
             for part, group in sorted(grouped_by(issues, "part").items())
         },
@@ -88,9 +83,9 @@ def inspection_loan_cells(
         "inspections": len(inspections),
         "inspections_by_status": count_by(inspections, "status"),
         "inspections_by_result": count_by(inspections, "result"),
-        "defects": sum(_workshop_int(row, "defect_count") for row in inspections),
+        "defects": total_of(inspections, "defect_count"),
         "defect_codes": sorted(
-            str(row["code"]) for row in inspections if _workshop_int(row, "defect_count") > 0
+            str(row["code"]) for row in inspections if int_field(row, "defect_count") > 0
         ),
         "loans": len(loans),
         "loans_by_status": count_by(loans, "status"),

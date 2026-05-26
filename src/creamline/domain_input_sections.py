@@ -6,12 +6,8 @@ from collections.abc import Mapping
 from datetime import date, timedelta
 
 from creamline.declarations import Record
-from creamline.summaries import count_by, distribution, grouped_by, ratio_bp_or_none
-from creamline.units import date_of
-
-
-def _int(row: Record, field: str) -> int:
-    return int(row[field] or 0)
+from creamline.summaries import count_by, distribution, grouped_by, ratio_bp_or_none, total_of
+from creamline.units import date_of, int_field
 
 
 def _shelf_days(row: Record) -> int | None:
@@ -53,14 +49,16 @@ def culture_cells(
         strain: {
             "lots": len(group),
             "active_lots": sum(1 for row in group if row["status"] == "active"),
-            "doses_held": sum(_int(row, "doses") for row in group if row["status"] == "active"),
+            "doses_held": sum(
+                int_field(row, "doses") for row in group if row["status"] == "active"
+            ),
         }
         for strain, group in sorted(grouped_by(cultures, "strain").items())
     }
     by_supplier = {
         supplier: {
             "lots_received": len(group),
-            "doses_held": sum(_int(row, "doses") for row in group),
+            "doses_held": total_of(group, "doses"),
         }
         for supplier, group in sorted(grouped_by(received, "supplier_name").items())
     }
@@ -68,13 +66,13 @@ def culture_cells(
         "lots": len(cultures),
         "by_status": count_by(cultures, "status"),
         "received_in_period": len(received),
-        "received_doses_held": sum(_int(row, "doses") for row in received),
+        "received_doses_held": total_of(received, "doses"),
         "shelf_life_days": distribution(shelf),
         "expiring_in_period": len(expiring),
         "expiring_codes": sorted(str(row["code"]) for row in expiring),
-        "expiring_doses_held": sum(_int(row, "doses") for row in expiring),
+        "expiring_doses_held": total_of(expiring, "doses"),
         "active_lots": len(active),
-        "active_doses_held": sum(_int(row, "doses") for row in active),
+        "active_doses_held": total_of(active, "doses"),
         "active_remaining_days": distribution(remaining),
         "expiry_buckets": count_by(active, lambda row: _expiry_bucket(row, end)),
         "overdue_active_codes": sorted(
@@ -82,7 +80,7 @@ def culture_cells(
         ),
         "by_strain": by_strain,
         "received_by_supplier": by_supplier,
-        "doses_used_in_period": sum(_int(row, "doses") for row in doses),
+        "doses_used_in_period": total_of(doses, "doses"),
         "dose_records": len(doses),
         "cultures_dosed": len({str(row["culture"]) for row in doses}),
     }
@@ -97,16 +95,17 @@ def rennet_cells(
     """Rennet lots received, expiring, and held by strength."""
     active = [row for row in lots if row["status"] == "active"]
     shelf = [days for row in received if (days := _shelf_days(row)) is not None]
-    remaining_ml = sum(_int(row, "remaining_ml") for row in active)
+    remaining_ml = total_of(active, "remaining_ml")
     strength_weighted = (
-        sum(_int(row, "remaining_ml") * _int(row, "strength_imcu") for row in active) // 1000
+        sum(int_field(row, "remaining_ml") * int_field(row, "strength_imcu") for row in active)
+        // 1000
     )
     by_source = {
         source: {
             "lots": len(group),
             "active_lots": sum(1 for row in group if row["status"] == "active"),
             "remaining_ml": sum(
-                _int(row, "remaining_ml") for row in group if row["status"] == "active"
+                int_field(row, "remaining_ml") for row in group if row["status"] == "active"
             ),
         }
         for source, group in sorted(grouped_by(lots, "source").items())
@@ -115,16 +114,16 @@ def rennet_cells(
         "lots": len(lots),
         "by_status": count_by(lots, "status"),
         "received_in_period": len(received),
-        "received_remaining_ml": sum(_int(row, "remaining_ml") for row in received),
+        "received_remaining_ml": total_of(received, "remaining_ml"),
         "shelf_life_days": distribution(shelf),
         "expiring_in_period": len(expiring),
         "expiring_codes": sorted(str(row["code"]) for row in expiring),
-        "expiring_remaining_ml": sum(_int(row, "remaining_ml") for row in expiring),
+        "expiring_remaining_ml": total_of(expiring, "remaining_ml"),
         "active_lots": len(active),
         "active_remaining_ml": remaining_ml,
         "strength_weighted_ml": strength_weighted,
         "mean_strength_imcu": (
-            sum(_int(row, "strength_imcu") for row in active) // len(active) if active else None
+            total_of(active, "strength_imcu") // len(active) if active else None
         ),
         "expiry_buckets": count_by(active, lambda row: _expiry_bucket(row, end)),
         "overdue_active_codes": sorted(
@@ -159,19 +158,19 @@ def wastage_cells(
     return {
         "expired_culture_lots": len(expired_cultures),
         "expired_culture_codes": sorted(str(row["code"]) for row in expired_cultures),
-        "expired_culture_doses_held": sum(_int(row, "doses") for row in expired_cultures),
+        "expired_culture_doses_held": total_of(expired_cultures, "doses"),
         "expired_rennet_lots": len(expired_rennet),
         "expired_rennet_codes": sorted(str(row["code"]) for row in expired_rennet),
-        "expired_rennet_remaining_ml": sum(_int(row, "remaining_ml") for row in expired_rennet),
+        "expired_rennet_remaining_ml": total_of(expired_rennet, "remaining_ml"),
         "culture_doses_at_risk_30d": sum(
-            _int(row, "doses")
+            int_field(row, "doses")
             for row in cultures
             if row["status"] == "active"
             and (expires := date_of(row.get("expires_on"))) is not None
             and expires <= horizon
         ),
         "rennet_ml_at_risk_30d": sum(
-            _int(row, "remaining_ml")
+            int_field(row, "remaining_ml")
             for row in rennet
             if row["status"] == "active"
             and (expires := date_of(row.get("expires_on"))) is not None
@@ -180,7 +179,7 @@ def wastage_cells(
         "used_up_culture_lots": sum(1 for row in cultures if row["status"] == "used_up"),
         "used_up_rennet_lots": sum(1 for row in rennet if row["status"] == "used_up"),
         "expiry_share_of_active_culture_doses_bp": ratio_bp_or_none(
-            sum(_int(row, "doses") for row in expired_cultures),
-            sum(_int(row, "doses") for row in cultures if row["status"] == "active"),
+            total_of(expired_cultures, "doses"),
+            sum(int_field(row, "doses") for row in cultures if row["status"] == "active"),
         ),
     }

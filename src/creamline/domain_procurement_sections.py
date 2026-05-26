@@ -5,12 +5,8 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
-from creamline.summaries import count_by, distribution, grouped_by, ratio_bp_or_none
-from creamline.units import date_of
-
-
-def _int(row: Record, field: str) -> int:
-    return int(row[field] or 0)
+from creamline.summaries import count_by, distribution, grouped_by, ratio_bp_or_none, total_of
+from creamline.units import date_of, int_field
 
 
 def _days_between(first: Record, first_field: str, second: Record, second_field: str) -> int | None:
@@ -21,7 +17,7 @@ def _days_between(first: Record, first_field: str, second: Record, second_field:
 
 def requisition_cells(rows: list[Record], end: date) -> dict[str, object]:
     """Requisitions submitted in the period, by outcome and urgency."""
-    estimates = [_int(row, "estimated_cost_cents") for row in rows]
+    estimates = [int_field(row, "estimated_cost_cents") for row in rows]
     total_estimate = sum(estimates)
     leads = [
         lead
@@ -31,13 +27,15 @@ def requisition_cells(rows: list[Record], end: date) -> dict[str, object]:
     by_urgency = {
         urgency: {
             "requisitions": len(group),
-            "estimated_cost_cents": sum(_int(row, "estimated_cost_cents") for row in group),
+            "estimated_cost_cents": total_of(group, "estimated_cost_cents"),
             "ordered": sum(1 for row in group if row["status"] == "ordered"),
         }
         for urgency, group in sorted(grouped_by(rows, "urgency").items())
     }
     largest = max(
-        rows, key=lambda row: (_int(row, "estimated_cost_cents"), str(row["code"])), default=None
+        rows,
+        key=lambda row: (int_field(row, "estimated_cost_cents"), str(row["code"])),
+        default=None,
     )
     return {
         "requisitions": len(rows),
@@ -64,8 +62,10 @@ def requisition_cells(rows: list[Record], end: date) -> dict[str, object]:
         "largest_estimate": (
             {
                 "requisition": largest["code"],
-                "estimated_cost_cents": _int(largest, "estimated_cost_cents"),
-                "share_bp": ratio_bp_or_none(_int(largest, "estimated_cost_cents"), total_estimate),
+                "estimated_cost_cents": int_field(largest, "estimated_cost_cents"),
+                "share_bp": ratio_bp_or_none(
+                    int_field(largest, "estimated_cost_cents"), total_estimate
+                ),
             }
             if largest is not None
             else None
@@ -77,11 +77,14 @@ def order_cells(orders: list[Record], lines: list[Record], end: date) -> dict[st
     """Orders placed in the period with line fulfilment as it stands."""
     order_codes = {str(row["code"]) for row in orders}
     cohort_lines = [row for row in lines if str(row["purchase_order"]) in order_codes]
-    ordered_units = sum(_int(row, "units") for row in cohort_lines)
-    received_units = sum(_int(row, "received_units") for row in cohort_lines)
-    order_value = sum(_int(row, "units") * _int(row, "unit_price_cents") for row in cohort_lines)
+    ordered_units = total_of(cohort_lines, "units")
+    received_units = total_of(cohort_lines, "received_units")
+    order_value = sum(
+        int_field(row, "units") * int_field(row, "unit_price_cents") for row in cohort_lines
+    )
     received_value = sum(
-        _int(row, "received_units") * _int(row, "unit_price_cents") for row in cohort_lines
+        int_field(row, "received_units") * int_field(row, "unit_price_cents")
+        for row in cohort_lines
     )
     leads = [
         lead
@@ -133,9 +136,10 @@ def receipt_cells(
         order = orders.get(str(line["purchase_order"]))
         if order is not None:
             valued.append((receipt, line, order))
-    units = sum(_int(receipt, "units") for receipt, _line, _order in valued)
+    units = sum(int_field(receipt, "units") for receipt, _line, _order in valued)
     value = sum(
-        _int(receipt, "units") * _int(line, "unit_price_cents") for receipt, line, _order in valued
+        int_field(receipt, "units") * int_field(line, "unit_price_cents")
+        for receipt, line, _order in valued
     )
     order_lags = [
         lag
@@ -153,8 +157,8 @@ def receipt_cells(
             str(order["vendor"]), {"receipts": 0, "units": 0, "value_cents": 0}
         )
         cell["receipts"] += 1
-        cell["units"] += _int(receipt, "units")
-        cell["value_cents"] += _int(receipt, "units") * _int(line, "unit_price_cents")
+        cell["units"] += int_field(receipt, "units")
+        cell["value_cents"] += int_field(receipt, "units") * int_field(line, "unit_price_cents")
     return {
         "receipts": len(receipts),
         "valued_receipts": len(valued),
@@ -175,8 +179,8 @@ def claim_cells(
     claims: list[Record], orders: dict[str, Record], order_value_cents: int
 ) -> dict[str, object]:
     """Supplier claims in the period with recovery and order lag."""
-    claimed = sum(_int(row, "claim_amount_cents") for row in claims)
-    recovered = sum(_int(row, "recovered_cents") for row in claims)
+    claimed = total_of(claims, "claim_amount_cents")
+    recovered = total_of(claims, "recovered_cents")
     lags = [
         lag
         for row in claims
@@ -186,11 +190,11 @@ def claim_cells(
     by_kind = {
         kind: {
             "claims": len(group),
-            "claimed_cents": sum(_int(row, "claim_amount_cents") for row in group),
-            "recovered_cents": sum(_int(row, "recovered_cents") for row in group),
+            "claimed_cents": total_of(group, "claim_amount_cents"),
+            "recovered_cents": total_of(group, "recovered_cents"),
             "recovery_bp": ratio_bp_or_none(
-                sum(_int(row, "recovered_cents") for row in group),
-                sum(_int(row, "claim_amount_cents") for row in group),
+                total_of(group, "recovered_cents"),
+                total_of(group, "claim_amount_cents"),
             ),
         }
         for kind, group in sorted(grouped_by(claims, "kind").items())
@@ -207,6 +211,6 @@ def claim_cells(
         "claimed_share_of_order_value_bp": ratio_bp_or_none(claimed, order_value_cents),
         "order_to_claim_days": distribution(lags),
         "open_claimed_cents": sum(
-            _int(row, "claim_amount_cents") for row in claims if row["status"] == "open"
+            int_field(row, "claim_amount_cents") for row in claims if row["status"] == "open"
         ),
     }

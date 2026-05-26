@@ -5,12 +5,8 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
-from creamline.summaries import count_by, distribution, grouped_by, ratio_bp_or_none
-from creamline.units import WEEKDAYS, date_of
-
-
-def _int(row: Record, field: str) -> int:
-    return int(row[field] or 0)
+from creamline.summaries import count_by, distribution, grouped_by, ratio_bp_or_none, total_of
+from creamline.units import WEEKDAYS, date_of, int_field
 
 
 def _lag(first: Record, first_field: str, second: Record, second_field: str) -> int | None:
@@ -21,21 +17,23 @@ def _lag(first: Record, first_field: str, second: Record, second_field: str) -> 
 
 def invoice_cells(rows: list[Record], end: date) -> dict[str, object]:
     """Invoices issued in the period and their standing outcome."""
-    amounts = [_int(row, "amount_cents") for row in rows]
-    paid = [_int(row, "paid_cents") for row in rows]
+    amounts = [int_field(row, "amount_cents") for row in rows]
+    paid = [int_field(row, "paid_cents") for row in rows]
     terms = [lag for row in rows if (lag := _lag(row, "issued_on", row, "due_on")) is not None]
     by_customer = {
         customer: {
             "invoices": len(group),
-            "amount_cents": sum(_int(row, "amount_cents") for row in group),
-            "paid_cents": sum(_int(row, "paid_cents") for row in group),
+            "amount_cents": total_of(group, "amount_cents"),
+            "paid_cents": total_of(group, "paid_cents"),
             "outstanding_cents": sum(
-                _int(row, "amount_cents") - _int(row, "paid_cents") for row in group
+                int_field(row, "amount_cents") - int_field(row, "paid_cents") for row in group
             ),
         }
         for customer, group in sorted(grouped_by(rows, "customer").items())
     }
-    largest = max(rows, key=lambda row: (_int(row, "amount_cents"), str(row["code"])), default=None)
+    largest = max(
+        rows, key=lambda row: (int_field(row, "amount_cents"), str(row["code"])), default=None
+    )
     return {
         "invoices": len(rows),
         "by_status": count_by(rows, "status"),
@@ -54,8 +52,8 @@ def invoice_cells(rows: list[Record], end: date) -> dict[str, object]:
             {
                 "invoice": largest["code"],
                 "customer": largest["customer"],
-                "amount_cents": _int(largest, "amount_cents"),
-                "share_bp": ratio_bp_or_none(_int(largest, "amount_cents"), sum(amounts)),
+                "amount_cents": int_field(largest, "amount_cents"),
+                "share_bp": ratio_bp_or_none(int_field(largest, "amount_cents"), sum(amounts)),
             }
             if largest is not None
             else None
@@ -69,7 +67,7 @@ def invoice_cells(rows: list[Record], end: date) -> dict[str, object]:
 
 def payment_cells(payments: list[Record], invoices: dict[str, Record]) -> dict[str, object]:
     """Payments recorded in the period, joined to invoice terms."""
-    amounts = [_int(row, "amount_cents") for row in payments]
+    amounts = [int_field(row, "amount_cents") for row in payments]
     issue_lags = [
         lag
         for row in payments
@@ -85,10 +83,8 @@ def payment_cells(payments: list[Record], invoices: dict[str, Record]) -> dict[s
     by_method = {
         method: {
             "payments": len(group),
-            "amount_cents": sum(_int(row, "amount_cents") for row in group),
-            "share_bp": ratio_bp_or_none(
-                sum(_int(row, "amount_cents") for row in group), sum(amounts)
-            ),
+            "amount_cents": total_of(group, "amount_cents"),
+            "share_bp": ratio_bp_or_none(total_of(group, "amount_cents"), sum(amounts)),
         }
         for method, group in sorted(grouped_by(payments, "method").items())
     }
@@ -98,7 +94,7 @@ def payment_cells(payments: list[Record], invoices: dict[str, Record]) -> dict[s
         customer = str(invoice["customer"]) if invoice else "(unknown)"
         cell = by_customer.setdefault(customer, {"payments": 0, "amount_cents": 0})
         cell["payments"] += 1
-        cell["amount_cents"] += _int(row, "amount_cents")
+        cell["amount_cents"] += int_field(row, "amount_cents")
     return {
         "payments": len(payments),
         "amount_cents": sum(amounts),
@@ -128,7 +124,7 @@ def dunning_cells(notices: list[Record], invoices: dict[str, Record]) -> dict[st
     by_level = {
         level: {
             "notices": len(group),
-            "fees_cents": sum(_int(row, "fee_cents") for row in group),
+            "fees_cents": total_of(group, "fee_cents"),
             "invoices": len({str(row["invoice"]) for row in group}),
         }
         for level, group in sorted(grouped_by(notices, "level").items())
@@ -138,13 +134,13 @@ def dunning_cells(notices: list[Record], invoices: dict[str, Record]) -> dict[st
         "by_status": count_by(notices, "status"),
         "by_level": by_level,
         "by_channel": count_by(notices, "channel"),
-        "fees_cents": sum(_int(row, "fee_cents") for row in notices),
+        "fees_cents": total_of(notices, "fee_cents"),
         "invoices_dunned": len({str(row["invoice"]) for row in notices}),
         "repeat_invoices": sorted(
             invoice for invoice, group in grouped_by(notices, "invoice").items() if len(group) >= 2
         ),
         "due_to_notice_days": distribution(lags),
-        "highest_level": max((_int(row, "level") for row in notices), default=0),
+        "highest_level": max((int_field(row, "level") for row in notices), default=0),
     }
 
 
@@ -156,14 +152,14 @@ def promise_cells(promises: list[Record], end: date) -> dict[str, object]:
     return {
         "promises": len(promises),
         "by_status": count_by(promises, "status"),
-        "promised_cents": sum(_int(row, "amount_cents") for row in promises),
-        "kept_cents": sum(_int(row, "amount_cents") for row in kept),
-        "broken_cents": sum(_int(row, "amount_cents") for row in broken),
-        "live_cents": sum(_int(row, "amount_cents") for row in live),
+        "promised_cents": total_of(promises, "amount_cents"),
+        "kept_cents": total_of(kept, "amount_cents"),
+        "broken_cents": total_of(broken, "amount_cents"),
+        "live_cents": total_of(live, "amount_cents"),
         "kept_bp": ratio_bp_or_none(len(kept), len(kept) + len(broken)),
         "kept_value_bp": ratio_bp_or_none(
-            sum(_int(row, "amount_cents") for row in kept),
-            sum(_int(row, "amount_cents") for row in kept + broken),
+            total_of(kept, "amount_cents"),
+            sum(int_field(row, "amount_cents") for row in kept + broken),
         ),
         "overdue_live_codes": sorted(
             str(row["code"])
@@ -171,23 +167,25 @@ def promise_cells(promises: list[Record], end: date) -> dict[str, object]:
             if (promised := date_of(row.get("promised_on"))) is not None and promised < end
         ),
         "by_contact": count_by(promises, "contact"),
-        "amount_distribution_cents": distribution(_int(row, "amount_cents") for row in promises),
+        "amount_distribution_cents": distribution(
+            int_field(row, "amount_cents") for row in promises
+        ),
     }
 
 
 def plan_cells(plans: list[Record], end: date) -> dict[str, object]:
     """Payment plans whose first instalment fell in the period."""
-    totals = [_int(row, "total_cents") for row in plans]
+    totals = [int_field(row, "total_cents") for row in plans]
     return {
         "plans": len(plans),
         "by_status": count_by(plans, "status"),
         "total_cents": sum(totals),
-        "instalments": sum(_int(row, "instalments") for row in plans),
-        "instalment_distribution": distribution(_int(row, "instalments") for row in plans),
-        "interval_days": distribution(_int(row, "interval_days") for row in plans),
+        "instalments": total_of(plans, "instalments"),
+        "instalment_distribution": distribution(int_field(row, "instalments") for row in plans),
+        "interval_days": distribution(int_field(row, "interval_days") for row in plans),
         "mean_instalment_cents": (
-            sum(totals) // sum(_int(row, "instalments") for row in plans)
-            if plans and sum(_int(row, "instalments") for row in plans)
+            sum(totals) // total_of(plans, "instalments")
+            if plans and total_of(plans, "instalments")
             else None
         ),
         "active_codes": sorted(str(row["code"]) for row in plans if row["status"] == "active"),
@@ -213,13 +211,13 @@ def hold_writeoff_cells(
         "holds_by_status": count_by(holds, "status"),
         "holds_by_reason": count_by(holds, "reason"),
         "hold_customers": sorted({str(row["customer"]) for row in holds}),
-        "overdue_at_placement_cents": sum(_int(row, "overdue_cents_at_placement") for row in holds),
+        "overdue_at_placement_cents": total_of(holds, "overdue_cents_at_placement"),
         "write_offs": len(write_offs),
         "write_offs_by_status": count_by(write_offs, "status"),
         "write_offs_by_reason": count_by(write_offs, "reason"),
-        "proposed_write_off_cents": sum(_int(row, "amount_cents") for row in write_offs),
+        "proposed_write_off_cents": total_of(write_offs, "amount_cents"),
         "approved_write_off_cents": sum(
-            _int(row, "amount_cents")
+            int_field(row, "amount_cents")
             for row in write_offs
             if row["status"] in ("approved", "recovered")
         ),
@@ -227,6 +225,6 @@ def hold_writeoff_cells(
         "credit_notes_by_status": count_by(credits, "status"),
         "credit_notes_by_reason": count_by(credits, "reason"),
         "issued_credit_cents": sum(
-            _int(row, "amount_cents") for row in credits if row["status"] == "issued"
+            int_field(row, "amount_cents") for row in credits if row["status"] == "issued"
         ),
     }

@@ -18,7 +18,7 @@ from creamline.domain_workshop_flow_sections import (
     order_cells,
     part_cells,
 )
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import in_period
 from creamline.units import period_bounds, previous_period
@@ -38,9 +38,7 @@ _WORKSHOP_FLOW_GAPS = {
 }
 
 
-def _workshop_headline(
-    orders: list[Record], issues: list[Record], period: str
-) -> dict[str, object]:
+def _workshop_headline(orders: list[Record], issues: list[Record], period: str) -> dict[str, int]:
     """Opened and issued totals for one period."""
     return {
         "orders_opened": len(in_period(orders, "opened_on", period)),
@@ -87,12 +85,9 @@ def workshop_flow_report(store: Store, period: str) -> dict[str, object]:
                 else None
             ),
         },
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "opened_delta": int(str(headline["orders_opened"]))
-            - int(str(previous["orders_opened"])),
-        },
+        "previous": previous_section(
+            period, previous, opened_delta=headline["orders_opened"] - previous["orders_opened"]
+        ),
     }
     return analytics_report(
         period, _WORKSHOP_FLOW_BASIS, workshop_sections, gaps=dict(_WORKSHOP_FLOW_GAPS)

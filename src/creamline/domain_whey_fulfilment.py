@@ -36,7 +36,7 @@ from creamline.domain_whey_sections import (
     sample_section,
     weekday_cells,
 )
-from creamline.report_envelope import analytics_report
+from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
 from creamline.summaries import count_by, distribution, grouped_by, in_period, ratio_bp_or_none
 from creamline.units import date_of, int_field, per_of, period_bounds, previous_period
@@ -146,7 +146,7 @@ def _coverage_counts(
     return uncovered, single, doubled
 
 
-def _headline(batches: list[Record], contracts: list[Record], period: str) -> dict[str, object]:
+def _headline(batches: list[Record], contracts: list[Record], period: str) -> dict[str, int]:
     """Collected, covered, and uncovered feed volume for one period."""
     start, end = period_bounds(period)
     cohort = in_period(batches, "collected_on", period)
@@ -183,6 +183,10 @@ def whey_fulfilment_report(store: Store, period: str) -> dict[str, object]:
     headline = _headline(batches, contracts, period)
     previous = _headline(batches, contracts, previous_period(period))
     by_batch = grouped_by(cohort, "batch")
+    whey_previous = previous_section(period, previous,
+        collected_delta_ml=headline["collected_ml"] - previous["collected_ml"],
+        covered_delta_ml=headline["covered_ml"] - previous["covered_ml"],
+        uncovered_delta_ml=headline["uncovered_ml"] - previous["uncovered_ml"])  # fmt: skip
     whey_sections: dict[str, object] = {
         "cohort": {
             "batches": len(cohort),
@@ -212,15 +216,7 @@ def whey_fulfilment_report(store: Store, period: str) -> dict[str, object]:
             "weekday": weekday_cells(cohort),
         },
         "samples": sample_section(samples, cohort, period),
-        "previous": {
-            "period": previous_period(period),
-            **previous,
-            "collected_delta_ml": int(str(headline["collected_ml"]))
-            - int(str(previous["collected_ml"])),
-            "covered_delta_ml": int(str(headline["covered_ml"])) - int(str(previous["covered_ml"])),
-            "uncovered_delta_ml": int(str(headline["uncovered_ml"]))
-            - int(str(previous["uncovered_ml"])),
-        },
+        "previous": whey_previous,
     }
     return analytics_report(
         period, _WHEY_FULFILMENT_BASIS, whey_sections, gaps=dict(_WHEY_FULFILMENT_GAPS)
