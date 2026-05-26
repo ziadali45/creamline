@@ -48,23 +48,11 @@ def test_shift_label_boundaries(seeded: SeedStore) -> None:
 
 def test_leap_february_absence_and_casefold_name_join(seeded: SeedStore) -> None:
     seed_staff(seeded, "mia", name="Mia Maker", role="maker")
-    seed_absence(
-        seeded,
-        "abs-leap",
-        staff="mia",
-        kind="holiday",
-        starts_on="2028-01-30",
-        ends_on="2028-03-02",
-    )
+    seed_absence(seeded, "abs-leap", staff="mia", kind="holiday", starts_on="2028-01-30",
+        ends_on="2028-03-02")  # fmt: skip
     seeded.move("absence", "abs-leap", "approved", actor=ADMIN)
-    seed_shift(
-        seeded,
-        "shift-case",
-        staff_name="mia maker",
-        shift_on="2028-02-10",
-        starts_at="06:00",
-        ends_at="14:00",
-    )
+    seed_shift(seeded, "shift-case", staff_name="mia maker", shift_on="2028-02-10",
+        starts_at="06:00", ends_at="14:00")  # fmt: skip
     seeded.move("shift", "shift-case", "worked")
     roster_flow_edges_result = roster_flow_report(seeded, "2028-02")
     absences = section(roster_flow_edges_result, "absences")

@@ -44,15 +44,8 @@ def _june_roster(seeded: SeedStore) -> None:
         ("swap-july", "mia", "quinn", "2026-07-02", "early", "holiday", "accepted"),
     ]
     for code, requester, counterpart, shift_on, label, reason, target in swaps:
-        seeded.make(
-            "shift_swap",
-            code,
-            requester=requester,
-            counterpart=counterpart,
-            shift_on=shift_on,
-            shift_label=label,
-            reason=reason,
-        )
+        seeded.make("shift_swap", code, requester=requester, counterpart=counterpart,
+            shift_on=shift_on, shift_label=label, reason=reason)  # fmt: skip
         if target != "requested":
             seeded.move("shift_swap", code, target, actor=ADMIN)
     for code, _person, _kind, _starts, _ends, target in absences:
@@ -97,15 +90,8 @@ def _june_roster(seeded: SeedStore) -> None:
         ("shift-may-tom", "Tom Packer", "packer", "2026-05-30", "06:00", "14:00", "worked"),
     ]
     for code, name, role, shift_on, starts, ends, target in shifts:
-        seed_shift(
-            seeded,
-            code,
-            staff_name=name,
-            role=role,
-            shift_on=shift_on,
-            starts_at=starts,
-            ends_at=ends,
-        )
+        seed_shift(seeded, code, staff_name=name, role=role, shift_on=shift_on, starts_at=starts,
+            ends_at=ends)  # fmt: skip
         if target != "scheduled":
             seeded.move("shift", code, target)
 

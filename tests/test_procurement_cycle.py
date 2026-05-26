@@ -54,14 +54,8 @@ def _june_cycle(seeded: SeedStore) -> None:
         ("line-may", "po-may", 20, 250),
     ]
     for code, order, units, price in lines:
-        seed_line(
-            seeded,
-            code,
-            purchase_order=order,
-            units=units,
-            unit_price_cents=price,
-            description=f"Line {code}",
-        )
+        seed_line(seeded, code, purchase_order=order, units=units, unit_price_cents=price,
+            description=f"Line {code}")  # fmt: skip
     for code, _vendor, _ordered, _expected, target in orders:
         if target in ("approved", "received"):
             seeded.move("purchase_order", code, "approved", actor=ADMIN)
@@ -75,14 +69,8 @@ def _june_cycle(seeded: SeedStore) -> None:
         ("gr-may", "line-may", "2026-05-15", 20, "LOT-MAY"),
     ]
     for code, line, received, units, lot in receipts:
-        seed_receipt(
-            seeded,
-            code,
-            purchase_line=line,
-            received_on=received,
-            units=units,
-            lot_reference=lot,
-        )
+        seed_receipt(seeded, code, purchase_line=line, received_on=received, units=units,
+            lot_reference=lot)  # fmt: skip
     claims = [
         ("claim-1", "culture-co", "po-1", "2026-06-12", "short_delivery", 5000, 5000, "settled"),
         ("claim-2", "pack-co", "po-2", "2026-06-18", "damaged", 3000, 1000, "open"),
@@ -90,16 +78,8 @@ def _june_cycle(seeded: SeedStore) -> None:
         ("claim-may", "culture-co", "po-may", "2026-05-20", "late", 1000, 500, "settled"),
     ]
     for code, vendor, order, claimed, kind, amount, recovered, target in claims:
-        seed_claim(
-            seeded,
-            code,
-            vendor=vendor,
-            purchase_order=order,
-            claimed_on=claimed,
-            kind=kind,
-            claim_amount_cents=amount,
-            recovered_cents=recovered,
-        )
+        seed_claim(seeded, code, vendor=vendor, purchase_order=order, claimed_on=claimed,
+            kind=kind, claim_amount_cents=amount, recovered_cents=recovered)  # fmt: skip
         if target != "open":
             seeded.move("supplier_claim", code, target)
 

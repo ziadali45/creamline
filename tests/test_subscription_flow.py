@@ -10,14 +10,8 @@ from creamline.domain_subscription_flow import subscription_flow_report
 
 
 def _june_flow(seeded: SeedStore) -> None:
-    seeded.make(
-        "subscription_plan",
-        "fortnight",
-        name="Fortnight Flow",
-        price_cents=2600,
-        interval_days=14,
-        units_per_box=2,
-    )
+    seeded.make("subscription_plan", "fortnight", name="Fortnight Flow", price_cents=2600,
+        interval_days=14, units_per_box=2)  # fmt: skip
     subscriptions = [
         ("sub-1", "club-monthly", "2026-04-01", "2026-06-20", 5),
         ("sub-2", "club-monthly", "2026-04-15", "2026-07-05", 3),
@@ -27,9 +21,8 @@ def _june_flow(seeded: SeedStore) -> None:
         ("sub-5", "fortnight", "2026-03-01", "2026-05-01", 9),
     ]
     for code, plan, started, next_box, sent in subscriptions:
-        seed_subscription(
-            seeded, code, plan=plan, started_on=started, next_box_on=next_box, boxes_sent=sent
-        )
+        seed_subscription(seeded, code, plan=plan, started_on=started, next_box_on=next_box,
+            boxes_sent=sent)  # fmt: skip
     pauses = [
         ("pause-1", "sub-3", "2026-05-20", "2026-07-10", "holiday"),
         ("pause-2", "sub-4", "2026-06-05", "2026-06-20", "budget"),
@@ -90,16 +83,8 @@ def _june_flow(seeded: SeedStore) -> None:
         ("cr-void", "sub-4", "2026-06-11", 800, "damaged_box", "2026-12-11", None, "void"),
     ]
     for code, sub, issued, amount, reason, expires, redeemed, target in credits:
-        seed_credit(
-            seeded,
-            code,
-            subscription=sub,
-            issued_on=issued,
-            amount_cents=amount,
-            reason=reason,
-            expires_on=expires,
-            redeemed_on=redeemed,
-        )
+        seed_credit(seeded, code, subscription=sub, issued_on=issued, amount_cents=amount,
+            reason=reason, expires_on=expires, redeemed_on=redeemed)  # fmt: skip
         if target:
             seeded.move("subscription_credit", code, target)
     boxes = [
@@ -111,9 +96,8 @@ def _june_flow(seeded: SeedStore) -> None:
         ("box-may", "sub-2", "2026-05-12", 4, 4500, None),
     ]
     for code, sub, packed, units, price, target in boxes:
-        seed_subscription_box(
-            seeded, code, subscription=sub, packed_on=packed, units=units, price_cents=price
-        )
+        seed_subscription_box(seeded, code, subscription=sub, packed_on=packed, units=units,
+            price_cents=price)  # fmt: skip
         if target:
             seeded.move("subscription_box", code, target)
     gifts = [

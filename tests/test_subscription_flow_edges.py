@@ -45,24 +45,10 @@ def test_future_credit_is_residual_and_past_expiry_is_pressure(
     seeded: SeedStore,
 ) -> None:
     seed_subscription(seeded, "sub-edge", next_box_on="2026-07-01")
-    seed_credit(
-        seeded,
-        "cr-past-expiry",
-        subscription="sub-edge",
-        issued_on="2026-05-01",
-        amount_cents=650,
-        reason="missed_box",
-        expires_on="2026-06-10",
-    )
-    seed_credit(
-        seeded,
-        "cr-future",
-        subscription="sub-edge",
-        issued_on="2026-07-02",
-        amount_cents=275,
-        reason="goodwill",
-        expires_on="2027-07-02",
-    )
+    seed_credit(seeded, "cr-past-expiry", subscription="sub-edge", issued_on="2026-05-01",
+        amount_cents=650, reason="missed_box", expires_on="2026-06-10")  # fmt: skip
+    seed_credit(seeded, "cr-future", subscription="sub-edge", issued_on="2026-07-02",
+        amount_cents=275, reason="goodwill", expires_on="2027-07-02")  # fmt: skip
     credits = section(subscription_flow_report(seeded, "2026-06"), "credits")
     assert credits["opening_cents"] == 650
     assert credits["issued_cents"] == 0
@@ -101,14 +87,8 @@ def test_cadence_boundaries_at_period_end(seeded: SeedStore) -> None:
 
 def test_leap_february_pause_clips_to_twenty_nine_days(seeded: SeedStore) -> None:
     seed_subscription(seeded, "sub-leap", started_on="2028-01-01", next_box_on="2028-03-15")
-    seed_pause(
-        seeded,
-        "pause-leap",
-        subscription="sub-leap",
-        starts_on="2028-01-30",
-        ends_on="2028-03-02",
-        reason="holiday",
-    )
+    seed_pause(seeded, "pause-leap", subscription="sub-leap", starts_on="2028-01-30",
+        ends_on="2028-03-02", reason="holiday")  # fmt: skip
     pauses = section(subscription_flow_report(seeded, "2028-02"), "pauses")
     assert pauses["pauses_touching"] == 1
     assert pauses["pause_days"] == 29

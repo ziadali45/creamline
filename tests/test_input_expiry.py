@@ -62,14 +62,8 @@ def _june_inputs(seeded: SeedStore) -> None:
             seeded.move("rennet_lot", code, status)
     seed_vat_batch(seeded)
     for code, culture, doses, dosed_on, void in _INPUT_DOSES:
-        seeded.make(
-            "culture_dose",
-            code,
-            batch="batch-1",
-            culture=culture,
-            doses=doses,
-            dosed_on=dosed_on,
-        )
+        seeded.make("culture_dose", code, batch="batch-1", culture=culture, doses=doses,
+            dosed_on=dosed_on)  # fmt: skip
         if void:
             seeded.move("culture_dose", code, "void")
 

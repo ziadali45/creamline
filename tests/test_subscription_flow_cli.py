@@ -10,23 +10,10 @@ def test_subscription_flow_command(cli_admin: Cli) -> None:
     market = cli_admin.group("market")
     cli_admin.add("sales", "customer", "flow-deli", name="Flow Deli")
     market.add("subscription-plan", "club-flow", **PLAN_DEFAULTS)
-    market.add(
-        "subscription",
-        "sub-flow",
-        customer="flow-deli",
-        plan="club-flow",
-        started_on="2026-04-02",
-        next_box_on="2026-06-20",
-        boxes_sent=5,
-    )
-    market.add(
-        "subscription-pause",
-        "pause-flow",
-        subscription="sub-flow",
-        starts_on="2026-06-02",
-        ends_on="2026-06-11",
-        reason="budget",
-    )
+    market.add("subscription", "sub-flow", customer="flow-deli", plan="club-flow",
+        started_on="2026-04-02", next_box_on="2026-06-20", boxes_sent=5)  # fmt: skip
+    market.add("subscription-pause", "pause-flow", subscription="sub-flow", starts_on="2026-06-02",
+        ends_on="2026-06-11", reason="budget")  # fmt: skip
     market.add(
         "subscription-credit",
         "credit-flow",
@@ -36,14 +23,8 @@ def test_subscription_flow_command(cli_admin: Cli) -> None:
         reason="damaged_box",
         expires_on="2027-06-03",
     )
-    market.add(
-        "subscription-box",
-        "box-flow",
-        subscription="sub-flow",
-        packed_on="2026-06-06",
-        units=3,
-        price_cents=4200,
-    )
+    market.add("subscription-box", "box-flow", subscription="sub-flow", packed_on="2026-06-06",
+        units=3, price_cents=4200)  # fmt: skip
     market.add(
         "gift-subscription",
         "gift-flow",

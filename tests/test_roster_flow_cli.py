@@ -8,60 +8,21 @@ from conftest import ADMIN, Cli
 def test_roster_flow_command(cli_admin: Cli) -> None:
     workforce = cli_admin.group("workforce")
     operations = cli_admin.group("operations")
-    workforce.add(
-        "staff-member",
-        "mia-flow",
-        name="Mia Flow",
-        role="maker",
-        started_on="2025-03-01",
-        hourly_rate_cents=1850,
-    )
-    workforce.add(
-        "staff-member",
-        "tom-flow",
-        name="Tom Flow",
-        role="packer",
-        started_on="2025-04-01",
-        hourly_rate_cents=1600,
-    )
-    workforce.add(
-        "absence",
-        "abs-flow",
-        staff="mia-flow",
-        kind="holiday",
-        starts_on="2026-06-02",
-        ends_on="2026-06-04",
-    )
+    workforce.add("staff-member", "mia-flow", name="Mia Flow", role="maker",
+        started_on="2025-03-01", hourly_rate_cents=1850)  # fmt: skip
+    workforce.add("staff-member", "tom-flow", name="Tom Flow", role="packer",
+        started_on="2025-04-01", hourly_rate_cents=1600)  # fmt: skip
+    workforce.add("absence", "abs-flow", staff="mia-flow", kind="holiday", starts_on="2026-06-02",
+        ends_on="2026-06-04")  # fmt: skip
     workforce.run("absence", "transition", "abs-flow", "approved", actor=ADMIN)
-    operations.add(
-        "shift",
-        "shift-flow",
-        staff_name="Mia Flow",
-        role="maker",
-        shift_on="2026-06-03",
-        starts_at="06:00",
-        ends_at="14:00",
-    )
+    operations.add("shift", "shift-flow", staff_name="Mia Flow", role="maker",
+        shift_on="2026-06-03", starts_at="06:00", ends_at="14:00")  # fmt: skip
     operations.run("shift", "transition", "shift-flow", "worked")
-    operations.add(
-        "shift",
-        "shift-flow-2",
-        staff_name="Tom Flow",
-        role="packer",
-        shift_on="2026-06-05",
-        starts_at="14:00",
-        ends_at="22:00",
-    )
+    operations.add("shift", "shift-flow-2", staff_name="Tom Flow", role="packer",
+        shift_on="2026-06-05", starts_at="14:00", ends_at="22:00")  # fmt: skip
     operations.run("shift", "transition", "shift-flow-2", "worked")
-    workforce.add(
-        "shift-swap",
-        "swap-flow",
-        requester="mia-flow",
-        counterpart="tom-flow",
-        shift_on="2026-06-15",
-        shift_label="early",
-        reason="holiday",
-    )
+    workforce.add("shift-swap", "swap-flow", requester="mia-flow", counterpart="tom-flow",
+        shift_on="2026-06-15", shift_label="early", reason="holiday")  # fmt: skip
     workforce.run("shift-swap", "transition", "swap-flow", "accepted", actor=ADMIN)
     report = workforce.json("roster-flow", "2026-06")
     assert report["period"] == "2026-06"

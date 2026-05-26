@@ -20,30 +20,13 @@ def test_procurement_cycle_command(cli_admin: Cli) -> None:
     )
     procurement.run("purchase-requisition", "transition", "req-flow", "approved", actor=ADMIN)
     procurement.run("purchase-requisition", "transition", "req-flow", "ordered")
-    procurement.add(
-        "purchase-order",
-        "po-flow",
-        vendor="flow-co",
-        ordered_on="2026-06-03",
-        expected_on="2026-06-10",
-    )
-    procurement.add(
-        "purchase-line",
-        "line-flow",
-        purchase_order="po-flow",
-        description="Rennet",
-        units=10,
-        unit_price_cents=1500,
-    )
+    procurement.add("purchase-order", "po-flow", vendor="flow-co", ordered_on="2026-06-03",
+        expected_on="2026-06-10")  # fmt: skip
+    procurement.add("purchase-line", "line-flow", purchase_order="po-flow", description="Rennet",
+        units=10, unit_price_cents=1500)  # fmt: skip
     procurement.run("purchase-order", "transition", "po-flow", "approved", actor=ADMIN)
-    procurement.add(
-        "goods-receipt",
-        "gr-flow",
-        purchase_line="line-flow",
-        received_on="2026-06-09",
-        units=10,
-        lot_reference="LOT-FLOW",
-    )
+    procurement.add("goods-receipt", "gr-flow", purchase_line="line-flow",
+        received_on="2026-06-09", units=10, lot_reference="LOT-FLOW")  # fmt: skip
     procurement.add(
         "supplier-claim",
         "claim-flow",
