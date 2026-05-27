@@ -5,6 +5,26 @@ follows Keep a Changelog and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.7.0] - 2024-12-26
+
+### Added
+
+- Period flow reports over existing records: whey fulfilment,
+  label compliance, handover chain, subscription flow, roster
+  flow, water integrity, procurement cycle, input expiry, and
+  recovery, retail, visitor, workshop, safety, commercial and
+  operations flow. Each states its cycle figures, previous
+  period deltas, derivation basis and unrecorded figures as
+  gaps rather than estimating them silently.
+
+### Changed
+
+- The previous-period section shape shared by the flow reports
+  has one home in the report envelope, and flow headlines are
+  typed integer mappings so deltas read directly.
+- Flow section builders use the shared `int_field` reader and
+  `total_of` totals instead of per-module integer helpers.
+
 ## [0.6.0] - 2024-12-26
 
 ### Added
