@@ -67,8 +67,8 @@ def _generations(codes: list[str], parent_of: dict[str, str]) -> dict[str, int]:
 
 
 def _shelf_days(row: Record) -> int:
-    start, end = date_of(row["propagated_on"]), date_of(row["child_expires_on"])
-    return (end - start).days if start and end else 0
+    culture_start, culture_end = date_of(row["propagated_on"]), date_of(row["child_expires_on"])
+    return (culture_end - culture_start).days if culture_start and culture_end else 0
 
 
 def _named_expiring(rows: list[Record], keep: Callable[[Record, date], bool]) -> list[str]:
@@ -121,7 +121,7 @@ def _cells(
 
 def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
     """Multiplication, generation depth, child outcome and dose balance."""
-    _start, end = period_bounds(period)
+    _culture_start, culture_end = period_bounds(period)
     cultures = {str(row["code"]): row for row in store.all_records("starter_culture")}
     propagations = store.all_records("culture_propagation")
     cohort = [
@@ -166,7 +166,7 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
     cultured = [row for row in yoghurt if row["culture"]]
     active = [row for row in cultures.values() if row["status"] == "active"]
     active_doses = total_of(active, "doses")
-    horizon = end + timedelta(days=30)
+    horizon = culture_end + timedelta(days=30)
     previous = previous_period(period)
     before = [r for r in propagations if str(r["propagated_on"]).startswith(previous)
               and r["status"] == "recorded"]  # fmt: skip
@@ -220,9 +220,11 @@ def culture_propagation_report(store: Store, period: str) -> dict[str, object]:
             "doses_remaining_now": child_remaining,
             "consumption_bp": ratio_bp_or_none(produced - child_remaining, produced),
             "expiring_within_30d_after_period_end": _named_expiring(
-                children, lambda _r, e: end < e <= horizon
+                children, lambda _r, e: culture_end < e <= horizon
             ),
-            "active_but_expired_at_period_end": _named_expiring(children, lambda _r, e: e < end),
+            "active_but_expired_at_period_end": _named_expiring(
+                children, lambda _r, e: e < culture_end
+            ),
         },
         "dose_use": {
             "recorded_dose_rows": len(recorded_doses),

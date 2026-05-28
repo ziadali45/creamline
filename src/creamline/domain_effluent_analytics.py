@@ -42,18 +42,24 @@ LOAD_FIELDS = {
 }
 
 
-def _days(start: date, end: date) -> list[date]:
-    return [start + timedelta(days=offset) for offset in range((end - start).days + 1)]
+def _days(effluent_start: date, effluent_end: date) -> list[date]:
+    return [
+        effluent_start + timedelta(days=offset)
+        for offset in range((effluent_end - effluent_start).days + 1)
+    ]
 
 
-def _coverage(sampled: set[date], start: date, end: date) -> dict[str, object]:
+def _coverage(sampled: set[date], effluent_start: date, effluent_end: date) -> dict[str, object]:
     """Sampled-day coverage and the longest unsampled stretch, edges included."""
     ordered = sorted(sampled)
-    edges = [start - timedelta(days=1), *ordered, end + timedelta(days=1)]
+    edges = [effluent_start - timedelta(days=1), *ordered, effluent_end + timedelta(days=1)]
     gaps = [(later - earlier).days - 1 for earlier, later in pairwise(edges)]
-    missing = [day.isoformat() for day in _days(start, end) if day not in sampled]
-    row: dict[str, object] = {"sampled_days": len(ordered), "period_days": (end - start).days + 1}
-    row.update(coverage_bp=ratio_bp(len(ordered), (end - start).days + 1))
+    missing = [day.isoformat() for day in _days(effluent_start, effluent_end) if day not in sampled]
+    row: dict[str, object] = {
+        "sampled_days": len(ordered),
+        "period_days": (effluent_end - effluent_start).days + 1,
+    }
+    row.update(coverage_bp=ratio_bp(len(ordered), (effluent_end - effluent_start).days + 1))
     row.update(days_without_sample=missing, longest_unsampled_stretch_days=max(gaps, default=0))
     return row
 
@@ -81,12 +87,12 @@ def _worst(rows: list[Record], consent: Record) -> dict[str, object] | None:
 
 
 def _parameter_row(
-    consent: Record, rows: list[Record], start: date, end: date
+    consent: Record, rows: list[Record], effluent_start: date, effluent_end: date
 ) -> dict[str, object]:
     """One consent's period: centre, headroom, exceedances, trend, coverage."""
     values = [int_field(row, "measured_value") for row in rows]
     limit_max = int_field(consent, "limit_max")
-    midpoint = start + timedelta(days=((end - start).days + 1) // 2)
+    midpoint = effluent_start + timedelta(days=((effluent_end - effluent_start).days + 1) // 2)
     halves = [
         [
             int_field(row, "measured_value")
@@ -119,7 +125,7 @@ def _parameter_row(
     row.update(second_half_samples=len(halves[1]), first_half_mean=means[0])
     row.update(second_half_mean=means[1], trend_delta=delta)
     row["trend_delta_bp"] = ratio_bp(delta, means[0]) if delta is not None and means[0] else None
-    row["coverage"] = _coverage(sampled, start, end)
+    row["coverage"] = _coverage(sampled, effluent_start, effluent_end)
     row["valid_from"], row["valid_to"] = consent["valid_from"], consent["valid_to"]
     return row
 
@@ -150,7 +156,7 @@ def consent_headroom_report(store: Store, period: str) -> dict[str, object]:
     concentrations, while ammonia and pH carry no load (no discharge
     field for ammonia, pH is a band not a mass) and say so.
     """
-    start, end = period_bounds(period)
+    effluent_start, effluent_end = period_bounds(period)
     consents = records_by_code(store, "discharge_consent")
     results = period_rows(
         store, "consent_result", "sampled_on", period, only_statuses=("recorded",)
@@ -159,7 +165,12 @@ def consent_headroom_report(store: Store, period: str) -> dict[str, object]:
     orphans = sorted_codes(results, lambda row: str(row["consent"]) not in consents)
     by_consent = grouped_by(joined, "consent")
     parameters = [
-        _parameter_row(consents[code], sorted(rows, key=lambda r: str(r["sampled_on"])), start, end)
+        _parameter_row(
+            consents[code],
+            sorted(rows, key=lambda r: str(r["sampled_on"])),
+            effluent_start,
+            effluent_end,
+        )
         for code, rows in sorted(by_consent.items())
     ]
     sampled_consents = set(by_consent)
@@ -168,8 +179,8 @@ def consent_headroom_report(store: Store, period: str) -> dict[str, object]:
         for code, row in sorted(consents.items())
         if code not in sampled_consents
         and row["status"] == "active"
-        and str(row["valid_from"]) <= end.isoformat()
-        and str(row["valid_to"]) >= start.isoformat()
+        and str(row["valid_from"]) <= effluent_end.isoformat()
+        and str(row["valid_to"]) >= effluent_start.isoformat()
     ]
     days = period_rows(
         store, "effluent_discharge", "discharged_on", period, only_statuses=("recorded",)
@@ -199,7 +210,7 @@ def consent_headroom_report(store: Store, period: str) -> dict[str, object]:
         else None
     )
     discharge["days_without_discharge"] = [
-        day.isoformat() for day in _days(start, end) if day not in discharge_days
+        day.isoformat() for day in _days(effluent_start, effluent_end) if day not in discharge_days
     ]
     discharge.update(milk_processed_ml=milk_ml, milk_intake_accepted_ml=intake_ml)
     discharge["ml_per_1000l_milk_processed"] = per_of(volume, milk_ml, 1_000_000)

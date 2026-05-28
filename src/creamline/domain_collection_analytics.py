@@ -50,15 +50,15 @@ def ageing_migration_report(store: Store, period: str) -> dict[str, object]:
     Cells carry counts with from/to cents; roll and cure rates are from-cents
     weighted per opening bucket: worse versus better bucket or settled.
     """
-    start, end = period_bounds(period)
-    opening = start - timedelta(days=1)
+    collection_start, collection_end = period_bounds(period)
+    opening = collection_start - timedelta(days=1)
     invoices, payments, credits = invoice_allocations(store)
     matrix: _Matrix = {label: {} for label in (*BUCKETS, "new", "settled")}
     for invoice in invoices:
         code = str(invoice["code"])
         own_payments, own_credits = payments.get(code, []), credits.get(code, [])
         before = outstanding_as_of(invoice, own_payments, own_credits, opening)
-        after = outstanding_as_of(invoice, own_payments, own_credits, end)
+        after = outstanding_as_of(invoice, own_payments, own_credits, collection_end)
         if after is None:
             continue
         from_label, from_cents = before if before is not None else ("new", 0)
@@ -100,7 +100,10 @@ def ageing_migration_report(store: Store, period: str) -> dict[str, object]:
         for to in BUCKETS[1:]
         if to in matrix[source]
     ]
-    figures: dict[str, object] = {"from_date": opening.isoformat(), "to_date": end.isoformat()}
+    figures: dict[str, object] = {
+        "from_date": opening.isoformat(),
+        "to_date": collection_end.isoformat(),
+    }
     figures["basis"] = "derived allocation; snapshot entities hold aggregates only"
     figures.update(opening_buckets_cents=opening_totals, closing_buckets_cents=closing_totals)
     figures.update(opening_total_cents=sum(opening_totals.values()), matrix=matrix)
@@ -220,8 +223,8 @@ def dunning_effectiveness_report(store: Store, period: str) -> dict[str, object]
     days in the period, floor-divided; slowest five customers
     with period invoicing are named.
     """
-    start, end = period_bounds(period)
-    days = (end - start).days + 1
+    collection_start, collection_end = period_bounds(period)
+    days = (collection_end - collection_start).days + 1
     invoices, payments, credits = invoice_allocations(store)
     settled = settlement_dates(invoices, payments, credits)
     notices = period_rows(
@@ -232,7 +235,9 @@ def dunning_effectiveness_report(store: Store, period: str) -> dict[str, object]
     overdue_by: dict[str, int] = {}
     for invoice in invoices:
         code = str(invoice["code"])
-        state = outstanding_as_of(invoice, payments.get(code, []), credits.get(code, []), end)
+        state = outstanding_as_of(
+            invoice, payments.get(code, []), credits.get(code, []), collection_end
+        )
         if state is None or state[0] not in BUCKETS:
             continue
         customer = str(invoice["customer"])

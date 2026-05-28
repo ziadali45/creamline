@@ -57,8 +57,8 @@ def _margin_bp(row: Record) -> int:
     return ratio_bp_or_none(int_field(row, "rlu"), int_field(row, "limit_rlu")) or 0
 
 
-def _age_days(end: date, row: Record, field: str) -> int | None:
-    return (end - day).days if (day := date_of(row.get(field))) is not None else None
+def _age_days(hygiene_end: date, row: Record, field: str) -> int | None:
+    return (hygiene_end - day).days if (day := date_of(row.get(field))) is not None else None
 
 
 def _live(rows: list[Record]) -> list[Record]:
@@ -137,7 +137,7 @@ def _changeover_cell(group: list[Record]) -> dict[str, object]:
     }  # fmt: skip
 
 
-def _changeover_figures(store: Store, period: str, end: date) -> dict[str, object]:
+def _changeover_figures(store: Store, period: str, hygiene_end: date) -> dict[str, object]:
     dated = period_rows(store, "allergen_changeover", "cleaned_on", period)
     live = _live(dated)
     verified = [row for row in live if row["status"] == "verified"]
@@ -145,7 +145,9 @@ def _changeover_figures(store: Store, period: str, end: date) -> dict[str, objec
     pairs = sorted_counts(live, lambda row: f"{row['from_product']}->{row['to_product']}")
     verifiers = sorted_counts(verified, "verified_by", missing="unstated")
     by_allergen, by_method = sorted_counts(live, "allergen"), sorted_counts(live, "method")
-    ages = [age for row in unverified if (age := _age_days(end, row, "cleaned_on")) is not None]
+    ages = [
+        age for row in unverified if (age := _age_days(hygiene_end, row, "cleaned_on")) is not None
+    ]
     previous = _previous(store, "allergen_changeover", "cleaned_on", period)
     previous_bp = ratio_bp_or_none(count_where(previous, "status", "verified"), len(previous))
     verification_bp = share_of(verified, live)
@@ -160,7 +162,7 @@ def _changeover_figures(store: Store, period: str, end: date) -> dict[str, objec
         "methods_not_seen": [name for name in _METHODS if name not in by_method],
         "unverified": [
             {**pick(row, "code", "equipment", "allergen", "cleaned_on"),
-             "age_days": _age_days(end, row, "cleaned_on")}
+             "age_days": _age_days(hygiene_end, row, "cleaned_on")}
             for row in sorted(unverified, key=lambda row: str(row["cleaned_on"]))
         ],
         "unverified_age_days": distribution(ages),
@@ -197,7 +199,7 @@ def _partial_coverage(row: Record) -> bool:
     return int_field(row, "bait_stations_checked") < int_field(row, "bait_stations_total")
 
 
-def _pest_figures(store: Store, period: str, end: date) -> dict[str, object]:
+def _pest_figures(store: Store, period: str, hygiene_end: date) -> dict[str, object]:
     dated = period_rows(store, "pest_control_visit", "visited_on", period)
     live = _live(dated)
     every = _live(store.all_records("pest_control_visit"))
@@ -214,10 +216,10 @@ def _pest_figures(store: Store, period: str, end: date) -> dict[str, object]:
                  and (due := date_of(row["next_due_on"]))]  # fmt: skip
     latest: dict[str, str] = {}
     for row in every:
-        if str(row["visited_on"]) <= end.isoformat():
+        if str(row["visited_on"]) <= hygiene_end.isoformat():
             area = str(row["area"])
             latest[area] = max(latest.get(area, ""), str(row["visited_on"]))
-    lapsed = [row for row in live if str(row["next_due_on"]) <= end.isoformat()
+    lapsed = [row for row in live if str(row["next_due_on"]) <= hygiene_end.isoformat()
               and latest.get(str(row["area"])) == str(row["visited_on"])]  # fmt: skip
     previous = in_period(every, "visited_on", previous_period(period))
     previous_findings = sum(int_field(row, "findings") for row in previous)
@@ -252,11 +254,11 @@ def _pest_figures(store: Store, period: str, end: date) -> dict[str, object]:
         "interval_days": distribution(intervals),
         "lapsed_in_period": [
             {**pick(row, "code", "area", "visited_on", "next_due_on"),
-             "days_lapsed": _age_days(end, row, "next_due_on")}
+             "days_lapsed": _age_days(hygiene_end, row, "next_due_on")}
             for row in sorted(lapsed, key=lambda row: str(row["next_due_on"]))
         ],
         "areas_without_visit": sorted(
-            {str(row["area"]) for row in every if str(row["visited_on"]) <= end.isoformat()}
+            {str(row["area"]) for row in every if str(row["visited_on"]) <= hygiene_end.isoformat()}
             - {str(row["area"]) for row in live}
         ),
         "previous_count": len(previous), "previous_findings": previous_findings,
@@ -269,10 +271,10 @@ def _pest_figures(store: Store, period: str, end: date) -> dict[str, object]:
 
 def hygiene_analytics_report(store: Store, period: str) -> dict[str, object]:
     """Period hygiene verification: swabs, changeovers, pest visits."""
-    _start, end = period_bounds(period)
+    _hygiene_start, hygiene_end = period_bounds(period)
     hygiene_sections: dict[str, object] = {
         "swabs": _swab_figures(store, period),
-        "changeovers": _changeover_figures(store, period, end),
-        "pest": _pest_figures(store, period, end),
+        "changeovers": _changeover_figures(store, period, hygiene_end),
+        "pest": _pest_figures(store, period, hygiene_end),
     }
     return analytics_report(period, _HYGIENE_BASIS, hygiene_sections, gaps=_HYGIENE_GAPS)

@@ -72,7 +72,7 @@ def _out(judged: list[Judged]) -> list[Judged]:
 
 
 def _climate(readings: Rows, judged: list[Judged], unjudged: Rows, void: int,
-             rooms: ByCode, start: date, end: date) -> dict[str, object]:  # fmt: skip
+             rooms: ByCode, cave_start: date, cave_end: date) -> dict[str, object]:  # fmt: skip
     out = _out(judged)
     temp_out = [(r, d) for r, d in judged if abs(d[0]) > TEMP_TOL]
     hum_out = [(r, d) for r, d in judged if abs(d[1]) > HUM_TOL]
@@ -109,13 +109,13 @@ def _climate(readings: Rows, judged: list[Judged], unjudged: Rows, void: int,
             "readings": len(rows),
             "judged": len(devs),
             "distinct_days": len(dates),
-            "coverage_bp": bp(len(dates), (end - start).days + 1),
+            "coverage_bp": bp(len(dates), (cave_end - cave_start).days + 1),
             "out_of_band": sum(flags),
             "out_of_band_bp": bp(sum(flags), len(flags)),
             "mean_temp_dev_mdeg": sum(d[0] for d in devs) // len(devs) if devs else None,
             "max_abs_temp_dev_mdeg": max((abs(d[0]) for d in devs), default=None),
             "max_gap_days": max(((b - a).days for a, b in pairwise(parsed)), default=None),
-            "days_since_last_reading": (end - last).days if last else None,
+            "days_since_last_reading": (cave_end - last).days if last else None,
             "longest_out_of_band_streak": longest,
             "longest_daily_reading_run": longest_run,
             "ending_out_of_band": bool(flags and flags[-1]),
@@ -166,7 +166,7 @@ def _climate(readings: Rows, judged: list[Judged], unjudged: Rows, void: int,
 
 
 def _excursions(cohort: Rows, intersecting: Rows, rooms: ByCode, out_dates: dict[str, list[date]],
-                held: int, start: date, end: date) -> dict[str, object]:  # fmt: skip
+                held: int, cave_start: date, cave_end: date) -> dict[str, object]:  # fmt: skip
     def degree_days(row: Record) -> int | None:
         room = rooms.get(str(row["room"]))
         if room is None or room["temperature_mdeg"] is None:
@@ -187,8 +187,8 @@ def _excursions(cohort: Rows, intersecting: Rows, rooms: ByCode, out_dates: dict
     seen: dict[str, set[date]] = {}
     overlap: set[str] = set()
     for row in intersecting:
-        first = max(date_of(row["started_on"]) or start, start)
-        last = min(date_of(row["ended_on"]) or end, end)
+        first = max(date_of(row["started_on"]) or cave_start, cave_start)
+        last = min(date_of(row["ended_on"]) or cave_end, cave_end)
         days = {first + timedelta(days=i) for i in range(max(0, (last - first).days + 1))}
         if seen.setdefault(str(row["room"]), set()) & days:
             overlap.add(str(row["room"]))
@@ -220,17 +220,17 @@ def _excursions(cohort: Rows, intersecting: Rows, rooms: ByCode, out_dates: dict
         "wheels_affected_per_held_bp": bp(affected, held),
         "union_room_days_in_period": len(room_days),
         "union_room_days_bp_of_room_period": bp(
-            len(room_days), len(rooms) * ((end - start).days + 1)
+            len(room_days), len(rooms) * ((cave_end - cave_start).days + 1)
         ),
         "repeat_room_causes": repeat_names(room_cause),
         "top_cause_degree_days_share_bp": bp(top_cause, degree_total),
         "wheels_affected_per_excursion": dist(_n(r, "wheels_affected") for r in cohort),
         "rooms_with_overlapping": sorted(overlap),
         "carried_into_period": sorted(
-            str(r["code"]) for r in intersecting if str(r["started_on"]) < start.isoformat()
+            str(r["code"]) for r in intersecting if str(r["started_on"]) < cave_start.isoformat()
         ),
         "open_at_period_end": sorted(
-            str(r["code"]) for r in intersecting if str(r["ended_on"]) > end.isoformat()
+            str(r["code"]) for r in intersecting if str(r["ended_on"]) > cave_end.isoformat()
         ),
         "corroborated": sorted(corroborated),
         "without_corroborating": sorted(uncorroborated),
@@ -239,7 +239,7 @@ def _excursions(cohort: Rows, intersecting: Rows, rooms: ByCode, out_dates: dict
 
 def cave_climate_report(store: Store, period: str) -> dict[str, object]:
     """Reading deviation, coverage and streaks; excursion degree-days."""
-    start, end = period_bounds(period)
+    cave_start, cave_end = period_bounds(period)
     rooms = {str(r["code"]): r for r in store.all_records("aging_room")}
     held = [r for r in store.all_records("cheese_wheel") if r["status"] in ("aging", "ready")]
     readings_all = store.all_records("cave_reading")
@@ -256,7 +256,8 @@ def cave_climate_report(store: Store, period: str) -> dict[str, object]:
     intersecting = [
         r
         for r in excursions
-        if str(r["started_on"]) <= end.isoformat() and str(r["ended_on"]) >= start.isoformat()
+        if str(r["started_on"]) <= cave_end.isoformat()
+        and str(r["ended_on"]) >= cave_start.isoformat()
     ]
     previous = previous_period(period)
     prev_readings = [
@@ -269,15 +270,15 @@ def cave_climate_report(store: Store, period: str) -> dict[str, object]:
         r["status"] == "void" for r in in_period(readings_all, "recorded_on", period)
     )
     cave_sections: dict[str, object] = {
-        "climate": _climate(readings, judged, unjudged, void_readings, rooms, start, end),
+        "climate": _climate(readings, judged, unjudged, void_readings, rooms, cave_start, cave_end),
         "excursions": _excursions(
             in_period(excursions, "started_on", period),
             intersecting,
             rooms,
             out_dates,
             len(held),
-            start,
-            end,
+            cave_start,
+            cave_end,
         ),
         "previous_period": {
             "period": previous,

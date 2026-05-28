@@ -48,7 +48,7 @@ _RESULTS = ("pass", "conditional", "fail")
 
 
 def _inspection_figures(
-    inspections: list[Record], actions: list[Record], period: str, end: date
+    inspections: list[Record], actions: list[Record], period: str, compliance_end: date
 ) -> dict[str, object]:
     cohort = in_period(inspections, "inspected_on", period)
     by_inspection = grouped_by(actions, "inspection")
@@ -96,10 +96,12 @@ def _inspection_figures(
             "missing": codes_where(cohort, lambda row: not row.get("next_due_on")),
             "interval_days": distribution(intervals),
             "due_within_90_days_after_end": sorted(
-                code for code, due in next_due if due is not None and 0 < (due - end).days <= 90
+                code
+                for code, due in next_due
+                if due is not None and 0 < (due - compliance_end).days <= 90
             ),
             "passed_at_period_end": sorted(
-                code for code, due in next_due if due is not None and due <= end
+                code for code, due in next_due if due is not None and due <= compliance_end
             ),
         },
         "previous": {
@@ -117,7 +119,7 @@ def _inspection_figures(
     }
 
 
-def _action_figures(actions: list[Record], period: str, end: date) -> dict[str, object]:
+def _action_figures(actions: list[Record], period: str, compliance_end: date) -> dict[str, object]:
     due_cohort = in_period(actions, "due_on", period)
     done = [row for row in due_cohort if row["status"] == "done"]
     lags = [
@@ -139,9 +141,9 @@ def _action_figures(actions: list[Record], period: str, end: date) -> dict[str, 
         for row in actions
         if row["status"] == "open"
         and (due_on := date_of(row["due_on"])) is not None
-        and due_on <= end
+        and due_on <= compliance_end
     ]
-    ages = [(end - due).days for row in backlog if (due := date_of(row["due_on"]))]
+    ages = [(compliance_end - due).days for row in backlog if (due := date_of(row["due_on"]))]
     owners = sorted_counts(backlog, "owner", missing="unstated")
     ranked_owners = sorted(owners.items(), key=lambda item: (-item[1], item[0]))
     top_owner = (
@@ -184,7 +186,8 @@ def _action_figures(actions: list[Record], period: str, end: date) -> dict[str, 
             "over_30_days": sorted(
                 str(row["code"])
                 for row in backlog
-                if (due_on := date_of(row["due_on"])) is not None and (end - due_on).days > 30
+                if (due_on := date_of(row["due_on"])) is not None
+                and (compliance_end - due_on).days > 30
             ),
             "by_owner": owners,
             "top_owner": top_owner,
@@ -194,29 +197,32 @@ def _action_figures(actions: list[Record], period: str, end: date) -> dict[str, 
                 for row in actions
                 if row["status"] == "open"
                 and (due_on := date_of(row["due_on"])) is not None
-                and due_on > end
+                and due_on > compliance_end
             ),
         },
         "action_effort": None,
     }
 
 
-def _certificate_figures(certificates: list[Record], period: str, end: date) -> dict[str, object]:
+def _certificate_figures(
+    certificates: list[Record], period: str, compliance_end: date
+) -> dict[str, object]:
     issued = in_period(certificates, "issued_on", period)
     validity = [
-        (expires - start).days for row in issued
-        if (start := date_of(row["issued_on"])) and (expires := date_of(row["expires_on"]))
-    ]  # fmt: skip
+        (expires - issued_day).days
+        for row in issued
+        if (issued_day := date_of(row["issued_on"])) and (expires := date_of(row["expires_on"]))
+    ]
     covering = [
         row
         for row in certificates
         if row["status"] == "active"
-        and (start := date_of(row["issued_on"])) is not None
+        and (compliance_start := date_of(row["issued_on"])) is not None
         and (expires := date_of(row["expires_on"])) is not None
-        and start <= end <= expires
+        and compliance_start <= compliance_end <= expires
     ]
     remaining_by_code = {
-        str(row["code"]): (expires - end).days
+        str(row["code"]): (expires - compliance_end).days
         for row in covering
         if (expires := date_of(row["expires_on"])) is not None
     }
@@ -261,7 +267,7 @@ def _certificate_figures(certificates: list[Record], period: str, end: date) -> 
             lambda row: (
                 row["status"] == "active"
                 and (expires := date_of(row["expires_on"])) is not None
-                and expires < end
+                and expires < compliance_end
             ),
         ),
         "suspended": codes_where(certificates, lambda row: row["status"] == "suspended"),
@@ -272,13 +278,13 @@ def _certificate_figures(certificates: list[Record], period: str, end: date) -> 
 
 def compliance_analytics_report(store: Store, period: str) -> dict[str, object]:
     """Period inspection outcomes, action closure, certificate cover."""
-    _start, end = period_bounds(period)
+    _compliance_start, compliance_end = period_bounds(period)
     inspections = store.all_records("inspection")
     actions = store.all_records("compliance_action")
     certificates = store.all_records("certificate")
     compliance_sections: dict[str, object] = {
-        "inspections": _inspection_figures(inspections, actions, period, end),
-        "actions": _action_figures(actions, period, end),
-        "certificates": _certificate_figures(certificates, period, end),
+        "inspections": _inspection_figures(inspections, actions, period, compliance_end),
+        "actions": _action_figures(actions, period, compliance_end),
+        "certificates": _certificate_figures(certificates, period, compliance_end),
     }
     return analytics_report(period, _COMPLIANCE_BASIS, compliance_sections)

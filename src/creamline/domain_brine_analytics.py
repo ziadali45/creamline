@@ -133,9 +133,9 @@ def _episodes(by_tank: dict[str, list[Record]]) -> dict[str, object]:
             total_tests += 1
             if in_brine_band(_conc(row)):
                 if run_start is not None:
-                    start, back = date_of(run_start), date_of(row["tested_on"])
-                    if start and back:
-                        recovery.append((back - start).days)
+                    brine_start, back = date_of(run_start), date_of(row["tested_on"])
+                    if brine_start and back:
+                        recovery.append((back - brine_start).days)
                 run_start, run_length = None, 0
             else:
                 out_tests += 1
@@ -157,7 +157,7 @@ def _episodes(by_tank: dict[str, list[Record]]) -> dict[str, object]:
 
 def brine_management_report(store: Store, period: str) -> dict[str, object]:
     """Tank life and reuse, test cadence, corrections, episodes, forecast."""
-    _start, end = period_bounds(period)
+    _brine_start, brine_end = period_bounds(period)
     tanks = store.all_records("brine_batch")
     by_code = {str(row["code"]): row for row in tanks}
     active = [row for row in tanks if row["status"] == "active"]
@@ -165,7 +165,7 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
         (
             r
             for r in store.all_records("brine_test")
-            if r["status"] == "recorded" and str(r["tested_on"]) <= end.isoformat()
+            if r["status"] == "recorded" and str(r["tested_on"]) <= brine_end.isoformat()
         ),
         "tested_on",
     )
@@ -188,11 +188,11 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
         and (b_day := date_of(b["tested_on"])) is not None
     ]
     untested = {
-        str(r["code"]): (end - day).days
+        str(r["code"]): (brine_end - day).days
         for r in active
         if str(r["code"]) in latest
         and (day := date_of(latest[str(r["code"])]["tested_on"])) is not None
-        and (end - day).days > 30
+        and (brine_end - day).days > 30
     }
     period_tests = in_period(tests, "tested_on", period)
     live_by_tank = count_by(live, "brine")
@@ -207,7 +207,7 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
     }
     period_by_tank = count_by(period_live, "brine")
     forecast = [_forecast_row(tank, period_by_tank) for tank in ordered_by(active, "code")]
-    end_text = end.isoformat()
+    end_text = brine_end.isoformat()
     still = [r for r in live if r["status"] == "immersed" and str(r["immersed_on"]) <= end_text]
     weighted = (
         sum(concentration(r) * stored_int_field(r, "volume_ml") for r in active) // active_volume
@@ -219,10 +219,12 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
     temperature, temperature_missing = _stated(period_tests, "temperature_mdeg")
     dated = in_period(immersions, "immersed_on", period)
     void_bp = ratio_bp_or_none(count_where(dated, "status", "void"), len(dated))
-    ages = distribution((end - d).days for r in active if (d := date_of(r["made_on"])) is not None)
+    ages = distribution(
+        (brine_end - d).days for r in active if (d := date_of(r["made_on"])) is not None
+    )
     utilisation = distribution(_reuse_bp(r) for r in active)
     still_ages = distribution(
-        (end - d).days for r in still if (d := date_of(r["immersed_on"])) is not None
+        (brine_end - d).days for r in still if (d := date_of(r["immersed_on"])) is not None
     )
     wheels = per_of(total_of(period_live, "wheel_count"), active_volume, 100_000_000)
     wheel_counts = distribution(stored_int_field(r, "wheel_count") for r in period_live)

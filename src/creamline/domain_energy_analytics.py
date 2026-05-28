@@ -184,8 +184,11 @@ def energy_intensity_report(store: Store, period: str) -> dict[str, object]:
     demand peaks ride in the same report; every absent field that
     blocks a derivation is named in ``gaps``.
     """
-    start, end = period_bounds(period)
-    calendar = [start + timedelta(days=offset) for offset in range((end - start).days + 1)]
+    energy_start, energy_end = period_bounds(period)
+    calendar = [
+        energy_start + timedelta(days=offset)
+        for offset in range((energy_end - energy_start).days + 1)
+    ]
     weekend_days = sum(1 for day in calendar if day.weekday() >= 5)
     readings = period_rows(
         store, "utility_reading", "reading_on", period, only_statuses=("recorded",)

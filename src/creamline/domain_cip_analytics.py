@@ -66,21 +66,21 @@ def _deviations(runs: list[Record], recipes: dict[str, Record]) -> dict[str, obj
     return out
 
 
-def _recipe_row(recipe: Record, last_pass: dict[str, Record], end: date) -> dict[str, object]:
+def _recipe_row(recipe: Record, last_pass: dict[str, Record], cip_end: date) -> dict[str, object]:
     code = str(recipe["code"])
     passed_on = date_of(last_pass[code]["run_on"]) if code in last_pass else None
     row: dict[str, object] = {"recipe": code, "circuit": recipe["circuit"]}
     row.update(chemical=recipe["chemical"], never_succeeded=passed_on is None)
     row.update(
         last_success_on=passed_on.isoformat() if passed_on else None,
-        days_since_last_success=(end - passed_on).days if passed_on else None,
+        days_since_last_success=(cip_end - passed_on).days if passed_on else None,
     )
     return row
 
 
 def validation_trend_report(store: Store, period: str) -> dict[str, object]:
     """Pass trend, failure modes, streaks, and stale recipes for a period."""
-    _start, end = period_bounds(period)
+    _cip_start, cip_end = period_bounds(period)
     recipes = _s.records_by_code(store, "cip_recipe")
     all_runs = [r for r in store.all_records("cip_validation_run") if r["status"] != "void"]
     runs = _s.in_period(all_runs, "run_on", period)
@@ -109,7 +109,7 @@ def validation_trend_report(store: Store, period: str) -> dict[str, object]:
         ),
     )
     last_pass = _s.latest_by(
-        (r for r in all_runs if r["passed"] and str(r["run_on"]) <= end.isoformat()),
+        (r for r in all_runs if r["passed"] and str(r["run_on"]) <= cip_end.isoformat()),
         "recipe",
         "run_on",
         "code",
@@ -117,7 +117,7 @@ def validation_trend_report(store: Store, period: str) -> dict[str, object]:
     active = sorted(
         (r for r in recipes.values() if r["status"] == "active"), key=lambda r: str(r["code"])
     )
-    recipe_rows = [_recipe_row(recipe, last_pass, end) for recipe in active]
+    recipe_rows = [_recipe_row(recipe, last_pass, cip_end) for recipe in active]
     cell, prior = pass_cell(runs), pass_cell(previous)
     out: dict[str, object] = {**cell, "failed_runs": len(failed)}
     out.update(previous_period=previous_period(period), previous_runs=prior["runs"])
@@ -234,7 +234,7 @@ def _recovery_row(equipment: str, group: list[Record]) -> dict[str, object]:
 
 def chemical_efficiency_report(store: Store, period: str) -> dict[str, object]:
     """Dose intensity, active chemical, shrinkage, recovery, alarm load."""
-    _start, _end = period_bounds(period)
+    _cip_start, _end = period_bounds(period)
     lots = _s.records_by_code(store, "cip_chemical_lot")
     cycles = {
         str(r["code"]): r

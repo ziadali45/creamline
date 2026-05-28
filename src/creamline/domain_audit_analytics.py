@@ -67,9 +67,11 @@ def _cells(rows: list[Record], field: str, limit: int | None = None) -> list[dic
 
 
 def _daily(rows: list[Record], period: str) -> dict[str, object]:
-    start, end = period_bounds(period)
+    audit_start, audit_end = period_bounds(period)
     per_day = count_by(rows, lambda row: str(row["created_at"])[:10])
-    days = [start + timedelta(days=offset) for offset in range((end - start).days + 1)]
+    days = [
+        audit_start + timedelta(days=offset) for offset in range((audit_end - audit_start).days + 1)
+    ]
     counts = [per_day.get(day.isoformat(), 0) for day in days]
     busiest = max(days, key=lambda day: per_day.get(day.isoformat(), 0)) if rows else None
     return {

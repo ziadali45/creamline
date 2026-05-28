@@ -55,11 +55,11 @@ def _day(value: object) -> date | None:
     return date_of(str(value)[:10]) if value else None
 
 
-def _actor_section(actors: list[Record], period: str, end: date) -> dict[str, object]:
+def _actor_section(actors: list[Record], period: str, access_end: date) -> dict[str, object]:
     active = active_rows(actors)
     admins = [row for row in active if row["role"] == "admin"]
     credentialed = [row for row in active if row["credential_hash"]]
-    ages = aged_codes(credentialed, "credential_set_on", end, "age_days")
+    ages = aged_codes(credentialed, "credential_set_on", access_end, "age_days")
     emails = grouped_by(
         [row for row in active if row["email"]], lambda row: str(row["email"]).lower()
     )
@@ -76,7 +76,9 @@ def _actor_section(actors: list[Record], period: str, end: date) -> dict[str, ob
         "created_in_period": len(created),
         "created_by_role": sorted_counts(created, "role"),
         "account_age_days": distribution(
-            (end - day).days for row in active if (day := _day(row["created_at"])) is not None
+            (access_end - day).days
+            for row in active
+            if (day := _day(row["created_at"])) is not None
         ),
         "credential_coverage_bp": share_of(credentialed, active),
         "without_credential": codes_where(active, lambda row: not row["credential_hash"]),
@@ -95,7 +97,7 @@ def _actor_section(actors: list[Record], period: str, end: date) -> dict[str, ob
         "locked_at_period_end": [
             {"code": row["code"], "locked_until": row["locked_until"]}
             for row in active
-            if (until := _day(row["locked_until"])) is not None and until > end
+            if (until := _day(row["locked_until"])) is not None and until > access_end
         ],
         "failed_attempts": distribution(int_field(row, "failed_attempts") for row in active),
         "repeated_failures": ranked_by(
@@ -154,7 +156,7 @@ def _owner_rows(active: list[Record], owners: dict[str, Record]) -> list[dict[st
 
 
 def _token_section(
-    tokens: list[Record], owners: dict[str, Record], period: str, end: date
+    tokens: list[Record], owners: dict[str, Record], period: str, access_end: date
 ) -> dict[str, object]:
     active = active_rows(tokens)
     finite = [row for row in active if int_field(row, "allowance")]
@@ -162,13 +164,13 @@ def _token_section(
         str(row["code"]): ratio_bp_or_none(int_field(row, "use_count"), int_field(row, "allowance"))
         for row in finite
     }
-    last_used = aged_codes(active, "last_used_on", end, "days_since_use")
+    last_used = aged_codes(active, "last_used_on", access_end, "days_since_use")
     created = in_period(tokens, "created_at", period)
-    horizon = end + timedelta(days=30)
+    horizon = access_end + timedelta(days=30)
     risk: dict[str, list[str]] = {
         "without_expiry": codes_where(active, lambda row: not row["expires_on"]),
         "expired_still_active": codes_where(
-            active, lambda row: (day := _day(row["expires_on"])) is not None and day < end
+            active, lambda row: (day := _day(row["expires_on"])) is not None and day < access_end
         ),
         "without_purpose": codes_where(active, lambda row: not str(row["purpose"] or "").strip()),
         "exhausted": codes_where(
@@ -214,15 +216,15 @@ def _token_section(
         ),
         "without_expiry_share_bp": share_of(risk["without_expiry"], active),
         "expiring_within_30d": [
-            {"code": row["code"], "days_left": (day - end).days, "scope": row["scope"]}
+            {"code": row["code"], "days_left": (day - access_end).days, "scope": row["scope"]}
             for row in active
-            if (day := _day(row["expires_on"])) is not None and end <= day <= horizon
+            if (day := _day(row["expires_on"])) is not None and access_end <= day <= horizon
         ],
         "expired_overdue_days": ranked_by(
             [
-                {"code": row["code"], "days_overdue": (end - day).days}
+                {"code": row["code"], "days_overdue": (access_end - day).days}
                 for row in active
-                if (day := _day(row["expires_on"])) is not None and day < end
+                if (day := _day(row["expires_on"])) is not None and day < access_end
             ],
             "days_overdue",
         ),
@@ -259,11 +261,11 @@ def _token_section(
 
 def access_governance_report(store: Store, period: str) -> dict[str, object]:
     """Credential, lockout, and token-risk figures for one period."""
-    _start, end = period_bounds(period)
+    _access_start, access_end = period_bounds(period)
     actors = store.all_records("actor")
     tokens = store.all_records("api_token")
     access_sections: dict[str, object] = {
-        "actors": _actor_section(actors, period, end),
-        "tokens": _token_section(tokens, {str(r["code"]): r for r in actors}, period, end),
+        "actors": _actor_section(actors, period, access_end),
+        "tokens": _token_section(tokens, {str(r["code"]): r for r in actors}, period, access_end),
     }
     return analytics_report(period, _ACCESS_BASIS, access_sections)

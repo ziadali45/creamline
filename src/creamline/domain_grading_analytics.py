@@ -117,11 +117,11 @@ def _scores(rows: list[Record], wheels: dict[str, Record]) -> dict[str, object]:
 
 
 def _migration(store: Store, period: str, rows: list[Record]) -> dict[str, object]:
-    start, _end = period_bounds(period)
+    grading_start, _end = period_bounds(period)
     verified = [
         row
         for row in store.all_records("grade_assessment")
-        if row["status"] == "verified" and str(row["assessed_on"]) < start.isoformat()
+        if row["status"] == "verified" and str(row["assessed_on"]) < grading_start.isoformat()
     ]
     prior = latest_by(verified, "wheel", "assessed_on", "code")
     current = latest_by(rows, "wheel", "assessed_on", "code")
@@ -147,11 +147,11 @@ def _migration(store: Store, period: str, rows: list[Record]) -> dict[str, objec
 
 
 def _unassessed(store: Store, period: str) -> dict[str, object]:
-    _start, end = period_bounds(period)
+    _grading_start, grading_end = period_bounds(period)
     graded = {
         str(row["wheel"])
         for row in store.all_records("grade_assessment")
-        if row["status"] == "verified" and str(row["assessed_on"]) <= end.isoformat()
+        if row["status"] == "verified" and str(row["assessed_on"]) <= grading_end.isoformat()
     }
     waiting = []
     for wheel in store.all_records("cheese_wheel"):
@@ -159,10 +159,10 @@ def _unassessed(store: Store, period: str) -> dict[str, object]:
         if (
             wheel["status"] in ("aging", "ready")
             and made
-            and made <= end
+            and made <= grading_end
             and str(wheel["code"]) not in graded
         ):
-            waiting.append((str(wheel["code"]), (end - made).days, str(wheel["status"])))
+            waiting.append((str(wheel["code"]), (grading_end - made).days, str(wheel["status"])))
     waiting.sort(key=lambda item: (-item[1], item[0]))
     return {
         "count": len(waiting),
