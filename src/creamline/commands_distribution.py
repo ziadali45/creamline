@@ -26,6 +26,7 @@ from creamline.domain_distribution_fleet import (
 )
 from creamline.domain_fleet_analytics import fleet_reliability_report
 from creamline.domain_handover_chain import handover_chain_report
+from creamline.domain_route_reconciliation import route_reconciliation_report
 
 distribution = area_commands("distribution")
 
@@ -116,4 +117,9 @@ distribution.period(
     "handover-chain",
     "custody continuity, seal breaks and uncovered deliveries for a period",
     handover_chain_report,
+)
+distribution.period(
+    "route-reconciliation",
+    "stop, shipment, and exception agreement for a period",
+    route_reconciliation_report,
 )
