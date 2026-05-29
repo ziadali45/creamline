@@ -200,7 +200,7 @@ def _headline(
     period: str,
 ) -> dict[str, int]:
     """Issued, redeemed, and closing figures for one period."""
-    _start, end = period_bounds(period)
+    _gift_card_start, gift_card_end = period_bounds(period)
     issued = in_period(live, "sold_on", period)
     spent = in_period(flow, "redeemed_on", period)
     return {
@@ -208,13 +208,13 @@ def _headline(
         "issued_cents": total_of(issued, "initial_cents"),
         "redemption_events": len(spent),
         "redeemed_cents": total_of(spent, "amount_cents"),
-        "closing_cents": sum(_closing_balances(live, by_card, end).values()),
+        "closing_cents": sum(_closing_balances(live, by_card, gift_card_end).values()),
     }
 
 
 def gift_card_flow_report(store: Store, period: str) -> dict[str, object]:
     """Issuance, redemption, and liability movement for one period."""
-    start, end = period_bounds(period)
+    gift_card_start, gift_card_end = period_bounds(period)
     cards = store.all_records("gift_card")
     redemptions = store.all_records("gift_card_redemption")
     live = _live(cards)
@@ -249,9 +249,9 @@ def gift_card_flow_report(store: Store, period: str) -> dict[str, object]:
     }
     issued_cents = total_of(issued, "initial_cents")
     redeemed_cents = total_of(flow, "amount_cents")
-    expiry, forfeited = expiry_section(live, by_card, start, end)
-    opening = sum(_closing_balances(live, by_card, start - timedelta(days=1)).values())
-    closing_by_card = _closing_balances(live, by_card, end)
+    expiry, forfeited = expiry_section(live, by_card, gift_card_start, gift_card_end)
+    opening = sum(_closing_balances(live, by_card, gift_card_start - timedelta(days=1)).values())
+    closing_by_card = _closing_balances(live, by_card, gift_card_end)
     closing = sum(closing_by_card.values())
     expected = opening + issued_cents - redeemed_cents - forfeited
     previous = _headline(live, on_live, by_card, previous_period(period))

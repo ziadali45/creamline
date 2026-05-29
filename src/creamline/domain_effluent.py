@@ -42,8 +42,8 @@ def expected_bill_cents(contract: Record, period: str, units: int) -> int:
     to whole cents once, at the end; the standing charge counts
     every calendar day of the period.
     """
-    start, end = period_bounds(period)
-    days = (end - start).days + 1
+    effluent_start, effluent_end = period_bounds(period)
+    days = (effluent_end - effluent_start).days + 1
     energy = (units * int_field(contract, "unit_price_milli_cents") + 500) // 1000
     return energy + days * int_field(contract, "standing_charge_cents_per_day")
 

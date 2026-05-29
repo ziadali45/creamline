@@ -70,7 +70,7 @@ def _has_action(row: Record) -> bool:
     return bool(str(row.get("corrective_action") or "").strip())
 
 
-def _cohort_cell(group: list[Record], end: date) -> dict[str, object]:
+def _cohort_cell(group: list[Record], haccp_lab_end: date) -> dict[str, object]:
     done = [row for row in group if row["status"] == "done"]
     passed = count_where(done, "result", "pass")
     return {
@@ -78,13 +78,14 @@ def _cohort_cell(group: list[Record], end: date) -> dict[str, object]:
         "pass_bp": ratio_bp_or_none(passed, len(done)),
         "open_at_period_end": sum(
             1 for row in group
-            if row["status"] in ("pending", "overdue") and str(row["due_on"]) <= end.isoformat()
+            if row["status"] in ("pending", "overdue")
+            and str(row["due_on"]) <= haccp_lab_end.isoformat()
         ),
         "skipped": count_where(group, "status", "skipped"),
     }  # fmt: skip
 
 
-def _check_figures(store: Store, period: str, end: date) -> dict[str, object]:
+def _check_figures(store: Store, period: str, haccp_lab_end: date) -> dict[str, object]:
     cohort = period_rows(store, "haccp_check", "due_on", period)
     every = store.all_records("haccp_check")
     done = [row for row in cohort if row["status"] == "done"]
@@ -94,8 +95,8 @@ def _check_figures(store: Store, period: str, end: date) -> dict[str, object]:
         d for r in done if (d := span_days(r.get("due_on"), r.get("checked_on"))) is not None
     ]
     open_rows = [r for r in cohort if r["status"] in ("pending", "overdue")
-                 and str(r["due_on"]) <= end.isoformat()]  # fmt: skip
-    ages = [(end - due).days for row in open_rows if (due := date_of(row["due_on"]))]
+                 and str(r["due_on"]) <= haccp_lab_end.isoformat()]  # fmt: skip
+    ages = [(haccp_lab_end - due).days for row in open_rows if (due := date_of(row["due_on"]))]
     siblings = grouped_by(every, "checkpoint")
     recurring = [row for row in done if int_field(row, "interval_days")]
     covered = [row for row in recurring if any(
@@ -114,7 +115,9 @@ def _check_figures(store: Store, period: str, end: date) -> dict[str, object]:
         "count": len(cohort), "by_status": sorted_counts(cohort, "status"),
         "by_area": sorted_counts(cohort, "area"),
         "by_result": sorted_counts(cohort, "result"),
-        "area_cells": cells_of(grouped_by(cohort, "area"), lambda g: _cohort_cell(g, end)),
+        "area_cells": cells_of(
+            grouped_by(cohort, "area"), lambda g: _cohort_cell(g, haccp_lab_end)
+        ),
         "areas_without_due_checks": sorted(set(_AREAS) - {str(r["area"]) for r in cohort}),
         "done": len(done), "passed": len(passed), "failed": len(failed),
         "pass_bp": pass_bp, "fail_bp_of_done": share_of(failed, done),
@@ -138,7 +141,7 @@ def _check_figures(store: Store, period: str, end: date) -> dict[str, object]:
         "checkpoints_with_failures": sorted({str(r["checkpoint"]) for r in failed}),
         "repeat_checkpoint_cells": cells_of(
             {n: g for n, g in by_checkpoint.items() if len(g) >= 2},
-            lambda g: _cohort_cell(g, end)),
+            lambda g: _cohort_cell(g, haccp_lab_end)),
         "checkpoints_fully_done": sorted(
             n for n, g in by_checkpoint.items() if all(r["status"] == "done" for r in g)),
         "interval_days": distribution(
@@ -283,9 +286,9 @@ def _lab_figures(store: Store, period: str) -> dict[str, object]:
 
 def haccp_lab_report(store: Store, period: str) -> dict[str, object]:
     """Period HACCP due cohort and lab sample/result computation."""
-    _start, end = period_bounds(period)
+    _haccp_lab_start, haccp_lab_end = period_bounds(period)
     haccp_sections: dict[str, object] = {
-        "checks": _check_figures(store, period, end),
+        "checks": _check_figures(store, period, haccp_lab_end),
         "lab": _lab_figures(store, period),
     }
     return analytics_report(period, _HACCP_LAB_BASIS, haccp_sections, gaps=_HACCP_LAB_GAPS)

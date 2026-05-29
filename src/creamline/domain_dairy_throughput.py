@@ -82,8 +82,8 @@ def _head(cohort: list[Record]) -> tuple[dict[str, int], dict[str, object]]:
 def _separator(store: Store, period: str) -> dict[str, object]:
     dated = period_rows(store, "separator_run", "run_on", period)
     runs, voided = split_recorded(dated)
-    start, end = period_bounds(period)
-    calendar = (end - start).days + 1
+    dairy_throughput_start, dairy_throughput_end = period_bounds(period)
+    calendar = (dairy_throughput_end - dairy_throughput_start).days + 1
     active = {str(row["run_on"]) for row in runs}
     daily = sum_by(runs, "run_on", "input_ml")
     totals, (fat_in, fat_cream, fat_skim) = _totals(runs, _VOLUMES), _fat(runs)
@@ -165,7 +165,7 @@ def _separator(store: Store, period: str) -> dict[str, object]:
     }
 
 
-def _cream(store: Store, period: str, end: date) -> dict[str, object]:
+def _cream(store: Store, period: str, dairy_throughput_end: date) -> dict[str, object]:
     cohort = period_rows(store, "cream_batch", "separated_on", period)
     churns = grouped_by(store.all_records("butter_churn"), "cream_batch")
     lags, before = [], []
@@ -178,7 +178,8 @@ def _cream(store: Store, period: str, end: date) -> dict[str, object]:
     register = [
         row
         for row in store.all_records("cream_batch")
-        if row["status"] == "separated" and str(row["separated_on"]) <= end.isoformat()
+        if row["status"] == "separated"
+        and str(row["separated_on"]) <= dairy_throughput_end.isoformat()
     ]
     totals = _totals(cohort, ("input_ml", "cream_ml", "skim_ml"))
     fat_stated = sum(int_field(r, "cream_ml") for r in cohort if r.get("fat_bp") is not None)
@@ -195,7 +196,7 @@ def _cream(store: Store, period: str, end: date) -> dict[str, object]:
         "same_day_churns": sum(1 for lag in lags if lag == 0),
         "churned_before_separated": sorted(before),
         "still_separated_register": len(register),
-        "oldest_still_separated": aged_codes(register, "separated_on", end)[:5],
+        "oldest_still_separated": aged_codes(register, "separated_on", dairy_throughput_end)[:5],
     }
 
 
@@ -240,7 +241,7 @@ def _churn(store: Store, period: str) -> dict[str, object]:
     }
 
 
-def _yoghurt(store: Store, period: str, end: date) -> dict[str, object]:
+def _yoghurt(store: Store, period: str, dairy_throughput_end: date) -> dict[str, object]:
     cohort = period_rows(store, "yoghurt_batch", "cultured_on", period)
     statuses, head = _head(cohort)
     concluded = sum(statuses.get(name, 0) for name in ("set", "packed", "discarded"))
@@ -256,7 +257,7 @@ def _yoghurt(store: Store, period: str, end: date) -> dict[str, object]:
             statuses.get("set", 0) + statuses.get("packed", 0), concluded
         ),
         "incubating": aged_codes(
-            [r for r in cohort if r["status"] == "incubating"], "cultured_on", end
+            [r for r in cohort if r["status"] == "incubating"], "cultured_on", dairy_throughput_end
         ),
         "final_ph_milli_distribution": distribution(ph),
         "ph_in_band_bp": ratio_bp_or_none(in_band, len(ph)),
@@ -279,12 +280,12 @@ def _yoghurt(store: Store, period: str, end: date) -> dict[str, object]:
 
 def line_throughput_report(store: Store, period: str) -> dict[str, object]:
     """Separator, cream, churn, and yoghurt throughput for a period."""
-    _start, end = period_bounds(period)
+    _dairy_throughput_start, dairy_throughput_end = period_bounds(period)
     throughput_sections: dict[str, object] = {
         "separator": _separator(store, period),
-        "cream": _cream(store, period, end),
+        "cream": _cream(store, period, dairy_throughput_end),
         "churn": _churn(store, period),
-        "yoghurt": _yoghurt(store, period, end),
+        "yoghurt": _yoghurt(store, period, dairy_throughput_end),
         "hourly_throughput_ml": None,
         "capacity_utilisation_bp": None,
     }

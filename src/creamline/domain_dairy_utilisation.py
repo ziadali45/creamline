@@ -171,7 +171,7 @@ def _yoghurt(store: Store, period: str) -> dict[str, object]:
     return section
 
 
-def _skim(store: Store, period: str, end: date) -> dict[str, object]:
+def _skim(store: Store, period: str, dairy_utilisation_end: date) -> dict[str, object]:
     dated = period_rows(store, "skim_disposition", "dispatched_on", period)
     sent, voided = split_recorded(dated)
     runs_by_code = records_by_code(store, "separator_run")
@@ -216,7 +216,7 @@ def _skim(store: Store, period: str, end: date) -> dict[str, object]:
                 "run_on": str(oldest["run_on"]),
                 "remaining_ml": int_field(oldest, "skim_ml")
                 - sum(int_field(d, "volume_ml") for d in grouped.get(str(oldest["code"]), [])),
-                "age_days": (end - date_of(oldest["run_on"])).days,  # type: ignore[operator]
+                "age_days": (dairy_utilisation_end - date_of(oldest["run_on"])).days,  # type: ignore[operator]
             }
             if oldest is not None
             else None
@@ -224,7 +224,9 @@ def _skim(store: Store, period: str, end: date) -> dict[str, object]:
     }
 
 
-def _whey(store: Store, period: str, start: date, end: date) -> dict[str, object]:
+def _whey(
+    store: Store, period: str, dairy_utilisation_start: date, dairy_utilisation_end: date
+) -> dict[str, object]:
     cohort = period_rows(store, "whey_batch", "collected_on", period)
     total = sum(int_field(row, "volume_ml") for row in cohort)
     by_status = sum_by(cohort, "status", "volume_ml")
@@ -234,10 +236,10 @@ def _whey(store: Store, period: str, start: date, end: date) -> dict[str, object
         row
         for row in contracts
         if row["status"] == "active"
-        and str(row["starts_on"]) <= end.isoformat()
-        and str(row["ends_on"]) >= start.isoformat()
+        and str(row["starts_on"]) <= dairy_utilisation_end.isoformat()
+        and str(row["ends_on"]) >= dairy_utilisation_start.isoformat()
     ]
-    horizon = (end + timedelta(days=30)).isoformat()
+    horizon = (dairy_utilisation_end + timedelta(days=30)).isoformat()
     return {
         "batches": len(cohort),
         "volume_ml": total,
@@ -260,7 +262,7 @@ def _whey(store: Store, period: str, start: date, end: date) -> dict[str, object
         "contracts_expiring_within_30d": sorted(
             str(row["code"])
             for row in overlapping
-            if end.isoformat() < str(row["ends_on"]) <= horizon
+            if dairy_utilisation_end.isoformat() < str(row["ends_on"]) <= horizon
         ),
         "draft_contracts": count_where(contracts, "status", "draft"),
     }
@@ -268,12 +270,12 @@ def _whey(store: Store, period: str, start: date, end: date) -> dict[str, object
 
 def line_utilisation_report(store: Store, period: str) -> dict[str, object]:
     """Packing, skim, and whey utilisation for a period."""
-    start, end = period_bounds(period)
+    dairy_utilisation_start, dairy_utilisation_end = period_bounds(period)
     utilisation_sections: dict[str, object] = {
         "butter_packing": _butter(store, period),
         "yoghurt_packing": _yoghurt(store, period),
-        "skim": _skim(store, period, end),
-        "whey": _whey(store, period, start, end),
+        "skim": _skim(store, period, dairy_utilisation_end),
+        "whey": _whey(store, period, dairy_utilisation_start, dairy_utilisation_end),
         "line_capacity_utilisation_bp": None,
         "skim_value_cents": None,
     }

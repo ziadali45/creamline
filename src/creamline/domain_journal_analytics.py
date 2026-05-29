@@ -142,7 +142,7 @@ def _backlog_figures(
     entries: list[Record], grouped: dict[str, list[Record]], period: str
 ) -> dict[str, object]:
     """Unposted draft/approved work: balance state, gap, and age."""
-    _start, end = period_bounds(period)
+    _journal_start, journal_end = period_bounds(period)
     balanced: list[str] = []
     gaps: list[int] = []
     too_few: list[str] = []
@@ -162,7 +162,7 @@ def _backlog_figures(
         else:
             gaps.append(abs(debits - credits))
         dated = date_of(entry["posted_on"])
-        ages[code] = (end - dated).days if dated else 0
+        ages[code] = (journal_end - dated).days if dated else 0
     return {
         "entries": len(entries),
         "by_status": sorted_counts(entries, "status"),

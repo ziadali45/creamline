@@ -88,9 +88,9 @@ def _lag(rows: list[Record], loads: dict[str, Record], field: str) -> dict[str, 
             "before_received": sorted(c for c, lag in lags.items() if lag < 0)}  # fmt: skip
 
 
-def _daily(loads: list[Record], start: date, end: date) -> dict[str, object]:
+def _daily(loads: list[Record], intake_start: date, intake_end: date) -> dict[str, object]:
     by_day = grouped_by(loads, "received_on")
-    days = [start + timedelta(days=n) for n in range((end - start).days + 1)]
+    days = [intake_start + timedelta(days=n) for n in range((intake_end - intake_start).days + 1)]
     counts = {d: len(by_day.get(d.isoformat(), [])) for d in days}
     volumes = {d: load_volume_ml(by_day.get(d.isoformat(), [])) for d in days}
     busiest = max(days, key=lambda d: (counts[d], volumes[d]))
@@ -223,9 +223,11 @@ def _notices(store: Store, loads: list[Record]) -> dict[str, object]:
     }
 
 
-def _slots(store: Store, loads: list[Record], start: date, end: date) -> dict[str, object]:
+def _slots(
+    store: Store, loads: list[Record], intake_start: date, intake_end: date
+) -> dict[str, object]:
     active = [r for r in store.all_records("delivery_slot") if r["status"] == "active"]
-    days = [start + timedelta(days=n) for n in range((end - start).days + 1)]
+    days = [intake_start + timedelta(days=n) for n in range((intake_end - intake_start).days + 1)]
     occurs = {name: sum(1 for d in days if WEEKDAYS[d.weekday()] == name) for name in WEEKDAYS}
     capacity: dict[tuple[str, str], int] = {}
     window = expected = 0
@@ -271,7 +273,7 @@ def _delta(now: int, before: int) -> dict[str, object]:
 
 def intake_dock_report(store: Store, period: str) -> dict[str, object]:
     """Dock flow and quality headroom for loads received in a period."""
-    start, end = period_bounds(period)
+    intake_start, intake_end = period_bounds(period)
     loads = period_rows(store, "milk_intake", "received_on", period)
     previous = period_rows(store, "milk_intake", "received_on", previous_period(period))
     total, paid = load_volume_ml(loads), paid_loads(loads)
@@ -282,12 +284,12 @@ def intake_dock_report(store: Store, period: str) -> dict[str, object]:
         "paid": _cell(paid, total),
         "load_size_ml": distribution(int(r["volume_ml"] or 0) for r in loads),
         "paid_load_size_ml": distribution(int(r["volume_ml"] or 0) for r in paid),
-        "daily": _daily(loads, start, end),
+        "daily": _daily(loads, intake_start, intake_end),
         "identity": _identity(loads),
         "acceptance": _failures(store, loads),
         "tests": _tests(store, loads),
         "notices": _notices(store, loads),
-        "slots": _slots(store, loads, start, end),
+        "slots": _slots(store, loads, intake_start, intake_end),
         "loads_vs_previous": _delta(len(loads), len(previous)),
         "volume_vs_previous": _delta(total, load_volume_ml(previous)),
         "paid_volume_vs_previous": _delta(

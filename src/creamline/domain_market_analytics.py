@@ -66,9 +66,9 @@ def _weekday(row: Record) -> str:
     return WEEKDAYS[day.weekday()] if day else ""
 
 
-def _market_days(start: date, end: date, weekday: str) -> int:
-    first = start + timedelta(days=(WEEKDAYS.index(weekday) - start.weekday()) % 7)
-    return 0 if first > end else 1 + (end - first).days // 7
+def _market_days(market_start: date, market_end: date, weekday: str) -> int:
+    first = market_start + timedelta(days=(WEEKDAYS.index(weekday) - market_start.weekday()) % 7)
+    return 0 if first > market_end else 1 + (market_end - first).days // 7
 
 
 def _line_cell(group: list[Record], revenue: int) -> dict[str, object]:
@@ -89,10 +89,10 @@ def _product_cell(group: list[Record], revenue: int) -> dict[str, object]:
 
 
 def _stall_cell(
-    group: list[Record], stall: Record, start: date, end: date, revenue: int
+    group: list[Record], stall: Record, market_start: date, market_end: date, revenue: int
 ) -> dict[str, object]:
     held = _revenue(group)
-    days = _market_days(start, end, str(stall["market_day"]))
+    days = _market_days(market_start, market_end, str(stall["market_day"]))
     fees = days * int_field(stall, "pitch_fee_cents")
     on_day = {str(row["sold_on"]) for row in group if _weekday(row) == str(stall["market_day"])}
     return {
@@ -111,7 +111,7 @@ def _stall_cell(
 
 def market_analytics_report(store: Store, period: str) -> dict[str, object]:
     """Period stall sales: fee cover, product/payment mix, off-day lines."""
-    start, end = period_bounds(period)
+    market_start, market_end = period_bounds(period)
     dated = period_rows(store, "market_sale", "sold_on", period)
     sales = [row for row in dated if row["status"] != "void"]
     stalls = records_by_code(store, "market_stall")
@@ -140,7 +140,8 @@ def market_analytics_report(store: Store, period: str) -> dict[str, object]:
     ]
     previous_revenue = _revenue(previous)
     fees_total = sum(
-        _market_days(start, end, str(stall["market_day"])) * int_field(stall, "pitch_fee_cents")
+        _market_days(market_start, market_end, str(stall["market_day"]))
+        * int_field(stall, "pitch_fee_cents")
         for stall in stalls.values()
     )
     figures: dict[str, object] = {
@@ -168,12 +169,13 @@ def market_analytics_report(store: Store, period: str) -> dict[str, object]:
         "repeat_products": sorted(n for n, g in by_product.items() if len(g) >= 2),
         "stalls": len(stalls),
         "stall_cells": cells_of(
-            by_stall, lambda g: _stall_cell(g, stalls[str(g[0]["stall"])], start, end, revenue)
+            by_stall,
+            lambda g: _stall_cell(g, stalls[str(g[0]["stall"])], market_start, market_end, revenue),
         ),
         "top_stall": top_of(stall_revenue, revenue, "revenue_cents"),
         "stalls_without_sales": sorted(set(stalls) - set(by_stall)),
         "idle_stall_fees_cents": sum(
-            _market_days(start, end, str(stalls[code]["market_day"]))
+            _market_days(market_start, market_end, str(stalls[code]["market_day"]))
             * int_field(stalls[code], "pitch_fee_cents")
             for code in set(stalls) - set(by_stall)
         ),

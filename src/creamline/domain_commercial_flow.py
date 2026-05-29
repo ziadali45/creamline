@@ -50,7 +50,7 @@ def _commercial_headline(
 
 def commercial_flow_report(store: Store, period: str) -> dict[str, object]:
     """Quotation, price, discount, terms, and target flow."""
-    _start, end = period_bounds(period)
+    _commercial_flow_start, commercial_flow_end = period_bounds(period)
     quotations = store.all_records("quotation")
     lines = store.all_records("quotation_line")
     prices = store.all_records("price_entry")
@@ -62,12 +62,12 @@ def commercial_flow_report(store: Store, period: str) -> dict[str, object]:
     quotation_section = quotation_cells(
         period_quotations,
         [row for row in lines if str(row["quotation"]) in quotation_codes],
-        end,
+        commercial_flow_end,
     )
     price_section = price_discount_cells(
         in_period(prices, "effective_from", period),
         in_period(discounts, "starts_on", period),
-        end,
+        commercial_flow_end,
     )
     headline = _commercial_headline(quotations, prices, period)
     previous = _commercial_headline(quotations, prices, previous_period(period))

@@ -55,9 +55,9 @@ def staff_rates_by_name(store: Store) -> dict[str, int]:
 
 
 def _night_minutes(row: Record) -> int:
-    start = minutes_of_day(row["starts_at"], "starts_at")
-    end = minutes_of_day(row["ends_at"], "ends_at")
-    return sum(max(0, min(end, hi) - max(start, lo)) for lo, hi in NIGHT_WINDOWS)
+    labour_start = minutes_of_day(row["starts_at"], "starts_at")
+    labour_end = minutes_of_day(row["ends_at"], "ends_at")
+    return sum(max(0, min(labour_end, hi) - max(labour_start, lo)) for lo, hi in NIGHT_WINDOWS)
 
 
 def _priced_minutes(rows: list[Record], rates: dict[str, int]) -> dict[str, int]:
@@ -137,12 +137,14 @@ def _overtime(store: Store, period: str, staff: dict[str, Record]) -> dict[str, 
     }
 
 
-def _absence(store: Store, start: date, end: date, shift_days: int) -> dict[str, object]:
+def _absence(
+    store: Store, labour_start: date, labour_end: date, shift_days: int
+) -> dict[str, object]:
     clipped = [
         (row, (hi - lo).days + 1)
         for row in store.all_records("absence", filters={"status": "approved"})
-        if (lo := max(date_of(row["starts_on"]) or end, start))
-        <= (hi := min(date_of(row["ends_on"]) or start, end))
+        if (lo := max(date_of(row["starts_on"]) or labour_end, labour_start))
+        <= (hi := min(date_of(row["ends_on"]) or labour_start, labour_end))
     ]
     by_kind = {
         kind: sum(days for row, days in clipped if str(row["kind"]) == kind)
@@ -187,7 +189,7 @@ def _understaffed(shifts: list[Record]) -> list[dict[str, object]]:
 
 def labour_cost_report(store: Store, period: str) -> dict[str, object]:
     """Shift, overtime, absence, and unit labour cost for a period."""
-    start, end = period_bounds(period)
+    labour_start, labour_end = period_bounds(period)
     rates = staff_rates_by_name(store)
     staff = {str(r["code"]): r for r in store.all_records("staff_member")}
     shifts = period_rows(store, "shift", "shift_on", period)
@@ -215,7 +217,9 @@ def labour_cost_report(store: Store, period: str) -> dict[str, object]:
     batches = int(str(production["completed_batches"]))
     milk_ml, cheese_g = int(str(production["milk_ml"])), int(str(production["cheese_grams"]))
     weekend = sum(
-        shift_span_minutes(r) for r in worked if (date_of(r["shift_on"]) or start).weekday() >= 5
+        shift_span_minutes(r)
+        for r in worked
+        if (date_of(r["shift_on"]) or labour_start).weekday() >= 5
     )
     night = sum(_night_minutes(r) for r in worked)
     shift_days = count_where(shifts, "status", ("scheduled", "worked", "absent"))
@@ -232,7 +236,7 @@ def labour_cost_report(store: Store, period: str) -> dict[str, object]:
             "staff member are the proxy and stay unpriced",
         },
         "overtime": overtime,
-        "absence": _absence(store, start, end, shift_days),
+        "absence": _absence(store, labour_start, labour_end, shift_days),
         "timesheets": {
             "entries": len(entries),
             "paid_minutes": sum(sheet_minutes.values()),

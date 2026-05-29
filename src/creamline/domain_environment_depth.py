@@ -124,13 +124,19 @@ def refrigerant_report(store: Store, period: str) -> dict[str, object]:
 
 
 def _meter_row(
-    meter: str, readings: list[Record], start: date, end: date
+    meter: str, readings: list[Record], environment_depth_start: date, environment_depth_end: date
 ) -> dict[str, object] | None:
     ordered = sorted(readings, key=lambda row: str(row["read_on"]))
-    in_period = [r for r in ordered if start.isoformat() <= str(r["read_on"]) <= end.isoformat()]
+    in_period = [
+        r
+        for r in ordered
+        if environment_depth_start.isoformat()
+        <= str(r["read_on"])
+        <= environment_depth_end.isoformat()
+    ]
     if not in_period:
         return None
-    before = [r for r in ordered if str(r["read_on"]) < start.isoformat()]
+    before = [r for r in ordered if str(r["read_on"]) < environment_depth_start.isoformat()]
     opening, closing = (before[-1] if before else in_period[0]), in_period[-1]
     return {
         "meter": meter,
@@ -151,18 +157,21 @@ def water_usage(store: Store, period: str) -> dict[str, object]:
     in the period and says so, rather than pretending the opening
     cumulative figure was consumed inside the month.
     """
-    start, end = period_bounds(period)
+    environment_depth_start, environment_depth_end = period_bounds(period)
     readings = store.all_records("water_meter_reading", filters={"status": "recorded"})
     rows = [
         row
         for meter, group in sorted(grouped_by(readings, "meter").items())
-        if (row := _meter_row(meter, group, start, end)) is not None
+        if (row := _meter_row(meter, group, environment_depth_start, environment_depth_end))
+        is not None
     ]
     intake_ml = sum(
         int(row["volume_ml"] or 0)
         for row in store.all_records("milk_intake")
         if row["status"] in ("accepted", "processed")
-        and start.isoformat() <= str(row["received_on"]) <= end.isoformat()
+        and environment_depth_start.isoformat()
+        <= str(row["received_on"])
+        <= environment_depth_end.isoformat()
     )
     total_usage = sum(int(str(row["usage_ml"])) for row in rows)
     water_usage_figures: dict[str, object] = {

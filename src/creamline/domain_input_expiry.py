@@ -66,7 +66,7 @@ def _headline(
 
 def input_expiry_report(store: Store, period: str) -> dict[str, object]:
     """Culture and rennet receipt, expiry, use, and wastage flow."""
-    start, end = period_bounds(period)
+    input_expiry_start, input_expiry_end = period_bounds(period)
     cultures = store.all_records("starter_culture")
     rennet = store.all_records("rennet_lot")
     doses = store.all_records("culture_dose")
@@ -85,15 +85,15 @@ def input_expiry_report(store: Store, period: str) -> dict[str, object]:
             in_period(cultures, "received_on", period),
             in_period(cultures, "expires_on", period),
             period_doses,
-            end,
+            input_expiry_end,
         ),
         "rennet": rennet_cells(
             rennet,
             in_period(rennet, "received_on", period),
             in_period(rennet, "expires_on", period),
-            end,
+            input_expiry_end,
         ),
-        "wastage": wastage_cells(cultures, rennet, start, end),
+        "wastage": wastage_cells(cultures, rennet, input_expiry_start, input_expiry_end),
         "previous": input_previous,
     }
     return analytics_report(
