@@ -87,8 +87,8 @@ def _part_row(
 
 def spare_parts_economics_report(store: Store, period: str) -> dict[str, object]:
     """Consumption cost, cover, dead stock, and receipt pricing."""
-    start, end = period_bounds(period)
-    days = (end - start).days + 1
+    parts_start, parts_end = period_bounds(period)
+    days = (parts_end - parts_start).days + 1
     issues = period_rows(store, "part_issue", "issued_on", period)
     receipts = period_rows(
         store, "part_receipt", "received_on", period, only_statuses=("recorded",)

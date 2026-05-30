@@ -74,7 +74,7 @@ def _headline(
 
 def recovery_flow_report(store: Store, period: str) -> dict[str, object]:
     """Invoice, payment, escalation, and write-off flow for a period."""
-    _start, end = period_bounds(period)
+    _recovery_flow_start, recovery_flow_end = period_bounds(period)
     invoices = store.all_records("invoice")
     payments = store.all_records("payment")
     notices = store.all_records("dunning_notice")
@@ -88,7 +88,7 @@ def recovery_flow_report(store: Store, period: str) -> dict[str, object]:
     period_payments = [
         row for row in in_period(payments, "paid_on", period) if row["status"] == "recorded"
     ]
-    invoice_section = invoice_cells(period_invoices, end)
+    invoice_section = invoice_cells(period_invoices, recovery_flow_end)
     payment_section = payment_cells(period_payments, invoices_by_code)
     headline = _headline(invoices, payments, notices, period)
     previous = _headline(invoices, payments, notices, previous_period(period))
@@ -99,8 +99,8 @@ def recovery_flow_report(store: Store, period: str) -> dict[str, object]:
         "invoices": invoice_section,
         "payments": payment_section,
         "dunning": dunning_cells(in_period(notices, "sent_on", period), invoices_by_code),
-        "promises": promise_cells(in_period(promises, "promised_on", period), end),
-        "plans": plan_cells(in_period(plans, "first_due_on", period), end),
+        "promises": promise_cells(in_period(promises, "promised_on", period), recovery_flow_end),
+        "plans": plan_cells(in_period(plans, "first_due_on", period), recovery_flow_end),
         "holds_writeoffs": hold_writeoff_cells(
             in_period(holds, "placed_on", period),
             in_period(write_offs, "proposed_on", period),
@@ -111,7 +111,7 @@ def recovery_flow_report(store: Store, period: str) -> dict[str, object]:
             period_payments,
             in_period(notices, "sent_on", period),
             in_period(promises, "promised_on", period),
-            end,
+            recovery_flow_end,
         ),
         "cycle": {
             "issued_cents": invoice_section["amount_cents"],

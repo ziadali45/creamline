@@ -75,7 +75,9 @@ def _rec_headline(recs: list[Record], items: dict[str, list[Record]]) -> tuple[i
     return len(live), completed, explained
 
 
-def _reconciliation_figures(store: Store, period: str, end: date) -> dict[str, object]:
+def _reconciliation_figures(
+    store: Store, period: str, reconciliation_end: date
+) -> dict[str, object]:
     items = _live_items(store)
     all_recs = store.all_records("bank_reconciliation")
     cohort = [row for row in all_recs if str(row["period"]) == period]
@@ -85,7 +87,7 @@ def _reconciliation_figures(store: Store, period: str, end: date) -> dict[str, o
         str(r["code"]): unexplained_cents(r, items.get(str(r["code"]), [])) for r in live
     }
     lags = [
-        (reconciled - end).days
+        (reconciled - reconciliation_end).days
         for row in live
         if row["status"] == "completed" and (reconciled := date_of(row["reconciled_on"]))
     ]
@@ -95,11 +97,11 @@ def _reconciliation_figures(store: Store, period: str, end: date) -> dict[str, o
     cleared = [item for item in live_items if item["status"] == "cleared"]
     cleared_abs = sum(abs(int(item["amount_cents"] or 0)) for item in cleared)
     stale = {
-        str(item["code"]): (end - expected).days
+        str(item["code"]): (reconciliation_end - expected).days
         for item in live_items
         if item["status"] == "recorded"
         and (expected := date_of(item["expected_clear_on"])) is not None
-        and expected <= end
+        and expected <= reconciliation_end
     }
     undated = [
         str(item["code"])
@@ -151,7 +153,7 @@ def _reconciliation_figures(store: Store, period: str, end: date) -> dict[str, o
     }
 
 
-def _bank_figures(store: Store, period: str, end: date) -> dict[str, object]:
+def _bank_figures(store: Store, period: str, reconciliation_end: date) -> dict[str, object]:
     lines = store.all_records("bank_transaction")
     cohort = in_period(lines, "booked_on", period)
     amounts = {str(row["code"]): int(row["amount_cents"] or 0) for row in cohort}
@@ -165,11 +167,11 @@ def _bank_figures(store: Store, period: str, end: date) -> dict[str, object]:
             lags.append((booked - paid).days)
     unmatched_cohort = [row for row in cohort if row["status"] == "unmatched"]
     ageing = {
-        str(row["code"]): (end - booked).days
+        str(row["code"]): (reconciliation_end - booked).days
         for row in lines
         if row["status"] == "unmatched"
         and (booked := date_of(row["booked_on"])) is not None
-        and booked <= end
+        and booked <= reconciliation_end
     }
     by_amount = grouped_by(cohort, lambda row: str(int(row["amount_cents"] or 0)))
     oldest = max(sorted(ageing), key=lambda code: ageing[code], default=None)
@@ -207,7 +209,7 @@ def _return_for_period(rows: list[Record], period: str) -> Record | None:
     return live[0] if live else None
 
 
-def _vat_figures(store: Store, period: str, end: date) -> dict[str, object]:
+def _vat_figures(store: Store, period: str, reconciliation_end: date) -> dict[str, object]:
     rows = store.all_records("vat_return")
     current = _return_for_period(rows, period)
     prior = previous_period(period)
@@ -236,7 +238,7 @@ def _vat_figures(store: Store, period: str, end: date) -> dict[str, object]:
         "input_tax_cents": int(current["input_tax_cents"] or 0),
         "net_cents": current_net, "position": position,
         "input_share_bp": current_share, "filed_on": current["filed_on"],
-        "filed_lag_days": (filed_on - end).days if filed_on else None,
+        "filed_lag_days": (filed_on - reconciliation_end).days if filed_on else None,
     } if current else None  # fmt: skip
     previous_figures = {
         "period": prior, "code": str(previous["code"]) if previous else None,
@@ -258,7 +260,7 @@ def _vat_figures(store: Store, period: str, end: date) -> dict[str, object]:
     }
 
 
-def _close_figures(store: Store, period: str, end: date) -> dict[str, object]:
+def _close_figures(store: Store, period: str, reconciliation_end: date) -> dict[str, object]:
     rows = {str(row["period"]): row for row in store.all_records("period_close")}
     prior_period = previous_period(period)
     current, prior = rows.get(period), rows.get(prior_period)
@@ -268,7 +270,7 @@ def _close_figures(store: Store, period: str, end: date) -> dict[str, object]:
         closed = date_of(row["closed_on"]) if row else None
         return (closed - period_end).days if closed else None
 
-    current_lag, prior_lag = lag(current, end), lag(prior, prior_end)
+    current_lag, prior_lag = lag(current, reconciliation_end), lag(prior, prior_end)
     return {
         "status": str(current["status"]) if current else "not_started",
         "closed_on": current["closed_on"] if current else None,
@@ -288,12 +290,12 @@ def _close_figures(store: Store, period: str, end: date) -> dict[str, object]:
 
 def reconciliation_analytics_report(store: Store, period: str) -> dict[str, object]:
     """Reconciliation proof, statement matching, VAT, and close lag."""
-    _start, end = period_bounds(period)
+    _reconciliation_start, reconciliation_end = period_bounds(period)
     reconciliation_sections: dict[str, object] = {
-        "bank_reconciliation": _reconciliation_figures(store, period, end),
-        "bank_lines": _bank_figures(store, period, end),
-        "vat": _vat_figures(store, period, end),
-        "period_close": _close_figures(store, period, end),
+        "bank_reconciliation": _reconciliation_figures(store, period, reconciliation_end),
+        "bank_lines": _bank_figures(store, period, reconciliation_end),
+        "vat": _vat_figures(store, period, reconciliation_end),
+        "period_close": _close_figures(store, period, reconciliation_end),
     }
     return analytics_report(
         period, _RECONCILIATION_BASIS, reconciliation_sections, gaps=dict(_RECONCILIATION_GAPS)

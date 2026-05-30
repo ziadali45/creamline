@@ -60,7 +60,7 @@ def _retail_headline(
 
 def retail_flow_report(store: Store, period: str) -> dict[str, object]:
     """Loyalty, gift-card, promotion, till, and wastage flow."""
-    _start, end = period_bounds(period)
+    _retail_flow_start, retail_flow_end = period_bounds(period)
     members = store.all_records("loyalty_member")
     transactions = store.all_records("loyalty_transaction")
     cards = store.all_records("gift_card")
@@ -79,7 +79,7 @@ def retail_flow_report(store: Store, period: str) -> dict[str, object]:
             for row in in_period(redemptions, "redeemed_on", period)
             if row["status"] == "recorded"
         ],
-        end,
+        retail_flow_end,
     )
     headline = _retail_headline(members, transactions, cards, period)
     previous = _retail_headline(members, transactions, cards, previous_period(period))
@@ -89,7 +89,7 @@ def retail_flow_report(store: Store, period: str) -> dict[str, object]:
     retail_sections: dict[str, object] = {
         "loyalty": loyalty_section,
         "gift_cards": gift_section,
-        "promotions": promotion_cells(in_period(promotions, "starts_on", period), end),
+        "promotions": promotion_cells(in_period(promotions, "starts_on", period), retail_flow_end),
         "tills_wastage": till_wastage_cells(
             in_period(tills, "business_on", period),
             in_period(wastage, "wasted_on", period),

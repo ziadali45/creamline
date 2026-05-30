@@ -162,12 +162,12 @@ def _composition(entries: list[_Entry]) -> dict[str, object]:
 
 
 def _contract_row(
-    code: str, group: list[_Entry], total: int, start: date, end: date
+    code: str, group: list[_Entry], total: int, payment_tiers_start: date, payment_tiers_end: date
 ) -> dict[str, object]:
     contract, volume = group[0].contract, sum(e.volume for e in group)
     whole = (
-        str(contract["starts_on"]) <= start.isoformat()
-        and str(contract["ends_on"]) >= end.isoformat()
+        str(contract["starts_on"]) <= payment_tiers_start.isoformat()
+        and str(contract["ends_on"]) >= payment_tiers_end.isoformat()
     )
     minimum, maximum = int(contract["min_volume_ml"] or 0), int(contract["max_volume_ml"] or 0)
     return {
@@ -185,13 +185,20 @@ def _contract_row(
 
 
 def _contracts(
-    store: Store, entries: list[_Entry], total: int, start: date, end: date
+    store: Store,
+    entries: list[_Entry],
+    total: int,
+    payment_tiers_start: date,
+    payment_tiers_end: date,
 ) -> dict[str, object]:
     groups: dict[str, list[_Entry]] = {}
     for entry in entries:
         groups.setdefault(str(entry.contract["code"]), []).append(entry)
-    rows = [_contract_row(code, groups[code], total, start, end) for code in sorted(groups)]
-    horizon = (end + timedelta(days=30)).isoformat()
+    rows = [
+        _contract_row(code, groups[code], total, payment_tiers_start, payment_tiers_end)
+        for code in sorted(groups)
+    ]
+    horizon = (payment_tiers_end + timedelta(days=30)).isoformat()
     expiring = [
         {
             "contract": code,
@@ -200,12 +207,13 @@ def _contracts(
             "value_cents": sum(e.value for e in groups[code]),
         }
         for code in sorted(groups)
-        if end.isoformat() < str(groups[code][0].contract["ends_on"]) <= horizon
+        if payment_tiers_end.isoformat() < str(groups[code][0].contract["ends_on"]) <= horizon
     ]
     overlapping = [
         r
         for r in store.all_records("contract")
-        if str(r["starts_on"]) <= end.isoformat() and str(r["ends_on"]) >= start.isoformat()
+        if str(r["starts_on"]) <= payment_tiers_end.isoformat()
+        and str(r["ends_on"]) >= payment_tiers_start.isoformat()
     ]
     return {
         "by_contract": rows,
@@ -247,7 +255,7 @@ def _head(entries: list[_Entry]) -> dict[str, object]:
 
 def payment_tier_report(store: Store, period: str) -> dict[str, object]:
     """Earned premium tiers over paid loads received in a period."""
-    start, end = period_bounds(period)
+    payment_tiers_start, payment_tiers_end = period_bounds(period)
     paid, entries, unpriced = _entries(store, period)
     _prev_paid, previous, _prev_unpriced = _entries(store, previous_period(period))
     head, prev_head = _head(entries), _head(previous)
@@ -279,7 +287,7 @@ def payment_tier_report(store: Store, period: str) -> dict[str, object]:
         "price_spread_cents_per_litre": (max(prices) - min(prices)) if prices else None,
         "plus_100bp_fat_delta_cents": _scenario(entries, 100, 0),
         "plus_100bp_protein_delta_cents": _scenario(entries, 0, 100),
-        "contracts": _contracts(store, entries, total, start, end),
+        "contracts": _contracts(store, entries, total, payment_tiers_start, payment_tiers_end),
         "value_vs_previous": {
             "current": total,
             "previous": prev_head["value_cents"],

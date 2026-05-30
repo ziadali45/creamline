@@ -83,13 +83,13 @@ def _component_rows(
     return rows
 
 
-def _trial_yield(trials: list[Record], end: date) -> tuple[list[int], int]:
+def _trial_yield(trials: list[Record], recipe_end: date) -> tuple[list[int], int]:
     """Verified trial yields up to period end, plus later count."""
     verified = [row for row in trials if row["status"] == "verified"]
     yields = [
         int(row["actual_yield_bp"] or 0)
         for row in verified
-        if str(row["trial_on"]) <= end.isoformat()
+        if str(row["trial_on"]) <= recipe_end.isoformat()
     ]
     return yields, len(verified) - len(yields)
 
@@ -100,7 +100,7 @@ def _recipe_row(
     previous: Record | None,
     struck_in_period: int,
     trials: list[Record],
-    end: date,
+    recipe_end: date,
 ) -> dict[str, object]:
     target = int(recipe["target_yield_bp"] or 0)
     total = costing_total(current)
@@ -113,7 +113,7 @@ def _recipe_row(
     previous_per_kg = (
         cost_per_kg_cents(previous_total, target) if previous_total is not None else None
     )
-    yields, later = _trial_yield(trials, end)
+    yields, later = _trial_yield(trials, recipe_end)
     mean_yield = sum(yields) // len(yields) if yields else None
     at_trial = cost_per_kg_cents(total, mean_yield) if mean_yield else None
     return {
@@ -201,7 +201,7 @@ def _style_rows(rows: list[dict[str, object]]) -> list[dict[str, object]]:
 
 def costing_variance_report(store: Store, period: str) -> dict[str, object]:
     """Costing movement in a period, component by component."""
-    start, end = period_bounds(period)
+    recipe_start, recipe_end = period_bounds(period)
     recipes = records_by_code(store, "cheese_recipe")
     costings = store.all_records("recipe_costing")
     struck = ordered_by((row for row in costings if row["status"] in _STRUCK), "costed_on")
@@ -211,11 +211,13 @@ def costing_variance_report(store: Store, period: str) -> dict[str, object]:
     for code in sorted(struck_by_recipe):
         history = struck_by_recipe[code]
         in_period = [
-            row for row in history if start.isoformat() <= str(row["costed_on"]) <= end.isoformat()
+            row
+            for row in history
+            if recipe_start.isoformat() <= str(row["costed_on"]) <= recipe_end.isoformat()
         ]
         if not in_period or code not in recipes:
             continue
-        before = [row for row in history if str(row["costed_on"]) < start.isoformat()]
+        before = [row for row in history if str(row["costed_on"]) < recipe_start.isoformat()]
         rows.append(
             _recipe_row(
                 recipes[code],
@@ -223,7 +225,7 @@ def costing_variance_report(store: Store, period: str) -> dict[str, object]:
                 before[-1] if before else None,
                 len(in_period),
                 trials_by_recipe.get(code, []),
-                end,
+                recipe_end,
             )
         )
     comparable = [row for row in rows if row["delta_bp"] is not None]
@@ -251,18 +253,18 @@ def costing_variance_report(store: Store, period: str) -> dict[str, object]:
         _draft_row(row, published_by_recipe.get(str(row["recipe"])))
         for row in sorted(costings, key=lambda row: str(row["code"]))
         if row["status"] == "draft"
-        and start.isoformat() <= str(row["costed_on"]) <= end.isoformat()
+        and recipe_start.isoformat() <= str(row["costed_on"]) <= recipe_end.isoformat()
     ]
     stale = [
         {
             "code": row["code"],
             "recipe": row["recipe"],
             "costed_on": row["costed_on"],
-            "age_days_at_period_end": (end - date.fromisoformat(str(row["costed_on"]))).days,
+            "age_days_at_period_end": (recipe_end - date.fromisoformat(str(row["costed_on"]))).days,
             "total_cents_per_100l": costing_total(row),
         }
         for row in sorted(published, key=lambda row: str(row["costed_on"]))
-        if (end - date.fromisoformat(str(row["costed_on"]))).days > STALE_AFTER_DAYS
+        if (recipe_end - date.fromisoformat(str(row["costed_on"]))).days > STALE_AFTER_DAYS
     ]
     unpriced_active = sorted(
         code

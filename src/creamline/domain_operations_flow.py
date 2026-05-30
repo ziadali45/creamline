@@ -52,7 +52,7 @@ def _operations_headline(
 
 def operations_flow_report(store: Store, period: str) -> dict[str, object]:
     """Maintenance, downtime, CIP, alarm, and boiler flow."""
-    _start, end = period_bounds(period)
+    _operations_flow_start, operations_flow_end = period_bounds(period)
     tasks = store.all_records("maintenance_task")
     calibrations = store.all_records("calibration_record")
     downtime = store.all_records("equipment_downtime")
@@ -62,7 +62,7 @@ def operations_flow_report(store: Store, period: str) -> dict[str, object]:
     maintenance_section = maintenance_cells(
         in_period(tasks, "due_on", period),
         in_period(calibrations, "calibrated_on", period),
-        end,
+        operations_flow_end,
     )
     downtime_section = downtime_cells(in_period(downtime, "started_on", period))
     headline = _operations_headline(tasks, downtime, period)

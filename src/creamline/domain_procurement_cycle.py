@@ -77,11 +77,11 @@ def _headline(
     period: str,
 ) -> dict[str, int]:
     """Stage counts and values for one period."""
-    _start, end = period_bounds(period)
+    _procurement_cycle_start, procurement_cycle_end = period_bounds(period)
     period_requisitions, period_orders, period_receipts, period_claims = _stage_rows(
         requisitions, orders, receipts, claims, period
     )
-    order_section = order_cells(period_orders, lines, end)
+    order_section = order_cells(period_orders, lines, procurement_cycle_end)
     return {
         "requisitions": len(period_requisitions),
         "estimated_cost_cents": sum(
@@ -97,7 +97,7 @@ def _headline(
 
 def procurement_cycle_report(store: Store, period: str) -> dict[str, object]:
     """Requisition, order, receipt, and claim flow for one period."""
-    _start, end = period_bounds(period)
+    _procurement_cycle_start, procurement_cycle_end = period_bounds(period)
     requisitions = store.all_records("purchase_requisition")
     orders = store.all_records("purchase_order")
     lines = store.all_records("purchase_line")
@@ -108,8 +108,8 @@ def procurement_cycle_report(store: Store, period: str) -> dict[str, object]:
     )
     lines_by_code = {str(row["code"]): row for row in lines}
     orders_by_code = {str(row["code"]): row for row in orders}
-    requisition_section = requisition_cells(period_requisitions, end)
-    order_section = order_cells(period_orders, lines, end)
+    requisition_section = requisition_cells(period_requisitions, procurement_cycle_end)
+    order_section = order_cells(period_orders, lines, procurement_cycle_end)
     receipt_section = receipt_cells(period_receipts, lines_by_code, orders_by_code)
     claim_section = claim_cells(
         period_claims, orders_by_code, int(str(order_section["order_value_cents"]))

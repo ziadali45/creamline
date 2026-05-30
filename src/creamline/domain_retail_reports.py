@@ -55,10 +55,10 @@ def loyalty_report(store: Store, today: date) -> dict[str, object]:
     return as_of_report(today, **loyalty_report_figures)
 
 
-def _promotion_row(promo: Record, start: date, end: date) -> dict[str, object]:
+def _promotion_row(promo: Record, retail_start: date, retail_end: date) -> dict[str, object]:
     days = (
-        min(date_of(promo["ends_on"]) or end, end)
-        - max(date_of(promo["starts_on"]) or start, start)
+        min(date_of(promo["ends_on"]) or retail_end, retail_end)
+        - max(date_of(promo["starts_on"]) or retail_start, retail_start)
     ).days + 1
     return {
         **pick(promo, "code", "name", "product_name", "starts_on", "ends_on", "status"),
@@ -70,13 +70,14 @@ def _promotion_row(promo: Record, start: date, end: date) -> dict[str, object]:
 
 def promotion_report(store: Store, period: str) -> dict[str, object]:
     """Promotions overlapping a period, deepest discount first."""
-    start, end = period_bounds(period)
+    retail_start, retail_end = period_bounds(period)
     promotions = [
         promo
         for promo in store.all_records("shop_promotion")
-        if str(promo["starts_on"]) <= end.isoformat() and str(promo["ends_on"]) >= start.isoformat()
+        if str(promo["starts_on"]) <= retail_end.isoformat()
+        and str(promo["ends_on"]) >= retail_start.isoformat()
     ]
-    rows = [_promotion_row(p, start, end) for p in promotions]
+    rows = [_promotion_row(p, retail_start, retail_end) for p in promotions]
     promotion_report_figures: dict[str, object] = {
         "promotions": ranked_by(rows, "discount_bp"),
         "active_count": count_where(promotions, "status", "active"),

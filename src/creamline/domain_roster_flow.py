@@ -66,19 +66,19 @@ _ROSTER_FLOW_GAPS = {
 }
 
 
-def _clip_days(absence: Record, start: date, end: date) -> int:
+def _clip_days(absence: Record, roster_flow_start: date, roster_flow_end: date) -> int:
     """Absence window days inside the period, zero when disjoint."""
-    opens = date_of(absence.get("starts_on")) or end
-    closes = date_of(absence.get("ends_on")) or start
-    first, last = max(opens, start), min(closes, end)
+    opens = date_of(absence.get("starts_on")) or roster_flow_end
+    closes = date_of(absence.get("ends_on")) or roster_flow_start
+    first, last = max(opens, roster_flow_start), min(closes, roster_flow_end)
     return max((last - first).days + 1, 0)
 
 
 def _touching(
-    absences: list[Record], status: str, start: date, end: date
+    absences: list[Record], status: str, roster_flow_start: date, roster_flow_end: date
 ) -> list[tuple[Record, int]]:
     clipped = [
-        (absence, _clip_days(absence, start, end))
+        (absence, _clip_days(absence, roster_flow_start, roster_flow_end))
         for absence in absences
         if absence["status"] == status
     ]
@@ -86,12 +86,12 @@ def _touching(
 
 
 def _absence_section(
-    absences: list[Record], staff: dict[str, Record], start: date, end: date
+    absences: list[Record], staff: dict[str, Record], roster_flow_start: date, roster_flow_end: date
 ) -> dict[str, object]:
-    touching = _touching(absences, "approved", start, end)
+    touching = _touching(absences, "approved", roster_flow_start, roster_flow_end)
     daily_counts: list[int] = []
-    day = start
-    while day <= end:
+    day = roster_flow_start
+    while day <= roster_flow_end:
         daily_counts.append(
             sum(
                 1
@@ -114,7 +114,7 @@ def _absence_section(
             "clipped_days": sum(days for _absence, days in rows),
         }
         for status in ("requested", "declined", "cancelled")
-        if (rows := _touching(absences, status, start, end))
+        if (rows := _touching(absences, status, roster_flow_start, roster_flow_end))
     }
     return {
         "approved_touching": len(touching),
@@ -125,12 +125,16 @@ def _absence_section(
         "starting_in_period": sum(
             1
             for absence, _days in touching
-            if start <= (date_of(absence.get("starts_on")) or end) <= end
+            if roster_flow_start
+            <= (date_of(absence.get("starts_on")) or roster_flow_end)
+            <= roster_flow_end
         ),
         "ending_in_period": sum(
             1
             for absence, _days in touching
-            if start <= (date_of(absence.get("ends_on")) or start) <= end
+            if roster_flow_start
+            <= (date_of(absence.get("ends_on")) or roster_flow_start)
+            <= roster_flow_end
         ),
         "daily_absent": distribution(daily_counts),
         "peak_absent": max(daily_counts, default=0),
@@ -157,7 +161,7 @@ def _shift_label(shift: Mapping[str, object]) -> str:
     return "early" if starts < 720 else "late" if starts < 1200 else "night"
 
 
-def _shift_section(shifts: list[Record], start: date) -> dict[str, object]:
+def _shift_section(shifts: list[Record], roster_flow_start: date) -> dict[str, object]:
     worked = [shift for shift in shifts if shift["status"] == "worked"]
     live = [shift for shift in shifts if shift["status"] != "cancelled"]
     worked_minutes = sum(shift_span_minutes(shift) for shift in worked)
@@ -169,7 +173,8 @@ def _shift_section(shifts: list[Record], start: date) -> dict[str, object]:
         "by_label": count_by(shifts, _shift_label),
         "worked_by_label": count_by(worked, _shift_label),
         "by_weekday": count_by(
-            shifts, lambda shift: WEEKDAYS[(date_of(shift.get("shift_on")) or start).weekday()]
+            shifts,
+            lambda shift: WEEKDAYS[(date_of(shift.get("shift_on")) or roster_flow_start).weekday()],
         ),
         "fill_bp": ratio_bp_or_none(len(worked), len(live)),
         "worked_minutes": worked_minutes,
@@ -183,7 +188,7 @@ def _shift_section(shifts: list[Record], start: date) -> dict[str, object]:
     }
 
 
-def _swap_section(swaps: list[Record], end: date) -> dict[str, object]:
+def _swap_section(swaps: list[Record], roster_flow_end: date) -> dict[str, object]:
     accepted = sum(1 for swap in swaps if swap["status"] == "accepted")
     declined = sum(1 for swap in swaps if swap["status"] == "declined")
     open_swaps = [swap for swap in swaps if swap["status"] == "requested"]
@@ -195,7 +200,8 @@ def _swap_section(swaps: list[Record], end: date) -> dict[str, object]:
         "open_overdue_codes": sorted(
             str(swap["code"])
             for swap in open_swaps
-            if (shift_day := date_of(swap.get("shift_on"))) is not None and shift_day <= end
+            if (shift_day := date_of(swap.get("shift_on"))) is not None
+            and shift_day <= roster_flow_end
         ),
         **swap_cells(swaps),
     }
@@ -205,8 +211,8 @@ def _headline(
     absences: list[Record], shifts: list[Record], swaps: list[Record], period: str
 ) -> dict[str, int]:
     """Absence days, worked shifts, and accepted swaps for one period."""
-    start, end = period_bounds(period)
-    touching = _touching(absences, "approved", start, end)
+    roster_flow_start, roster_flow_end = period_bounds(period)
+    touching = _touching(absences, "approved", roster_flow_start, roster_flow_end)
     period_shifts = in_period(shifts, "shift_on", period)
     worked = [shift for shift in period_shifts if shift["status"] == "worked"]
     period_swaps = in_period(swaps, "shift_on", period)
@@ -222,7 +228,7 @@ def _headline(
 
 def roster_flow_report(store: Store, period: str) -> dict[str, object]:
     """Absence, shift, swap, and conflict flow for one period."""
-    start, end = period_bounds(period)
+    roster_flow_start, roster_flow_end = period_bounds(period)
     staff = {str(row["code"]): row for row in store.all_records("staff_member")}
     absences = store.all_records("absence")
     shifts = store.all_records("shift")
@@ -236,9 +242,9 @@ def roster_flow_report(store: Store, period: str) -> dict[str, object]:
         worked_minutes_delta=headline["worked_minutes"] - previous["worked_minutes"],
         accepted_swaps_delta=headline["accepted_swaps"] - previous["accepted_swaps"])  # fmt: skip
     roster_sections: dict[str, object] = {
-        "absences": _absence_section(absences, staff, start, end),
-        "shifts": _shift_section(period_shifts, start),
-        "swaps": _swap_section(period_swaps, end),
+        "absences": _absence_section(absences, staff, roster_flow_start, roster_flow_end),
+        "shifts": _shift_section(period_shifts, roster_flow_start),
+        "swaps": _swap_section(period_swaps, roster_flow_end),
         "conflicts": conflict_cells(period_shifts, period_swaps, absences, staff),
         "previous": roster_previous,
     }

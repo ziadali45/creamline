@@ -51,13 +51,13 @@ ByCode = dict[str, Record]
 
 def _rind(defects: Rows, all_defects: Rows, treatments: Rows, all_treatments: Rows,
           held_wheels: Rows, wheels: ByCode, period: str,
-          end: date) -> dict[str, object]:  # fmt: skip
+          rind_end: date) -> dict[str, object]:  # fmt: skip
     held_codes = code_list(held_wheels)
     by_wheel = count_by(defects, "wheel")
     unresolved = [
         r
         for r in all_defects
-        if r["status"] in ("open", "treated") and str(r["detected_on"]) <= end.isoformat()
+        if r["status"] in ("open", "treated") and str(r["detected_on"]) <= rind_end.isoformat()
     ]
     resolved_period = [
         r
@@ -74,7 +74,7 @@ def _rind(defects: Rows, all_defects: Rows, treatments: Rows, all_treatments: Ro
     for wheel in held_codes:
         rows = treated_by_wheel.get(wheel, [])
         if rows and (day := date_of(max(str(r["treated_on"]) for r in rows))) is not None:
-            since_last[wheel] = (end - day).days
+            since_last[wheel] = (rind_end - day).days
     within = stale_prior = 0
     no_prior = []
     for defect in defects:
@@ -125,7 +125,9 @@ def _rind(defects: Rows, all_defects: Rows, treatments: Rows, all_treatments: Ro
         ),
         "unresolved_at_period_end": len(unresolved),
         "unresolved_age_days": dist(
-            (end - day).days for r in unresolved if (day := date_of(r["detected_on"])) is not None
+            (rind_end - day).days
+            for r in unresolved
+            if (day := date_of(r["detected_on"])) is not None
         ),
         "critical_unresolved": codes_where(unresolved, lambda r: r["severity"] == "critical"),
         "treatments_in_period": len(treatments),
@@ -148,16 +150,16 @@ def _rind(defects: Rows, all_defects: Rows, treatments: Rows, all_treatments: Ro
 
 
 def _movements(moves: Rows, all_moves: Rows, wheels: ByCode, rooms: ByCode,
-               held: Rows, void: int, end: date) -> dict[str, object]:  # fmt: skip
+               held: Rows, void: int, rind_end: date) -> dict[str, object]:  # fmt: skip
     into = count_by(moves, "to_room")
     out_of, by_wheel = count_by(moves, "from_room"), count_by(moves, "wheel")
     latest: dict[str, Record] = {}
     for move in ordered_by(all_moves, "moved_on"):
-        if str(move["moved_on"]) <= end.isoformat():
+        if str(move["moved_on"]) <= rind_end.isoformat():
             latest[str(move["wheel"])] = move
     flow = count_by(moves, lambda r: f"{r['from_room']}->{r['to_room']}")
     dwell = [
-        (end - day).days
+        (rind_end - day).days
         for wheel in held
         if (row := latest.get(str(wheel["code"]))) is not None
         and (day := date_of(row["moved_on"])) is not None
@@ -188,7 +190,7 @@ def _movements(moves: Rows, all_moves: Rows, wheels: ByCode, rooms: ByCode,
 
 def rind_care_report(store: Store, period: str) -> dict[str, object]:
     """Defect cohort, treatment cover and intervals, movement flow."""
-    _start, end = period_bounds(period)
+    _rind_start, rind_end = period_bounds(period)
     rooms = {str(r["code"]): r for r in store.all_records("aging_room")}
     wheels = {str(r["code"]): r for r in store.all_records("cheese_wheel")}
     held = [r for r in wheels.values() if r["status"] in ("aging", "ready")]
@@ -213,9 +215,9 @@ def rind_care_report(store: Store, period: str) -> dict[str, object]:
             held,
             wheels,
             period,
-            end,
+            rind_end,
         ),
-        "movements": _movements(moves, moves_all, wheels, rooms, held, void_moves, end),
+        "movements": _movements(moves, moves_all, wheels, rooms, held, void_moves, rind_end),
         "previous_period": {
             "period": previous,
             **{

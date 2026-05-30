@@ -108,13 +108,16 @@ register("composition_result", validate=_composition_validate)
 
 def complaints_report(store: Store, period: str) -> dict[str, object]:
     """Complaint volume by category and severity, resolution ageing."""
-    start, end = period_bounds(period)
+    quality_depth_start, quality_depth_end = period_bounds(period)
     complaints = period_rows(store, "customer_complaint", "received_on", period)
     by_category = count_by(complaints, "category")
     by_severity = count_by(complaints, "severity")
     resolved = [r for r in complaints if r["status"] == "resolved" and r["resolved_on"]]
     resolution_days = [
-        ((date_of(r["resolved_on"]) or end) - (date_of(r["received_on"]) or start)).days
+        (
+            (date_of(r["resolved_on"]) or quality_depth_end)
+            - (date_of(r["received_on"]) or quality_depth_start)
+        ).days
         for r in resolved
     ]
     open_rows = [r for r in complaints if r["status"] in ("open", "investigating")]
