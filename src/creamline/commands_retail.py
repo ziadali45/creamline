@@ -18,6 +18,7 @@ from creamline.domain_retail_reports import (
     promotion_report,
     till_report,
 )
+from creamline.domain_shelf_price import shelf_price_report
 from creamline.domain_shrink_analytics import shrink_report
 from creamline.summaries import pick
 
@@ -68,4 +69,9 @@ retail.period(
     "retail-flow",
     "loyalty, gift-card, promotion, till, and wastage flow",
     retail_flow_report,
+)
+retail.period(
+    "shelf-price",
+    "shelf, list, promotion, and stall price agreement",
+    shelf_price_report,
 )
