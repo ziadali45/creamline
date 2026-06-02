@@ -13,6 +13,7 @@ from datetime import date
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
+from creamline.guards import require_window
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import (
@@ -55,11 +56,7 @@ def _claim_validate(store: Store, values: dict[str, Value], existing: Record | N
 def _contract_price_validate(
     store: Store, values: dict[str, Value], existing: Record | None
 ) -> None:
-    starts, ends = date_of(values.get("starts_on")), date_of(values.get("ends_on"))
-    if starts and ends and ends < starts:
-        raise ValidationError(
-            "contract_price_window", f"price ends {ends} before it starts {starts}"
-        )
+    require_window(values, "contract_price_window", "price")
     if existing is not None or values.get("status") not in (None, "active"):
         return
     store.require_unique(

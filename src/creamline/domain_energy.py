@@ -11,7 +11,8 @@ from __future__ import annotations
 from datetime import date
 
 from creamline.declarations import Record
-from creamline.errors import ValidationError, conflict
+from creamline.errors import conflict
+from creamline.guards import require_window
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import code_list, due_within, pick
@@ -46,9 +47,7 @@ def _contract_overlap(store: Store, candidate: Record) -> None:
 
 
 def _energy_contract_validate(store: Store, values: Record, existing: Record | None) -> None:
-    starts, ends = date_of(values.get("starts_on")), date_of(values.get("ends_on"))
-    if starts and ends and ends < starts:
-        raise ValidationError("contract_window", f"contract ends {ends} before it starts {starts}")
+    require_window(values, "contract_window", "contract")
     if existing is not None and existing["status"] == "active":
         _contract_overlap(store, {**existing, **values})
 

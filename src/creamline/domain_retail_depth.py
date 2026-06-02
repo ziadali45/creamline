@@ -10,9 +10,9 @@ from __future__ import annotations
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
+from creamline.guards import require_window
 from creamline.hooks import register
 from creamline.store_api import Store
-from creamline.units import date_of
 
 SILVER_POINTS = 500
 GOLD_POINTS = 1000
@@ -102,11 +102,7 @@ def _loyalty_after_transition(store: Store, record: Record, actor: str) -> None:
 
 
 def _promotion_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
-    starts, ends = date_of(values.get("starts_on")), date_of(values.get("ends_on"))
-    if starts and ends and ends < starts:
-        raise ValidationError(
-            "promotion_window", f"promotion ends {ends} before it starts {starts}"
-        )
+    require_window(values, "promotion_window", "promotion")
     if values.get("status") != "active":
         return
     product = str(values.get("product_name") or "").strip().lower()

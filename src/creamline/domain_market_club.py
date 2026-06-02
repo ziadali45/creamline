@@ -11,7 +11,7 @@ from datetime import date
 
 from creamline.declarations import Record, Value
 from creamline.errors import ValidationError, conflict
-from creamline.guards import stamp_when
+from creamline.guards import require_window, stamp_when
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.units import date_of
@@ -20,9 +20,7 @@ OPEN_END = date(9999, 12, 31)
 
 
 def _pause_validate(store: Store, values: dict[str, Value], existing: Record | None) -> None:
-    starts, ends = date_of(values.get("starts_on")), date_of(values.get("ends_on"))
-    if starts is not None and ends is not None and ends < starts:
-        raise ValidationError("pause_window", f"pause ends {ends} before it starts {starts}")
+    starts, ends = require_window(values, "pause_window", "pause")
     subscription = store.get("subscription", str(values.get("subscription")))
     if subscription["status"] == "cancelled":
         raise conflict(

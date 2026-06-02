@@ -12,7 +12,8 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from creamline.declarations import Record
-from creamline.errors import ValidationError, conflict
+from creamline.errors import conflict
+from creamline.guards import require_window
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import pick, sorted_by
@@ -22,11 +23,7 @@ GENERATED_NOTE = "generated from standing order "
 
 
 def _standing_order_validate(store: Store, values: Record, existing: Record | None) -> None:
-    starts, ends = date_of(values.get("starts_on")), date_of(values.get("ends_on"))
-    if starts and ends and ends < starts:
-        raise ValidationError(
-            "standing_order_window", f"standing order ends {ends} before it starts {starts}"
-        )
+    require_window(values, "standing_order_window", "standing order")
     if existing is None:
         customer = store.find("customer", str(values.get("customer")))
         if customer is not None and customer["status"] != "active":

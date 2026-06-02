@@ -18,8 +18,9 @@ from collections.abc import Callable
 from datetime import date
 
 from creamline.declarations import Record
-from creamline.errors import conflict
+from creamline.errors import ValidationError, conflict
 from creamline.store_api import Store
+from creamline.units import date_of
 
 
 def require_status(
@@ -71,3 +72,17 @@ def stamp_when(
             )
 
     return stamp
+
+
+def require_window(values: Record, code: str, label: str) -> tuple[date | None, date | None]:
+    """Refuse a starts_on/ends_on window that ends before it starts.
+
+    Validators restated the same two date reads and comparison;
+    the error code and record label are the caller's contract,
+    the refusal wording lives here. The parsed window returns
+    for callers that go on to test overlap against it.
+    """
+    starts, ends = date_of(values.get("starts_on")), date_of(values.get("ends_on"))
+    if starts and ends and ends < starts:
+        raise ValidationError(code, f"{label} ends {ends} before it starts {starts}")
+    return starts, ends

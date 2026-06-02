@@ -10,11 +10,11 @@ from __future__ import annotations
 
 from creamline.declarations import Record
 from creamline.errors import ValidationError, conflict
-from creamline.guards import require_status
+from creamline.guards import require_status, require_window
 from creamline.hooks import register
 from creamline.store_api import Store
 from creamline.summaries import merged_summary, period_report, pick, sum_by
-from creamline.units import date_of, period_bounds, ratio_bp
+from creamline.units import period_bounds, ratio_bp
 
 YOGHURT_PH_MIN_MILLI = 4200
 YOGHURT_PH_MAX_MILLI = 4700
@@ -113,11 +113,7 @@ register("butter_churn", validate_create=_churn_validate, after_create=_churn_af
 
 
 def _whey_contract_validate(store: Store, values: Record, existing: Record | None) -> None:
-    starts, ends = date_of(values.get("starts_on")), date_of(values.get("ends_on"))
-    if starts and ends and ends < starts:
-        raise ValidationError(
-            "whey_contract_window", f"whey contract ends {ends} before it starts {starts}"
-        )
+    require_window(values, "whey_contract_window", "whey contract")
 
 
 def whey_value(store: Store, period: str) -> dict[str, object]:
