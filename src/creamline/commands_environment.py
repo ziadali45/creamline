@@ -24,6 +24,7 @@ from creamline.domain_environment_depth import (
     spill_register,
     water_usage,
 )
+from creamline.domain_utility_integrity import utility_integrity_report
 from creamline.domain_waste_carbon_analytics import waste_carbon_report
 from creamline.domain_water_integrity import water_integrity_report
 
@@ -95,4 +96,9 @@ environment.period(
     "waste-carbon",
     "waste diversion and cost per kg, carbon concentration, spill notification",
     waste_carbon_report,
+)
+environment.period(
+    "utility-integrity",
+    "readings, contracts, bills, peaks, refrigerant, and spills agreed",
+    utility_integrity_report,
 )
