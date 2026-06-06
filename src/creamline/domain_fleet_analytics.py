@@ -94,20 +94,20 @@ def fuel_cell(purchases: list[Record]) -> dict[str, object]:
 
 def vehicle_check_cells(checks: list[Record]) -> dict[str, dict[str, object]]:
     """Per-vehicle check tallies; deviation is |actual - setpoint|."""
-    cells: dict[str, dict[str, object]] = {}
+    fleet_cells: dict[str, dict[str, object]] = {}
     for vehicle, group in grouped_by(checks, "vehicle").items():
         within = sum(1 for row in group if row["within_band"])
         deviation = sum(
             abs(int(row["actual_mdeg"] or 0) - int(row["setpoint_mdeg"] or 0)) for row in group
         )
-        cells[vehicle] = {
+        fleet_cells[vehicle] = {
             "checks": len(group),
             "within_band": within,
             "out_of_band": len(group) - within,
             "out_of_band_bp": ratio_bp_or_none(len(group) - within, len(group)),
             "mean_abs_deviation_mdeg": deviation // len(group),
         }
-    return cells
+    return fleet_cells
 
 
 def handover_party_counts(handovers: list[Record]) -> dict[str, dict[str, int]]:

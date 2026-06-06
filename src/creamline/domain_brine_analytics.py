@@ -77,7 +77,7 @@ def _corrections(
                 acted[str(row["action"])].append(
                     (row, sequence[index + 1] if index + 1 < len(sequence) else None)
                 )
-    cells: dict[str, dict[str, object]] = {}
+    brine_cells: dict[str, dict[str, object]] = {}
     per_bp_gained: list[int] = []
     for action, pairs in acted.items():
         followed = [(row, nxt) for row, nxt in pairs if nxt is not None]
@@ -91,7 +91,7 @@ def _corrections(
             for (row, _nxt), delta in zip(followed, deltas, strict=True)
             if action == "salt_added" and delta > 0
         ]
-        cells[action] = {
+        brine_cells[action] = {
             "corrections": len(pairs), "with_follow_up": len(followed),
             "delta_bp": distribution(deltas), "toward_target": toward,
             "toward_target_bp": ratio_bp_or_none(toward, len(followed)),
@@ -104,7 +104,7 @@ def _corrections(
                 if stored_int_field(tanks[str(row["brine"])], "volume_ml")
             )}  # fmt: skip
     return {
-        "by_action": cells,
+        "by_action": brine_cells,
         "salt_grams_per_bp_gained": distribution(per_bp_gained),
         "without_follow_up_by_period_end": sorted(
             str(row["code"]) for pairs in acted.values() for row, nxt in pairs if nxt is None

@@ -86,21 +86,21 @@ def _swab_figures(store: Store, period: str) -> dict[str, object]:
     passed = [row for row in live if row["passed"]]
     failures = [row for row in live if not row["passed"]]
     by_equipment, by_surface = grouped_by(live, "equipment"), grouped_by(live, "surface")
-    cells = cells_of(by_equipment, _swab_cell)
+    hygiene_cells = cells_of(by_equipment, _swab_cell)
     days = sorted({str(row["swabbed_on"]) for row in live})
     gaps = [(date.fromisoformat(b) - date.fromisoformat(a)).days for a, b in pairwise(days)]
     previous = _previous(store, "atp_swab", "swabbed_on", period)
     previous_pass = ratio_bp_or_none(sum(1 for r in previous if r["passed"]), len(previous))
     pass_bp = share_of(passed, live)
-    figures: dict[str, object] = {
+    hygiene_figures: dict[str, object] = {
         "count": len(live), "void": len(dated) - len(live), "passed": len(passed),
         "pass_bp": pass_bp,
         "by_equipment": sorted_counts(live, "equipment"),
         "by_surface": sorted_counts(live, "surface"),
-        "equipment_cells": cells,
+        "equipment_cells": hygiene_cells,
         "surface_cells": cells_of(by_surface, _swab_cell),
         "repeat_failure_equipment": sorted(
-            name for name, cell in cells.items() if cell["repeat_failure"]
+            name for name, cell in hygiene_cells.items() if cell["repeat_failure"]
         ),
         "repeat_failure_surfaces": sorted(
             name for name, group in by_surface.items()
@@ -125,7 +125,7 @@ def _swab_figures(store: Store, period: str) -> dict[str, object]:
         "previous_pass_bp": previous_pass,
         "pass_bp_delta_bp": delta_or_none(pass_bp, previous_pass),
     }  # fmt: skip
-    return figures
+    return hygiene_figures
 
 
 def _changeover_cell(group: list[Record]) -> dict[str, object]:
@@ -151,7 +151,7 @@ def _changeover_figures(store: Store, period: str, hygiene_end: date) -> dict[st
     previous = _previous(store, "allergen_changeover", "cleaned_on", period)
     previous_bp = ratio_bp_or_none(count_where(previous, "status", "verified"), len(previous))
     verification_bp = share_of(verified, live)
-    figures: dict[str, object] = {
+    hygiene_figures: dict[str, object] = {
         "count": len(live), "void": len(dated) - len(live), "verified": len(verified),
         "verification_bp": verification_bp,
         "by_allergen": by_allergen, "by_method": by_method,
@@ -180,7 +180,7 @@ def _changeover_figures(store: Store, period: str, hygiene_end: date) -> dict[st
         "previous_verification_bp": previous_bp,
         "verification_bp_delta_bp": delta_or_none(verification_bp, previous_bp),
     }  # fmt: skip
-    return figures
+    return hygiene_figures
 
 
 def _pest_cell(group: list[Record]) -> dict[str, object]:
@@ -229,7 +229,7 @@ def _pest_figures(store: Store, period: str, hygiene_end: date) -> dict[str, obj
     )
     coverage_bp = ratio_bp_or_none(checked, installed)
     providers = sorted_counts(live, "provider", missing="unstated")
-    figures: dict[str, object] = {
+    hygiene_figures: dict[str, object] = {
         "count": len(live), "void": len(dated) - len(live),
         "by_area": sorted_counts(live, "area"), "by_provider": providers,
         "area_cells": cells_of(grouped_by(live, "area"), _pest_cell),
@@ -266,7 +266,7 @@ def _pest_figures(store: Store, period: str, hygiene_end: date) -> dict[str, obj
         "previous_coverage_bp": previous_coverage,
         "coverage_bp_delta_bp": delta_or_none(coverage_bp, previous_coverage),
     }  # fmt: skip
-    return figures
+    return hygiene_figures
 
 
 def hygiene_analytics_report(store: Store, period: str) -> dict[str, object]:

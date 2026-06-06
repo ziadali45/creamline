@@ -181,7 +181,7 @@ def water_reuse_report(store: Store, period: str) -> dict[str, object]:
     rows = period_rows(
         store, "rinse_water_reuse", "recorded_on", period, exclude_statuses=("void",)
     )
-    cells = {name: reuse_cell(group) for name, group in grouped_by(rows, "equipment").items()}
+    cip_cells = {name: reuse_cell(group) for name, group in grouped_by(rows, "equipment").items()}
     total = reuse_cell(rows)
     recovered, reused = total["recovered_ml"], total["reused_ml"]
     ranked: list[dict[str, object]] = [
@@ -192,7 +192,7 @@ def water_reuse_report(store: Store, period: str) -> dict[str, object]:
             if cell["recovered_ml"]
             else 0,
         }
-        for equipment, cell in cells.items()
+        for equipment, cell in cip_cells.items()
     ]
     water_reuse_report_figures: dict[str, object] = {
         "records": total["records"],
