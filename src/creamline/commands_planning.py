@@ -1,6 +1,7 @@
 """Planning commands: summary and plan position."""
 
 from creamline.commands_rows import area_commands
+from creamline.domain_plan_integrity import plan_integrity_report
 from creamline.domain_planning import plan_position, planning_summary
 from creamline.domain_planning_analytics import capacity_forecast_report
 from creamline.domain_planning_depth import (
@@ -49,4 +50,9 @@ planning.period(
     "capacity-forecast",
     "planned versus actual make, forecast error, vat load, risk",
     capacity_forecast_report,
+)
+planning.period(
+    "plan-integrity",
+    "weekly plans, allocations, reservations, and seasons agreed",
+    plan_integrity_report,
 )
