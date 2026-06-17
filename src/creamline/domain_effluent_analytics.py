@@ -216,18 +216,20 @@ def consent_headroom_report(store: Store, period: str) -> dict[str, object]:
     discharge["ml_per_1000l_milk_processed"] = per_of(volume, milk_ml, 1_000_000)
     discharge["ml_per_1000l_milk_intake"] = per_of(volume, intake_ml, 1_000_000)
     discharge["production"] = production
-    figures: dict[str, object] = {"parameters": parameters, "results": len(results)}
-    figures.update(orphan_results=orphans, active_consents_without_samples=unsampled)
-    figures["exceedances"] = sum(int(str(row["exceedances"])) for row in parameters)
-    figures.update(discharge=discharge)
-    figures["loads"] = [_load_row(name, field, days) for name, field in LOAD_FIELDS.items()]
-    figures["sample_register"] = {
+    effluent_figures: dict[str, object] = {"parameters": parameters, "results": len(results)}
+    effluent_figures.update(orphan_results=orphans, active_consents_without_samples=unsampled)
+    effluent_figures["exceedances"] = sum(int(str(row["exceedances"])) for row in parameters)
+    effluent_figures.update(discharge=discharge)
+    effluent_figures["loads"] = [
+        _load_row(name, field, days) for name, field in LOAD_FIELDS.items()
+    ]
+    effluent_figures["sample_register"] = {
         "samples": len(samples),
         "discharge_ml": sum(int_field(row, "discharge_ml") for row in samples),
         "breach_samples": sum(1 for row in samples if effluent_breaches(row)),
         "basis": "legacy effluent_sample bands (BOD/COD/pH constants), beside consent results",
     }
-    figures["gaps"] = [
+    effluent_figures["gaps"] = [
         "discharge_consent has no sampling-frequency field; coverage is sampled "
         "days against calendar days, no expected count is invented",
         "effluent_discharge has no ammonia field, so ammonia load is not derivable; "
@@ -237,4 +239,4 @@ def consent_headroom_report(store: Store, period: str) -> dict[str, object]:
         "vat_batch has no completed_on; milk processed uses completed batches "
         "started in the period, intake accepted/processed stated beside it",
     ]
-    return period_report(period, **figures)
+    return period_report(period, **effluent_figures)

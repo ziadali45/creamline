@@ -105,18 +105,18 @@ def _cells(
     groups = grouped_by(
         cohort, lambda row: str(cultures[str(row["parent"])][field] or "(unstated)")
     )
-    cells: dict[str, dict[str, object]] = {}
+    culture_cells: dict[str, dict[str, object]] = {}
     for name, rows in sorted(groups.items()):
         produced = total_of(rows, "doses_produced")
         remaining = _child_doses(rows, cultures)
-        cells[name] = {
+        culture_cells[name] = {
             "propagations": len(rows),
             "parents": distinct_of(rows, "parent"),
             "doses_produced": produced,
             "multiplication_x100": produced * 100 // len(rows),
             "child_consumption_bp": ratio_bp_or_none(produced - remaining, produced),
         }
-    return cells
+    return culture_cells
 
 
 def culture_propagation_report(store: Store, period: str) -> dict[str, object]:

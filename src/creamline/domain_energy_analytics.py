@@ -213,17 +213,19 @@ def energy_intensity_report(store: Store, period: str) -> dict[str, object]:
         )
         for utility in sorted(set(by_utility) | set(standing_by_utility))
     ]
-    figures: dict[str, object] = {"utilities": utilities, "production": production}
-    figures["total_cost_cents"] = sum(int(str(row["total_cost_cents"])) for row in utilities)
-    figures["recorded_cost_cents"] = sum(int(str(row["recorded_cost_cents"])) for row in utilities)
-    figures["standing_charge_cents"] = standing_total
-    figures["contracts_without_readings"] = sorted(
+    energy_figures: dict[str, object] = {"utilities": utilities, "production": production}
+    energy_figures["total_cost_cents"] = sum(int(str(row["total_cost_cents"])) for row in utilities)
+    energy_figures["recorded_cost_cents"] = sum(
+        int(str(row["recorded_cost_cents"])) for row in utilities
+    )
+    energy_figures["standing_charge_cents"] = standing_total
+    energy_figures["contracts_without_readings"] = sorted(
         str(row["code"]) for row in standing_rows if str(row["utility"]) not in by_utility
     )
-    figures.update(boiler=_boiler_section(store, period, buckets))
-    figures.update(water=_water_section(store, period))
-    figures["demand_peaks"] = peak_demand_report(store, period)["utilities"]
-    figures.update(
+    energy_figures.update(boiler=_boiler_section(store, period, buckets))
+    energy_figures.update(water=_water_section(store, period))
+    energy_figures["demand_peaks"] = peak_demand_report(store, period)["utilities"]
+    energy_figures.update(
         gaps=[
             "utility_reading has no meter or equipment field; consumption cannot "
             "split by meter or boiler, and ambiguous multi-contract readings stay unpriced",
@@ -237,4 +239,4 @@ def energy_intensity_report(store: Store, period: str) -> dict[str, object]:
             "started in the period for both milk and cheese denominators",
         ]
     )
-    return period_report(period, **figures)
+    return period_report(period, **energy_figures)

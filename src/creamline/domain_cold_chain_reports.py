@@ -163,8 +163,8 @@ def vehicle_check_report(store: Store, period: str) -> dict[str, object]:
     checks = period_rows(
         store, "vehicle_temperature_check", "checked_on", period, exclude_statuses=("void",)
     )
-    cells = vehicle_check_cells(checks)
-    within = sum(int(str(cell["within_band"])) for cell in cells.values())
+    cold_cells = vehicle_check_cells(checks)
+    within = sum(int(str(cell["within_band"])) for cell in cold_cells.values())
     latest_by_vehicle = {
         vehicle: "within" if row["within_band"] else "outside"
         for vehicle, row in latest_by(checks, "vehicle", "checked_on", "checked_at").items()
@@ -181,7 +181,7 @@ def vehicle_check_report(store: Store, period: str) -> dict[str, object]:
                 "within_band_bp": ratio_bp(int(str(cell["within_band"])), int(str(cell["checks"]))),
                 "latest": latest_by_vehicle.get(code, ""),
             }
-            for code, cell in sorted(cells.items())
+            for code, cell in sorted(cold_cells.items())
         },
         "vehicles_latest_outside": sorted(
             code for code, verdict in latest_by_vehicle.items() if verdict == "outside"

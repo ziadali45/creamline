@@ -68,8 +68,8 @@ def ageing_migration_report(store: Store, period: str) -> dict[str, object]:
         cell["to_cents"] += after[1]
 
     def cells_cents(from_label: str, to_labels: tuple[str, ...], field: str) -> int:
-        cells = matrix[from_label]
-        return sum(cells[to][field] for to in to_labels if to in cells)
+        collection_cells = matrix[from_label]
+        return sum(collection_cells[to][field] for to in to_labels if to in collection_cells)
 
     opening_totals = {
         label: cells_cents(label, (*BUCKETS, "settled"), "from_cents") for label in BUCKETS
@@ -100,19 +100,23 @@ def ageing_migration_report(store: Store, period: str) -> dict[str, object]:
         for to in BUCKETS[1:]
         if to in matrix[source]
     ]
-    figures: dict[str, object] = {
+    collection_figures: dict[str, object] = {
         "from_date": opening.isoformat(),
         "to_date": collection_end.isoformat(),
     }
-    figures["basis"] = "derived allocation; snapshot entities hold aggregates only"
-    figures.update(opening_buckets_cents=opening_totals, closing_buckets_cents=closing_totals)
-    figures.update(opening_total_cents=sum(opening_totals.values()), matrix=matrix)
-    figures.update(closing_total_cents=sum(closing_totals.values()), roll_rates=roll_rates)
-    figures.update(new_overdue_invoices=sum(c["invoices"] for c in new_overdue))
-    figures.update(new_overdue_cents=sum(c["to_cents"] for c in new_overdue))
-    figures.update(collected_payments=paid_count, collected_cents=collected)
-    figures.update(credits_issued=credit_count, credits_issued_cents=credited)
-    return period_report(period, **figures)
+    collection_figures["basis"] = "derived allocation; snapshot entities hold aggregates only"
+    collection_figures.update(
+        opening_buckets_cents=opening_totals, closing_buckets_cents=closing_totals
+    )
+    collection_figures.update(opening_total_cents=sum(opening_totals.values()), matrix=matrix)
+    collection_figures.update(
+        closing_total_cents=sum(closing_totals.values()), roll_rates=roll_rates
+    )
+    collection_figures.update(new_overdue_invoices=sum(c["invoices"] for c in new_overdue))
+    collection_figures.update(new_overdue_cents=sum(c["to_cents"] for c in new_overdue))
+    collection_figures.update(collected_payments=paid_count, collected_cents=collected)
+    collection_figures.update(credits_issued=credit_count, credits_issued_cents=credited)
+    return period_report(period, **collection_figures)
 
 
 def _notice_row(
@@ -282,16 +286,16 @@ def dunning_effectiveness_report(store: Store, period: str) -> dict[str, object]
     dso["dso_days"] = outstanding_cents * days // invoiced_cents if invoiced_cents else None
     dso.update(outstanding_without_period_invoicing_customers=len(unfinanced))
     dso.update(outstanding_without_period_invoicing_cents=sum(unfinanced.values()))
-    figures: dict[str, object] = {"basis": "derivations stated in module docstring"}
-    figures["notices_by_level"] = [
+    collection_figures: dict[str, object] = {"basis": "derivations stated in module docstring"}
+    collection_figures["notices_by_level"] = [
         _notice_row(level, by_level.get(str(level), []), settled) for level in (1, 2, 3, 4)
     ]
-    figures["promises"] = _promise_section(
+    collection_figures["promises"] = _promise_section(
         period_rows(store, "payment_promise", "promised_on", period), settled
     )
-    figures["plan_adherence"] = _plan_section(store, period)
+    collection_figures["plan_adherence"] = _plan_section(store, period)
     write_offs = period_rows(store, "bad_debt_write_off", "proposed_on", period)
-    figures.update(
+    collection_figures.update(
         write_offs=_write_off_section(write_offs, payments), credit_holds=credit_holds, dso=dso
     )
-    return period_report(period, **figures)
+    return period_report(period, **collection_figures)
