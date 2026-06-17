@@ -21,6 +21,7 @@ from creamline.domain_milk_payment_reports import (
     supplier_payment_history,
     unpaid_runs,
 )
+from creamline.domain_supplier_integrity import supplier_integrity_report
 from creamline.domain_supplier_reports import supplier_statement_report
 from creamline.domain_supplier_statements import price_schedule_report
 from creamline.domain_suppliers import (
@@ -152,4 +153,11 @@ suppliers.period(
     "supplier-statements",
     "statements reconciled to payment lines, levies, and forecasts",
     supplier_statement_report,
+)
+
+
+suppliers.period(
+    "supplier-integrity",
+    "contracts, schedules, slots, renewals, and payment agreed",
+    supplier_integrity_report,
 )
