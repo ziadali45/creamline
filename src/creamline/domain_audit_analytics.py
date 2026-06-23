@@ -58,11 +58,11 @@ def _entries(store: Store) -> list[Record]:
 
 def _cells(rows: list[Record], field: str, limit: int | None = None) -> list[dict[str, object]]:
     counts = count_by(rows, field)
-    cells: list[dict[str, object]] = [
+    audit_cells: list[dict[str, object]] = [
         {field: value, "entries": count, "share_bp": ratio_bp_or_none(count, len(rows))}
         for value, count in counts.items()
     ]
-    ranked = ranked_by(cells, "entries")
+    ranked = ranked_by(audit_cells, "entries")
     return ranked[:limit] if limit else ranked
 
 
@@ -91,7 +91,7 @@ def _daily(rows: list[Record], period: str) -> dict[str, object]:
 
 
 def _actor_cells(rows: list[Record], actors: dict[str, Record]) -> list[dict[str, object]]:
-    cells: list[dict[str, object]] = [
+    audit_cells: list[dict[str, object]] = [
         {
             "actor": actor,
             "entries": len(held),
@@ -105,12 +105,12 @@ def _actor_cells(rows: list[Record], actors: dict[str, Record]) -> list[dict[str
         }
         for actor, held in grouped_by(rows, "actor").items()
     ]
-    return ranked_by(cells, "entries")
+    return ranked_by(audit_cells, "entries")
 
 
 def _record_cells(rows: list[Record]) -> list[dict[str, object]]:
     groups = grouped_by(rows, lambda row: f"{row['entity']}\x1f{row['record_code']}")
-    cells: list[dict[str, object]] = [
+    audit_cells: list[dict[str, object]] = [
         {
             "entity": key.split("\x1f")[0],
             "record_code": key.split("\x1f")[1],
@@ -120,7 +120,7 @@ def _record_cells(rows: list[Record]) -> list[dict[str, object]]:
         }
         for key, held in groups.items()
     ]
-    return ranked_by(cells, "entries")[:5]
+    return ranked_by(audit_cells, "entries")[:5]
 
 
 def _security(rows: list[Record]) -> dict[str, object]:

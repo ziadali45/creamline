@@ -159,7 +159,7 @@ def margin_cells(rows: list[dict[str, object]], field: str, label: str) -> list[
     grouped: dict[str, list[dict[str, object]]] = {}
     for row in rows:
         grouped.setdefault(str(row[field]), []).append(row)
-    cells = [
+    commercial_cells = [
         {
             label: key,
             **margin_totals(group),
@@ -167,4 +167,6 @@ def margin_cells(rows: list[dict[str, object]], field: str, label: str) -> list[
         }
         for key, group in grouped.items()
     ]
-    return sorted(cells, key=lambda cell: (-int(str(cell["revenue_cents"])), str(cell[label])))
+    return sorted(
+        commercial_cells, key=lambda cell: (-int(str(cell["revenue_cents"])), str(cell[label]))
+    )

@@ -60,7 +60,7 @@ def _cells(
     """Volume cells by key with share of the cohort total, largest first."""
     totals, counts = sum_by(rows, key, value), count_by(rows, key)
     whole = sum(totals.values())
-    cells: list[dict[str, object]] = [
+    dairy_cells: list[dict[str, object]] = [
         {
             "key": name,
             "rows": counts[name],
@@ -69,7 +69,7 @@ def _cells(
         }
         for name, amount in totals.items()
     ]
-    return sorted(cells, key=lambda cell: (-int(str(cell["volume"])), str(cell["key"])))
+    return sorted(dairy_cells, key=lambda cell: (-int(str(cell["volume"])), str(cell["key"])))
 
 
 def _drawdown(
