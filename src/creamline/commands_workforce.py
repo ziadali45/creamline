@@ -15,6 +15,7 @@ from creamline.domain_training_reports import (
 from creamline.domain_workforce import training_expiring, training_matrix, workforce_summary
 from creamline.domain_workforce_analytics import competency_coverage_report
 from creamline.domain_workforce_depth import competency_coverage, overtime_report
+from creamline.domain_workforce_integrity import workforce_integrity_report
 from creamline.domain_workforce_reports import swap_register, timesheet_report
 
 workforce = area_commands("workforce")
@@ -54,6 +55,11 @@ workforce.on(
     "competency-analytics",
     "role cover, single points of failure, expiry and training pace",
     competency_coverage_report,
+)
+workforce.period(
+    "workforce-integrity",
+    "hours, absence, overtime, and training agreed",
+    workforce_integrity_report,
 )
 workforce.period(
     "labour-analytics",
