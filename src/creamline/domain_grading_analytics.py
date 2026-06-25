@@ -55,17 +55,17 @@ def _style_cells(rows: list[Record], wheels: dict[str, Record]) -> dict[str, dic
         wheel = wheels.get(str(row["wheel"]))
         return str(wheel["style"]) if wheel and wheel["style"] else "unstated"
 
-    cells: dict[str, dict[str, object]] = {}
+    grading_cells: dict[str, dict[str, object]] = {}
     for style, group in sorted(grouped_by(rows, style_of).items()):
         grades = count_by(group, "grade")
         top = grades.get("premium", 0) + grades.get("first", 0)
-        cells[style] = {
+        grading_cells[style] = {
             "assessments": len(group),
             "mean_score_sum": sum(_score_sum(row) for row in group) // len(group),
             "premium_or_first_bp": ratio_bp(top, len(group)),
             "reject_bp": ratio_bp_or_none(grades.get("reject", 0), len(group)),
         }
-    return cells
+    return grading_cells
 
 
 def _scores(rows: list[Record], wheels: dict[str, Record]) -> dict[str, object]:

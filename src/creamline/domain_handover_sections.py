@@ -31,12 +31,12 @@ def party_cells(cohort: list[Record]) -> dict[str, object]:
     parties = sorted(
         {str(row["from_party"]) for row in cohort} | {str(row["to_party"]) for row in cohort}
     )
-    cells: dict[str, dict[str, object]] = {}
+    handover_cells: dict[str, dict[str, object]] = {}
     for party in parties:
         giving = [row for row in cohort if str(row["from_party"]) == party]
         receiving = [row for row in cohort if str(row["to_party"]) == party]
         touched = giving + receiving
-        cells[party] = {
+        handover_cells[party] = {
             "giving": len(giving),
             "receiving": len(receiving),
             "warm_touched": sum(
@@ -49,9 +49,9 @@ def party_cells(cohort: list[Record]) -> dict[str, object]:
                 else None
             ),
         }
-    sinks = sorted(party for party, cell in cells.items() if cell["giving"] == 0)
-    sources = sorted(party for party, cell in cells.items() if cell["receiving"] == 0)
-    return {"by_party": cells, "sink_parties": sinks, "source_parties": sources}
+    sinks = sorted(party for party, cell in handover_cells.items() if cell["giving"] == 0)
+    sources = sorted(party for party, cell in handover_cells.items() if cell["receiving"] == 0)
+    return {"by_party": handover_cells, "sink_parties": sinks, "source_parties": sources}
 
 
 def chain_cells(handovers: list[Record], cohort: list[Record]) -> dict[str, object]:

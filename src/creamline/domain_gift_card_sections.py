@@ -95,16 +95,16 @@ def denomination_cells(
         [row for row in live if closing.get(str(row["code"]), 0) > 0],
         lambda row: band_of(int_field(row, "initial_cents")),
     )
-    cells: dict[str, object] = {}
+    gift_cells: dict[str, object] = {}
     for _limit, label in BANDS:
         rows = by_band.get(label, [])
         standing = held.get(label, [])
-        cells[label] = {
+        gift_cells[label] = {
             **_share_cell(rows, "initial_cents", issued_cents, "cards", "issued_cents"),
             "outstanding_cards": len(standing),
             "outstanding_cents": sum(closing[str(row["code"])] for row in standing),
         }
-    return cells
+    return gift_cells
 
 
 def purchaser_cells(issued: list[Record]) -> dict[str, object]:

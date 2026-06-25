@@ -144,7 +144,7 @@ def market_analytics_report(store: Store, period: str) -> dict[str, object]:
         * int_field(stall, "pitch_fee_cents")
         for stall in stalls.values()
     )
-    figures: dict[str, object] = {
+    market_figures: dict[str, object] = {
         "lines": len(sales),
         "void_lines": len(dated) - len(sales),
         "units": units,
@@ -211,4 +211,4 @@ def market_analytics_report(store: Store, period: str) -> dict[str, object]:
         "revenue_change_cents": revenue - previous_revenue,
         "units_change": units - total_of(previous, "units"),
     }
-    return analytics_report(period, _MARKET_BASIS, sales=figures, gaps=_MARKET_GAPS)
+    return analytics_report(period, _MARKET_BASIS, sales=market_figures, gaps=_MARKET_GAPS)

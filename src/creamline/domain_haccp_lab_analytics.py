@@ -111,7 +111,7 @@ def _check_figures(store: Store, period: str, haccp_lab_end: date) -> dict[str, 
     pass_bp = share_of(passed, done)
     due_days = sorted({str(row["due_on"]) for row in cohort})
     gaps = [(date.fromisoformat(b) - date.fromisoformat(a)).days for a, b in pairwise(due_days)]
-    figures: dict[str, object] = {
+    haccp_figures: dict[str, object] = {
         "count": len(cohort), "by_status": sorted_counts(cohort, "status"),
         "by_area": sorted_counts(cohort, "area"),
         "by_result": sorted_counts(cohort, "result"),
@@ -157,7 +157,7 @@ def _check_figures(store: Store, period: str, haccp_lab_end: date) -> dict[str, 
         "previous_count": len(previous), "previous_pass_bp": previous_pass,
         "pass_bp_delta_bp": delta_or_none(pass_bp, previous_pass),
     }  # fmt: skip
-    return figures
+    return haccp_figures
 
 
 def _source_cell(group: list[Record], results: dict[str, list[Record]]) -> dict[str, object]:
@@ -226,7 +226,7 @@ def _lab_figures(store: Store, period: str) -> dict[str, object]:
         ),
     )
     with_results = [s for s in live if _live_results(by_sample, s)]
-    figures: dict[str, object] = {
+    haccp_figures: dict[str, object] = {
         "samples": len(live), "void_samples": len(dated) - len(live),
         "by_status": sorted_counts(live, "status"),
         "by_source_type": sorted_counts(live, "source_type"),
@@ -281,7 +281,7 @@ def _lab_figures(store: Store, period: str) -> dict[str, object]:
         "previous_failure_bp": previous_failure,
         "failure_bp_delta_bp": delta_or_none(failure_bp, previous_failure),
     }  # fmt: skip
-    return figures
+    return haccp_figures
 
 
 def haccp_lab_report(store: Store, period: str) -> dict[str, object]:
