@@ -4,6 +4,7 @@ from creamline.commands import Context, read_command
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_lab_analytics import lab_nonconformance_report
+from creamline.domain_lab_integrity import lab_integrity_report
 from creamline.domain_quality import attribute_averages, medal_table, quality_summary
 from creamline.domain_quality_analytics import quality_outcomes_report
 from creamline.domain_quality_depth import (
@@ -50,4 +51,9 @@ quality.period(
 )
 quality.period(
     "outcomes", "complaint, custody, proof, panel and medal cohorts", quality_outcomes_report
+)
+quality.period(
+    "lab-integrity",
+    "samples, bench, instruments, calibration and retained agreement",
+    lab_integrity_report,
 )
