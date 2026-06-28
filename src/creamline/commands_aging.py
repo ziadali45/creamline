@@ -15,6 +15,7 @@ from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_affinage import cave_excursions, defect_register, wheel_weight_curve
 from creamline.domain_affinage_forecast import affinage_forecast_report
+from creamline.domain_affinage_integrity import affinage_integrity_report
 from creamline.domain_affinage_panels import (
     cave_health_report,
     panel_report,
@@ -116,4 +117,10 @@ aging.period(
     "affinage-task-analytics",
     "task completion, lateness, recurrence cover and drift for a period",
     affinage_task_analytics_report,
+)
+
+aging.period(
+    "affinage-integrity",
+    "wheels, care cadence, defects, weighings, reservations and caves",
+    affinage_integrity_report,
 )
