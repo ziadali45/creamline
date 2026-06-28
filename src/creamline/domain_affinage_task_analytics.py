@@ -118,11 +118,11 @@ def _type_cells(rows: list[Record]) -> dict[str, object]:
             "wheels": distinct_of(group, "wheel"),
         }
 
-    counts = {name: len(group) for name, group in by_type.items()}
+    affinage_counts = {name: len(group) for name, group in by_type.items()}
     return {
         "cells": cells_of(by_type, cell),
         "types_not_seen": [name for name in _TASK_TYPES if name not in by_type],
-        "busiest_type": top_of(counts, len(rows), "due"),
+        "busiest_type": top_of(affinage_counts, len(rows), "due"),
     }
 
 
@@ -153,13 +153,13 @@ def _wheel_figures(rows: list[Record], wheels: dict[str, Record]) -> dict[str, o
                 "completion_bp": share_of(done, group),
                 "wheels": distinct_of(group, "wheel")}  # fmt: skip
 
-    counts = {name: len(group) for name, group in by_wheel.items()}
+    affinage_counts = {name: len(group) for name, group in by_wheel.items()}
     live = [code for code, wheel in wheels.items() if wheel["status"] in ("aging", "ready")]
     return {
         "wheels_with_tasks": len(by_wheel),
         "cells": cells_of(by_wheel, wheel_cell),
-        "repeat_wheels": repeat_names(counts),
-        "busiest_wheel": top_of(counts, len(rows), "due"),
+        "repeat_wheels": repeat_names(affinage_counts),
+        "busiest_wheel": top_of(affinage_counts, len(rows), "due"),
         "by_style": cells_of(joined("style"), group_cell),
         "by_room": cells_of(joined("room"), group_cell),
         "terminal_wheel_tasks": sorted_codes(

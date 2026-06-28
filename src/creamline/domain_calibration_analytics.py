@@ -80,12 +80,12 @@ def _provider_figures(rows: list[Record]) -> dict[str, object]:
                 "equipment": distinct_of(group, "equipment"),
                 "share_bp": share_of(group, rows)}  # fmt: skip
 
-    counts = {name: len(group) for name, group in by_provider.items()}
+    calibration_counts = {name: len(group) for name, group in by_provider.items()}
     return {"providers": len(by_provider), "cells": cells_of(by_provider, cell),
-            "repeat_providers": repeat_names(counts),
-            "top_provider": top_of(counts, len(rows), "records"),
-            "unstated_records": counts.get("unstated", 0),
-            "unstated_share_bp": ratio_bp_or_none(counts.get("unstated", 0), len(rows)),
+            "repeat_providers": repeat_names(calibration_counts),
+            "top_provider": top_of(calibration_counts, len(rows), "records"),
+            "unstated_records": calibration_counts.get("unstated", 0),
+            "unstated_share_bp": ratio_bp_or_none(calibration_counts.get("unstated", 0), len(rows)),
             }  # fmt: skip
 
 
@@ -205,7 +205,7 @@ def _coverage(store: Store, history: dict[str, list[Record]], end: date) -> dict
         return {"equipment": len(group), **tally,
                 "cover_bp": ratio_bp_or_none(tally["covered"], len(group))}  # fmt: skip
 
-    buckets = {"within_30": sum(1 for d, _, _ in due_left if d <= 30),
+    calibration_buckets = {"within_30": sum(1 for d, _, _ in due_left if d <= 30),
                "days_31_90": sum(1 for d, _, _ in due_left if 30 < d <= 90),
                "days_91_180": sum(1 for d, _, _ in due_left if 90 < d <= 180),
                "over_180": sum(1 for d, _, _ in due_left if d > 180)}  # fmt: skip
@@ -218,7 +218,7 @@ def _coverage(store: Store, history: dict[str, list[Record]], end: date) -> dict
             "cover_bp": ratio_bp_or_none(covered, len(register)),
             "expired_register": sorted(expired, key=lambda r: str(r["equipment"])),
             "failed_register": sorted(failed, key=lambda r: str(r["equipment"])),
-            "due_buckets": buckets,
+            "due_buckets": calibration_buckets,
             "soonest_due": ({"equipment": soonest[1], "due_on": soonest[2],
                              "days_left": soonest[0]} if soonest else None),
             "by_kind": cells_of(kinds, kind_cell)}  # fmt: skip

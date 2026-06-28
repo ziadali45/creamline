@@ -152,18 +152,18 @@ def _pending(all_rows: list[Record], end: date) -> dict[str, object]:
         if row["status"] == "recorded" and (date_of(row["incurred_on"]) or end) <= end
     ]
     ages = [(end - (date_of(row["incurred_on"]) or end)).days for row in pending]
-    buckets = {label: 0 for _, label in _AGE_BUCKETS}
-    buckets["over_90_days"] = 0
-    bucket_cents = dict.fromkeys(buckets, 0)
+    expense_buckets = {label: 0 for _, label in _AGE_BUCKETS}
+    expense_buckets["over_90_days"] = 0
+    bucket_cents = dict.fromkeys(expense_buckets, 0)
     for row, age in zip(pending, ages, strict=True):
         label = next((name for limit, name in _AGE_BUCKETS if age <= limit), "over_90_days")
-        buckets[label] += 1
+        expense_buckets[label] += 1
         bucket_cents[label] += _amount(row)
     oldest = sorted(pending, key=lambda row: str(row["incurred_on"]))[:5]
     return {
         "pending_at_period_end": len(pending),
         "pending_cents": total_of(pending, "amount_cents"),
-        "age_buckets": buckets,
+        "age_buckets": expense_buckets,
         "age_bucket_cents": bucket_cents,
         "oldest_pending": [
             {

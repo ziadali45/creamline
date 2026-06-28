@@ -64,12 +64,12 @@ def failure_modes(recipe: Record, run: Record) -> list[str]:
 
 def reuse_cell(group: list[Record]) -> dict[str, int]:
     """Recovered/reused/discharged accounting for rinse-reuse rows."""
-    totals = {
+    cip_totals = {
         field: sum(int(row[field] or 0) for row in group)
         for field in ("recovered_ml", "reused_ml", "discharged_ml")
     }
-    unaccounted = totals["recovered_ml"] - totals["reused_ml"] - totals["discharged_ml"]
-    return {"records": len(group), **totals, "unaccounted_ml": unaccounted}
+    unaccounted = cip_totals["recovered_ml"] - cip_totals["reused_ml"] - cip_totals["discharged_ml"]
+    return {"records": len(group), **cip_totals, "unaccounted_ml": unaccounted}
 
 
 def validation_report(store: Store, period: str) -> dict[str, object]:

@@ -145,15 +145,17 @@ def gift_card_ageing(store: Store, today: date) -> dict[str, object]:
     ]
     grouped = grouped_by(cards, lambda card: _expiry_bucket(card, today))
     keys = ("expired", "within_30d", "within_90d", "later", "no_expiry")
-    buckets = {key: sum(int(c["balance_cents"] or 0) for c in grouped.get(key, [])) for key in keys}
-    counts = {key: len(grouped.get(key, [])) for key in keys}
-    sold, liability = store.all_records("gift_card"), sum(buckets.values())
+    retail_buckets = {
+        key: sum(int(c["balance_cents"] or 0) for c in grouped.get(key, [])) for key in keys
+    }
+    retail_counts = {key: len(grouped.get(key, [])) for key in keys}
+    sold, liability = store.all_records("gift_card"), sum(retail_buckets.values())
     gift_card_ageing_figures: dict[str, object] = {
         "active_cards_with_balance": len(cards),
         "liability_cents": liability,
-        "liability_by_expiry_cents": buckets,
-        "cards_by_expiry": counts,
-        "breakage_cents": buckets["expired"],
+        "liability_by_expiry_cents": retail_buckets,
+        "cards_by_expiry": retail_counts,
+        "breakage_cents": retail_buckets["expired"],
         "redeemed_cards": count_where(sold, "status", "redeemed"),
         "average_balance_cents": (liability // len(cards) if cards else 0),
     }

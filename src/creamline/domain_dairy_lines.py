@@ -201,7 +201,7 @@ def _skim_validate(store: Store, values: Record) -> None:
 def separation_report(store: Store, period: str) -> dict[str, object]:
     """Separator totals for one month with fat-weighted recovery."""
     runs = period_rows(store, "separator_run", "run_on", period, only_statuses=("recorded",))
-    totals = {
+    dairy_totals = {
         name: sum(int(row[name] or 0) for row in runs)
         for name in ("input_ml", "cream_ml", "skim_ml", "sludge_ml")
     }
@@ -220,13 +220,13 @@ def separation_report(store: Store, period: str) -> dict[str, object]:
     return {
         "period": period,
         "runs": len(runs),
-        **totals,
-        "cream_share_bp": ratio_bp(totals["cream_ml"], totals["input_ml"])
-        if totals["input_ml"]
+        **dairy_totals,
+        "cream_share_bp": ratio_bp(dairy_totals["cream_ml"], dairy_totals["input_ml"])
+        if dairy_totals["input_ml"]
         else None,
         "fat_recovery_bp": ratio_bp(cream_fat, input_fat) if input_fat else None,
         "skim_by_disposition_ml": by_disposition,
-        "skim_undispatched_ml": totals["skim_ml"] - sum(by_disposition.values()),
+        "skim_undispatched_ml": dairy_totals["skim_ml"] - sum(by_disposition.values()),
     }
 
 
@@ -246,14 +246,14 @@ def _packing_totals(
 
 def _remainder_rows(
     parents: list[Record],
-    totals: dict[str, tuple[int, int]],
+    dairy_totals: dict[str, tuple[int, int]],
     keys: tuple[str, str, str, str, str],
 ) -> list[dict[str, object]]:
     """Remainder rows for open parents; the key names are the shape."""
     code_key, held_key, drawn_key, waste_key, remaining_key = keys
     rows: list[dict[str, object]] = []
     for parent in parents:
-        drawn, waste = totals.get(str(parent["code"]), (0, 0))
+        drawn, waste = dairy_totals.get(str(parent["code"]), (0, 0))
         held = int(parent[held_key] or 0)
         rows.append(
             {

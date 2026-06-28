@@ -44,13 +44,13 @@ def receivables(store: Store, today: date) -> dict[str, object]:
     open_invoices = [i for i in store.all_records("invoice") if i["status"] in OPEN_INVOICE_STATES]
     owed = (_receivable_row(invoice, today) for invoice in open_invoices)
     rows = sorted((row for row in owed if row is not None), key=lambda row: str(row["due_on"]))
-    buckets = {
+    receivables_buckets = {
         name: sum(int(str(r["outstanding_cents"])) for r in rows if r["bucket"] == name)
         for name in ("current", "1_30_days", "31_60_days", "over_60_days")
     }
     ageing_figures: dict[str, object] = {
-        "buckets_cents": buckets,
-        "total_outstanding_cents": sum(buckets.values()),
+        "buckets_cents": receivables_buckets,
+        "total_outstanding_cents": sum(receivables_buckets.values()),
         "invoices": rows,
     }
     return as_of_report(today, **ageing_figures)

@@ -91,18 +91,18 @@ def _lag(rows: list[Record], loads: dict[str, Record], field: str) -> dict[str, 
 def _daily(loads: list[Record], intake_start: date, intake_end: date) -> dict[str, object]:
     by_day = grouped_by(loads, "received_on")
     days = [intake_start + timedelta(days=n) for n in range((intake_end - intake_start).days + 1)]
-    counts = {d: len(by_day.get(d.isoformat(), [])) for d in days}
+    intake_counts = {d: len(by_day.get(d.isoformat(), [])) for d in days}
     volumes = {d: load_volume_ml(by_day.get(d.isoformat(), [])) for d in days}
-    busiest = max(days, key=lambda d: (counts[d], volumes[d]))
+    busiest = max(days, key=lambda d: (intake_counts[d], volumes[d]))
     total, weekend = load_volume_ml(loads), sum(v for d, v in volumes.items() if d.weekday() >= 5)
     by_weekday = grouped_by(loads, lambda r: WEEKDAYS[_day(r).weekday()])
     return {
         "calendar_days": len(days),
-        "active_days": sum(1 for d in days if counts[d]),
-        "loads_per_day": distribution(counts.values()),
+        "active_days": sum(1 for d in days if intake_counts[d]),
+        "loads_per_day": distribution(intake_counts.values()),
         "volume_ml_per_day": distribution(volumes.values()),
         "busiest_day": busiest.isoformat(),
-        "busiest_day_loads": counts[busiest],
+        "busiest_day_loads": intake_counts[busiest],
         "busiest_day_volume_ml": volumes[busiest],
         "weekend_volume_ml": weekend,
         "weekend_volume_share_bp": ratio_bp_or_none(weekend, total),

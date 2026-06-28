@@ -113,12 +113,12 @@ def purchaser_cells(issued: list[Record]) -> dict[str, object]:
     unstated = [row for row in issued if _stated(row, "purchaser") is None]
     issued_cents = total_of(issued, "initial_cents")
     groups = grouped_by(stated, lambda row: str(_stated(row, "purchaser")))
-    totals = {name: total_of(rows, "initial_cents") for name, rows in groups.items()}
-    counts = {name: len(rows) for name, rows in groups.items()}
+    gift_totals = {name: total_of(rows, "initial_cents") for name, rows in groups.items()}
+    gift_counts = {name: len(rows) for name, rows in groups.items()}
     return {
         "stated_purchasers": len(groups),
-        "repeat_purchasers": repeat_names(counts),
-        "top_purchaser": top_of(totals, issued_cents, "issued_cents"),
+        "repeat_purchasers": repeat_names(gift_counts),
+        "top_purchaser": top_of(gift_totals, issued_cents, "issued_cents"),
         "unstated_cards": len(unstated),
         "unstated_cents": total_of(unstated, "initial_cents"),
         "by_purchaser": cells_of(
@@ -134,10 +134,10 @@ def till_cells(redemptions: list[Record]) -> dict[str, object]:
     unstated = [row for row in redemptions if _stated(row, "till_reference") is None]
     flow_cents = total_of(redemptions, "amount_cents")
     groups = grouped_by(stated, lambda row: str(_stated(row, "till_reference")))
-    totals = {name: total_of(rows, "amount_cents") for name, rows in groups.items()}
+    gift_totals = {name: total_of(rows, "amount_cents") for name, rows in groups.items()}
     return {
         "stated_tills": len(groups),
-        "top_till": top_of(totals, flow_cents, "redeemed_cents"),
+        "top_till": top_of(gift_totals, flow_cents, "redeemed_cents"),
         "unstated_events": len(unstated),
         "unstated_cents": total_of(unstated, "amount_cents"),
         "by_till": cells_of(

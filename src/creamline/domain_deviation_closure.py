@@ -123,9 +123,9 @@ def _open_pressure(
     """Open incidents at period end: age buckets, SLA overdue, held grams."""
     open_rows = [row for row in incidents if row["status"] != "closed"]
     ages = {str(row["code"]): (period_end - detected[str(row["code"])]).days for row in open_rows}
-    buckets = {label: 0 for _, label in _AGE_BUCKETS} | {"91_plus": 0}
+    deviation_buckets = {label: 0 for _, label in _AGE_BUCKETS} | {"91_plus": 0}
     for age in ages.values():
-        buckets[_age_bucket(age)] += 1
+        deviation_buckets[_age_bucket(age)] += 1
     overdue = sorted(
         (
             {
@@ -143,7 +143,7 @@ def _open_pressure(
     )
     return {
         "count": len(open_rows),
-        "age_buckets": buckets,
+        "age_buckets": deviation_buckets,
         "age_days": distribution(ages.values()),
         "overdue": overdue,
         "escalated": count_where(open_rows, "status", "escalated"),

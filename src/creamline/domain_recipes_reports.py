@@ -179,14 +179,14 @@ def change_register(store: Store, today: date) -> dict[str, object]:
         if row["status"] in ("submitted", "approved")
     ]
     pending.sort(key=lambda row: (str(row["requested_on"]), str(row["code"])))
-    counts = {
+    recipes_counts = {
         status: sum(1 for row in requests if row["status"] == status)
         for status in ("submitted", "approved", "declined", "implemented")
     }
     return {
         "as_of": today.isoformat(),
         "pending": pending,
-        **counts,
+        **recipes_counts,
         "high_risk_pending": count_where(pending, "risk", "high"),
         "blocked_on_trial": sum(1 for row in pending if row["needs_trial"]),
         "oldest_age_days": max((int(str(row["age_days"])) for row in pending), default=0),

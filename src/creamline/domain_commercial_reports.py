@@ -86,21 +86,23 @@ def price_change_register(store: Store, today: date) -> dict[str, object]:
     ]
     pending.sort(key=lambda row: (str(row["effective_from"]), str(row["code"])))
     tallied = count_by(requests, "status")
-    counts = {
+    commercial_counts = {
         status: tallied.get(status, 0)
         for status in ("submitted", "approved", "applied", "declined")
     }
     return {
         "as_of": today.isoformat(),
         "pending": pending,
-        **counts,
+        **commercial_counts,
         "overdue_to_apply": sum(1 for row in pending if row["overdue_to_apply"]),
         "increases_pending": sum(1 for row in pending if int(str(row["change_cents"])) > 0),
         "decreases_pending": sum(1 for row in pending if int(str(row["change_cents"])) < 0),
     }
 
 
-def _target_row(row: Record, invoiced: dict[str, int], counts: dict[str, int]) -> dict[str, object]:
+def _target_row(
+    row: Record, invoiced: dict[str, int], commercial_counts: dict[str, int]
+) -> dict[str, object]:
     channel = str(row["channel"])
     goal = int(row["target_cents"] or 0)
     actual = invoiced.get(channel, 0)
@@ -108,7 +110,7 @@ def _target_row(row: Record, invoiced: dict[str, int], counts: dict[str, int]) -
         **pick(row, "code", "channel", "target_units"),
         "target_cents": goal,
         "invoiced_cents": actual,
-        "invoices": counts.get(channel, 0),
+        "invoices": commercial_counts.get(channel, 0),
         "attainment_bp": ratio_bp(actual, goal) if goal else 0,
         "remaining_cents": max(goal - actual, 0),
         "met": actual >= goal,
