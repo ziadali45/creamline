@@ -12,7 +12,7 @@ def driver_cells(
 ) -> dict[str, object]:
     """Promise and carriage stated per driver across the period."""
     run_driver = {str(run["code"]): str(run["driver"]) for run in runs}
-    cells: dict[str, object] = {}
+    route_cells: dict[str, object] = {}
     for driver, group in sorted(grouped_by(runs, "driver").items()):
         driver_stops = [s for s in stops if run_driver.get(str(s["delivery_run"])) == driver]
         driver_shipments = [
@@ -20,7 +20,7 @@ def driver_cells(
         ]
         driver_planned = total_of(driver_stops, "planned_units")
         driver_delivered = total_of(driver_stops, "delivered_units")
-        cells[driver] = {
+        route_cells[driver] = {
             "runs": len(group),
             "vehicles": len({str(run["vehicle"]) for run in group}),
             "stops": len(driver_stops),
@@ -35,7 +35,7 @@ def driver_cells(
                 and int_field(run, "return_temperature_mdeg") > 8000
             ),
         }
-    return cells
+    return route_cells
 
 
 def vehicle_cells(
@@ -47,7 +47,7 @@ def vehicle_cells(
 ) -> dict[str, object]:
     """Load against capacity stated per vehicle across the period."""
     run_vehicle = {str(run["code"]): str(run["vehicle"]) for run in runs}
-    cells: dict[str, object] = {}
+    route_cells: dict[str, object] = {}
     for vehicle_code, group in sorted(grouped_by(runs, "vehicle").items()):
         vehicle_stops = [
             s for s in stops if run_vehicle.get(str(s["delivery_run"])) == vehicle_code
@@ -63,7 +63,7 @@ def vehicle_cells(
         vehicle_capacity = int_field(vehicles.get(vehicle_code, {}), "capacity_grams")
         vehicle_planned = total_of(vehicle_stops, "planned_units")
         vehicle_delivered = total_of(vehicle_stops, "delivered_units")
-        cells[vehicle_code] = {
+        route_cells[vehicle_code] = {
             "runs": len(group),
             "drivers": len({str(run["driver"]) for run in group}),
             "capacity_grams": vehicle_capacity,
@@ -74,7 +74,7 @@ def vehicle_cells(
             "fill_bp": ratio_bp_or_none(vehicle_delivered, vehicle_planned),
             "grams_per_run": per_of(vehicle_grams, len(group)),
         }
-    return cells
+    return route_cells
 
 
 def route_name_cells(
@@ -82,7 +82,7 @@ def route_name_cells(
 ) -> dict[str, object]:
     """Promise, fill, and credit stated per named route."""
     run_route = {str(run["code"]): str(run["route_name"] or "unnamed") for run in runs}
-    cells: dict[str, object] = {}
+    route_cells: dict[str, object] = {}
     for route_name in sorted(set(run_route.values())):
         route_runs = [run for run in runs if run_route[str(run["code"])] == route_name]
         route_stops = [s for s in stops if run_route.get(str(s["delivery_run"])) == route_name]
@@ -91,7 +91,7 @@ def route_name_cells(
         ]
         route_planned = total_of(route_stops, "planned_units")
         route_delivered = total_of(route_stops, "delivered_units")
-        cells[route_name] = {
+        route_cells[route_name] = {
             "runs": len(route_runs),
             "drivers": len({str(run["driver"]) for run in route_runs}),
             "vehicles": len({str(run["vehicle"]) for run in route_runs}),
@@ -103,4 +103,4 @@ def route_name_cells(
             "exceptions": len(route_exceptions),
             "exception_credit_cents": total_of(route_exceptions, "credit_cents"),
         }
-    return cells
+    return route_cells

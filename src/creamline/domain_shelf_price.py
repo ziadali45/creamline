@@ -83,14 +83,14 @@ def _product_cells(
     transfers_by_product = grouped_by(transfers, "product_name")
     sales_by_product = grouped_by(sales, "product_name")
     products = sorted(set(label_price) | set(transfers_by_product) | set(sales_by_product))
-    cells: dict[str, object] = {}
+    shelf_cells: dict[str, object] = {}
     for product in products:
         product_sales = sales_by_product.get(product, [])
         product_units = total_of(product_sales, "units")
         product_value = sum(
             int_field(row, "units") * int_field(row, "unit_price_cents") for row in product_sales
         )
-        cells[product] = {
+        shelf_cells[product] = {
             "label_price_cents": label_price.get(product),
             "units_transferred": total_of(transfers_by_product.get(product, []), "units"),
             "sales_units": product_units,
@@ -102,7 +102,7 @@ def _product_cells(
                 else None
             ),
         }
-    return cells
+    return shelf_cells
 
 
 def shelf_price_report(store: Store, period: str) -> dict[str, object]:

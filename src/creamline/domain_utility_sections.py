@@ -11,12 +11,12 @@ from creamline.units import date_of, int_field, per_of
 
 def reading_cells(readings: list[Record]) -> dict[str, object]:
     """Metered quantity and cost stated per utility."""
-    cells: dict[str, object] = {}
+    utility_cells: dict[str, object] = {}
     for utility, group in sorted(grouped_by(readings, "utility").items()):
         utility_quantity = total_of(group, "quantity")
         utility_cost = total_of(group, "cost_cents")
         reading_days = {str(row["reading_on"]) for row in group}
-        cells[utility] = {
+        utility_cells[utility] = {
             "readings": len(group),
             "days_covered": len(reading_days),
             "quantity": utility_quantity,
@@ -28,7 +28,7 @@ def reading_cells(readings: list[Record]) -> dict[str, object]:
                 int_field(row, "cost_cents") for row in group if int_field(row, "quantity") == 0
             ),
         }
-    return cells
+    return utility_cells
 
 
 def contract_cells(contracts: list[Record], utility_end: date) -> dict[str, object]:
@@ -76,13 +76,13 @@ def bill_cells(
         utility = str(row["utility"])
         reading_quantity[utility] = reading_quantity.get(utility, 0) + int_field(row, "quantity")
         reading_cost[utility] = reading_cost.get(utility, 0) + int_field(row, "cost_cents")
-    cells: dict[str, dict[str, object]] = {}
+    utility_cells: dict[str, dict[str, object]] = {}
     for bill in sorted(bills, key=lambda row: str(row["code"])):
         contract = contracts.get(str(bill["contract"]), {})
         utility = str(contract.get("utility") or "unknown")
         billed_units = int_field(bill, "units")
         metered_units = reading_quantity.get(utility, 0)
-        cells[str(bill["code"])] = {
+        utility_cells[str(bill["code"])] = {
             "contract": str(bill["contract"]),
             "utility": utility,
             "status": str(bill["status"]),
@@ -94,7 +94,7 @@ def bill_cells(
             "reading_cost_cents": reading_cost.get(utility, 0),
             "cents_variance": int_field(bill, "billed_cents") - reading_cost.get(utility, 0),
         }
-    return cells
+    return utility_cells
 
 
 def peak_cells(peaks: list[Record], readings: list[Record]) -> dict[str, object]:
@@ -112,10 +112,10 @@ def peak_cells(peaks: list[Record], readings: list[Record]) -> dict[str, object]
             peak_shares.append(int_field(peak, "peak_units") * 10_000 // day_quantity)
         else:
             unmatched.append(str(peak["code"]))
-    cells: dict[str, object] = {}
+    utility_cells: dict[str, object] = {}
     for utility, group in sorted(grouped_by(peaks, "utility").items()):
         highest = max(group, key=lambda row: int_field(row, "peak_units"))
-        cells[utility] = {
+        utility_cells[utility] = {
             "peak_days": len(group),
             "highest_peak_units": int_field(highest, "peak_units"),
             "highest_on": str(highest["occurred_on"]),
@@ -126,7 +126,7 @@ def peak_cells(peaks: list[Record], readings: list[Record]) -> dict[str, object]
         }
     return {
         "peaks": len(peaks),
-        "by_utility": cells,
+        "by_utility": utility_cells,
         "peak_share_of_day_bp": distribution(peak_shares),
         "peaks_without_reading_codes": sorted(unmatched),
         "total_peak_minutes": total_of(peaks, "duration_minutes"),
@@ -135,11 +135,11 @@ def peak_cells(peaks: list[Record], readings: list[Record]) -> dict[str, object]
 
 def refrigerant_cells(events: list[Record]) -> dict[str, object]:
     """Refrigerant service stated per system, repeat leaks named."""
-    cells: dict[str, dict[str, object]] = {}
+    utility_cells: dict[str, dict[str, object]] = {}
     for system, group in sorted(grouped_by(events, "system_name").items()):
         system_added = total_of(group, "added_grams")
         system_recovered = total_of(group, "recovered_grams")
-        cells[system] = {
+        utility_cells[system] = {
             "visits": len(group),
             "gases": sorted({str(row["refrigerant"]) for row in group}),
             "added_grams": system_added,
@@ -151,12 +151,16 @@ def refrigerant_cells(events: list[Record]) -> dict[str, object]:
             ),
             "last_serviced_on": max(str(row["serviced_on"]) for row in group),
         }
-    leak_systems = {system for system, cell in cells.items() if int(str(cell["leaks_found"])) > 0}
-    repeat_leak = {system for system, cell in cells.items() if int(str(cell["leaks_found"])) > 1}
+    leak_systems = {
+        system for system, cell in utility_cells.items() if int(str(cell["leaks_found"])) > 0
+    }
+    repeat_leak = {
+        system for system, cell in utility_cells.items() if int(str(cell["leaks_found"])) > 1
+    }
     return {
         "events": len(events),
-        "systems": len(cells),
-        "by_system": cells,
+        "systems": len(utility_cells),
+        "by_system": utility_cells,
         "added_grams": total_of(events, "added_grams"),
         "recovered_grams": total_of(events, "recovered_grams"),
         "net_grams": total_of(events, "added_grams") - total_of(events, "recovered_grams"),
@@ -200,7 +204,7 @@ def spill_cells(spills: list[Record], utility_end: date) -> dict[str, object]:
 
 def daily_reading_cells(readings: list[Record]) -> dict[str, object]:
     """Metered quantity stated per utility and day, peak day named."""
-    cells: dict[str, object] = {}
+    utility_cells: dict[str, object] = {}
     for utility, group in sorted(grouped_by(readings, "utility").items()):
         by_day: dict[str, int] = {}
         for row in group:
@@ -208,7 +212,7 @@ def daily_reading_cells(readings: list[Record]) -> dict[str, object]:
             by_day[day] = by_day.get(day, 0) + int_field(row, "quantity")
         peak_day, peak_quantity = max(by_day.items(), key=lambda item: item[1])
         quiet_day, quiet_quantity = min(by_day.items(), key=lambda item: item[1])
-        cells[utility] = {
+        utility_cells[utility] = {
             "days": len(by_day),
             "peak_day": peak_day,
             "peak_day_quantity": peak_quantity,
@@ -221,18 +225,18 @@ def daily_reading_cells(readings: list[Record]) -> dict[str, object]:
                 if (parsed := date_of(day)) is not None and parsed.weekday() >= 5
             ),
         }
-    return cells
+    return utility_cells
 
 
 def supplier_cells(
     contracts: list[Record], bills: list[Record], contract_by_code: dict[str, Record]
 ) -> dict[str, object]:
     """Contracts and billed cents stated per supplier."""
-    cells: dict[str, object] = {}
+    utility_cells: dict[str, object] = {}
     for supplier, group in sorted(grouped_by(contracts, "supplier_name").items()):
         supplier_codes = {str(row["code"]) for row in group}
         supplier_bills = [row for row in bills if str(row["contract"]) in supplier_codes]
-        cells[supplier] = {
+        utility_cells[supplier] = {
             "contracts": len(group),
             "utilities": sorted({str(row["utility"]) for row in group}),
             "active_contracts": sum(1 for row in group if row["status"] == "active"),
@@ -250,7 +254,7 @@ def supplier_cells(
         for row in bills
     }
     return {
-        "suppliers": len(cells),
-        "by_supplier": cells,
+        "suppliers": len(utility_cells),
+        "by_supplier": utility_cells,
         "billed_without_contract_suppliers": sorted(billed_suppliers - known_suppliers - {""}),
     }

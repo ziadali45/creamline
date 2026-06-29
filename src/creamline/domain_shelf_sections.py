@@ -234,13 +234,13 @@ def till_side_cells(
 
 def route_transfer_cells(transfers: list[Record]) -> dict[str, object]:
     """Units and outcomes stated per transfer route."""
-    cells: dict[str, object] = {}
+    shelf_cells: dict[str, object] = {}
     routes = grouped_by(transfers, lambda row: f"{row['from_location']}>{row['to_location']}")
     for route, group in sorted(routes.items()):
         route_received = [row for row in group if row["status"] == "received"]
         route_dispatched = [row for row in group if row["status"] == "dispatched"]
         route_cancelled = [row for row in group if row["status"] == "cancelled"]
-        cells[route] = {
+        shelf_cells[route] = {
             "transfers": len(group),
             "products": len({str(row["product_name"]) for row in group}),
             "units": total_of(group, "units"),
@@ -250,18 +250,18 @@ def route_transfer_cells(transfers: list[Record]) -> dict[str, object]:
             "received_bp": ratio_bp_or_none(len(route_received), len(group)),
             "largest_transfer_units": max((int_field(row, "units") for row in group), default=None),
         }
-    return cells
+    return shelf_cells
 
 
 def promotion_product_cells(promotions: list[Record], labels: list[Record]) -> dict[str, object]:
     """Discount depth and effective price stated per promoted product."""
     label_price = active_label_prices(labels)
-    cells: dict[str, object] = {}
+    shelf_cells: dict[str, object] = {}
     product_promos = [row for row in promotions if row.get("product_name")]
     for product, group in sorted(grouped_by(product_promos, "product_name").items()):
         deepest = max(int_field(row, "discount_bp") for row in group)
         shelf_price = label_price.get(product)
-        cells[product] = {
+        shelf_cells[product] = {
             "promotions": len(group),
             "deepest_discount_bp": deepest,
             "label_price_cents": shelf_price,
@@ -271,4 +271,4 @@ def promotion_product_cells(promotions: list[Record], labels: list[Record]) -> d
             "minimum_spend_cents": max(int_field(row, "minimum_spend_cents") for row in group),
             "statuses": count_by(group, "status"),
         }
-    return cells
+    return shelf_cells

@@ -84,11 +84,11 @@ def stop_cells(stops: list[Record]) -> dict[str, object]:
 
 def customer_stop_cells(stops: list[Record]) -> dict[str, object]:
     """Stop fill stated per customer across the period's runs."""
-    cells: dict[str, object] = {}
+    route_cells: dict[str, object] = {}
     for customer, group in sorted(grouped_by(stops, "customer").items()):
         cust_planned = total_of(group, "planned_units")
         cust_delivered = total_of(group, "delivered_units")
-        cells[customer] = {
+        route_cells[customer] = {
             "stops": len(group),
             "runs": len({str(s["delivery_run"]) for s in group}),
             "planned_units": cust_planned,
@@ -97,7 +97,7 @@ def customer_stop_cells(stops: list[Record]) -> dict[str, object]:
             "fill_bp": ratio_bp_or_none(cust_delivered, cust_planned),
             "skipped": sum(1 for s in group if s["status"] == "skipped"),
         }
-    return cells
+    return route_cells
 
 
 def shipment_cells(

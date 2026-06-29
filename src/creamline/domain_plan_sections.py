@@ -141,11 +141,11 @@ def reservation_cells(
 
 def ingredient_cells(requirements: list[Record], plan_end: date) -> dict[str, object]:
     """Ingredient requirements of the period's plans, shortage stated."""
-    cells: dict[str, dict[str, object]] = {}
+    plan_cells: dict[str, dict[str, object]] = {}
     for ingredient, group in sorted(grouped_by(requirements, "ingredient").items()):
         ingredient_required = total_of(group, "required_grams")
         ingredient_available = total_of(group, "available_grams")
-        cells[ingredient] = {
+        plan_cells[ingredient] = {
             "lines": len(group),
             "plans": len({str(row["plan"]) for row in group}),
             "required_grams": ingredient_required,
@@ -171,10 +171,10 @@ def ingredient_cells(requirements: list[Record], plan_end: date) -> dict[str, ob
             max(0, int_field(row, "required_grams") - int_field(row, "available_grams"))
             for row in requirements
         ),
-        "by_ingredient": cells,
+        "by_ingredient": plan_cells,
         "overdue_line_codes": sorted(str(row["code"]) for row in overdue_lines),
         "short_ingredients": sorted(
-            name for name, cell in cells.items() if int(str(cell["shortage_grams"])) > 0
+            name for name, cell in plan_cells.items() if int(str(cell["shortage_grams"])) > 0
         ),
     }
 
@@ -186,11 +186,11 @@ def seasonal_cells(seasonal: list[Record], plans: list[Record]) -> dict[str, obj
     for plan in plans:
         style = str(plan["style"])
         weekly_by_style[style] = weekly_by_style.get(style, 0) + int_field(plan, "target_wheels")
-    cells: dict[str, object] = {}
+    plan_cells: dict[str, object] = {}
     for row in sorted(approved, key=lambda item: str(item["code"])):
         style = str(row["style"])
         seasonal_wheels = int_field(row, "target_wheels")
-        cells[str(row["code"])] = {
+        plan_cells[str(row["code"])] = {
             "season": str(row["season"]),
             "year": int_field(row, "year"),
             "style": style,
@@ -213,7 +213,7 @@ def seasonal_cells(seasonal: list[Record], plans: list[Record]) -> dict[str, obj
         "approved_target_wheels": total_of(approved, "target_wheels"),
         "approved_milk_budget_ml": total_of(approved, "milk_budget_ml"),
         "approved_expected_revenue_cents": total_of(approved, "expected_revenue_cents"),
-        "by_seasonal_plan": cells,
+        "by_seasonal_plan": plan_cells,
         "styles_without_seasonal_plan": sorted(
             {str(plan["style"]) for plan in plans} - {str(row["style"]) for row in approved}
         ),
@@ -227,10 +227,10 @@ def forecast_cells(forecasts: list[Record]) -> dict[str, object]:
         int_field(row, "forecast_units") * int_field(row, "confidence_bp") // 10_000
         for row in published
     )
-    cells: dict[str, object] = {}
+    plan_cells: dict[str, object] = {}
     for style, group in sorted(grouped_by(published, "style").items()):
         style_units = total_of(group, "forecast_units")
-        cells[style] = {
+        plan_cells[style] = {
             "forecasts": len(group),
             "forecast_units": style_units,
             "confidence_bp": distribution(int_field(row, "confidence_bp") for row in group),
@@ -246,7 +246,7 @@ def forecast_cells(forecasts: list[Record]) -> dict[str, object]:
         "published": len(published),
         "forecast_units": total_of(published, "forecast_units"),
         "confidence_weighted_units": weighted_units,
-        "by_style": cells,
+        "by_style": plan_cells,
         "low_confidence_codes": sorted(
             str(row["code"]) for row in published if int_field(row, "confidence_bp") < 5000
         ),

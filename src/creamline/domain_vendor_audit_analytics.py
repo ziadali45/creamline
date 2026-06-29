@@ -106,12 +106,12 @@ def _auditor_cells(rows: list[Record]) -> dict[str, object]:
             "vendors": distinct_of(group, "vendor"),
         }
 
-    counts = {name: len(group) for name, group in by_auditor.items()}
+    vendor_counts = {name: len(group) for name, group in by_auditor.items()}
     by_vendor = grouped_by(rows, "vendor")
     return {
         "cells": cells_of(by_auditor, cell),
-        "repeat_auditors": repeat_names(counts),
-        "busiest_auditor": top_of(counts, len(rows), "audits"),
+        "repeat_auditors": repeat_names(vendor_counts),
+        "busiest_auditor": top_of(vendor_counts, len(rows), "audits"),
         "single_auditor_vendors": sorted(
             vendor for vendor, group in by_vendor.items() if distinct_of(group, "auditor") == 1
         ),
@@ -173,10 +173,10 @@ def _vendor_figures(
                 "weak": len(_weak(group)),
                 "supplies": str(vendor.get("supplies") or "unknown")}  # fmt: skip
 
-    counts = {name: len(group) for name, group in by_period_vendor.items()}
+    vendor_counts = {name: len(group) for name, group in by_period_vendor.items()}
     return {
         "cells": cells_of(by_period_vendor, cell),
-        "repeat_vendors": repeat_names(counts),
+        "repeat_vendors": repeat_names(vendor_counts),
         "first_ever_audits": sorted(first_ever),
         "improved": sorted(vendor for delta, vendor in gains),
         "declined": sorted(vendor for delta, vendor in drops),
