@@ -151,15 +151,17 @@ def _promise_section(rows: list[Record], settled: dict[str, date | None]) -> dic
             late.append(max(0, (done - promised).days))
         else:
             unknown += 1
-    section: dict[str, object] = {"promises": len(rows), "kept": kept, "broken": broken}
-    section.update(
+    collection_section: dict[str, object] = {"promises": len(rows), "kept": kept, "broken": broken}
+    collection_section.update(
         cancelled=len(statuses.get("cancelled", [])), live=len(statuses.get("promised", []))
     )
-    section.update(kept_bp=ratio_bp_or_none(kept, kept + broken))
-    section.update(broken_bp=ratio_bp_or_none(broken, kept + broken))
-    section.update(mean_days_late_kept=distribution(late)["mean"], kept_without_settlement=unknown)
-    section["promised_cents"] = sum(_cents(row, "amount_cents") for row in rows)
-    return section
+    collection_section.update(kept_bp=ratio_bp_or_none(kept, kept + broken))
+    collection_section.update(broken_bp=ratio_bp_or_none(broken, kept + broken))
+    collection_section.update(
+        mean_days_late_kept=distribution(late)["mean"], kept_without_settlement=unknown
+    )
+    collection_section["promised_cents"] = sum(_cents(row, "amount_cents") for row in rows)
+    return collection_section
 
 
 def _plan_section(store: Store, period: str) -> dict[str, object]:
@@ -180,16 +182,16 @@ def _plan_section(store: Store, period: str) -> dict[str, object]:
         else:
             classes["missed"].append(0)
     decided = sum(len(classes[name]) for name in ("on_time", "late", "missed"))
-    section: dict[str, object] = {"instalments_due": len(due)}
-    section.update(
+    collection_section: dict[str, object] = {"instalments_due": len(due)}
+    collection_section.update(
         paid_without_payment_record=unknown_paid,
         mean_days_late=distribution(classes["late"])["mean"],
     )
     for name, days in classes.items():
-        section[name] = len(days)
+        collection_section[name] = len(days)
         if name != "waived":
-            section[f"{name}_bp"] = ratio_bp_or_none(len(days), decided)
-    return section
+            collection_section[f"{name}_bp"] = ratio_bp_or_none(len(days), decided)
+    return collection_section
 
 
 def _write_off_section(rows: list[Record], payments: dict[str, list[Record]]) -> dict[str, object]:
@@ -204,13 +206,13 @@ def _write_off_section(rows: list[Record], payments: dict[str, list[Record]]) ->
             if (date_of(payment["paid_on"]) or date.min) > proposed
         )
         recovery += min(_cents(row, "amount_cents"), paid_after)
-    section: dict[str, object] = {"proposed": len(rows), "approved": len(approved)}
-    section.update(proposed_cents=sum(_cents(row, "amount_cents") for row in rows))
-    section.update(approved_cents=approved_cents, recovery_cents=recovery)
-    section.update(recovered=count_where(rows, "status", "recovered"))
-    section.update(rejected=count_where(rows, "status", "rejected"))
-    section["recovery_bp"] = ratio_bp_or_none(recovery, approved_cents)
-    return section
+    collection_section: dict[str, object] = {"proposed": len(rows), "approved": len(approved)}
+    collection_section.update(proposed_cents=sum(_cents(row, "amount_cents") for row in rows))
+    collection_section.update(approved_cents=approved_cents, recovery_cents=recovery)
+    collection_section.update(recovered=count_where(rows, "status", "recovered"))
+    collection_section.update(rejected=count_where(rows, "status", "rejected"))
+    collection_section["recovery_bp"] = ratio_bp_or_none(recovery, approved_cents)
+    return collection_section
 
 
 def _dso_row(code: str, name: object, invoiced: int, owed: int, days: int) -> dict[str, object]:
@@ -273,14 +275,19 @@ def dunning_effectiveness_report(store: Store, period: str) -> dict[str, object]
     )
     holds = store.all_records("credit_hold")
     placed = [row for row in holds if str(row["placed_on"]).startswith(period)]
-    held = {str(row["customer"]) for row in holds if row["status"] == "active"}
+    collection_held = {str(row["customer"]) for row in holds if row["status"] == "active"}
     unfinanced = {code: cents for code, cents in outstanding_by.items() if code not in invoiced_by}
     invoiced_cents, outstanding_cents = sum(invoiced_by.values()), sum(outstanding_by.values())
-    credit_holds: dict[str, object] = {"placed_in_period": len(placed), "held_customers": len(held)}
+    credit_holds: dict[str, object] = {
+        "placed_in_period": len(placed),
+        "held_customers": len(collection_held),
+    }
     credit_holds.update(active=count_where(holds, "status", "active"))
     credit_holds.update(placed_in_period_released=count_where(placed, "status", "released"))
-    credit_holds.update(held_outstanding_cents=sum(outstanding_by.get(code, 0) for code in held))
-    credit_holds.update(held_overdue_cents=sum(overdue_by.get(code, 0) for code in held))
+    credit_holds.update(
+        held_outstanding_cents=sum(outstanding_by.get(code, 0) for code in collection_held)
+    )
+    credit_holds.update(held_overdue_cents=sum(overdue_by.get(code, 0) for code in collection_held))
     dso: dict[str, object] = {"days_in_period": days, "invoiced_cents": invoiced_cents}
     dso.update(outstanding_cents=outstanding_cents, slowest_customers=dso_rows[:5])
     dso["dso_days"] = outstanding_cents * days // invoiced_cents if invoiced_cents else None

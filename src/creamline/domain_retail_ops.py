@@ -159,13 +159,13 @@ def _days_left(row: Record, today: date) -> int:
 
 
 def _label_row(row: Record, today: date) -> dict[str, object]:
-    out: dict[str, object] = {
+    retail_out: dict[str, object] = {
         "label": row["code"],
         "price_cents": int_field(row, "price_cents"),
         "days_left": _days_left(row, today),
     }
-    out.update(pick(row, "product_name", "effective_to"))
-    return out
+    retail_out.update(pick(row, "product_name", "effective_to"))
+    return retail_out
 
 
 def _days_in_transit(row: Record, today: date) -> int:
@@ -173,13 +173,13 @@ def _days_in_transit(row: Record, today: date) -> int:
 
 
 def _transfer_row(row: Record, today: date) -> dict[str, object]:
-    out: dict[str, object] = {
+    retail_out: dict[str, object] = {
         "transfer": row["code"],
         "units": int_field(row, "units"),
         "days_in_transit": _days_in_transit(row, today),
     }
-    out.update(pick(row, "product_name", "from_location", "to_location"))
-    return out
+    retail_out.update(pick(row, "product_name", "from_location", "to_location"))
+    return retail_out
 
 
 def shop_floor_report(store: Store, today: date) -> dict[str, object]:

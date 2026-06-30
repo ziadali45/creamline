@@ -91,14 +91,14 @@ def denomination_cells(
     """
     issued_cents = total_of(issued, "initial_cents")
     by_band = grouped_by(issued, lambda row: band_of(int_field(row, "initial_cents")))
-    held = grouped_by(
+    gift_held = grouped_by(
         [row for row in live if closing.get(str(row["code"]), 0) > 0],
         lambda row: band_of(int_field(row, "initial_cents")),
     )
     gift_cells: dict[str, object] = {}
     for _limit, label in BANDS:
         rows = by_band.get(label, [])
-        standing = held.get(label, [])
+        standing = gift_held.get(label, [])
         gift_cells[label] = {
             **_share_cell(rows, "initial_cents", issued_cents, "cards", "issued_cents"),
             "outstanding_cards": len(standing),
@@ -194,7 +194,7 @@ def expiry_section(
     active_past = [card for card in cohort if card["status"] == "active"]
     initial = total_of(cohort, "initial_cents")
     redeemed = sum(spent_through(by_card.get(str(card["code"]), []), end) for card in cohort)
-    section = {
+    gift_section = {
         "cards": len(cohort),
         "initial_cents": initial,
         "by_status": count_by(cohort, "status"),
@@ -216,7 +216,7 @@ def expiry_section(
             if card["status"] == "expired" and card_day(card, "expires_on") is None
         ),
     }
-    return section, stranded
+    return gift_section, stranded
 
 
 def integrity_section(

@@ -218,7 +218,7 @@ def gift_card_flow_report(store: Store, period: str) -> dict[str, object]:
     cards = store.all_records("gift_card")
     redemptions = store.all_records("gift_card_redemption")
     live = _live(cards)
-    by_code = {str(card["code"]): card for card in cards}
+    gift_by_code = {str(card["code"]): card for card in cards}
     live_codes = {str(card["code"]) for card in live}
     recorded = [row for row in redemptions if row["status"] == "recorded"]
     on_live = [row for row in recorded if str(row["card"]) in live_codes]
@@ -236,13 +236,13 @@ def gift_card_flow_report(store: Store, period: str) -> dict[str, object]:
             [
                 row
                 for row in recorded
-                if str(row["card"]) in by_code and str(row["card"]) not in live_codes
+                if str(row["card"]) in gift_by_code and str(row["card"]) not in live_codes
             ],
             "redeemed_on",
             period,
         ),
         "unknown": in_period(
-            [row for row in recorded if str(row["card"]) not in by_code],
+            [row for row in recorded if str(row["card"]) not in gift_by_code],
             "redeemed_on",
             period,
         ),
@@ -264,7 +264,7 @@ def gift_card_flow_report(store: Store, period: str) -> dict[str, object]:
         "redemptions": _redemption_section(
             flow,
             beside,
-            by_code,
+            gift_by_code,
             _completing_codes(live, by_card),
             _first_spends(by_card),
             period,
@@ -282,7 +282,7 @@ def gift_card_flow_report(store: Store, period: str) -> dict[str, object]:
             "outstanding_cards": sum(1 for cents in closing_by_card.values() if cents > 0),
         },
         "expiry": expiry,
-        "integrity": integrity_section(live, on_live, by_code),
+        "integrity": integrity_section(live, on_live, gift_by_code),
         "cells": {
             "denomination": denomination_cells(issued, live, closing_by_card),
             "purchaser": purchaser_cells(issued),

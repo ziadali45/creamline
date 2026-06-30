@@ -58,12 +58,12 @@ def _deviations(runs: list[Record], recipes: dict[str, Record]) -> dict[str, obj
         - stored_int_field(recipe, "min_temperature_mdeg")
         for recipe, run in joined
     ]
-    out: dict[str, object] = {"measured_runs": len(joined)}
-    out["mean_concentration_deviation_bp"] = mean_of(conc)
-    out["mean_abs_concentration_deviation_bp"] = mean_of([abs(d) for d in conc])
-    out["mean_temperature_above_min_mdeg"] = mean_of(temp)
-    out["mean_abs_temperature_deviation_mdeg"] = mean_of([abs(d) for d in temp])
-    return out
+    cip_out: dict[str, object] = {"measured_runs": len(joined)}
+    cip_out["mean_concentration_deviation_bp"] = mean_of(conc)
+    cip_out["mean_abs_concentration_deviation_bp"] = mean_of([abs(d) for d in conc])
+    cip_out["mean_temperature_above_min_mdeg"] = mean_of(temp)
+    cip_out["mean_abs_temperature_deviation_mdeg"] = mean_of([abs(d) for d in temp])
+    return cip_out
 
 
 def _recipe_row(recipe: Record, last_pass: dict[str, Record], cip_end: date) -> dict[str, object]:
@@ -119,24 +119,24 @@ def validation_trend_report(store: Store, period: str) -> dict[str, object]:
     )
     recipe_rows = [_recipe_row(recipe, last_pass, cip_end) for recipe in active]
     cell, prior = pass_cell(runs), pass_cell(previous)
-    out: dict[str, object] = {**cell, "failed_runs": len(failed)}
-    out.update(previous_period=previous_period(period), previous_runs=prior["runs"])
-    out["previous_pass_rate_bp"] = prior["pass_rate_bp"] if previous else None
+    cip_out: dict[str, object] = {**cell, "failed_runs": len(failed)}
+    cip_out.update(previous_period=previous_period(period), previous_runs=prior["runs"])
+    cip_out["previous_pass_rate_bp"] = prior["pass_rate_bp"] if previous else None
     delta = cell["pass_rate_bp"] - prior["pass_rate_bp"] if previous and runs else None
-    out["pass_rate_delta_bp"] = delta
-    out.update(by_recipe=grouped_pass_rates(runs, "recipe"), by_equipment=by_equipment)
-    out.update(failure_mode_counts=modes, repeat_failure_equipment=repeats)
-    out["failed_without_recipe"] = [
+    cip_out["pass_rate_delta_bp"] = delta
+    cip_out.update(by_recipe=grouped_pass_rates(runs, "recipe"), by_equipment=by_equipment)
+    cip_out.update(failure_mode_counts=modes, repeat_failure_equipment=repeats)
+    cip_out["failed_without_recipe"] = [
         str(r["code"]) for r in failed if str(r["recipe"]) not in recipes
     ]
-    out.update(equipment_streaks=streaks, active_recipes=recipe_rows)
-    out["never_succeeded_recipes"] = [r["recipe"] for r in recipe_rows if r["never_succeeded"]]
-    out["deviation"] = _deviations(runs, recipes)
-    out["basis"] = (
+    cip_out.update(equipment_streaks=streaks, active_recipes=recipe_rows)
+    cip_out["never_succeeded_recipes"] = [r["recipe"] for r in recipe_rows if r["never_succeeded"]]
+    cip_out["deviation"] = _deviations(runs, recipes)
+    cip_out["basis"] = (
         "passed flag as recorded (validator-checked); modes recomputed by "
         "validation_failures; temperature deviation is above the recipe minimum"
     )
-    return _s.period_report(period, **out)
+    return _s.period_report(period, **cip_out)
 
 
 Pair = tuple[Record, Record, Record]
@@ -190,14 +190,14 @@ def _shrinkage_row(lot_code: str, check: Record, lot: Record, dosed_ml: int) -> 
 def _shrinkage(
     checks: list[Record], lots: dict[str, Record], dosed_by_lot: dict[str, int]
 ) -> tuple[list[dict[str, object]], list[str]]:
-    latest = _s.latest_by(checks, "lot", "checked_on", "code")
+    cip_latest = _s.latest_by(checks, "lot", "checked_on", "code")
     rows = [
         _shrinkage_row(code, check, lots.get(code, {}), dosed_by_lot[code])
-        for code, check in latest.items()
+        for code, check in cip_latest.items()
         if code in dosed_by_lot
     ]
     ranked = sorted(rows, key=lambda r: (-int(str(r["shrinkage_bp"])), str(r["lot"])))
-    return ranked, sorted(code for code in latest if code not in dosed_by_lot)
+    return ranked, sorted(code for code in cip_latest if code not in dosed_by_lot)
 
 
 def _alarms(alarms: list[Record], cycles: int) -> dict[str, object]:
@@ -209,13 +209,13 @@ def _alarms(alarms: list[Record], cycles: int) -> dict[str, object]:
         and (raised := date_of(row["raised_on"])) is not None
     ]
     by_type = _s.count_by(alarms, "alarm_type")
-    out: dict[str, object] = {"alarms_raised": len(alarms), "alarms_cleared": len(closed)}
-    out["alarms_open"] = sum(1 for r in alarms if r["status"] != "cleared")
-    out["mean_days_to_close"] = mean_of(closed)
-    out["median_days_to_close"] = _s.median_of(closed)
-    out["alarms_per_100_cycles_bp"] = _s.ratio_bp_or_none(len(alarms), cycles)
-    out["by_alarm_type"] = dict(sorted(by_type.items()))
-    out["repeat_alarm_types"] = _s.ranked_by(
+    cip_out: dict[str, object] = {"alarms_raised": len(alarms), "alarms_cleared": len(closed)}
+    cip_out["alarms_open"] = sum(1 for r in alarms if r["status"] != "cleared")
+    cip_out["mean_days_to_close"] = mean_of(closed)
+    cip_out["median_days_to_close"] = _s.median_of(closed)
+    cip_out["alarms_per_100_cycles_bp"] = _s.ratio_bp_or_none(len(alarms), cycles)
+    cip_out["by_alarm_type"] = dict(sorted(by_type.items()))
+    cip_out["repeat_alarm_types"] = _s.ranked_by(
         [
             {"alarm_type": name, "alarms": n, "share_bp": ratio_bp(n, len(alarms))}
             for name, n in by_type.items()
@@ -223,7 +223,7 @@ def _alarms(alarms: list[Record], cycles: int) -> dict[str, object]:
         ],
         "alarms",
     )
-    return out
+    return cip_out
 
 
 def _recovery_row(equipment: str, group: list[Record]) -> dict[str, object]:
@@ -264,17 +264,19 @@ def chemical_efficiency_report(store: Store, period: str) -> dict[str, object]:
     ]
     recovered = sum(int(str(r["recovered_ml"])) for r in recovery)
     reused = sum(int(str(r["reused_ml"])) for r in recovery)
-    out: dict[str, object] = {"cycles_in_period": len(cycles), **_dose_cell(pairs)}
-    out["by_chemical"] = _grouped_doses(pairs, lambda p: str(p[1]["chemical"]))
-    out["by_equipment"] = _grouped_doses(pairs, lambda p: str(p[2]["equipment"]))
-    out["doses_excluded_void_or_outside_period"] = excluded
-    out.update(shrinkage_by_lot=shrinkage, checked_lots_not_dosed_in_period=not_dosed)
-    out["rinse_recovery_by_equipment"] = _s.ranked_by(recovery, "reused_ml")
-    out.update(rinse_recovered_ml=recovered, rinse_reused_ml=reused)
-    out["rinse_recovery_bp"] = _s.ratio_bp_or_none(reused, recovered)
-    out["alarms"] = _alarms(_s.period_rows(store, "cip_alarm", "raised_on", period), len(cycles))
-    out["basis"] = (
+    cip_out: dict[str, object] = {"cycles_in_period": len(cycles), **_dose_cell(pairs)}
+    cip_out["by_chemical"] = _grouped_doses(pairs, lambda p: str(p[1]["chemical"]))
+    cip_out["by_equipment"] = _grouped_doses(pairs, lambda p: str(p[2]["equipment"]))
+    cip_out["doses_excluded_void_or_outside_period"] = excluded
+    cip_out.update(shrinkage_by_lot=shrinkage, checked_lots_not_dosed_in_period=not_dosed)
+    cip_out["rinse_recovery_by_equipment"] = _s.ranked_by(recovery, "reused_ml")
+    cip_out.update(rinse_recovered_ml=recovered, rinse_reused_ml=reused)
+    cip_out["rinse_recovery_bp"] = _s.ratio_bp_or_none(reused, recovered)
+    cip_out["alarms"] = _alarms(
+        _s.period_rows(store, "cip_alarm", "raised_on", period), len(cycles)
+    )
+    cip_out["basis"] = (
         "no lot price field (cost None, ml stated); no re-measured "
         "concentration on stock checks (shrinkage is the proxy)"
     )
-    return _s.period_report(period, **out)
+    return _s.period_report(period, **cip_out)

@@ -63,8 +63,8 @@ def _cell(rows: list[Record], total: int) -> dict[str, object]:
             "volume_share_bp": ratio_bp_or_none(volume, total)}  # fmt: skip
 
 
-def _codes(parts: dict[str, list[str]], loads: dict[str, Record], *status: str) -> list[str]:
-    return sorted(c for c, found in parts.items() if found and loads[c]["status"] in status)
+def _codes(intake_parts: dict[str, list[str]], loads: dict[str, Record], *status: str) -> list[str]:
+    return sorted(c for c, found in intake_parts.items() if found and loads[c]["status"] in status)
 
 
 def _limit_cell(rows: list[Record], field: str, limit: int) -> dict[str, object]:
@@ -132,22 +132,22 @@ def _identity(loads: list[Record]) -> dict[str, object]:
 
 def _failures(store: Store, loads: list[Record]) -> dict[str, object]:
     suppliers = records_by_code(store, "supplier")
-    parts = {str(r["code"]): [k for k, _m in acceptance_failure_parts(store, r, suppliers)]
+    intake_parts = {str(r["code"]): [k for k, _m in acceptance_failure_parts(store, r, suppliers)]
              for r in loads}  # fmt: skip
-    by_code = {str(r["code"]): r for r in loads}
+    intake_by_code = {str(r["code"]): r for r in loads}
 
     def kind_cell(kind: str) -> dict[str, object]:
-        failing = [by_code[c] for c, found in parts.items() if kind in found]
+        failing = [intake_by_code[c] for c, found in intake_parts.items() if kind in found]
         return {"loads": len(failing), "volume_ml": load_volume_ml(failing)}
 
-    clean = sum(1 for found in parts.values() if not found)
+    clean = sum(1 for found in intake_parts.values() if not found)
     return {
         "by_kind": {kind: kind_cell(kind) for kind in _KINDS},
-        "failures_per_load": distribution(len(found) for found in parts.values()),
+        "failures_per_load": distribution(len(found) for found in intake_parts.values()),
         "clean_loads": clean,
         "clean_share_bp": ratio_bp_or_none(clean, len(loads)),
-        "failing_received_loads": _codes(parts, by_code, "received"),
-        "failing_paid_loads": _codes(parts, by_code, "accepted", "processed"),
+        "failing_received_loads": _codes(intake_parts, intake_by_code, "received"),
+        "failing_paid_loads": _codes(intake_parts, intake_by_code, "accepted", "processed"),
         "limits": {name: _limit_cell(loads, field, limit) for name, field, limit in _LIMITS},
         "antibiotic": cells_of(
             grouped_by(loads, "antibiotic"),
@@ -168,8 +168,8 @@ def _type_cell(group: list[Record]) -> dict[str, object]:
 
 
 def _tests(store: Store, loads: list[Record]) -> dict[str, object]:
-    by_code = {str(r["code"]): r for r in loads}
-    rows = [r for r in store.all_records("intake_test") if str(r["intake"]) in by_code]
+    intake_by_code = {str(r["code"]): r for r in loads}
+    rows = [r for r in store.all_records("intake_test") if str(r["intake"]) in intake_by_code]
     kept = [r for r in rows if r["status"] != "void"]
     tested = {str(r["intake"]) for r in kept}
     pairs = count_by(kept, lambda r: f"{r['intake']}:{r['test_type']}")
@@ -179,28 +179,28 @@ def _tests(store: Store, loads: list[Record]) -> dict[str, object]:
         "by_type": {n: _type_cell(g) for n, g in sorted(grouped_by(kept, "test_type").items())},
         "loads_tested": len(tested),
         "test_coverage_bp": share_of(tested, loads),
-        "untested_loads": sorted(set(by_code) - tested),
+        "untested_loads": sorted(set(intake_by_code) - tested),
         "failed_tests_on_paid_loads": sorted(
             {
                 str(r["intake"])
                 for r in kept
                 if not r["passed"]
-                and by_code[str(r["intake"])]["status"] in ("accepted", "processed")
+                and intake_by_code[str(r["intake"])]["status"] in ("accepted", "processed")
             }
         ),
         "repeat_load_type_pairs": repeat_names(pairs),
-        **_lag(kept, by_code, "tested_on"),
+        **_lag(kept, intake_by_code, "tested_on"),
     }
 
 
 def _notices(store: Store, loads: list[Record]) -> dict[str, object]:
-    by_code = {str(r["code"]): r for r in loads}
-    rows = [r for r in store.all_records("rejection_notice") if str(r["intake"]) in by_code]
+    intake_by_code = {str(r["code"]): r for r in loads}
+    rows = [r for r in store.all_records("rejection_notice") if str(r["intake"]) in intake_by_code]
     noticed = {str(r["intake"]) for r in rows}
     rejected = [r for r in loads if r["status"] == "rejected"]
 
     def disposition(group: list[Record]) -> dict[str, object]:
-        distinct = {str(r["intake"]): by_code[str(r["intake"])] for r in group}
+        distinct = {str(r["intake"]): intake_by_code[str(r["intake"])] for r in group}
         return {"notices": len(group), "loads": len(distinct),
                 "volume_ml": load_volume_ml(list(distinct.values()))}  # fmt: skip
 
@@ -216,10 +216,10 @@ def _notices(store: Store, loads: list[Record]) -> dict[str, object]:
         ),
         "rejected_without_notice": codes_where(rejected, lambda r: str(r["code"]) not in noticed),
         "notices_on_unrejected_loads": sorted(
-            c for c in noticed if by_code[c]["status"] not in ("rejected", "archived")
+            c for c in noticed if intake_by_code[c]["status"] not in ("rejected", "archived")
         ),
         "multiple_notice_loads": repeat_names(per_load),
-        **_lag(rows, by_code, "notified_on"),
+        **_lag(rows, intake_by_code, "notified_on"),
     }
 
 

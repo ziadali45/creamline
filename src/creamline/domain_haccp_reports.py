@@ -202,7 +202,7 @@ def notification_coverage(store: Store, recall_code: str) -> dict[str, object]:
 
 def limit_register(store: Store, today: date) -> dict[str, object]:
     """Active critical limits with their latest monitoring verdict."""
-    latest = {
+    haccp_latest = {
         key: {
             "stamp": f"{row['recorded_on']} {row['recorded_at']}",
             **pick(row, "code", "measured_value"),
@@ -228,8 +228,8 @@ def limit_register(store: Store, today: date) -> dict[str, object]:
                 "unit",
                 "monitoring_interval_minutes",
             ),
-            "latest": latest.get(str(row["code"])),
-            "monitored": str(row["code"]) in latest,
+            "latest": haccp_latest.get(str(row["code"])),
+            "monitored": str(row["code"]) in haccp_latest,
         }
         for row in store.all_records("critical_limit", filters={"status": "active"})
     ]

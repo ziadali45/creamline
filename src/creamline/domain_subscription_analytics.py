@@ -121,10 +121,12 @@ def cohort_retention_report(store: Store, today: date) -> _Row:
     members = scan("subscription")
     sent = _by(scan("subscription_box"), "subscription", where=lambda b: str(b["packed_on"]) <= day)
     surveys = _by(scan("churn_survey"), "subscription", where=lambda s: s["status"] != "void")
-    held = {str(p["subscription"]) for p in scan("subscription_pause") if p["status"] == "recorded"}
+    subscription_held = {
+        str(p["subscription"]) for p in scan("subscription_pause") if p["status"] == "recorded"
+    }
     cohorts = _by(members, start_month)
     months = sorted(cohorts)
-    paused = [r for r in members if str(r["code"]) in held]
+    paused = [r for r in members if str(r["code"]) in subscription_held]
     paused_gone = count_where(paused, "status", "cancelled")
     cohort_retention_report_figures: dict[str, object] = {
         "cohorts": [_cohort_row(m, cohorts[m], sent, surveys) for m in months[-12:]],

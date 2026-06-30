@@ -83,20 +83,22 @@ def _drawdown(
         str(parent["code"]): sum(amount(row) for row in grouped.get(str(parent["code"]), []))
         for parent in parents
     }
-    held = {str(parent["code"]): int_field(parent, held_field) for parent in parents}
-    remaining = {code: held[code] - drawn[code] for code in held}
+    dairy_held = {str(parent["code"]): int_field(parent, held_field) for parent in parents}
+    remaining = {code: dairy_held[code] - drawn[code] for code in dairy_held}
     return {
         "parents": len(parents),
-        "held_total": sum(held.values()),
+        "held_total": sum(dairy_held.values()),
         "drawn_total": sum(drawn.values()),
         "remaining_total": sum(remaining.values()),
         "utilisation_bp_distribution": distribution(
-            ratio_bp_or_none(drawn[code], held[code]) or 0 for code in held if held[code]
+            ratio_bp_or_none(drawn[code], dairy_held[code]) or 0
+            for code in dairy_held
+            if dairy_held[code]
         ),
-        "utilisation_weighted_bp": ratio_bp_or_none(sum(drawn.values()), sum(held.values())),
-        "fully_drawn": sum(1 for code in held if drawn[code] and remaining[code] == 0),
-        "partially_drawn": sum(1 for code in held if drawn[code] and remaining[code] > 0),
-        "untouched": sorted(code for code in held if not drawn[code]),
+        "utilisation_weighted_bp": ratio_bp_or_none(sum(drawn.values()), sum(dairy_held.values())),
+        "fully_drawn": sum(1 for code in dairy_held if drawn[code] and remaining[code] == 0),
+        "partially_drawn": sum(1 for code in dairy_held if drawn[code] and remaining[code] > 0),
+        "untouched": sorted(code for code in dairy_held if not drawn[code]),
         "remaining_distribution": distribution(value for value in remaining.values() if value > 0),
     }
 
@@ -108,7 +110,7 @@ def _packing(
     runs, voided = split_recorded(dated)
     packed = sum(amount(row) for row in runs)
     wasted = sum(int_field(row, waste) for row in runs)
-    section: dict[str, object] = {
+    dairy_section: dict[str, object] = {
         "runs": len(runs),
         "voided": voided,
         "active_days": distinct_of(runs, "packed_on"),
@@ -116,11 +118,11 @@ def _packing(
         "waste_total": wasted,
         "waste_bp_of_drawn": ratio_bp_or_none(wasted, packed + wasted),
     }
-    return runs, section
+    return runs, dairy_section
 
 
 def _butter(store: Store, period: str) -> dict[str, object]:
-    runs, section = _packing(store, "butter_packing_run", packed_grams, "waste_grams", period)
+    runs, dairy_section = _packing(store, "butter_packing_run", packed_grams, "waste_grams", period)
     churns = [
         row
         for row in period_rows(store, "butter_churn", "churned_on", period)
@@ -129,7 +131,7 @@ def _butter(store: Store, period: str) -> dict[str, object]:
     grouped = grouped_by(
         store.all_records("butter_packing_run", filters={"status": "recorded"}), "churn"
     )
-    section.update(
+    dairy_section.update(
         {
             "packs": sum(int_field(row, "packs") for row in runs),
             "packs_per_run": distribution(int_field(row, "packs") for row in runs),
@@ -144,11 +146,11 @@ def _butter(store: Store, period: str) -> dict[str, object]:
             ),
         }
     )
-    return section
+    return dairy_section
 
 
 def _yoghurt(store: Store, period: str) -> dict[str, object]:
-    runs, section = _packing(store, "yoghurt_packing_run", filled_ml, "waste_ml", period)
+    runs, dairy_section = _packing(store, "yoghurt_packing_run", filled_ml, "waste_ml", period)
     batches = [
         row
         for row in period_rows(store, "yoghurt_batch", "cultured_on", period)
@@ -157,7 +159,7 @@ def _yoghurt(store: Store, period: str) -> dict[str, object]:
     grouped = grouped_by(
         store.all_records("yoghurt_packing_run", filters={"status": "recorded"}), "batch"
     )
-    section.update(
+    dairy_section.update(
         {
             "pots": sum(int_field(row, "pots") for row in runs),
             "pots_per_run": distribution(int_field(row, "pots") for row in runs),
@@ -168,7 +170,7 @@ def _yoghurt(store: Store, period: str) -> dict[str, object]:
             ),
         }
     )
-    return section
+    return dairy_section
 
 
 def _skim(store: Store, period: str, dairy_utilisation_end: date) -> dict[str, object]:

@@ -57,12 +57,12 @@ def _score_validate(store: Store, values: Record, existing: Record | None) -> No
 
 def attribute_averages(store: Store) -> dict[str, dict[str, object]]:
     """Mean score per attribute over held panels, exact to tenths."""
-    held = {
+    quality_held = {
         str(row["code"]) for row in store.all_records("sensory_panel", filters={"status": "held"})
     }
     totals: dict[str, list[int]] = {name: [] for name in ATTRIBUTES}
     for row in store.all_records("sensory_score", filters={"status": "recorded"}):
-        if str(row["panel"]) in held:
+        if str(row["panel"]) in quality_held:
             totals[str(row["attribute"])].append(int(row["score"] or 0))
     result: dict[str, dict[str, object]] = {}
     for name, scores in totals.items():

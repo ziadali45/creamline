@@ -156,21 +156,25 @@ def _water_section(store: Store, period: str) -> dict[str, object]:
         )
     )
     variance = intake - discharge - reused
-    section: dict[str, object] = {"intake_ml": intake, "intake_source": source}
-    section.update(metered_usage_ml=metered, effluent_discharge_ml=discharge)
-    section.update(reuse_records=len(reuse), recovered_ml=recovered, reused_ml=reused)
-    section.update(reuse_discharged_ml=sum(int_field(row, "discharged_ml") for row in reuse))
-    section["reuse_share_of_recovered_bp"] = ratio_bp_or_none(reused, recovered)
-    section["effluent_share_of_intake_bp"] = ratio_bp_or_none(discharge, intake)
-    section["reused_share_of_intake_bp"] = ratio_bp_or_none(reused, intake)
-    section.update(variance_ml=variance, variance_bp=ratio_bp(variance, intake) if intake else None)
-    section["balance_unaccounted_ml"] = int_field(balance, "unaccounted_ml") if balance else None
-    section["basis"] = (
+    energy_section: dict[str, object] = {"intake_ml": intake, "intake_source": source}
+    energy_section.update(metered_usage_ml=metered, effluent_discharge_ml=discharge)
+    energy_section.update(reuse_records=len(reuse), recovered_ml=recovered, reused_ml=reused)
+    energy_section.update(reuse_discharged_ml=sum(int_field(row, "discharged_ml") for row in reuse))
+    energy_section["reuse_share_of_recovered_bp"] = ratio_bp_or_none(reused, recovered)
+    energy_section["effluent_share_of_intake_bp"] = ratio_bp_or_none(discharge, intake)
+    energy_section["reused_share_of_intake_bp"] = ratio_bp_or_none(reused, intake)
+    energy_section.update(
+        variance_ml=variance, variance_bp=ratio_bp(variance, intake) if intake else None
+    )
+    energy_section["balance_unaccounted_ml"] = (
+        int_field(balance, "unaccounted_ml") if balance else None
+    )
+    energy_section["basis"] = (
         "variance = intake - effluent discharge - reused rinse, a comparison "
         "only: reuse is internal recirculation, so the water_balance "
         "unaccounted figure beside it is the balance identity"
     )
-    return section
+    return energy_section
 
 
 def energy_intensity_report(store: Store, period: str) -> dict[str, object]:

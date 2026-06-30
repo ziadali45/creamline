@@ -159,7 +159,7 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
     """Tank life and reuse, test cadence, corrections, episodes, forecast."""
     _brine_start, brine_end = period_bounds(period)
     tanks = store.all_records("brine_batch")
-    by_code = {str(row["code"]): row for row in tanks}
+    brine_by_code = {str(row["code"]): row for row in tanks}
     active = [row for row in tanks if row["status"] == "active"]
     tests = ordered_by(
         (
@@ -173,10 +173,10 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
     immersions = store.all_records("brine_immersion")
     live = [row for row in immersions if row["status"] != "void"]
     period_live = in_period(live, "immersed_on", period)
-    latest = {code: rows[-1] for code, rows in by_tank.items()}
+    brine_latest = {code: rows[-1] for code, rows in by_tank.items()}
 
     def concentration(tank: Record) -> int:
-        test = latest.get(str(tank["code"]))
+        test = brine_latest.get(str(tank["code"]))
         return _conc(test) if test else _conc(tank)
 
     active_volume = total_of(active, "volume_ml")
@@ -190,8 +190,8 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
     untested = {
         str(r["code"]): (brine_end - day).days
         for r in active
-        if str(r["code"]) in latest
-        and (day := date_of(latest[str(r["code"])]["tested_on"])) is not None
+        if str(r["code"]) in brine_latest
+        and (day := date_of(brine_latest[str(r["code"])]["tested_on"])) is not None
         and (brine_end - day).days > 30
     }
     period_tests = in_period(tests, "tested_on", period)
@@ -246,7 +246,7 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
         "gap_days_between_tests": distribution(gaps), "ph_centi_in_period": ph,
         "ph_missing_bp_in_period": ph_missing, "temperature_mdeg_in_period": temperature,
         "temperature_missing_bp_in_period": temperature_missing,
-        "corrections": _corrections(by_tank, by_code, period), "episodes": _episodes(by_tank),
+        "corrections": _corrections(by_tank, brine_by_code, period), "episodes": _episodes(by_tank),
     }  # fmt: skip
     previous_section = {
         "period": previous, "recorded_tests": len(before_tests),
@@ -260,12 +260,14 @@ def brine_management_report(store: Store, period: str) -> dict[str, object]:
             "active_volume_ml": active_volume,
             "volume_weighted_concentration_bp": weighted,
             "in_band_active_volume_bp": ratio_bp_or_none(in_band_volume, active_volume),
-            "active_tested": sum(1 for r in active if str(r["code"]) in latest),
+            "active_tested": sum(1 for r in active if str(r["code"]) in brine_latest),
             "active_age_days_at_period_end": ages,
             "reuse_utilisation_bp": utilisation,
             "near_reuse_limit_8000bp": codes_where(active, lambda r: _reuse_bp(r) >= 8000),
             "exhausted_but_active": codes_where(active, lambda r: reuses_remaining(r) <= 0),
-            "never_tested_active": codes_where(active, lambda r: str(r["code"]) not in latest),
+            "never_tested_active": codes_where(
+                active, lambda r: str(r["code"]) not in brine_latest
+            ),
             "untested_over_30d_at_period_end": dict(sorted(untested.items())),
             "unexplained_reuse_delta": dict(sorted(unexplained.items())),
         },
