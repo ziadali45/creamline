@@ -12,6 +12,7 @@ from creamline.commands import (
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_export_analytics import export_lane_report
+from creamline.domain_export_integrity import export_integrity_report
 from creamline.domain_export_pack_reports import (
     export_readiness,
     pack_manifest,
@@ -111,4 +112,10 @@ visitors.period(
     "visitor-flow",
     "tour, tasting, pass, event, and feedback flow",
     visitor_flow_report,
+)
+
+visitors.period(
+    "export-integrity",
+    "consignments, documents, packs, freight and customs agreement",
+    export_integrity_report,
 )
