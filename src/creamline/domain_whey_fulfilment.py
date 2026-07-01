@@ -95,8 +95,8 @@ def _feed_batches(cohort: list[Record]) -> list[Record]:
     ]
 
 
-def _feed_volume(batches: list[Record]) -> int:
-    return sum(int_field(batch, "volume_ml") for batch in batches)
+def _feed_volume(whey_batches: list[Record]) -> int:
+    return sum(int_field(batch, "volume_ml") for batch in whey_batches)
 
 
 def _contract_row(
@@ -146,10 +146,10 @@ def _coverage_counts(
     return uncovered, single, doubled
 
 
-def _headline(batches: list[Record], contracts: list[Record], period: str) -> dict[str, int]:
+def _headline(whey_batches: list[Record], contracts: list[Record], period: str) -> dict[str, int]:
     """Collected, covered, and uncovered feed volume for one period."""
     start, end = period_bounds(period)
-    cohort = in_period(batches, "collected_on", period)
+    cohort = in_period(whey_batches, "collected_on", period)
     feed = _feed_batches(cohort)
     active = [row for row in contracts if row["status"] == "active"]
     uncovered, single, doubled = _coverage_counts(feed, active)
@@ -168,20 +168,20 @@ def _headline(batches: list[Record], contracts: list[Record], period: str) -> di
 def whey_fulfilment_report(store: Store, period: str) -> dict[str, object]:
     """Contract coverage and fulfilment for one period's whey."""
     start, end = period_bounds(period)
-    batches = store.all_records("whey_batch")
+    whey_batches = store.all_records("whey_batch")
     contracts = store.all_records("whey_contract")
     samples = store.all_records("whey_quality_sample")
-    cohort = in_period(batches, "collected_on", period)
+    cohort = in_period(whey_batches, "collected_on", period)
     feed = _feed_batches(cohort)
     active = [row for row in contracts if row["status"] == "active"]
     overlapping = [row for row in active if _covered_days(row, start, end) > 0]
-    rows = {
+    whey_rows = {
         str(contract["code"]): _contract_row(contract, feed, start, end)
         for contract in sorted(overlapping, key=lambda row: str(row["code"]))
     }
     uncovered, single, doubled = _coverage_counts(feed, active)
-    headline = _headline(batches, contracts, period)
-    previous = _headline(batches, contracts, previous_period(period))
+    headline = _headline(whey_batches, contracts, period)
+    previous = _headline(whey_batches, contracts, previous_period(period))
     by_batch = grouped_by(cohort, "batch")
     whey_previous = previous_section(period, previous,
         collected_delta_ml=headline["collected_ml"] - previous["collected_ml"],
@@ -198,7 +198,7 @@ def whey_fulfilment_report(store: Store, period: str) -> dict[str, object]:
             "feed_ml": _feed_volume(feed),
             "feed_share_bp": ratio_bp_or_none(_feed_volume(feed), _feed_volume(cohort)),
         },
-        "contracts": rows,
+        "contracts": whey_rows,
         "coverage": {
             "active_overlapping": len(overlapping),
             "draft_beside": sum(1 for row in contracts if row["status"] == "draft"),
@@ -212,7 +212,7 @@ def whey_fulfilment_report(store: Store, period: str) -> dict[str, object]:
         },
         "cells": {
             "disposition": disposition_cells(cohort),
-            "contract": contract_cells(rows),
+            "contract": contract_cells(whey_rows),
             "weekday": weekday_cells(cohort),
         },
         "samples": sample_section(samples, cohort, period),

@@ -194,15 +194,17 @@ def _bank_figures(store: Store, period: str, reconciliation_end: date) -> dict[s
         "unmatched_over_30_days": sorted(code for code, age in ageing.items() if age > 30),
         "oldest_unmatched": {"code": oldest, "days": ageing[oldest]} if oldest else None,
         "duplicate_amounts": [
-            {"amount_cents": int(amount), "codes": sorted_codes(rows)}
-            for amount, rows in sorted(by_amount.items(), key=lambda item: int(item[0]))
-            if len(rows) >= 2
+            {"amount_cents": int(amount), "codes": sorted_codes(reconciliation_rows)}
+            for amount, reconciliation_rows in sorted(
+                by_amount.items(), key=lambda item: int(item[0])
+            )
+            if len(reconciliation_rows) >= 2
         ],
     }
 
 
-def _return_for_period(rows: list[Record], period: str) -> Record | None:
-    live = [r for r in rows if str(r["period"]) == period and r["status"] != "void"]
+def _return_for_period(reconciliation_rows: list[Record], period: str) -> Record | None:
+    live = [r for r in reconciliation_rows if str(r["period"]) == period and r["status"] != "void"]
     if len(live) > 1:
         codes = ", ".join(sorted_codes(live))
         raise conflict("vat_period_multiple", f"period {period} has live returns {codes}")
@@ -210,12 +212,16 @@ def _return_for_period(rows: list[Record], period: str) -> Record | None:
 
 
 def _vat_figures(store: Store, period: str, reconciliation_end: date) -> dict[str, object]:
-    rows = store.all_records("vat_return")
-    current = _return_for_period(rows, period)
+    reconciliation_rows = store.all_records("vat_return")
+    current = _return_for_period(reconciliation_rows, period)
     prior = previous_period(period)
-    previous = _return_for_period(rows, prior)
+    previous = _return_for_period(reconciliation_rows, prior)
     filed = ordered_by(
-        [r for r in rows if r["status"] == "filed" and str(r["filed_on"] or "").startswith(period)],
+        [
+            r
+            for r in reconciliation_rows
+            if r["status"] == "filed" and str(r["filed_on"] or "").startswith(period)
+        ],
         "filed_on",
     )
 
@@ -261,9 +267,9 @@ def _vat_figures(store: Store, period: str, reconciliation_end: date) -> dict[st
 
 
 def _close_figures(store: Store, period: str, reconciliation_end: date) -> dict[str, object]:
-    rows = {str(row["period"]): row for row in store.all_records("period_close")}
+    reconciliation_rows = {str(row["period"]): row for row in store.all_records("period_close")}
     prior_period = previous_period(period)
-    current, prior = rows.get(period), rows.get(prior_period)
+    current, prior = reconciliation_rows.get(period), reconciliation_rows.get(prior_period)
     prior_end = period_bounds(prior_period)[1]
 
     def lag(row: Record | None, period_end: date) -> int | None:

@@ -130,27 +130,27 @@ def priced_load(record: Record, contract: Record) -> dict[str, object]:
 
 
 def intake_summary(store: Store) -> dict[str, object]:
-    rows = store.all_records("milk_intake")
-    accepted = paid_loads(rows)
-    summary: dict[str, object] = {
+    intake_rows = store.all_records("milk_intake")
+    accepted = paid_loads(intake_rows)
+    intake_summary: dict[str, object] = {
         "by_status": {
             status: {"loads": len(group), "volume_ml": load_volume_ml(group)}
-            for status, group in grouped_by(rows, "status").items()
+            for status, group in grouped_by(intake_rows, "status").items()
         },
-        "total_loads": len(rows),
+        "total_loads": len(intake_rows),
         "accepted_volume_ml": load_volume_ml(accepted),
     }
     if accepted:
-        summary["weighted_fat_bp"] = weighted_composition(accepted, "fat_bp")
-        summary["weighted_protein_bp"] = weighted_composition(accepted, "protein_bp")
-    return summary
+        intake_summary["weighted_fat_bp"] = weighted_composition(accepted, "fat_bp")
+        intake_summary["weighted_protein_bp"] = weighted_composition(accepted, "protein_bp")
+    return intake_summary
 
 
 def quality_report(store: Store) -> dict[str, object]:
-    rows = store.all_records("milk_intake")
+    intake_rows = store.all_records("milk_intake")
     suppliers = records_by_code(store, "supplier")
     flagged = []
-    for row in rows:
+    for row in intake_rows:
         failures = acceptance_failures(store, row, suppliers)
         if failures and row["status"] == "received":
             flagged.append({"code": row["code"], "failures": failures})

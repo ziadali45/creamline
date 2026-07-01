@@ -129,14 +129,14 @@ def credit_holds_report(store: Store, today: date) -> dict[str, object]:
         "customer",
         where=lambda invoice: invoice["status"] == "overdue" and outstanding_cents(invoice) > 0,
     )
-    rows = [
+    ageing_rows = [
         _hold_row(hold, overdue_by_customer.get(str(hold["customer"]), []), today)
         for hold in sorted(holds, key=lambda row: str(row["placed_on"]))
     ]
     credit_holds_report_figures: dict[str, object] = {
-        "active_holds": len(rows),
-        "releasable_holds": sum(1 for row in rows if row["releasable"]),
-        "holds": rows,
+        "active_holds": len(ageing_rows),
+        "releasable_holds": sum(1 for row in ageing_rows if row["releasable"]),
+        "holds": ageing_rows,
     }
     return as_of_report(today, **credit_holds_report_figures)
 
@@ -144,17 +144,21 @@ def credit_holds_report(store: Store, today: date) -> dict[str, object]:
 def _snapshot_row(row: Record) -> dict[str, object]:
     total = int(str(row["total_cents"] or 0))
     current = int(str(row["current_cents"] or 0))
-    result: dict[str, object] = {"snapshot": row["code"], "as_of": row["as_of"]}
-    result.update({field: int(str(row[field] or 0)) for field in BUCKET_FIELDS})
-    result.update(total_cents=total, open_invoices=int(str(row["open_invoices"] or 0)))
-    result["overdue_bp"] = ratio_bp_or_none(total - current, total) or 0
-    return result
+    ageing_result: dict[str, object] = {"snapshot": row["code"], "as_of": row["as_of"]}
+    ageing_result.update({field: int(str(row[field] or 0)) for field in BUCKET_FIELDS})
+    ageing_result.update(total_cents=total, open_invoices=int(str(row["open_invoices"] or 0)))
+    ageing_result["overdue_bp"] = ratio_bp_or_none(total - current, total) or 0
+    return ageing_result
 
 
 def snapshot_history(store: Store, period: str) -> dict[str, object]:
     """Ageing snapshots struck in a period, oldest first."""
-    rows = period_rows(store, "ageing_snapshot", "as_of", period, only_statuses=("recorded",))
-    snapshots = [_snapshot_row(row) for row in sorted(rows, key=lambda row: str(row["as_of"]))]
+    ageing_rows = period_rows(
+        store, "ageing_snapshot", "as_of", period, only_statuses=("recorded",)
+    )
+    snapshots = [
+        _snapshot_row(row) for row in sorted(ageing_rows, key=lambda row: str(row["as_of"]))
+    ]
     movement = (
         int(str(snapshots[-1]["total_cents"])) - int(str(snapshots[0]["total_cents"]))
         if len(snapshots) >= 2

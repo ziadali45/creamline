@@ -89,7 +89,7 @@ def expected_cheese_grams(batch: Record) -> int:
 def batch_yield(batch: Record) -> dict[str, object]:
     expected = expected_cheese_grams(batch)
     actual = int(batch["actual_cheese_grams"] or 0)
-    result: dict[str, object] = {
+    vats_result: dict[str, object] = {
         "batch": batch["code"],
         **pick(batch, "cheese_style", "milk_volume_ml", "expected_yield_bp"),
         "expected_cheese_grams": expected,
@@ -97,14 +97,14 @@ def batch_yield(batch: Record) -> dict[str, object]:
         "whey_ml": batch["whey_ml"],
     }
     if actual and expected:
-        result["actual_yield_bp"] = ratio_bp(actual, int(batch["milk_volume_ml"] or 1))
-        result["variance_bp"] = ratio_bp(actual - expected, expected)
-    return result
+        vats_result["actual_yield_bp"] = ratio_bp(actual, int(batch["milk_volume_ml"] or 1))
+        vats_result["variance_bp"] = ratio_bp(actual - expected, expected)
+    return vats_result
 
 
 def vats_summary(store: Store) -> dict[str, object]:
-    batches = store.all_records("vat_batch")
-    completed = [row for row in batches if row["status"] == "completed"]
+    vats_batches = store.all_records("vat_batch")
+    completed = [row for row in vats_batches if row["status"] == "completed"]
     return merged_summary(
         store,
         {
@@ -132,14 +132,14 @@ def yield_variance(store: Store, period: str) -> dict[str, object]:
     variance is named so investigation starts from evidence.
     """
     period_bounds(period)
-    batches = [
+    vats_batches = [
         row
         for row in store.all_records("vat_batch", filters={"status": "completed"})
         if str(row["started_on"]).startswith(period) and int(row["actual_cheese_grams"] or 0) > 0
     ]
     styles: dict[str, dict[str, int]] = {}
     worst: dict[str, object] | None = None
-    for row in batches:
+    for row in vats_batches:
         expected = expected_cheese_grams(row)
         actual = int(row["actual_cheese_grams"] or 0)
         cell = styles.setdefault(
@@ -175,7 +175,7 @@ def yield_variance(store: Store, period: str) -> dict[str, object]:
     total_expected = sum(cell["expected_grams"] for cell in styles.values())
     total_actual = sum(cell["actual_grams"] for cell in styles.values())
     yield_variance_figures: dict[str, object] = {
-        "completed_batches": len(batches),
+        "completed_batches": len(vats_batches),
         "by_style": by_style,
         "expected_grams": total_expected,
         "actual_grams": total_actual,
@@ -197,11 +197,13 @@ def completed_batch_totals(store: Store, period: str) -> dict[str, object]:
     uses started_on; intensity reports share this denominator
     rather than each restating which batches count.
     """
-    batches = period_rows(store, "vat_batch", "started_on", period, only_statuses=("completed",))
+    vats_batches = period_rows(
+        store, "vat_batch", "started_on", period, only_statuses=("completed",)
+    )
     return {
-        "completed_batches": len(batches),
-        "batch_codes": sorted_codes(batches),
-        "milk_ml": sum(int(row["milk_volume_ml"] or 0) for row in batches),
-        "cheese_grams": sum(int(row["actual_cheese_grams"] or 0) for row in batches),
+        "completed_batches": len(vats_batches),
+        "batch_codes": sorted_codes(vats_batches),
+        "milk_ml": sum(int(row["milk_volume_ml"] or 0) for row in vats_batches),
+        "cheese_grams": sum(int(row["actual_cheese_grams"] or 0) for row in vats_batches),
         "basis": "completed vat_batch rows by started_on in period (no completed_on field)",
     }

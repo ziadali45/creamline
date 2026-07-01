@@ -39,8 +39,8 @@ BUCKETS = tuple(field.removesuffix("_cents") for field in BUCKET_FIELDS)
 _Matrix = dict[str, dict[str, dict[str, int]]]
 
 
-def _window(rows: list[Record], field: str, period: str) -> tuple[int, int]:
-    inside = [row for row in rows if str(row[field]).startswith(period)]
+def _window(collection_rows: list[Record], field: str, period: str) -> tuple[int, int]:
+    inside = [row for row in collection_rows if str(row[field]).startswith(period)]
     return len(inside), sum(_cents(row, "amount_cents") for row in inside)
 
 
@@ -89,10 +89,10 @@ def ageing_migration_report(store: Store, period: str) -> dict[str, object]:
         row["stayed_bp"] = ratio_bp_or_none(stayed, whole)
         roll_rates.append(row)
     paid_count, collected = _window(
-        [r for rows in payments.values() for r in rows], "paid_on", period
+        [r for collection_rows in payments.values() for r in collection_rows], "paid_on", period
     )
     credit_count, credited = _window(
-        [r for rows in credits.values() for r in rows], "issued_on", period
+        [r for collection_rows in credits.values() for r in collection_rows], "issued_on", period
     )
     new_overdue = [
         matrix[source][to]
@@ -120,28 +120,32 @@ def ageing_migration_report(store: Store, period: str) -> dict[str, object]:
 
 
 def _notice_row(
-    level: int, rows: list[Record], settled: dict[str, date | None]
+    level: int, collection_rows: list[Record], settled: dict[str, date | None]
 ) -> dict[str, object]:
     lags = []
-    for row in rows:
+    for row in collection_rows:
         done, sent = settled.get(str(row["invoice"])), date_of(row["sent_on"])
         if done is not None and sent is not None and done >= sent:
             lags.append((done - sent).days)
-    result: dict[str, object] = {"level": level, "notices": len(rows)}
-    result.update(invoices=distinct_of(rows, "invoice"))
-    result.update(fees_cents=sum(_cents(row, "fee_cents") for row in rows))
-    result.update(
+    collection_result: dict[str, object] = {"level": level, "notices": len(collection_rows)}
+    collection_result.update(invoices=distinct_of(collection_rows, "invoice"))
+    collection_result.update(fees_cents=sum(_cents(row, "fee_cents") for row in collection_rows))
+    collection_result.update(
         settled_after_notice=len(lags), mean_days_to_settlement=distribution(lags)["mean"]
     )
     for window in (7, 14, 30):
         hits = sum(1 for lag in lags if lag <= window)
-        result[f"paid_in_full_within_{window}_days"] = hits
-        result[f"paid_in_full_within_{window}_days_bp"] = ratio_bp_or_none(hits, len(rows))
-    return result
+        collection_result[f"paid_in_full_within_{window}_days"] = hits
+        collection_result[f"paid_in_full_within_{window}_days_bp"] = ratio_bp_or_none(
+            hits, len(collection_rows)
+        )
+    return collection_result
 
 
-def _promise_section(rows: list[Record], settled: dict[str, date | None]) -> dict[str, object]:
-    statuses = grouped_by(rows, "status")
+def _promise_section(
+    collection_rows: list[Record], settled: dict[str, date | None]
+) -> dict[str, object]:
+    statuses = grouped_by(collection_rows, "status")
     kept_rows = statuses.get("kept", [])
     kept, broken = len(kept_rows), len(statuses.get("broken", []))
     late, unknown = [], 0
@@ -151,7 +155,11 @@ def _promise_section(rows: list[Record], settled: dict[str, date | None]) -> dic
             late.append(max(0, (done - promised).days))
         else:
             unknown += 1
-    collection_section: dict[str, object] = {"promises": len(rows), "kept": kept, "broken": broken}
+    collection_section: dict[str, object] = {
+        "promises": len(collection_rows),
+        "kept": kept,
+        "broken": broken,
+    }
     collection_section.update(
         cancelled=len(statuses.get("cancelled", [])), live=len(statuses.get("promised", []))
     )
@@ -160,7 +168,9 @@ def _promise_section(rows: list[Record], settled: dict[str, date | None]) -> dic
     collection_section.update(
         mean_days_late_kept=distribution(late)["mean"], kept_without_settlement=unknown
     )
-    collection_section["promised_cents"] = sum(_cents(row, "amount_cents") for row in rows)
+    collection_section["promised_cents"] = sum(
+        _cents(row, "amount_cents") for row in collection_rows
+    )
     return collection_section
 
 
@@ -194,8 +204,10 @@ def _plan_section(store: Store, period: str) -> dict[str, object]:
     return collection_section
 
 
-def _write_off_section(rows: list[Record], payments: dict[str, list[Record]]) -> dict[str, object]:
-    approved = [row for row in rows if row["status"] in ("approved", "recovered")]
+def _write_off_section(
+    collection_rows: list[Record], payments: dict[str, list[Record]]
+) -> dict[str, object]:
+    approved = [row for row in collection_rows if row["status"] in ("approved", "recovered")]
     approved_cents = sum(_cents(row, "amount_cents") for row in approved)
     recovery = 0
     for row in approved:
@@ -206,11 +218,16 @@ def _write_off_section(rows: list[Record], payments: dict[str, list[Record]]) ->
             if (date_of(payment["paid_on"]) or date.min) > proposed
         )
         recovery += min(_cents(row, "amount_cents"), paid_after)
-    collection_section: dict[str, object] = {"proposed": len(rows), "approved": len(approved)}
-    collection_section.update(proposed_cents=sum(_cents(row, "amount_cents") for row in rows))
+    collection_section: dict[str, object] = {
+        "proposed": len(collection_rows),
+        "approved": len(approved),
+    }
+    collection_section.update(
+        proposed_cents=sum(_cents(row, "amount_cents") for row in collection_rows)
+    )
     collection_section.update(approved_cents=approved_cents, recovery_cents=recovery)
-    collection_section.update(recovered=count_where(rows, "status", "recovered"))
-    collection_section.update(rejected=count_where(rows, "status", "rejected"))
+    collection_section.update(recovered=count_where(collection_rows, "status", "recovered"))
+    collection_section.update(rejected=count_where(collection_rows, "status", "rejected"))
     collection_section["recovery_bp"] = ratio_bp_or_none(recovery, approved_cents)
     return collection_section
 

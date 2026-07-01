@@ -60,40 +60,40 @@ def _findings(row: Record) -> int:
     return int(str(row["findings_count"] or 0))
 
 
-def _weak(rows: list[Record]) -> list[Record]:
-    return [row for row in rows if _score(row) < WEAK_SCORE_BP]
+def _weak(vendor_rows: list[Record]) -> list[Record]:
+    return [row for row in vendor_rows if _score(row) < WEAK_SCORE_BP]
 
 
-def _headline(rows: list[Record], voided: list[Record]) -> dict[str, object]:
-    weak = _weak(rows)
-    strong = [row for row in rows if _score(row) >= WEAK_SCORE_BP]
+def _headline(vendor_rows: list[Record], voided: list[Record]) -> dict[str, object]:
+    weak = _weak(vendor_rows)
+    strong = [row for row in vendor_rows if _score(row) >= WEAK_SCORE_BP]
     bands = {
-        "below_5000": sum(1 for row in rows if _score(row) < 5000),
-        "5000_6999": sum(1 for row in rows if 5000 <= _score(row) < WEAK_SCORE_BP),
-        "7000_8499": sum(1 for row in rows if WEAK_SCORE_BP <= _score(row) < 8500),
-        "8500_plus": sum(1 for row in rows if _score(row) >= 8500),
+        "below_5000": sum(1 for row in vendor_rows if _score(row) < 5000),
+        "5000_6999": sum(1 for row in vendor_rows if 5000 <= _score(row) < WEAK_SCORE_BP),
+        "7000_8499": sum(1 for row in vendor_rows if WEAK_SCORE_BP <= _score(row) < 8500),
+        "8500_plus": sum(1 for row in vendor_rows if _score(row) >= 8500),
     }
     return {
-        "audits": len(rows),
+        "audits": len(vendor_rows),
         "void_audits": len(voided),
-        "score_bp": distribution(_score(row) for row in rows),
+        "score_bp": distribution(_score(row) for row in vendor_rows),
         "score_bands": bands,
         "weak_audits": code_list(ordered_by(weak, "audited_on")),
-        "weak_bp": share_of(weak, rows),
-        "findings": distribution(_findings(row) for row in rows),
-        "zero_finding_audits": sorted_codes(rows, lambda row: _findings(row) == 0),
+        "weak_bp": share_of(weak, vendor_rows),
+        "findings": distribution(_findings(row) for row in vendor_rows),
+        "zero_finding_audits": sorted_codes(vendor_rows, lambda row: _findings(row) == 0),
         "weak_mean_findings": mean_of(_findings(row) for row in weak),
         "strong_mean_findings": mean_of(_findings(row) for row in strong),
         "weak_without_findings": sorted_codes(weak, lambda row: _findings(row) == 0),
         "strong_with_many_findings": sorted_codes(strong, lambda row: _findings(row) >= 5),
-        "vendors_audited": distinct_of(rows, "vendor"),
-        "auditor_count": distinct_of(rows, "auditor"),
+        "vendors_audited": distinct_of(vendor_rows, "vendor"),
+        "auditor_count": distinct_of(vendor_rows, "auditor"),
     }
 
 
-def _auditor_cells(rows: list[Record]) -> dict[str, object]:
-    by_auditor = grouped_by(rows, "auditor")
-    cohort_mean = mean_of(_score(row) for row in rows) or 0
+def _auditor_cells(vendor_rows: list[Record]) -> dict[str, object]:
+    by_auditor = grouped_by(vendor_rows, "auditor")
+    cohort_mean = mean_of(_score(row) for row in vendor_rows) or 0
 
     def cell(group: list[Record]) -> dict[str, object]:
         mean_score = mean_of(_score(row) for row in group)
@@ -107,11 +107,11 @@ def _auditor_cells(rows: list[Record]) -> dict[str, object]:
         }
 
     vendor_counts = {name: len(group) for name, group in by_auditor.items()}
-    by_vendor = grouped_by(rows, "vendor")
+    by_vendor = grouped_by(vendor_rows, "vendor")
     return {
         "cells": cells_of(by_auditor, cell),
         "repeat_auditors": repeat_names(vendor_counts),
-        "busiest_auditor": top_of(vendor_counts, len(rows), "audits"),
+        "busiest_auditor": top_of(vendor_counts, len(vendor_rows), "audits"),
         "single_auditor_vendors": sorted(
             vendor for vendor, group in by_vendor.items() if distinct_of(group, "auditor") == 1
         ),
@@ -119,11 +119,11 @@ def _auditor_cells(rows: list[Record]) -> dict[str, object]:
 
 
 def _vendor_figures(
-    rows: list[Record], history: list[Record], vendors: dict[str, Record]
+    vendor_rows: list[Record], history: list[Record], vendors: dict[str, Record]
 ) -> dict[str, object]:
     recorded = [row for row in history if row["status"] == "recorded"]
     by_vendor = grouped_by(recorded, "vendor")
-    period_codes = set(code_list(rows))
+    period_codes = set(code_list(vendor_rows))
     movements: list[tuple[int, str]] = []
     first_ever: list[str] = []
     intervals: list[int] = []
@@ -163,7 +163,7 @@ def _vendor_figures(
     overdue.sort(key=lambda row: (-int(str(row["days_over"])), str(row["code"])))
     gains = [move for move in movements if move[0] > 0]
     drops = [move for move in movements if move[0] < 0]
-    by_period_vendor = grouped_by(rows, "vendor")
+    by_period_vendor = grouped_by(vendor_rows, "vendor")
 
     def cell(group: list[Record]) -> dict[str, object]:
         latest = ordered_by(group, "audited_on")[-1]
@@ -206,7 +206,7 @@ def _coverage(history: list[Record], vendors: dict[str, Record], end: date) -> d
         latest = ordered_by(group, "audited_on")[-1]
         audited = date_of(latest["audited_on"]) or end
         next_due = audited + timedelta(days=reaudit_interval_days(_score(latest)))
-        entry = {
+        vendor_entry = {
             "vendor": code,
             "next_due_on": next_due.isoformat(),
             "days_left": (next_due - end).days,
@@ -214,9 +214,9 @@ def _coverage(history: list[Record], vendors: dict[str, Record], end: date) -> d
         if next_due > end:
             covered.append(code)
             if (next_due - end).days <= 180:
-                due_soon.append(entry)
+                due_soon.append(vendor_entry)
         else:
-            overdue.append(entry)
+            overdue.append(vendor_entry)
     due_soon.sort(key=lambda row: (str(row["next_due_on"]), str(row["vendor"])))
     by_supplies = grouped_by(list(vendors.values()), "supplies")
     supplies_cells = {
@@ -241,7 +241,7 @@ def vendor_audit_analytics_report(store: Store, period: str) -> dict[str, object
     """Audit scores, movement, re-audit timeliness and cover for a period."""
     end = period_bounds(period)[1]
     dated = period_rows(store, "vendor_audit", "audited_on", period)
-    rows = [row for row in dated if row["status"] == "recorded"]
+    vendor_rows = [row for row in dated if row["status"] == "recorded"]
     voided = [row for row in dated if row["status"] == "void"]
     history = store.all_records("vendor_audit")
     vendors = records_by_code(store, "vendor")
@@ -250,13 +250,13 @@ def vendor_audit_analytics_report(store: Store, period: str) -> dict[str, object
         for row in period_rows(store, "vendor_audit", "audited_on", previous_period(period))
         if row["status"] == "recorded"
     ]
-    mean_now = mean_of(_score(row) for row in rows)
+    mean_now = mean_of(_score(row) for row in vendor_rows)
     mean_before = mean_of(_score(row) for row in previous)
-    weak_now = share_of(_weak(rows), rows)
+    weak_now = share_of(_weak(vendor_rows), vendor_rows)
     weak_before = share_of(_weak(previous), previous)
     vendor_audit_sections: dict[str, object] = {
-        "auditors": _auditor_cells(rows),
-        "vendors": _vendor_figures(rows, history, vendors),
+        "auditors": _auditor_cells(vendor_rows),
+        "vendors": _vendor_figures(vendor_rows, history, vendors),
         "coverage": _coverage(history, vendors, end),
         "previous": {
             "audits": len(previous),
@@ -270,5 +270,5 @@ def vendor_audit_analytics_report(store: Store, period: str) -> dict[str, object
             ),
         },
     }
-    audit_sections = {**_headline(rows, voided), **vendor_audit_sections}
+    audit_sections = {**_headline(vendor_rows, voided), **vendor_audit_sections}
     return analytics_report(period, _AUDIT_BASIS, audit_sections, gaps=_AUDIT_GAPS)

@@ -24,10 +24,10 @@ def overlaps_period(row: Record, first: str, last: str, start: date, end: date) 
     return supplier_day(row, first) <= end and start <= supplier_day(row, last)
 
 
-def covered_days(rows: list[Record], first: str, last: str, start: date, end: date) -> int:
+def covered_days(supplier_rows: list[Record], first: str, last: str, start: date, end: date) -> int:
     clipped = sorted(
         (max(start, supplier_day(row, first)), min(end, supplier_day(row, last)))
-        for row in rows
+        for row in supplier_rows
         if overlaps_period(row, first, last, start, end)
     )
     total, cursor = 0, None
@@ -55,11 +55,11 @@ def _coverage_rows(suppliers: list[Record], grouped: dict[str, list[Record]], fi
                    last: str, start: date, end: date, code_key: str,
                    ) -> tuple[dict[str, dict[str, object]], dict[str, object]]:  # fmt: skip
     period_days = (end - start).days + 1
-    rows: dict[str, dict[str, object]] = {}
+    supplier_rows: dict[str, dict[str, object]] = {}
     for supplier in sorted(str(r["code"]) for r in suppliers if r["status"] == "active"):
         own = grouped.get(supplier, [])
         days = covered_days(own, first, last, start, end)
-        rows[supplier] = {
+        supplier_rows[supplier] = {
             code_key: sorted(
                 str(r["code"]) for r in own if overlaps_period(r, first, last, start, end)
             ),
@@ -67,21 +67,21 @@ def _coverage_rows(suppliers: list[Record], grouped: dict[str, list[Record]], fi
             "uncovered_days": period_days - days,
             "coverage_bp": ratio_bp_or_none(days, period_days),
         }
-    total = sum(int(str(row["coverage_days"])) for row in rows.values())
-    summary: dict[str, object] = {
+    total = sum(int(str(row["coverage_days"])) for row in supplier_rows.values())
+    supplier_summary: dict[str, object] = {
         "active_coverage_days": total,
-        "active_coverage_bp": ratio_bp_or_none(total, period_days * len(rows)),
+        "active_coverage_bp": ratio_bp_or_none(total, period_days * len(supplier_rows)),
         "fully_covered_suppliers": sorted(
-            n for n, r in rows.items() if int(str(r["coverage_days"])) == period_days
+            n for n, r in supplier_rows.items() if int(str(r["coverage_days"])) == period_days
         ),
         "partly_covered_suppliers": sorted(
-            n for n, r in rows.items() if 0 < int(str(r["coverage_days"])) < period_days
+            n for n, r in supplier_rows.items() if 0 < int(str(r["coverage_days"])) < period_days
         ),
         "uncovered_suppliers": sorted(
-            n for n, r in rows.items() if int(str(r["coverage_days"])) == 0
+            n for n, r in supplier_rows.items() if int(str(r["coverage_days"])) == 0
         ),
     }
-    return rows, summary
+    return supplier_rows, supplier_summary
 
 
 def contract_cells(suppliers: list[Record], contracts: list[Record], loads: list[Record],

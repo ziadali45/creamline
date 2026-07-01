@@ -135,14 +135,14 @@ def storage_summary(store: Store) -> dict[str, object]:
 def expiring_inputs(store: Store, today: date, within_days: int) -> dict[str, object]:
     if within_days < 0:
         raise ValidationError("invalid_window", "within-days must not be negative")
-    result: dict[str, object] = {}
+    storage_result: dict[str, object] = {}
     for entity in ("starter_culture", "rennet_lot"):
         active = store.all_records(entity, filters={"status": "active"})
-        result[entity] = [
+        storage_result[entity] = [
             pick(row, "code", "name", "expires_on")
             for row in due_within(active, "expires_on", today, within_days, include_overdue=True)
         ]
-    return result
+    return storage_result
 
 
 register("silo_transfer", validate=_transfer_validate, before_transition=_transfer_transition)
