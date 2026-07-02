@@ -67,7 +67,8 @@ def pack_cells(
         }  # fmt: skip
     period_pallets = [row for row in pallets if _in_period(row, "stacked_on", start, end)]
     packs_by_pallet = grouped_by(
-        [row for row in packs if row["status"] in ("packed", "sealed", "opened")], "pallet"
+        [row for row in packs if row["status"] in ("packed", "sealed", "opened", "shipped")],
+        "pallet",
     )
     pallet_rows: dict[str, dict[str, object]] = {}
     for row in sorted(period_pallets, key=lambda item: str(item["code"])):

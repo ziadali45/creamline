@@ -79,6 +79,34 @@ def consignment_cells(
             "consignments": sorted({str(row["consignment"]) for row in own_lines}),
         }  # fmt: skip
     complete = [code for code, row in rows.items() if row["document_complete"]]
+    destination_rows: dict[str, object] = {}
+    for destination, own in sorted(
+        grouped_by(list(cohort.values()), "destination_country").items()
+    ):
+        own_rows = [rows[str(row["code"])] for row in own]
+        destination_rows[destination] = {
+            "consignments": len(own), "by_status": count_by(own, "status"),
+            "units": sum(int(str(row["units"])) for row in own_rows),
+            "weight_grams": sum(int(str(row["weight_grams"])) for row in own_rows),
+            "value_cents": sum(int(str(row["value_cents"])) for row in own_rows),
+            "document_complete": sum(1 for row in own_rows if row["document_complete"]),
+            "customers": sorted({str(row["customer"]) for row in own}),
+            "carriers": sorted({str(row["carrier"]) for row in own if row.get("carrier")}),
+        }  # fmt: skip
+    customer_rows: dict[str, object] = {}
+    for customer, own in sorted(grouped_by(list(cohort.values()), "customer").items()):
+        own_rows = [rows[str(row["code"])] for row in own]
+        customer_rows[customer] = {
+            "consignments": len(own), "by_status": count_by(own, "status"),
+            "destinations": sorted({str(row["destination_country"]) for row in own}),
+            "units": sum(int(str(row["units"])) for row in own_rows),
+            "weight_grams": sum(int(str(row["weight_grams"])) for row in own_rows),
+            "value_cents": sum(int(str(row["value_cents"])) for row in own_rows),
+            "document_complete": sum(1 for row in own_rows if row["document_complete"]),
+            "missing_document_consignments": sorted(
+                str(row["code"]) for row in own
+                if rows[str(row["code"])]["missing_documents"]),
+        }  # fmt: skip
     return {
         "consignments": len(consignments), "shipped_in_period": len(shipped),
         "prepared": len(prepared), "cohort": len(cohort),
@@ -99,6 +127,7 @@ def consignment_cells(
         "manifest_weight_grams": sum(int(str(row["weight_grams"])) for row in rows.values()),
         "manifest_value_cents": sum(int(str(row["value_cents"])) for row in rows.values()),
         "by_consignment": rows, "by_lot": lot_rows,
+        "by_destination": destination_rows, "by_customer": customer_rows,
     }  # fmt: skip
 
 
