@@ -59,11 +59,11 @@ def _absence_validate(store: Store, values: Record, existing: Record | None) -> 
 def training_expiring(store: Store, today: date, within_days: int) -> list[dict[str, object]]:
     """Training records expiring inside the window, soonest first."""
     recorded = store.all_records("training_record", filters={"status": "recorded"})
-    rows: list[dict[str, object]] = [
+    workforce_rows: list[dict[str, object]] = [
         pick(row, "code", "staff", "course", "expires_on")
         for row in due_within(recorded, "expires_on", today, within_days)
     ]
-    return sorted_by(rows, "expires_on")
+    return sorted_by(workforce_rows, "expires_on")
 
 
 def absence_days(record: Record) -> int:
@@ -110,9 +110,9 @@ def training_matrix(
     separately because the fix differs (refresher vs initial).
     Staff who have left are omitted.
     """
-    latest = {
-        key: max(rows, key=lambda r: str(r["completed_on"]))
-        for key, rows in grouped_by(
+    workforce_latest = {
+        key: max(workforce_rows, key=lambda r: str(r["completed_on"]))
+        for key, workforce_rows in grouped_by(
             store.all_records("training_record", filters={"status": "recorded"}),
             lambda r: f"{r['staff']}|{r['course']}",
         ).items()
@@ -123,20 +123,20 @@ def training_matrix(
         states = {
             course: (
                 "missing"
-                if (record := latest.get(f"{member['code']}|{course}")) is None
+                if (record := workforce_latest.get(f"{member['code']}|{course}")) is None
                 else "expired"
                 if record["expires_on"] and str(record["expires_on"]) < today.isoformat()
                 else "held"
             )
             for course in required
         }
-        held = [c for c in required if states[c] == "held"]
+        workforce_held = [c for c in required if states[c] == "held"]
         expired = [c for c in required if states[c] == "expired"]
         missing = [c for c in required if states[c] == "missing"]
         return {
             "staff": member["code"],
             **pick(member, "name", "role"),
-            "held": held,
+            "held": workforce_held,
             "expired": expired,
             "missing": missing,
             "compliant": not expired and not missing,

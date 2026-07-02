@@ -59,9 +59,9 @@ def current_competencies(store: Store, today: date) -> list[Record]:
     ]
 
 
-def competent_holders(rows: list[Record]) -> list[Record]:
+def competent_holders(workforce_rows: list[Record]) -> list[Record]:
     """Rows at competent or trainer level; trainees hold no cover."""
-    return [row for row in rows if row["level"] in COMPETENT_LEVELS]
+    return [row for row in workforce_rows if row["level"] in COMPETENT_LEVELS]
 
 
 def _expiry_row(row: Record, staff: dict[str, Record], today: date) -> dict[str, object]:
@@ -78,16 +78,18 @@ def _role_skill_rows(
     staff: dict[str, Record], required: dict[str, set[str]], holders: list[Record]
 ) -> list[dict[str, object]]:
     by_role = grouped_by(list(staff.values()), "role")
-    held = grouped_by(holders, lambda row: f"{staff[str(row['staff'])]['role']}|{row['skill']}")
+    workforce_held = grouped_by(
+        holders, lambda row: f"{staff[str(row['staff'])]['role']}|{row['skill']}"
+    )
     return [
         {
             "role": role,
             "skill": skill,
             "staff_in_role": len(by_role.get(role, [])),
-            "holders": sorted(str(r["staff"]) for r in held.get(f"{role}|{skill}", [])),
-            "holder_count": len(held.get(f"{role}|{skill}", [])),
+            "holders": sorted(str(r["staff"]) for r in workforce_held.get(f"{role}|{skill}", [])),
+            "holder_count": len(workforce_held.get(f"{role}|{skill}", [])),
             "coverage_bp": ratio_bp_or_none(
-                distinct_of(held.get(f"{role}|{skill}", []), "staff"),
+                distinct_of(workforce_held.get(f"{role}|{skill}", []), "staff"),
                 len(by_role.get(role, [])),
             ),
         }
@@ -99,16 +101,18 @@ def _role_skill_rows(
 def _skill_rows(
     holders: list[Record], current: list[Record], employed: int
 ) -> list[dict[str, object]]:
-    held, all_current = grouped_by(holders, "skill"), grouped_by(current, "skill")
+    workforce_held, all_current = grouped_by(holders, "skill"), grouped_by(current, "skill")
     return [
         {
             "skill": skill,
-            "holders": sorted(str(r["staff"]) for r in held.get(skill, [])),
-            "holder_count": len(held.get(skill, [])),
-            "trainer_count": count_where(held.get(skill, []), "level", "trainer"),
+            "holders": sorted(str(r["staff"]) for r in workforce_held.get(skill, [])),
+            "holder_count": len(workforce_held.get(skill, [])),
+            "trainer_count": count_where(workforce_held.get(skill, []), "level", "trainer"),
             "trainee_count": count_where(all_current.get(skill, []), "level", "trainee"),
-            "coverage_bp": ratio_bp_or_none(distinct_of(held.get(skill, []), "staff"), employed),
-            "single_point_of_failure": len(held.get(skill, [])) == 1,
+            "coverage_bp": ratio_bp_or_none(
+                distinct_of(workforce_held.get(skill, []), "staff"), employed
+            ),
+            "single_point_of_failure": len(workforce_held.get(skill, [])) == 1,
         }
         for skill in SKILLS
     ]
@@ -152,12 +156,14 @@ def _assessment_rows(store: Store, today: date) -> dict[str, object]:
         if start <= str(r["attempted_on"]) <= today.isoformat()
     ]
     by_skill = grouped_by(attempts, "skill")
-    latest = {
-        key: max(rows, key=lambda r: str(r["attempted_on"]))
-        for key, rows in grouped_by(attempts, lambda r: f"{r['staff']}|{r['skill']}").items()
+    workforce_latest = {
+        key: max(workforce_rows, key=lambda r: str(r["attempted_on"]))
+        for key, workforce_rows in grouped_by(
+            attempts, lambda r: f"{r['staff']}|{r['skill']}"
+        ).items()
     }
-    latest_by_skill = grouped_by(list(latest.values()), "skill")
-    rows = [
+    latest_by_skill = grouped_by(list(workforce_latest.values()), "skill")
+    workforce_rows = [
         {
             "skill": skill,
             "attempts": len(by_skill.get(skill, [])),
@@ -178,7 +184,7 @@ def _assessment_rows(store: Store, today: date) -> dict[str, object]:
         }
         for skill in SKILLS
     ]
-    return {"window_days": 365, "attempts": len(attempts), "by_skill": rows}
+    return {"window_days": 365, "attempts": len(attempts), "by_skill": workforce_rows}
 
 
 def _interval_compliance(
@@ -221,8 +227,8 @@ def competency_coverage_report(store: Store, today: date) -> dict[str, object]:
     current = [r for r in current_competencies(store, today) if str(r["staff"]) in staff]
     holders = competent_holders(current)
     required = {
-        role: {str(r["skill"]) for r in rows}
-        for role, rows in grouped_by(
+        role: {str(r["skill"]) for r in workforce_rows}
+        for role, workforce_rows in grouped_by(
             [r for r in store.all_records("competency") if str(r["staff"]) in staff],
             lambda r: str(staff[str(r["staff"])]["role"]),
         ).items()

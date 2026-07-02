@@ -55,14 +55,14 @@ def workshop_flow_report(store: Store, period: str) -> dict[str, object]:
     orders = store.all_records("work_order")
     issues = store.all_records("part_issue")
     receipts = store.all_records("part_receipt")
-    parts = {str(row["code"]): row for row in store.all_records("spare_part")}
+    workshop_parts = {str(row["code"]): row for row in store.all_records("spare_part")}
     inspections = store.all_records("equipment_inspection")
     loans = store.all_records("tool_loan")
     order_section = order_cells(in_period(orders, "opened_on", period), end)
     part_section = part_cells(
         in_period(issues, "issued_on", period),
         in_period(receipts, "received_on", period),
-        parts,
+        workshop_parts,
     )
     headline = _workshop_headline(orders, issues, period)
     previous = _workshop_headline(orders, issues, previous_period(period))

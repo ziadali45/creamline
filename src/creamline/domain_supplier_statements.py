@@ -98,12 +98,14 @@ def _forecast_validate(store: Store, values: Record, existing: Record | None) ->
 
 def _statement_validate(store: Store, values: Record, existing: Record | None) -> None:
     period_bounds(str(values.get("period") or ""))
-    parts = {
+    supplier_parts = {
         name: int_field(values, f"{name}_cents")
         for name in ("opening", "gross", "deductions", "bonuses", "levies", "paid")
     }
-    closing = sum(s * v for s, v in zip((1, 1, -1, 1, -1, -1), parts.values(), strict=True))
-    actual, detail = int_field(values, "closing_cents"), f"from {parts}"
+    closing = sum(
+        s * v for s, v in zip((1, 1, -1, 1, -1, -1), supplier_parts.values(), strict=True)
+    )
+    actual, detail = int_field(values, "closing_cents"), f"from {supplier_parts}"
     _reconcile("supplier_statement_unreconciled", "closing", actual, closing, detail)
     if values.get("status") in (None, *LIVE_STATEMENT):
         store.require_unique(
