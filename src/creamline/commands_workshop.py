@@ -8,6 +8,7 @@ from creamline.domain_workshop import reorder_report, workshop_summary
 from creamline.domain_workshop_analytics import maintenance_reliability_report
 from creamline.domain_workshop_depth import inspection_due, part_receipts, tool_loans
 from creamline.domain_workshop_flow import workshop_flow_report
+from creamline.domain_workshop_integrity import workshop_integrity_report
 
 workshop = area_commands("workshop")
 
@@ -41,4 +42,10 @@ workshop.period(
     "workshop-flow",
     "work-order, part, inspection, and loan flow",
     workshop_flow_report,
+)
+
+workshop.period(
+    "workshop-integrity",
+    "equipment, work orders, parts, inspections and tool loans",
+    workshop_integrity_report,
 )
