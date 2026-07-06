@@ -67,7 +67,7 @@ def instrument_cells(checks: list[Record], start: date, end: date) -> dict[str, 
     failed = [
         row for row in period_checks if abs(deviation(row)) > int_field(row, "tolerance_milli")
     ]
-    by_instrument: dict[str, object] = {}
+    by_instrument: dict[str, dict[str, object]] = {}
     for instrument, rows in sorted(grouped_by(period_checks, "instrument").items()):
         ordered = sorted(rows, key=lambda row: (str(row["checked_on"]), str(row["code"])))
         first, latest = ordered[0], ordered[-1]
@@ -95,7 +95,7 @@ def instrument_cells(checks: list[Record], start: date, end: date) -> dict[str, 
         "instruments": sorted(by_instrument),
         "repeat_failure_instruments": sorted(
             name for name, row in by_instrument.items()
-            if int(str(row["failed"])) >= 2),  # type: ignore[index]
+            if int(str(row["failed"])) >= 2),
         "by_instrument": by_instrument,
     }  # fmt: skip
 
