@@ -20,40 +20,18 @@ def _dist(value: object) -> tuple[object, ...]:
 
 def _workshop_scenario(seeded: SeedStore) -> None:
     make, move = seeded.make, seeded.move
+    # fmt: off
     equipment = (
-        (
-            "eq-pasteuriser",
-            "Pasteuriser",
-            "pasteuriser",
-            "dairy",
-            "2024-01-01",
-            90,
-            "2026-04-01",
-            "active",
-        ),
+        ("eq-pasteuriser", "Pasteuriser", "pasteuriser",
+            "dairy", "2024-01-01", 90, "2026-04-01", "active",),
         ("eq-vat", "Vat One", "vat", "vat room", "2024-02-01", 30, "2026-05-15", "active"),
-        (
-            "eq-press",
-            "Press One",
-            "press",
-            "press room",
-            "2024-03-01",
-            60,
-            "2026-06-01",
-            "maintenance",
-        ),
+        ("eq-press", "Press One", "press", "press room",
+            "2024-03-01", 60, "2026-06-01", "maintenance",),
         ("eq-boiler", "Boiler", "boiler", "plant room", "2024-04-01", 90, None, "active"),
-        (
-            "eq-old",
-            "Old Fridge",
-            "refrigeration",
-            "store",
-            "2020-01-01",
-            90,
-            "2026-01-01",
-            "retired",
-        ),
+        ("eq-old", "Old Fridge", "refrigeration", "store",
+            "2020-01-01", 90, "2026-01-01", "retired",),
     )
+    # fmt: on
     for code, name, kind, location, installed, interval, serviced, status in equipment:
         make("equipment", code, name=name, kind=kind, location=location,
              installed_on=installed, service_interval_days=interval,
@@ -72,59 +50,21 @@ def _workshop_scenario(seeded: SeedStore) -> None:
              reorder_level=reorder, unit_cost_cents=cost)  # fmt: skip
         if status == "obsolete":
             move("spare_part", code, "obsolete", actor=ADMIN)
+    # fmt: off
     orders = (
-        (
-            "wo0",
-            "eq-press",
-            "Adjust press",
-            "normal",
-            "2026-05-10",
-            "2026-05-20",
-            "2026-05-12",
-            "done",
-        ),
-        (
-            "wo1",
-            "eq-vat",
-            "Replace vat seal",
-            "high",
-            "2026-06-02",
-            "2026-06-05",
-            "2026-06-04",
-            "done",
-        ),
-        (
-            "wo2",
-            "eq-pasteuriser",
-            "Fix steam valve",
-            "urgent",
-            "2026-06-03",
-            "2026-06-20",
-            None,
-            "in_progress",
-        ),
-        (
-            "wo3",
-            "eq-press",
-            "Inspect press belt",
-            "normal",
-            "2026-06-05",
-            "2026-07-05",
-            None,
-            "open",
-        ),
-        (
-            "wo4",
-            "eq-boiler",
-            "Boiler alarm",
-            "urgent",
-            "2026-06-06",
-            "2026-06-10",
-            None,
-            "cancelled",
-        ),
+        ("wo0", "eq-press", "Adjust press", "normal",
+            "2026-05-10", "2026-05-20", "2026-05-12", "done",),
+        ("wo1", "eq-vat", "Replace vat seal", "high",
+            "2026-06-02", "2026-06-05", "2026-06-04", "done",),
+        ("wo2", "eq-pasteuriser", "Fix steam valve", "urgent",
+            "2026-06-03", "2026-06-20", None, "in_progress",),
+        ("wo3", "eq-press", "Inspect press belt", "normal",
+            "2026-06-05", "2026-07-05", None, "open",),
+        ("wo4", "eq-boiler", "Boiler alarm", "urgent",
+            "2026-06-06", "2026-06-10", None, "cancelled",),
         ("wo5", "eq-vat", "Polish vat", "low", "2026-06-07", "2026-06-30", "2026-06-09", "done"),
     )
+    # fmt: on
     for code, item, title, priority, opened, due, _completed, _status in orders:
         make("work_order", code, equipment=item, title=title, priority=priority,
              opened_on=opened, due_on=due)  # fmt: skip
@@ -179,44 +119,19 @@ def _workshop_scenario(seeded: SeedStore) -> None:
             seeded.update("maintenance_task", code, interval_days=interval)
     for code, serviced_on in serviced.items():
         seeded.update("equipment", code, last_serviced_on=serviced_on)
+    # fmt: off
     inspections = (
         ("insp0", "eq-vat", "2026-05-02", "2026-06-02", "safety", "pass", 0, None, "verified"),
-        (
-            "insp1",
-            "eq-vat",
-            "2026-06-02",
-            "2026-07-02",
-            "safety",
-            "defects_found",
-            2,
-            "seal worn",
-            "verified",
-        ),
-        (
-            "insp2",
-            "eq-pasteuriser",
-            "2026-06-03",
-            "2026-12-03",
-            "safety",
-            "pass",
-            0,
-            None,
-            "verified",
-        ),
-        (
-            "insp3",
-            "eq-press",
-            "2026-06-04",
-            "2026-06-20",
-            "safety",
-            "unsafe",
-            3,
-            "guard missing",
-            "verified",
-        ),
+        ("insp1", "eq-vat", "2026-06-02", "2026-07-02", "safety",
+            "defects_found", 2, "seal worn", "verified",),
+        ("insp2", "eq-pasteuriser", "2026-06-03", "2026-12-03",
+            "safety", "pass", 0, None, "verified",),
+        ("insp3", "eq-press", "2026-06-04", "2026-06-20",
+            "safety", "unsafe", 3, "guard missing", "verified",),
         ("insp4", "eq-boiler", "2026-06-05", "2026-12-05", "safety", "pass", 0, None, "recorded"),
         ("insp5", "eq-old", "2026-06-06", "2026-12-06", "safety", "pass", 0, None, "verified"),
     )
+    # fmt: on
     for code, item, inspected, next_due, checklist, result, defects, notes, status in inspections:
         make("equipment_inspection", code, equipment=item, inspected_on=inspected,
              next_due_on=next_due, checklist=checklist, result=result,
@@ -244,21 +159,12 @@ def test_workshop_equipment_and_work_order_agreement(seeded: SeedStore) -> None:
     assert report["period"] == "2026-06"
     assert equipment["equipment"] == 5
     assert equipment["equipment_by_status"] == {"active": 3, "maintenance": 1, "retired": 1}
-    assert equipment["equipment_by_kind"] == {
-        "boiler": 1,
-        "pasteuriser": 1,
-        "press": 1,
-        "refrigeration": 1,
-        "vat": 1,
-    }
+    assert equipment["equipment_by_kind"] == {"boiler": 1, "pasteuriser": 1,
+        "press": 1, "refrigeration": 1, "vat": 1,}  # fmt: skip
     assert equipment["service_overdue"] == ["eq-vat"]
     assert equipment["work_orders_opened"] == 5
-    assert equipment["work_orders_by_status"] == {
-        "cancelled": 1,
-        "done": 2,
-        "in_progress": 1,
-        "open": 1,
-    }
+    assert equipment["work_orders_by_status"] == {"cancelled": 1,
+        "done": 2, "in_progress": 1, "open": 1,}  # fmt: skip
     assert equipment["completion_bp"] == 4000
     assert _dist(equipment["completion_days"]) == (2, 4, 2, 2, 2, 2)
     assert equipment["open_at_period_end"] == ["wo2", "wo3"]

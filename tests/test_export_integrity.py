@@ -23,11 +23,8 @@ def _export_scenario(seeded: SeedStore) -> None:
         make("customer", code, name=name)
     make("packaging_run", "run-may", product_name="Gouda", packed_on="2026-05-01",
          units=160, unit_weight_grams=250, shelf_life_days=90)  # fmt: skip
-    lots = (
-        ("lot-a", "Gouda", 100, 250, 500),
-        ("lot-b", "Edam", 40, 500, 900),
-        ("lot-c", "Brie", 20, 1000, 2000),
-    )
+    lots = (("lot-a", "Gouda", 100, 250, 500), ("lot-b", "Edam", 40, 500, 900),
+        ("lot-c", "Brie", 20, 1000, 2000),)  # fmt: skip
     for code, product, units, weight, price in lots:
         make("finished_lot", code, run="run-may", product_name=product, units=units,
              unit_weight_grams=weight, packed_on="2026-05-01", expires_on="2026-07-30",
@@ -83,68 +80,20 @@ def _export_scenario(seeded: SeedStore) -> None:
              reference=code, issued_on=issued_on)  # fmt: skip
         if status != "prepared":
             move("export_document", code, status, actor=QA)
+    # fmt: off
     freight = (
-        (
-            "fr0",
-            "exp0",
-            "SeaCo",
-            "sea",
-            "2026-05-10",
-            "2026-05-15",
-            "2026-05-22",
-            12000,
-            1000,
-            "delivered",
-        ),
-        (
-            "fr1",
-            "exp1",
-            "SeaCo",
-            "sea",
-            "2026-06-01",
-            "2026-06-10",
-            "2026-06-17",
-            30000,
-            2000,
-            "delivered",
-        ),
-        (
-            "fr2",
-            "exp2",
-            "RoadCo",
-            "road",
-            "2026-06-12",
-            "2026-06-20",
-            "2026-06-23",
-            15000,
-            1000,
-            "delivered",
-        ),
-        (
-            "fr3",
-            "exp3",
-            "SeaCo",
-            "sea",
-            "2026-06-05",
-            "2026-07-01",
-            "2026-07-08",
-            10000,
-            500,
-            "booked",
-        ),
-        (
-            "fr4",
-            "exp4",
-            "AirCo",
-            "air",
-            "2026-06-06",
-            "2026-06-25",
-            "2026-06-26",
-            20000,
-            3000,
-            "cancelled",
-        ),
+        ("fr0", "exp0", "SeaCo", "sea", "2026-05-10",
+            "2026-05-15", "2026-05-22", 12000, 1000, "delivered",),
+        ("fr1", "exp1", "SeaCo", "sea", "2026-06-01",
+            "2026-06-10", "2026-06-17", 30000, 2000, "delivered",),
+        ("fr2", "exp2", "RoadCo", "road", "2026-06-12",
+            "2026-06-20", "2026-06-23", 15000, 1000, "delivered",),
+        ("fr3", "exp3", "SeaCo", "sea", "2026-06-05",
+            "2026-07-01", "2026-07-08", 10000, 500, "booked",),
+        ("fr4", "exp4", "AirCo", "air", "2026-06-06",
+            "2026-06-25", "2026-06-26", 20000, 3000, "cancelled",),
     )
+    # fmt: on
     for (
         code,
         consignment,

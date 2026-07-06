@@ -61,29 +61,17 @@ def _workforce_scenario(seeded: SeedStore) -> None:
          completed_on="2025-06-20", expires_on="2026-06-20", provider="ForkCo")  # fmt: skip
     make("training_record", "rec-mia-food", staff="mia", course="Food hygiene",
          completed_on="2025-07-01", expires_on="2026-07-01", provider="FoodCo")  # fmt: skip
+    # fmt: off
     competencies = (
-        (
-            "comp-mia-vat",
-            "mia",
-            "vat_operation",
-            "competent",
-            "2025-07-01",
-            "2026-07-01",
-            "current",
-        ),
+        ("comp-mia-vat", "mia", "vat_operation", "competent",
+            "2025-07-01", "2026-07-01", "current",),
         ("comp-tom-fork", "tom", "forklift", "trainer", "2024-06-20", "2026-06-20", "current"),
         ("comp-ada-lab", "ada", "lab_testing", "competent", "2025-12-12", "2026-12-12", "current"),
         ("comp-sam-drive", "sam", "driving", "trainee", "2026-06-01", "2027-06-01", "current"),
-        (
-            "comp-lee-clean",
-            "lee",
-            "cleaning_validation",
-            "competent",
-            "2024-01-01",
-            "2026-01-01",
-            "superseded",
-        ),
+        ("comp-lee-clean", "lee", "cleaning_validation",
+            "competent", "2024-01-01", "2026-01-01", "superseded",),
     )
+    # fmt: on
     for code, person, skill, level, assessed, expires, status in competencies:
         make("competency", code, staff=person, skill=skill, level=level,
              assessed_on=assessed, expires_on=expires, assessor="Pat")  # fmt: skip

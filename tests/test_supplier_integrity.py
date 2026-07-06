@@ -185,11 +185,8 @@ def test_supplier_integrity_june_slots_and_renewals(seeded: SeedStore) -> None:
     assert slots["expected_capacity_ml"] == 30_000_000
     assert slots["covered_volume_ml"] == 12_500_000
     assert slots["covered_capacity_use_bp"] == 4167
-    assert slots["over_capacity_supplier_days"] == [
-        "hill-farm@2026-06-01",
-        "vale-farm@2026-06-09",
-        "vale-farm@2026-06-15",
-    ]
+    assert slots["over_capacity_supplier_days"] == ["hill-farm@2026-06-01",
+        "vale-farm@2026-06-09", "vale-farm@2026-06-15",]  # fmt: skip
     assert slots["over_capacity_excess_ml"] == 700_000
     assert slots["uncovered_load_codes"] == ["load-moor"]
     occurrences = section(slots, "weekday_occurrences")
@@ -239,11 +236,8 @@ def test_supplier_integrity_june_payments_and_cycle(seeded: SeedStore) -> None:
     assert payments["net_cents_per_accepted_litre"] == 38
     assert payments["deduction_share_bp"] == 30
     assert payments["bonus_share_bp"] == 203
-    assert payments["deduction_totals_by_status"] == {
-        "applied": 1500,
-        "assessed": 700,
-        "waived": 500,
-    }
+    assert payments["deduction_totals_by_status"] == {"applied": 1500,
+        "assessed": 700, "waived": 500,}  # fmt: skip
     assert payments["bonus_totals_by_status"] == {"forfeited": 0, "paid": 10_000}
     assert payments["levy_totals_by_status"] == {"applied": 300, "assessed": 240, "waived": 50}
     assert payments["levy_cents"] == 540

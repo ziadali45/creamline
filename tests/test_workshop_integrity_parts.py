@@ -135,13 +135,8 @@ def test_workshop_maintenance_agreement(seeded: SeedStore) -> None:
     equipment = section(report, "equipment")
     assert equipment["maintenance_due"] == 5
     assert equipment["maintenance_by_status"] == {"done": 2, "pending": 2, "skipped": 1}
-    assert equipment["maintenance_by_type"] == {
-        "calibrate": 1,
-        "inspect": 1,
-        "lubricate": 1,
-        "repair": 1,
-        "replace": 1,
-    }
+    assert equipment["maintenance_by_type"] == {"calibrate": 1, "inspect": 1,
+        "lubricate": 1, "repair": 1, "replace": 1,}  # fmt: skip
     assert equipment["maintenance_completion_bp"] == 4000
     assert _dist(equipment["maintenance_lateness_days"]) == (2, 1, 0, 0, -1, 2)
     assert equipment["maintenance_cost_cents"] == 15000

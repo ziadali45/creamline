@@ -205,23 +205,15 @@ def test_export_consignment_document_and_manifest(seeded: SeedStore) -> None:
     assert consignments["shipped_in_period"] == 2
     assert consignments["prepared"] == 2
     assert consignments["cohort"] == 4
-    assert consignments["by_status"] == {
-        "cancelled": 1,
-        "delivered": 1,
-        "prepared": 2,
-        "shipped": 2,
-    }
+    assert consignments["by_status"] == {"cancelled": 1,
+        "delivered": 1, "prepared": 2, "shipped": 2,}  # fmt: skip
     assert consignments["shipped_by_destination"] == {"France": 1, "Germany": 1}
     assert consignments["prepared_by_destination"] == {"France": 1, "Spain": 1}
     assert consignments["carriers"] == ["RoadCo", "SeaCo"]
     assert consignments["without_customs_reference"] == ["exp3"]
     assert consignments["documents_issued_in_period"] == 15
-    assert consignments["documents_by_kind"] == {
-        "certificate_of_origin": 4,
-        "health_certificate": 4,
-        "invoice": 4,
-        "packing_list": 3,
-    }
+    assert consignments["documents_by_kind"] == {"certificate_of_origin": 4,
+        "health_certificate": 4, "invoice": 4, "packing_list": 3,}  # fmt: skip
     assert consignments["documents_by_status"] == {"prepared": 2, "rejected": 1, "verified": 12}
     assert consignments["document_complete"] == ["exp1", "exp2"]
     assert consignments["document_complete_bp"] == 5000

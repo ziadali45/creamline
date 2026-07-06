@@ -172,13 +172,8 @@ def test_lab_sample_and_result_agreement(seeded: SeedStore) -> None:
     assert report["period"] == "2026-06"
     assert samples["samples"] == 5
     assert samples["samples_by_status"] == {"received": 1, "reported": 2, "testing": 1, "void": 1}
-    assert samples["samples_by_source"] == {
-        "environment": 1,
-        "intake": 1,
-        "lot": 1,
-        "silo": 1,
-        "wheel": 1,
-    }
+    assert samples["samples_by_source"] == {"environment": 1,
+        "intake": 1, "lot": 1, "silo": 1, "wheel": 1,}  # fmt: skip
     assert samples["samplers"] == ["Ada", "Mia", "Quinn"]
     assert samples["results"] == 6
     assert samples["results_by_status"] == {"recorded": 4, "verified": 2}
