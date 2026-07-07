@@ -36,12 +36,8 @@ _PLAN_BASIS = {
     "previous": "the same plan, allocation, and forecast derivations over the previous period",
 }
 
-_PLAN_GAPS = {
-    "labour_hours_per_plan": None,
-    "milk_price_assumption_cents": None,
-    "demand_elasticity_bp": None,
-    "vat_cleaning_minutes": None,
-}
+_PLAN_GAPS = {"labour_hours_per_plan": None, "milk_price_assumption_cents": None,
+    "demand_elasticity_bp": None, "vat_cleaning_minutes": None,}  # fmt: skip
 
 
 def _plan_headline(store: Store, period: str) -> dict[str, int]:

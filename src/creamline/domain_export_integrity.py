@@ -36,12 +36,8 @@ _EXPORT_BASIS = {
     "gaps": "exchange rate, buyer payment, arrival condition, and carbon None",
 }
 
-_EXPORT_GAPS = {
-    "exchange_rate_milli": None,
-    "buyer_payment_cents": None,
-    "arrival_condition": None,
-    "carbon_grams": None,
-}
+_EXPORT_GAPS = {"exchange_rate_milli": None, "buyer_payment_cents": None,
+    "arrival_condition": None, "carbon_grams": None,}  # fmt: skip
 
 
 def _export_headline(
@@ -97,16 +93,8 @@ def export_integrity_report(store: Store, period: str) -> dict[str, object]:
             if isinstance(row, dict)
         }
     freight_section = freight_cells(freight, customs, manifest_weight, export_start, export_end)
-    pack_section = pack_cells(
-        packs,
-        pack_lines,
-        pallets,
-        inspections,
-        indicators,
-        manifest_weight,
-        export_start,
-        export_end,
-    )
+    pack_section = pack_cells(packs, pack_lines, pallets, inspections,
+        indicators, manifest_weight, export_start, export_end,)  # fmt: skip
     export_sections: dict[str, object] = {
         "consignments": consignment_section,
         "freight": freight_section,

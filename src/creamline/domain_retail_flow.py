@@ -33,11 +33,8 @@ _RETAIL_FLOW_BASIS = {
     "previous": "the same joined, earned, and redeemed derivations over the previous period",
 }
 
-_RETAIL_FLOW_GAPS = {
-    "promotion_sales_share_bp": None,
-    "basket_units": None,
-    "gift_card_purchaser_member": None,
-}
+_RETAIL_FLOW_GAPS = {"promotion_sales_share_bp": None,
+    "basket_units": None, "gift_card_purchaser_member": None,}  # fmt: skip
 
 
 def _retail_headline(

@@ -36,12 +36,8 @@ _WORKSHOP_BASIS = {
     "gaps": "labour minutes, downtime minutes, tool value, and contractor cost None",
 }
 
-_WORKSHOP_GAPS = {
-    "labour_minutes": None,
-    "downtime_minutes": None,
-    "tool_value_cents": None,
-    "contractor_cost_cents": None,
-}
+_WORKSHOP_GAPS = {"labour_minutes": None, "downtime_minutes": None,
+    "tool_value_cents": None, "contractor_cost_cents": None,}  # fmt: skip
 
 
 def _workshop_headline(

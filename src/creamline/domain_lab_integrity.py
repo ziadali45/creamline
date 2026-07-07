@@ -43,12 +43,8 @@ _LAB_BASIS = {
     "gaps": "method uncertainty, analyst, and lab cost unrecorded, None",
 }
 
-_LAB_GAPS = {
-    "method_uncertainty_milli": None,
-    "analyst": None,
-    "lab_cost_cents": None,
-    "sample_temperature_mdeg": None,
-}
+_LAB_GAPS = {"method_uncertainty_milli": None, "analyst": None,
+    "lab_cost_cents": None, "sample_temperature_mdeg": None,}  # fmt: skip
 
 
 def _lab_headline(
@@ -77,8 +73,7 @@ def _lab_headline(
         "samples": len(period_samples),
         "result_passes": sum(1 for row in live_results if int_field(row, "passed")),
         "results": len(live_results),
-        "composition_within": sum(1 for row in period_composition
-                                  if int_field(row, "within_spec")),
+        "composition_within": sum(1 for row in period_composition if int_field(row, "within_spec")),
         "composition_results": len(period_composition),
         "micro_exceedances": sum(1 for row in period_micro
                                  if int_field(row, "count_cfu") > int_field(row, "limit_cfu")),

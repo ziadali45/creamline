@@ -46,12 +46,8 @@ _RECOVERY_BASIS = {
     "over the previous period; deltas current less previous",
 }
 
-_RECOVERY_GAPS = {
-    "promise_decided_on": None,
-    "hold_released_on": None,
-    "write_off_recovered_cents": None,
-    "payment_allocation_reference": None,
-}
+_RECOVERY_GAPS = {"promise_decided_on": None, "hold_released_on": None,
+    "write_off_recovered_cents": None, "payment_allocation_reference": None,}  # fmt: skip
 
 
 def _headline(

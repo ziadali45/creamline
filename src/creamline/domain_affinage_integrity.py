@@ -40,12 +40,8 @@ _AFFINAGE_BASIS = {
     "gaps": "labour minutes, treatment material, sale price, and sensory score None",
 }
 
-_AFFINAGE_GAPS = {
-    "labour_minutes": None,
-    "treatment_material_grams": None,
-    "sale_price_cents": None,
-    "sensory_score": None,
-}
+_AFFINAGE_GAPS = {"labour_minutes": None, "treatment_material_grams": None,
+    "sale_price_cents": None, "sensory_score": None,}  # fmt: skip
 
 
 def _affinage_headline(
@@ -92,16 +88,8 @@ def affinage_integrity_report(store: Store, period: str) -> dict[str, object]:
     headline = _affinage_headline(
         tasks, treatments, defects, weighings, reservations, movements, excursions, period
     )
-    previous = _affinage_headline(
-        tasks,
-        treatments,
-        defects,
-        weighings,
-        reservations,
-        movements,
-        excursions,
-        previous_period(period),
-    )
+    previous = _affinage_headline(tasks, treatments, defects, weighings,
+        reservations, movements, excursions, previous_period(period),)  # fmt: skip
     wheel_section = wheel_cells(rooms, wheels, plans, affinage_end)
     task_section = task_cells(tasks, treatments, wheels, plans, affinage_start, affinage_end)
     defect_section = defect_cells(defects, wheels, affinage_start, affinage_end)

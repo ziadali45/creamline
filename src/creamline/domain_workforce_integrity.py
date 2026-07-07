@@ -51,13 +51,8 @@ _WORKFORCE_BASIS = {
     "gaps": "payroll tax, pension, training cost, satisfaction unrecorded, None",
 }
 
-_WORKFORCE_GAPS = {
-    "payroll_tax_cents": None,
-    "pension_cents": None,
-    "training_cost_cents": None,
-    "staff_satisfaction_bp": None,
-    "absence_paid": None,
-}
+_WORKFORCE_GAPS = {"payroll_tax_cents": None, "pension_cents": None, "training_cost_cents": None,
+    "staff_satisfaction_bp": None, "absence_paid": None,}  # fmt: skip
 
 
 def _workforce_headline(

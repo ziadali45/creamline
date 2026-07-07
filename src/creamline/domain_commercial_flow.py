@@ -31,11 +31,8 @@ _COMMERCIAL_FLOW_BASIS = {
     "previous": "the same quoted and priced derivations over the previous period",
 }
 
-_COMMERCIAL_FLOW_GAPS = {
-    "quotation_decided_on": None,
-    "discount_redemption_cents": None,
-    "price_change_approved_on": None,
-}
+_COMMERCIAL_FLOW_GAPS = {"quotation_decided_on": None,
+    "discount_redemption_cents": None, "price_change_approved_on": None,}  # fmt: skip
 
 
 def _commercial_headline(
@@ -64,11 +61,8 @@ def commercial_flow_report(store: Store, period: str) -> dict[str, object]:
         [row for row in lines if str(row["quotation"]) in quotation_codes],
         commercial_flow_end,
     )
-    price_section = price_discount_cells(
-        in_period(prices, "effective_from", period),
-        in_period(discounts, "starts_on", period),
-        commercial_flow_end,
-    )
+    price_section = price_discount_cells(in_period(prices, "effective_from", period),
+        in_period(discounts, "starts_on", period), commercial_flow_end,)  # fmt: skip
     headline = _commercial_headline(quotations, prices, period)
     previous = _commercial_headline(quotations, prices, previous_period(period))
     commercial_sections: dict[str, object] = {
@@ -85,9 +79,5 @@ def commercial_flow_report(store: Store, period: str) -> dict[str, object]:
             period, previous, quotations_delta=headline["quotations"] - previous["quotations"]
         ),
     }
-    return analytics_report(
-        period,
-        _COMMERCIAL_FLOW_BASIS,
-        commercial_sections,
-        gaps=dict(_COMMERCIAL_FLOW_GAPS),
-    )
+    return analytics_report(period, _COMMERCIAL_FLOW_BASIS,
+        commercial_sections, gaps=dict(_COMMERCIAL_FLOW_GAPS),)  # fmt: skip

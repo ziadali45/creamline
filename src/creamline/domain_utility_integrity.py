@@ -39,12 +39,8 @@ _UTILITY_BASIS = {
     "previous": "the same reading, bill, and spill derivations over the previous period",
 }
 
-_UTILITY_GAPS = {
-    "reading_meter_reference": None,
-    "tariff_band": None,
-    "spill_cleanup_hours": None,
-    "peak_capacity_charge_cents": None,
-}
+_UTILITY_GAPS = {"reading_meter_reference": None, "tariff_band": None,
+    "spill_cleanup_hours": None, "peak_capacity_charge_cents": None,}  # fmt: skip
 
 
 def _live(rows: list[Record]) -> list[Record]:

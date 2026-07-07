@@ -30,11 +30,8 @@ _OPERATIONS_FLOW_BASIS = {
     "previous": "the same due, started, and run derivations over the previous period",
 }
 
-_OPERATIONS_FLOW_GAPS = {
-    "open_downtime_minutes": None,
-    "maintenance_labour_minutes": None,
-    "alarm_acknowledged_on": None,
-}
+_OPERATIONS_FLOW_GAPS = {"open_downtime_minutes": None,
+    "maintenance_labour_minutes": None, "alarm_acknowledged_on": None,}  # fmt: skip
 
 
 def _operations_headline(
@@ -59,11 +56,8 @@ def operations_flow_report(store: Store, period: str) -> dict[str, object]:
     cycles = store.all_records("cip_cycle")
     alarms = store.all_records("cip_alarm")
     boiler_logs = store.all_records("boiler_log")
-    maintenance_section = maintenance_cells(
-        in_period(tasks, "due_on", period),
-        in_period(calibrations, "calibrated_on", period),
-        operations_flow_end,
-    )
+    maintenance_section = maintenance_cells(in_period(tasks, "due_on", period),
+        in_period(calibrations, "calibrated_on", period), operations_flow_end,)  # fmt: skip
     downtime_section = downtime_cells(in_period(downtime, "started_on", period))
     headline = _operations_headline(tasks, downtime, period)
     previous = _operations_headline(tasks, downtime, previous_period(period))
@@ -85,9 +79,5 @@ def operations_flow_report(store: Store, period: str) -> dict[str, object]:
         },
         "previous": operations_previous,
     }
-    return analytics_report(
-        period,
-        _OPERATIONS_FLOW_BASIS,
-        operations_sections,
-        gaps=dict(_OPERATIONS_FLOW_GAPS),
-    )
+    return analytics_report(period, _OPERATIONS_FLOW_BASIS,
+        operations_sections, gaps=dict(_OPERATIONS_FLOW_GAPS),)  # fmt: skip
