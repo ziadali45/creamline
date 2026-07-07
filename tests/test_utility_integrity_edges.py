@@ -16,12 +16,8 @@ def test_utility_integrity_empty_period(seeded: SeedStore) -> None:
     contracts = section(empty_utility_result, "contracts")
     assert contracts["contracts"] == 0
     assert contracts["renewable_bp_mean_active"] is None
-    assert contracts["utilities_without_contract"] == [
-        "electricity_kwh",
-        "gas_m3",
-        "steam_kg",
-        "water_litres",
-    ]
+    assert contracts["utilities_without_contract"] == ["electricity_kwh",
+        "gas_m3", "steam_kg", "water_litres",]  # fmt: skip
     bills = section(empty_utility_result, "bills")
     assert bills["bills"] == 0
     assert bills["bills_over_metered"] == 0

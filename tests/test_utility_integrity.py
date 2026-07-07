@@ -6,44 +6,16 @@ from conftest import SeedStore, section
 
 from creamline.domain_utility_integrity import utility_integrity_report
 
+# fmt: off
 _CONTRACTS = (
-    (
-        "contract-elec",
-        "VoltCo",
-        "M-ELEC",
-        "electricity_kwh",
-        25_000,
-        120,
-        8000,
-        "2026-01-01",
-        "2026-12-31",
-        "active",
-    ),
-    (
-        "contract-water",
-        "AquaCo",
-        "M-WATER",
-        "water_litres",
-        300,
-        50,
-        0,
-        "2026-01-01",
-        "2026-08-31",
-        "active",
-    ),
-    (
-        "contract-gas",
-        "GasCo",
-        "M-GAS",
-        "gas_m3",
-        9_000,
-        80,
-        1000,
-        "2025-01-01",
-        "2026-05-31",
-        "expired",
-    ),
+    ("contract-elec", "VoltCo", "M-ELEC", "electricity_kwh",
+        25_000, 120, 8000, "2026-01-01", "2026-12-31", "active",),
+    ("contract-water", "AquaCo", "M-WATER", "water_litres",
+        300, 50, 0, "2026-01-01", "2026-08-31", "active",),
+    ("contract-gas", "GasCo", "M-GAS", "gas_m3", 9_000,
+        80, 1000, "2025-01-01", "2026-05-31", "expired",),
 )
+# fmt: on
 _READINGS = (
     ("read-may", "electricity_kwh", "2026-05-20", 1000, 24_000),
     ("read-e1", "electricity_kwh", "2026-06-01", 400, 10_000),
@@ -282,13 +254,5 @@ def test_utility_integrity_refrigerant_spills_cycle(seeded: SeedStore) -> None:
     assert gaps["reading_meter_reference"] is None
     assert gaps["tariff_band"] is None
     basis = section(june_utility_result, "basis")
-    assert set(basis) == {
-        "cohort",
-        "readings",
-        "contracts",
-        "bills",
-        "peaks",
-        "refrigerant",
-        "spills",
-        "previous",
-    }
+    assert set(basis) == {"cohort", "readings", "contracts", "bills",
+        "peaks", "refrigerant", "spills", "previous",}  # fmt: skip

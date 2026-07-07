@@ -54,16 +54,8 @@ def _august_plan_scenario(seeded: SeedStore) -> None:
         required_grams=1_000, available_grams=1_500, needed_on="2026-08-03")  # fmt: skip
     seeded.move("ingredient_requirement", "req-aug", "ordered", actor=QA)
     seeded.move("ingredient_requirement", "req-aug", "fulfilled", actor=QA)
-    seeded.make(
-        "seasonal_plan",
-        "season-gouda",
-        season="summer",
-        year=2026,
-        style="gouda",
-        target_wheels=80,
-        milk_budget_ml=8_000_000,
-        expected_revenue_cents=5_600_000,
-    )
+    seeded.make("seasonal_plan", "season-gouda", season="summer", year=2026, style="gouda",
+        target_wheels=80, milk_budget_ml=8_000_000, expected_revenue_cents=5_600_000,)  # fmt: skip
     seeded.move("seasonal_plan", "season-gouda", "approved", actor=QA)
     seeded.make("demand_forecast", "fc-gouda-aug", style="gouda", period="2026-08",
         forecast_units=90, confidence_bp=10_000, based_on="standing orders")  # fmt: skip

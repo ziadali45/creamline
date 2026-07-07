@@ -90,11 +90,8 @@ def test_utility_integrity_august_cells(seeded: SeedStore) -> None:
     assert june_contract_cells["contracts_by_utility"] == {"steam_kg": 1}
     assert june_contract_cells["suppliers"] == 1
     assert june_contract_cells["meters"] == 1
-    assert june_contract_cells["utilities_without_contract"] == [
-        "electricity_kwh",
-        "gas_m3",
-        "water_litres",
-    ]
+    assert june_contract_cells["utilities_without_contract"] == ["electricity_kwh",
+        "gas_m3", "water_litres",]  # fmt: skip
     june_supplier_cells = section(august_cells_result, "suppliers")
     assert june_supplier_cells["suppliers"] == 1
     steam_supplier = section(section(june_supplier_cells, "by_supplier"), "SteamCo")

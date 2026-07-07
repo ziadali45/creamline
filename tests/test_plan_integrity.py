@@ -244,13 +244,5 @@ def test_plan_integrity_seasonal_forecasts_cycle(seeded: SeedStore) -> None:
     assert gaps["labour_hours_per_plan"] is None
     assert gaps["demand_elasticity_bp"] is None
     basis = section(june_plan_result, "basis")
-    assert set(basis) == {
-        "cohort",
-        "plans",
-        "allocations",
-        "reservations",
-        "ingredients",
-        "seasonal",
-        "forecasts",
-        "previous",
-    }
+    assert set(basis) == {"cohort", "plans", "allocations", "reservations",
+        "ingredients", "seasonal", "forecasts", "previous",}  # fmt: skip

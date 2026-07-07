@@ -219,15 +219,8 @@ def test_shelf_price_till_side_products_cycle(seeded: SeedStore) -> None:
     assert gaps["shelf_units_on_hand"] is None
     assert gaps["competitor_price_cents"] is None
     basis = section(shelf_result, "basis")
-    assert set(basis) == {
-        "cohort",
-        "labels",
-        "agreement",
-        "promotions",
-        "transfers",
-        "till_side",
-        "previous",
-    }
+    assert set(basis) == {"cohort", "labels", "agreement", "promotions",
+        "transfers", "till_side", "previous",}  # fmt: skip
 
 
 def test_shelf_price_distributions(seeded: SeedStore) -> None:

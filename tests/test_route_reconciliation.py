@@ -204,14 +204,8 @@ def test_route_reconciliation_exceptions_cycle_previous(seeded: SeedStore) -> No
     assert gaps["route_distance_km"] is None
     assert gaps["fuel_per_run_ml"] is None
     basis = section(route_result, "basis")
-    assert set(basis) == {
-        "cohort",
-        "stops",
-        "shipments",
-        "reconciliation",
-        "exceptions",
-        "previous",
-    }
+    assert set(basis) == {"cohort", "stops", "shipments",
+        "reconciliation", "exceptions", "previous",}  # fmt: skip
 
 
 def test_route_reconciliation_drivers_vehicles_routes(seeded: SeedStore) -> None:

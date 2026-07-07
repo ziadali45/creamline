@@ -11,21 +11,15 @@ from creamline.domain_water_integrity import water_integrity_report
 def test_usage_concentration_across_meters(seeded: SeedStore) -> None:
     _june_water(seeded)
     concentration = section(water_integrity_report(seeded, "2026-06"), "concentration")
-    assert concentration["usage_ml_by_meter"] == {
-        "boiler": 300_000,
-        "main": 2_400_000,
-        "yard": 150_000,
-    }
+    assert concentration["usage_ml_by_meter"] == {"boiler": 300_000,
+        "main": 2_400_000, "yard": 150_000,}  # fmt: skip
     assert concentration["usage_shares_bp"] == {
         "boiler": 1053,
         "main": 8421,
         "yard": 526,
     }
-    assert concentration["largest_meter"] == {
-        "meter": "main",
-        "usage_ml": 2_400_000,
-        "share_bp": 8421,
-    }
+    assert concentration["largest_meter"] == {"meter": "main",
+        "usage_ml": 2_400_000, "share_bp": 8421,}  # fmt: skip
     assert concentration["top_two_share_bp"] == 9474
     assert concentration["usage_distribution_ml"] == dist(
         3, 2_850_000, 950_000, 300_000, 150_000, 2_400_000

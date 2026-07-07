@@ -26,14 +26,8 @@ def _june_water(seeded: SeedStore) -> None:
         ("wm-old-void", "old", "2026-06-08", 100_000, 0),
     ]
     for code, meter, read_on, reading_ml, estimated in readings:
-        seed_reading(
-            seeded,
-            code,
-            meter=meter,
-            read_on=read_on,
-            reading_ml=reading_ml,
-            estimated=estimated,
-        )
+        seed_reading(seeded, code, meter=meter, read_on=read_on,
+            reading_ml=reading_ml, estimated=estimated,)  # fmt: skip
     seeded.move("water_meter_reading", "wm-old-void", "void")
     seed_balance(
         seeded,
@@ -46,41 +40,17 @@ def _june_water(seeded: SeedStore) -> None:
         effluent_ml=650_000,
         unaccounted_ml=210_000,
     )
-    seed_balance(
-        seeded,
-        intake_ml=3_000_000,
-        process_ml=1_200_000,
-        cip_ml=750_000,
-        domestic_ml=150_000,
-        effluent_ml=700_000,
-        unaccounted_ml=200_000,
-    )
+    seed_balance(seeded, intake_ml=3_000_000, process_ml=1_200_000, cip_ml=750_000,
+        domestic_ml=150_000, effluent_ml=700_000, unaccounted_ml=200_000,)  # fmt: skip
     seed_reuse(seeded)
-    seed_reuse(
-        seeded,
-        "reuse-2",
-        recorded_on="2026-06-09",
-        recovered_ml=600_000,
-        reused_ml=600_000,
-        discharged_ml=0,
-        turbidity_ntu=8,
-    )
+    seed_reuse(seeded, "reuse-2", recorded_on="2026-06-09", recovered_ml=600_000,
+        reused_ml=600_000, discharged_ml=0, turbidity_ntu=8,)  # fmt: skip
     seeded.move("rinse_water_reuse", "reuse-2", "reviewed")
-    seed_reuse(
-        seeded,
-        "reuse-void",
-        recorded_on="2026-06-16",
-        recovered_ml=100_000,
-        reused_ml=50_000,
-        discharged_ml=50_000,
-        turbidity_ntu=20,
-    )
+    seed_reuse(seeded, "reuse-void", recorded_on="2026-06-16", recovered_ml=100_000,
+        reused_ml=50_000, discharged_ml=50_000, turbidity_ntu=20,)  # fmt: skip
     seeded.move("rinse_water_reuse", "reuse-void", "void")
-    discharges = [
-        ("dis-jun-3", "2026-06-03", 300_000),
-        ("dis-jun-10", "2026-06-10", 250_000),
-        ("dis-jun-17", "2026-06-17", 100_000),
-    ]
+    discharges = [("dis-jun-3", "2026-06-03", 300_000), ("dis-jun-10", "2026-06-10", 250_000),
+        ("dis-jun-17", "2026-06-17", 100_000),]  # fmt: skip
     for code, discharged_on, volume_ml in discharges:
         seed_discharge(seeded, code, discharged_on=discharged_on, volume_ml=volume_ml)
 
@@ -104,13 +74,8 @@ def test_meter_cadence_estimation_and_staleness(seeded: SeedStore) -> None:
     assert main["daily_usage_ml"] == 80_000
     assert main["interval_gap_days"] == dist(4, 30, 7, 7, 7, 9)
     assert main["zero_use_intervals"] == 1
-    assert main["largest_interval"] == {
-        "from_on": "2026-06-21",
-        "to_on": "2026-06-30",
-        "days": 9,
-        "usage_ml": 900_000,
-        "estimated": False,
-    }
+    assert main["largest_interval"] == {"from_on": "2026-06-21", "to_on": "2026-06-30",
+        "days": 9, "usage_ml": 900_000, "estimated": False,}  # fmt: skip
     assert main["readings_by_weekday"] == {"sunday": 3, "tuesday": 1}
     assert main["covers_period_end"] is True
     boiler = _meter(water_integrity_result, "boiler")
@@ -148,13 +113,8 @@ def test_balance_reconciliation_reuse_and_discharge(seeded: SeedStore) -> None:
     assert reconciliation["intake_less_meter_ml"] == 150_000
     assert reconciliation["meter_share_of_intake_bp"] == 9500
     assert reconciliation["unaccounted_bp"] == 667
-    assert reconciliation["part_shares_bp"] == {
-        "process_ml": 4000,
-        "cip_ml": 2500,
-        "domestic_ml": 500,
-        "effluent_ml": 2333,
-        "unaccounted_ml": 667,
-    }
+    assert reconciliation["part_shares_bp"] == {"process_ml": 4000, "cip_ml": 2500,
+        "domestic_ml": 500, "effluent_ml": 2333, "unaccounted_ml": 667,}  # fmt: skip
     reuse = section(water_integrity_result, "reuse")
     assert reuse["records"] == 2
     assert reuse["recovered_ml"] == 1_500_000
