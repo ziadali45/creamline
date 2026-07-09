@@ -134,12 +134,8 @@ def test_validation_verdict_matches_recipe_bands(seeded: SeedStore) -> None:
     _active_recipe(seeded)
     seed_run(seeded)
     recipe = seeded.get("cip_recipe", "recipe-caustic")
-    weak = {
-        "measured_concentration_bp": 150,
-        "measured_temperature_mdeg": 64000,
-        "contact_minutes_actual": 12,
-        "rinse_ph_centi": 910,
-    }
+    weak = {"measured_concentration_bp": 150, "measured_temperature_mdeg": 64000,
+        "contact_minutes_actual": 12, "rinse_ph_centi": 910,}  # fmt: skip
     failures = validation_failures(recipe, weak)
     assert len(failures) == 4
     with refuses("cip_validation_verdict_mismatch"):
@@ -196,14 +192,8 @@ def test_chemical_stock_variance_and_shortage(seeded: SeedStore) -> None:
     seed_check(seeded)
     reconciled = seeded.transition("chemical_stock_check", "check-1", "reconciled", QA)
     assert reconciled["status"] == "reconciled"
-    seed_check(
-        seeded,
-        "check-short",
-        checked_on="2026-06-20",
-        counted_ml=120_000,
-        book_ml=140_000,
-        variance_ml=-20_000,
-    )
+    seed_check(seeded, "check-short", checked_on="2026-06-20",
+        counted_ml=120_000, book_ml=140_000, variance_ml=-20_000,)  # fmt: skip
     with refuses("chemical_stock_shortage_uninvestigated"):
         seeded.transition("chemical_stock_check", "check-short", "reconciled", QA)
     seeded.transition("chemical_stock_check", "check-short", "investigated", MAKER)
@@ -223,14 +213,8 @@ def test_rinse_water_accounting_and_turbidity(seeded: SeedStore) -> None:
     with refuses("rinse_reuse_too_turbid"):
         seed_reuse(seeded, "reuse-cloudy", turbidity_ntu=90)
     seed_reuse(seeded)
-    seed_reuse(
-        seeded,
-        "reuse-2",
-        recorded_on="2026-06-03",
-        recovered_ml=600_000,
-        reused_ml=600_000,
-        discharged_ml=0,
-    )
+    seed_reuse(seeded, "reuse-2", recorded_on="2026-06-03",
+        recovered_ml=600_000, reused_ml=600_000, discharged_ml=0,)  # fmt: skip
     report = water_reuse_report(seeded, "2026-06")
     assert report["recovered_ml"] == 1_500_000
     assert report["reused_ml"] == 1_300_000

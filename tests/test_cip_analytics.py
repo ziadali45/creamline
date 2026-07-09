@@ -134,15 +134,8 @@ def test_cip_analytics_commands_through_cli(cli: Cli) -> None:
     cli.add_actor()
     ops = cli.group("operations")
     ops.add("equipment", "vat-9", name="Vat 9", kind="vat")
-    ops.add(
-        "cip-recipe",
-        "recipe-acid-cli",
-        circuit="vat-nine-circuit",
-        chemical="acid",
-        target_concentration_bp=320,
-        min_temperature_mdeg=66000,
-        contact_minutes=18,
-    )
+    ops.add("cip-recipe", "recipe-acid-cli", circuit="vat-nine-circuit", chemical="acid",
+        target_concentration_bp=320, min_temperature_mdeg=66000, contact_minutes=18,)  # fmt: skip
     ops.ok("cip-recipe", "transition", "recipe-acid-cli", "approved")
     ops.ok("cip-recipe", "transition", "recipe-acid-cli", "active")
     ops.add(

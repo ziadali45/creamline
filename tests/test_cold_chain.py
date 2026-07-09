@@ -217,11 +217,8 @@ def test_handover_warm_cannot_confirm(seeded: SeedStore) -> None:
         seeded.transition("cold_chain_handover", "hand-warm", "confirmed", QA)
     with refuses("handover_dispute_note_missing"):
         seeded.transition("cold_chain_handover", "hand-warm", "disputed", MAKER)
-    seeded.update(
-        "cold_chain_handover",
-        "hand-warm",
-        dispute_note="arrived at 9.4C; product quarantined pending assessment",
-    )
+    seeded.update("cold_chain_handover", "hand-warm",
+        dispute_note="arrived at 9.4C; product quarantined pending assessment",)  # fmt: skip
     seeded.transition("cold_chain_handover", "hand-warm", "disputed", MAKER)
     report = handover_report(seeded, "2026-06")
     assert report["handovers"] == 2
@@ -249,16 +246,8 @@ def test_cold_chain_commands_through_cli(cli: Cli) -> None:
         offset_mdeg=-300,
         interval_minutes=15,
     )
-    cli.add(
-        "distribution",
-        "logger-reading",
-        "read-1",
-        logger="logger-1",
-        recorded_on="2026-06-02",
-        recorded_at="08:00",
-        temperature_mdeg=4600,
-        corrected_mdeg=4300,
-    )
+    cli.add("distribution", "logger-reading", "read-1", logger="logger-1", recorded_on="2026-06-02",
+        recorded_at="08:00", temperature_mdeg=4600, corrected_mdeg=4300,)  # fmt: skip
     health = cli.json("distribution", "logger-health")
     assert health["live_loggers"] == 1
     assert health["silent_loggers"] == []

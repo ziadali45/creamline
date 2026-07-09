@@ -93,34 +93,17 @@ def test_accepted_quotation_converts_once(seeded: SeedStore) -> None:
 
 def test_commercial_cli(cli_admin: Cli) -> None:
     commercial_cli = cli_admin.group("commercial")
-    commercial_cli.add(
-        "price-entry",
-        "price-1",
-        product_name="cheddar 250g",
-        channel="wholesale",
-        price_cents=850,
-        effective_from="2026-06-01",
-    )
+    commercial_cli.add("price-entry", "price-1", product_name="cheddar 250g",
+        channel="wholesale", price_cents=850, effective_from="2026-06-01",)  # fmt: skip
     commercial_cli.run("price-entry", "transition", "price-1", "active")
     price = commercial_cli.json("current-price", "cheddar 250g", channel="wholesale")
     assert price["price_cents"] == 850
     cli_admin.add("sales", "customer", "deli", name="Deli Co")
     valid = (date.today() + timedelta(days=30)).isoformat()
-    commercial_cli.add(
-        "quotation",
-        "quote-1",
-        customer="deli",
-        quoted_on=date.today().isoformat(),
-        valid_until=valid,
-    )
-    commercial_cli.add(
-        "quotation-line",
-        "qline-1",
-        quotation="quote-1",
-        product_name="cheddar 250g",
-        units=40,
-        unit_price_cents=850,
-    )
+    commercial_cli.add("quotation", "quote-1", customer="deli",
+        quoted_on=date.today().isoformat(), valid_until=valid,)  # fmt: skip
+    commercial_cli.add("quotation-line", "qline-1", quotation="quote-1",
+        product_name="cheddar 250g", units=40, unit_price_cents=850,)  # fmt: skip
     total = commercial_cli.json("quotation-total", "quote-1")
     assert total["total_cents"] == 34000
     commercial_cli.run("quotation", "transition", "quote-1", "sent")

@@ -19,11 +19,8 @@ def _clear(seeded: SeedStore, code: str, cleared_on: str, *, acknowledge: bool =
 def _chemical_scenario(seeded: SeedStore) -> None:
     seed_plant(seeded)
     make(seeded, "equipment", "vat-1", name="Vat 1", kind="vat")
-    cycles = (
-        ("cip-2", "vat-1", "2026-06-11"),
-        ("cip-3", "past-1", "2026-06-12"),
-        ("cip-may", "past-1", "2026-05-10"),
-    )
+    cycles = (("cip-2", "vat-1", "2026-06-11"), ("cip-3", "past-1", "2026-06-12"),
+        ("cip-may", "past-1", "2026-05-10"),)  # fmt: skip
     cycle_fields = dict(
         caustic_bp=200, temperature_mdeg=75000, duration_minutes=30, rinse_ph_centi=720
     )
@@ -76,15 +73,8 @@ def _chemical_scenario(seeded: SeedStore) -> None:
     for code, overrides in checks:
         seed_check(seeded, code, **overrides)
     seed_reuse(seeded)
-    seed_reuse(
-        seeded,
-        "reuse-2",
-        equipment="vat-1",
-        recorded_on="2026-06-03",
-        recovered_ml=600_000,
-        reused_ml=600_000,
-        discharged_ml=0,
-    )
+    seed_reuse(seeded, "reuse-2", equipment="vat-1", recorded_on="2026-06-03",
+        recovered_ml=600_000, reused_ml=600_000, discharged_ml=0,)  # fmt: skip
     alarms = (
         ("alarm-1", {}, "2026-06-05", True),
         ("alarm-2", dict(raised_on="2026-06-03", severity="major"), "2026-06-04", False),

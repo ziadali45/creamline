@@ -104,13 +104,8 @@ def test_price_change_governed_and_applied(seeded: SeedStore) -> None:
     with refuses("price_change_no_move"):
         seed_change(seeded, "change-flat", proposed_price_cents=850)
     with refuses("price_change_stale_current"):
-        seed_change(
-            seeded,
-            "change-ghost",
-            product_name="gouda 300g",
-            current_price_cents=700,
-            proposed_price_cents=770,
-        )
+        seed_change(seeded, "change-ghost", product_name="gouda 300g",
+            current_price_cents=700, proposed_price_cents=770,)  # fmt: skip
     seed_change(seeded)
     pending = price_change_register(seeded, date(2026, 6, 20))
     assert pending["submitted"] == 1
@@ -175,15 +170,8 @@ def test_credit_exposure_against_limit(seeded: SeedStore) -> None:
         ("inv-big", "deli", "2026-05-20", "2026-06-03", 70_000, 10_000),
         ("inv-cafe", "cafe", "2026-06-10", "2026-06-24", 5_000, 0),
     ):
-        seed_invoice(
-            seeded,
-            code,
-            customer=customer,
-            issued_on=issued,
-            due_on=due,
-            amount_cents=amount,
-            paid_cents=paid,
-        )
+        seed_invoice(seeded, code, customer=customer, issued_on=issued,
+            due_on=due, amount_cents=amount, paid_cents=paid,)  # fmt: skip
     report = credit_exposure(seeded, date(2026, 6, 15))
     assert report["active_terms"] == 1
     assert report["total_owed_cents"] == 60_000
@@ -204,15 +192,8 @@ def test_credit_exposure_against_limit(seeded: SeedStore) -> None:
 def test_commercial_depth_cli(cli_admin: Cli) -> None:
     commercial = cli_admin.group("commercial")
     cli_admin.group("sales").add("customer", "deli", name="Deli Co")
-    commercial.add(
-        "discount-agreement",
-        "disc-cli",
-        customer="deli",
-        product_name="cheddar 250g",
-        discount_bp="750",
-        starts_on="2026-06-01",
-        ends_on="2026-06-30",
-    )
+    commercial.add("discount-agreement", "disc-cli", customer="deli", product_name="cheddar 250g",
+        discount_bp="750", starts_on="2026-06-01", ends_on="2026-06-30",)  # fmt: skip
     commercial.ok("discount-agreement", "transition", "disc-cli", "active")
     register = commercial.json("discount-register", on="2026-06-15")
     assert register["live_today"] == 1

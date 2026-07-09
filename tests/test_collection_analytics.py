@@ -122,14 +122,8 @@ def test_ageing_migration_empty_and_invalid_period(seeded: SeedStore) -> None:
 
 def test_collection_analytics_cli(cli_admin: Cli) -> None:
     cli_admin.group("sales").add("customer", "deli", name="Deli Co")
-    cli_admin.group("sales").add(
-        "invoice",
-        "inv-1",
-        customer="deli",
-        issued_on="2026-05-01",
-        due_on="2026-05-15",
-        amount_cents=10_000,
-    )
+    cli_admin.group("sales").add("invoice", "inv-1", customer="deli",
+        issued_on="2026-05-01", due_on="2026-05-15", amount_cents=10_000,)  # fmt: skip
     finance = cli_admin.group("finance")
     finance.add(
         "dunning-notice", "dun-1", invoice="inv-1", sent_on="2026-06-01", level=1, channel="email"
