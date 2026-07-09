@@ -76,14 +76,8 @@ def _affinage_forecast_scenario(seeded: SeedStore) -> None:
         ("r-far", "w-mid", "2026-12-01", 9000),
     ]
     for code, wheel, collect_by, deposit in holds:
-        seed_reservation(
-            seeded,
-            code,
-            wheel=wheel,
-            reserved_on="2026-08-10",
-            collect_by=collect_by,
-            deposit_cents=deposit,
-        )
+        seed_reservation(seeded, code, wheel=wheel, reserved_on="2026-08-10",
+            collect_by=collect_by, deposit_cents=deposit,)  # fmt: skip
     seed_task(seeded, "t1")
     seed_task(seeded, "t2", wheel="w-soon", due_on="2026-08-30")
     seed_task(seeded, "t3", wheel="b-aging", due_on="2026-08-25")
@@ -158,27 +152,13 @@ def test_forecast_reservation_cover_and_overdue_tasks(seeded: SeedStore) -> None
 def test_even_median_and_projection_floor(seeded: SeedStore) -> None:
     _rooms(seeded)
     for code, weighed in (("m-a", 9900), ("m-b", 9790)):  # 10 and 21 bp/day
-        seed_wheel(
-            seeded,
-            code,
-            made_on="2026-08-02",
-            style="brie",
-            min_age_days=45,
-            weight_grams=10_000,
-            room="cave-big",
-        )
+        seed_wheel(seeded, code, made_on="2026-08-02", style="brie",
+            min_age_days=45, weight_grams=10_000, room="cave-big",)  # fmt: skip
         seed_weighing(
             seeded, f"weigh-{code}", wheel=code, weighed_on="2026-08-12", weight_grams=weighed
         )
-    seed_wheel(
-        seeded,
-        "blue-1",
-        made_on="2026-08-22",
-        style="blue",
-        min_age_days=90,
-        weight_grams=1000,
-        room="cave-big",
-    )
+    seed_wheel(seeded, "blue-1", made_on="2026-08-22", style="blue",
+        min_age_days=90, weight_grams=1000, room="cave-big",)  # fmt: skip
     seed_weighing(seeded, "weigh-blue", wheel="blue-1", weighed_on="2026-08-23", weight_grams=500)
     by_style = _style_rows(seeded)
     assert by_style["brie"]["median_loss_bp_per_day"] == 15  # floor mean of 10 and 21

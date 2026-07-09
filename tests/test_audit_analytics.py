@@ -47,14 +47,8 @@ def _audit_scenario(store: Store, monkeypatch: pytest.MonkeyPatch) -> dict:
     for row in _ENTRIES:
         entry = dict(zip(_FIELDS.split(), row, strict=True))
         monkeypatch.setattr(audit_log, "now_iso", lambda stamp=entry["stamp"]: stamp)
-        audit_log.append_entry(
-            store.conn,
-            entry["actor"],
-            entry["action"],
-            entry["entity"],
-            entry["code"],
-            entry["detail"],
-        )
+        audit_log.append_entry(store.conn, entry["actor"], entry["action"],
+            entry["entity"], entry["code"], entry["detail"],)  # fmt: skip
     return audit_activity_report(store, "2026-06")
 
 

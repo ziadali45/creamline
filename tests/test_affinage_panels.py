@@ -99,14 +99,8 @@ def test_cave_excursion_above_target_and_health(seeded: SeedStore) -> None:
     with refuses("cave_excursion_window"):
         seed_excursion(seeded, ended_on="2026-06-01")
     seed_excursion(seeded)
-    seed_excursion(
-        seeded,
-        "excursion-2",
-        started_on="2026-06-25",
-        ended_on="2026-06-25",
-        peak_temp_mdeg=14000,
-        cause="door_left_open",
-    )
+    seed_excursion(seeded, "excursion-2", started_on="2026-06-25", ended_on="2026-06-25",
+        peak_temp_mdeg=14000, cause="door_left_open",)  # fmt: skip
     report = cave_health_report(seeded, "2026-06")
     assert report["excursions"] == 2
     assert report["excursion_days"] == 4

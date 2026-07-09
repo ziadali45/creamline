@@ -140,23 +140,10 @@ def test_weighing_refusals_and_void_restores(seeded: SeedStore) -> None:
 
 def test_affinage_cli_reports(cli_admin: Cli) -> None:
     aging = cli_admin.group("aging")
-    aging.add(
-        "aging-room",
-        "cave-1",
-        name="Cave 1",
-        capacity_wheels=4,
-        temperature_mdeg=12000,
-        humidity_bp=9000,
-    )
-    aging.add(
-        "cave-reading",
-        "read-1",
-        room="cave-1",
-        recorded_on="2026-06-10",
-        temperature_mdeg=16000,
-        humidity_bp=9000,
-        source="alarm",
-    )
+    aging.add("aging-room", "cave-1", name="Cave 1", capacity_wheels=4,
+        temperature_mdeg=12000, humidity_bp=9000,)  # fmt: skip
+    aging.add("cave-reading", "read-1", room="cave-1", recorded_on="2026-06-10",
+        temperature_mdeg=16000, humidity_bp=9000, source="alarm",)  # fmt: skip
     report = aging.json("excursions")
     assert report["excursion_count"] == 1
     assert report["excursions"][0]["temperature_deviation_mdeg"] == 4000

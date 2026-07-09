@@ -149,14 +149,8 @@ def test_vendor_audit_weak_score_halves_interval(seeded: SeedStore) -> None:
 def test_agreements_cli(cli_admin: Cli) -> None:
     procurement = cli_admin.group("procurement")
     procurement.add("vendor", "culture-co", name="Culture Co", supplies="cultures")
-    procurement.add(
-        "supply-agreement",
-        "agree-2026",
-        vendor="culture-co",
-        title="Culture supply 2026",
-        starts_on="2026-01-01",
-        ends_on="2026-12-31",
-    )
+    procurement.add("supply-agreement", "agree-2026", vendor="culture-co",
+        title="Culture supply 2026", starts_on="2026-01-01", ends_on="2026-12-31",)  # fmt: skip
     procurement.ok("supply-agreement", "transition", "agree-2026", "active")
     register = procurement.json("agreements", on="2026-07-01")
     assert register["active_agreements"] == 1

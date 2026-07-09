@@ -46,12 +46,8 @@ def _access_scenario(seeded: SeedStore) -> dict:
         )
     for row in _TOKENS:
         values = dict(zip(_TOK_FIELDS.split(), row, strict=True))
-        seeded.make(
-            "api_token",
-            row[0],
-            token_hash=f"digest-{row[0]}",
-            **{k: v for k, v in values.items() if k != "code" and v is not None},
-        )
+        seeded.make("api_token", row[0], token_hash=f"digest-{row[0]}",
+            **{k: v for k, v in values.items() if k != "code" and v is not None},)  # fmt: skip
     seeded.move("actor", "sam", "suspended")
     seeded.move("actor", "ola", "archived")
     seeded.move("api_token", "tok-old", "revoked")

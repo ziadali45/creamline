@@ -16,15 +16,8 @@ def _ensure_wheel_prereqs(store: Store) -> None:
     if store.find("moulding_run", "run-1") is None:
         seed_run(store)
     if store.find("aging_room", "cave-1") is None:
-        make(
-            store,
-            "aging_room",
-            "cave-1",
-            name="Cave 1",
-            capacity_wheels=2,
-            temperature_mdeg=12000,
-            humidity_bp=9000,
-        )
+        make(store, "aging_room", "cave-1", name="Cave 1", capacity_wheels=2,
+            temperature_mdeg=12000, humidity_bp=9000,)  # fmt: skip
 
 
 seed_wheel = seeder(
@@ -61,14 +54,8 @@ def test_minimum_age_gate(seeded: Store) -> None:
 
 def test_affinage_recurrence(seeded: Store) -> None:
     seed_wheel(seeded)
-    seeded.make(
-        "affinage_task",
-        "turn-1",
-        wheel="wheel-1",
-        task_type="turn",
-        due_on="2026-06-10",
-        interval_days=7,
-    )
+    seeded.make("affinage_task", "turn-1", wheel="wheel-1",
+        task_type="turn", due_on="2026-06-10", interval_days=7,)  # fmt: skip
     seeded.move("affinage_task", "turn-1", "done")
     done = seeded.get("affinage_task", "turn-1")
     assert done["done_on"] == date.today().isoformat()

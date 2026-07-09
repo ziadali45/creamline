@@ -16,14 +16,8 @@ def _margin_boxes(seeded: SeedStore) -> None:
     seed_subscription(seeded, "sub-1")
     seed_subscription(seeded, "sub-2")
     seed_subscription(seeded, "sub-4")
-    seeded.make(
-        "subscription_plan",
-        "fortnight",
-        name="Fortnight Club",
-        price_cents=2600,
-        interval_days=14,
-        units_per_box=2,
-    )
+    seeded.make("subscription_plan", "fortnight", name="Fortnight Club",
+        price_cents=2600, interval_days=14, units_per_box=2,)  # fmt: skip
     seed_subscription(seeded, "sub-3", plan="fortnight")
     seed_lot(seeded, "lot-1")
     seed_lot(seeded, "lot-2", product_name="Brie 300g", unit_price_cents=600)
@@ -49,34 +43,16 @@ def _margin_boxes(seeded: SeedStore) -> None:
     seed_line(seeded, "line-5", box="box-4", product_name="Mystery", units=1, unit_weight_grams=200)
     seed_line(seeded, "line-6", box="box-4", units=3, lot="lot-1")
     seed_box_substitution(seeded, "swap-1")
-    seed_box_substitution(
-        seeded,
-        "swap-2",
-        box="box-2",
-        original_product="Cheddar",
-        substitute_product="Mystery",
-        reason="out_of_stock",
-    )
+    seed_box_substitution(seeded, "swap-2", box="box-2", original_product="Cheddar",
+        substitute_product="Mystery", reason="out_of_stock",)  # fmt: skip
     seed_credit(seeded, "credit-1", amount_cents=600, redeemed_on="2026-06-10")
-    seed_credit(
-        seeded,
-        "credit-2",
-        subscription="sub-3",
-        amount_cents=300,
-        issued_on="2026-06-15",
-        redeemed_on="2026-06-21",
-    )
+    seed_credit(seeded, "credit-2", subscription="sub-3", amount_cents=300,
+        issued_on="2026-06-15", redeemed_on="2026-06-21",)  # fmt: skip
     seeded.move("subscription_credit", "credit-1", "redeemed")
     seeded.move("subscription_credit", "credit-2", "redeemed")
     seed_gift(seeded, "gift-1", starts_on="2026-06-01")
-    seed_gift(
-        seeded,
-        "gift-2",
-        starts_on="2026-05-01",
-        boxes_claimed=5,
-        giver_name="Dan",
-        recipient_name="Cleo",
-    )
+    seed_gift(seeded, "gift-2", starts_on="2026-05-01", boxes_claimed=5,
+        giver_name="Dan", recipient_name="Cleo",)  # fmt: skip
     seed_wave(seeded, "wave-1", capacity_boxes=10, planned_boxes=4, packed_boxes=3)
     seed_assignment(seeded, "assign-1", box="box-1")
     seed_assignment(seeded, "assign-2", subscription="sub-2", sequence=2)
