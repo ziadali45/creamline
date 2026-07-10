@@ -41,14 +41,8 @@ seed_skim = seeder(
 
 def seed_churn(seeded: SeedStore) -> None:
     seed_cream(seeded)
-    seeded.make(
-        "butter_churn",
-        "churn-1",
-        cream_batch="cream-1",
-        churned_on="2026-06-06",
-        butter_grams=54_000,
-        salt_bp=150,
-    )
+    seeded.make("butter_churn", "churn-1", cream_batch="cream-1",
+        churned_on="2026-06-06", butter_grams=54_000, salt_bp=150,)  # fmt: skip
 
 
 def seed_set_yoghurt(seeded: SeedStore) -> None:
@@ -61,11 +55,8 @@ seed_butter_packing = seeder(
     {"churn": "churn-1", "packed_on": "2026-06-07", "pack_size_grams": 250},
     code="pack-1",
 )
-seed_yoghurt_packing = seeder(
-    "yoghurt_packing_run",
-    {"batch": "yog-1", "packed_on": "2026-06-06", "pot_ml": 500},
-    code="fill-1",
-)
+seed_yoghurt_packing = seeder("yoghurt_packing_run",
+    {"batch": "yog-1", "packed_on": "2026-06-06", "pot_ml": 500}, code="fill-1",)  # fmt: skip
 
 
 def test_separator_balance_and_fat_direction(seeded: SeedStore) -> None:
@@ -104,15 +95,8 @@ def test_skim_disposition_caps_and_dates(seeded: SeedStore) -> None:
 def test_separation_report_period_totals(seeded: SeedStore) -> None:
     seed_silo(seeded)
     seed_separator(seeded)
-    seed_separator(
-        seeded,
-        "sep-2",
-        run_on="2026-06-20",
-        input_ml=500_000,
-        cream_ml=55_000,
-        skim_ml=443_000,
-        sludge_ml=2_000,
-    )
+    seed_separator(seeded, "sep-2", run_on="2026-06-20", input_ml=500_000,
+        cream_ml=55_000, skim_ml=443_000, sludge_ml=2_000,)  # fmt: skip
     seed_separator(seeded, "sep-july", run_on="2026-07-01")
     seed_skim(seeded)
     report = separation_report(seeded, "2026-06")

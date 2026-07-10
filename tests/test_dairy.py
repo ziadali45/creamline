@@ -112,23 +112,10 @@ def test_dairy_cli(cli_admin: Cli) -> None:
     cli_admin.add(
         "storage", "silo", "silo-1", name="Silo 1", capacity_ml="10000000", contents="raw_milk"
     )
-    dairy_cli.add(
-        "cream-batch",
-        "cream-1",
-        silo="silo-1",
-        separated_on="2026-06-05",
-        input_ml=1_000_000,
-        cream_ml=120_000,
-        skim_ml=880_000,
-        fat_bp=4000,
-    )
-    dairy_cli.add(
-        "butter-churn",
-        "churn-1",
-        cream_batch="cream-1",
-        churned_on="2026-06-06",
-        butter_grams=54_000,
-    )
+    dairy_cli.add("cream-batch", "cream-1", silo="silo-1", separated_on="2026-06-05",
+        input_ml=1_000_000, cream_ml=120_000, skim_ml=880_000, fat_bp=4000,)  # fmt: skip
+    dairy_cli.add("butter-churn", "churn-1", cream_batch="cream-1",
+        churned_on="2026-06-06", butter_grams=54_000,)  # fmt: skip
     report = dairy_cli.json("churn-yield", "churn-1")
     assert report["ceiling_grams"] == 60_000
     summary = dairy_cli.json("summary")

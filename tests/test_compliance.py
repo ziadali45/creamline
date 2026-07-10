@@ -90,14 +90,8 @@ def test_overdue_actions_surface_in_summary(seeded: SeedStore) -> None:
 def test_compliance_cli(cli_admin: Cli) -> None:
     compliance_cli = cli_admin.group("compliance")
     expires = (date.today() + timedelta(days=30)).isoformat()
-    compliance_cli.add(
-        "certificate",
-        "cert-1",
-        kind="food_safety",
-        issuer="CertBody",
-        issued_on="2026-01-01",
-        expires_on=expires,
-    )
+    compliance_cli.add("certificate", "cert-1", kind="food_safety",
+        issuer="CertBody", issued_on="2026-01-01", expires_on=expires,)  # fmt: skip
     report = compliance_cli.json("expiring", within_days="60")
     assert report["count"] == 1
     assert report["certificates"][0]["code"] == "cert-1"

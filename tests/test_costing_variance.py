@@ -17,14 +17,8 @@ def _published(seeded: SeedStore, code: str, **fields: object) -> None:
 def _recosted_cheddar(seeded: SeedStore) -> None:
     seed_recipe(seeded)
     _published(seeded, "cost-may", costed_on="2026-05-01")
-    seed_costing(
-        seeded,
-        "cost-june",
-        costed_on="2026-06-10",
-        milk_cost_cents_per_100l=4620,
-        ingredient_cost_cents_per_100l=330,
-        packaging_cost_cents_per_100l=540,
-    )
+    seed_costing(seeded, "cost-june", costed_on="2026-06-10", milk_cost_cents_per_100l=4620,
+        ingredient_cost_cents_per_100l=330, packaging_cost_cents_per_100l=540,)  # fmt: skip
     seeded.move("recipe_costing", "cost-may", "superseded")
     seeded.move("recipe_costing", "cost-june", "published", actor=ADMIN)
     seed_costing(

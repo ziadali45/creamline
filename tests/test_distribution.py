@@ -56,13 +56,8 @@ def test_excursion_log_needs_corrective_action(seeded: SeedStore) -> None:
     seeded.make("temperature_log", "log-2", temperature_mdeg=8000, **log)
     with refuses("excursion_action_required"):
         seeded.make("temperature_log", "log-3", temperature_mdeg=9500, **log)
-    seeded.make(
-        "temperature_log",
-        "log-3",
-        temperature_mdeg=9500,
-        corrective_action="moved pallets to cold-2, engineer called",
-        **log,
-    )
+    seeded.make("temperature_log", "log-3", temperature_mdeg=9500,
+        corrective_action="moved pallets to cold-2, engineer called", **log,)  # fmt: skip
     assert seeded.get("temperature_log", "log-3")["status"] == "recorded"
 
 

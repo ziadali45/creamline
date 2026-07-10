@@ -71,16 +71,8 @@ def test_excursion_threshold_and_assessment_segregation(seeded: SeedStore) -> No
 def test_excursion_report_degree_minutes(seeded: SeedStore) -> None:
     seed_store_room(seeded)
     seed_excursion(seeded)
-    seed_excursion(
-        seeded,
-        "exc-2",
-        started_on="2026-06-20",
-        started_at="10:00",
-        ended_on=None,
-        ended_at=None,
-        peak_mdeg=9000,
-        units_affected=5,
-    )
+    seed_excursion(seeded, "exc-2", started_on="2026-06-20", started_at="10:00",
+        ended_on=None, ended_at=None, peak_mdeg=9000, units_affected=5,)  # fmt: skip
     report = excursion_report(seeded, "2026-06")
     assert report["excursion_count"] == 2
     assert report["open_count"] == 2
@@ -115,14 +107,8 @@ def test_precheck_failures_need_written_defects(seeded: SeedStore) -> None:
 
 def test_delivery_exception_units_and_credit_report(seeded: SeedStore) -> None:
     seed_shipment(seeded, units=30)
-    exception = {
-        "delivery_run": "run-1",
-        "customer": "deli",
-        "exception_type": "damaged",
-        "reported_on": "2026-06-10",
-        "units_affected": 4,
-        "credit_cents": 3400,
-    }
+    exception = {"delivery_run": "run-1", "customer": "deli", "exception_type": "damaged",
+        "reported_on": "2026-06-10", "units_affected": 4, "credit_cents": 3400,}  # fmt: skip
     with refuses("exception_units_exceed_carried"):
         seeded.make("delivery_exception", "exc-x", **{**exception, "units_affected": 31})
     seeded.make("delivery_exception", "dex-1", **exception)
@@ -145,14 +131,8 @@ def test_fuel_odometer_and_consumption(seeded: SeedStore) -> None:
     seed_fuel(seeded)
     with refuses("odometer_backwards"):
         seed_fuel(seeded, "fuel-x", odometer_km=99_999)
-    seed_fuel(
-        seeded,
-        "fuel-2",
-        purchased_on="2026-06-20",
-        litres_ml=45_000,
-        cost_cents=7200,
-        odometer_km=100_750,
-    )
+    seed_fuel(seeded, "fuel-2", purchased_on="2026-06-20", litres_ml=45_000,
+        cost_cents=7200, odometer_km=100_750,)  # fmt: skip
     report = fuel_report(seeded, "2026-06")
     assert report["total_litres_ml"] == 105_000
     assert report["total_cost_cents"] == 16_800

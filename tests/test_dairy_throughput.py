@@ -49,14 +49,8 @@ _YOGHURTS = [
 def _dairy_throughput_scenario(seeded: SeedStore) -> dict[str, object]:
     seed_silo(seeded)
     seed_silo(seeded, "silo-2", capacity=6_000_000)
-    seeded.make(
-        "starter_culture",
-        "cult-1",
-        name="Mesophilic",
-        received_on="2026-06-01",
-        expires_on="2026-09-01",
-        doses=40,
-    )
+    seeded.make("starter_culture", "cult-1", name="Mesophilic",
+        received_on="2026-06-01", expires_on="2026-09-01", doses=40,)  # fmt: skip
     for row in _SEPARATORS:
         values = dict(zip(_SEP_FIELDS.split(), row, strict=True))
         seed_separator(seeded, str(values.pop("code")), **values)

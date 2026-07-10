@@ -14,15 +14,8 @@ def _deviation_closure_scenario(seeded: SeedStore) -> None:
     seed_limit(seeded)
     seed_limit(seeded, "limit-cold", checkpoint="cold-store", minimum_value=0, maximum_value=5000)
     for code, checkpoint in (("limit-brine", "brine-tank"), ("limit-idle", "aging-room")):
-        seed_limit(
-            seeded,
-            code,
-            checkpoint=checkpoint,
-            parameter="ph_milli",
-            minimum_value=5000,
-            maximum_value=7000,
-            unit="milli-pH",
-        )
+        seed_limit(seeded, code, checkpoint=checkpoint, parameter="ph_milli",
+            minimum_value=5000, maximum_value=7000, unit="milli-pH",)  # fmt: skip
     seed_monitoring(seeded, "mon-ok1")
     seed_monitoring(
         seeded, "mon-ok2", limit="limit-cold", recorded_on="2026-06-06", measured_value=3000
@@ -37,15 +30,8 @@ def _deviation_closure_scenario(seeded: SeedStore) -> None:
         ("mon-b7", "limit-brine", "2026-06-15", 8000),
     ]
     for code, limit, on, value in breaches:
-        seed_monitoring(
-            seeded,
-            code,
-            limit=limit,
-            recorded_on=on,
-            recorded_at="09:00",
-            measured_value=value,
-            within_limit=0,
-        )
+        seed_monitoring(seeded, code, limit=limit, recorded_on=on,
+            recorded_at="09:00", measured_value=value, within_limit=0,)  # fmt: skip
     incidents = [
         ("inc-1", "mon-b1", "2026-06-02", "critical", 10_000, "probe drift", "2026-06-05"),
         ("inc-2", "mon-b2", "2026-06-03", "critical", 10_000, "probe drift", "2026-06-20"),
@@ -56,43 +42,25 @@ def _deviation_closure_scenario(seeded: SeedStore) -> None:
         ("inc-7", "mon-b7", "2026-06-15", "major", 3000, "probe drift", "2026-06-25"),
     ]
     for code, monitoring, on, severity, held, cause, closed_on in incidents:
-        seed_incident(
-            seeded,
-            code,
-            monitoring=monitoring,
-            detected_on=on,
-            severity=severity,
-            product_held_grams=held,
-            root_cause=cause or None,
-        )
+        seed_incident(seeded, code, monitoring=monitoring, detected_on=on, severity=severity,
+            product_held_grams=held, root_cause=cause or None,)  # fmt: skip
         if closed_on:
             seeded.move("deviation_incident", code, "contained")
             seeded.update("deviation_incident", code, closed_on=closed_on)
             seeded.transition("deviation_incident", code, "closed", QA)
     seeded.move("deviation_incident", "inc-3", "contained")
+    # fmt: off
     actions = [
         ("ca-1", "audit", "inc-1", "2026-06-03", "2026-06-20", {}),
-        (
-            "ca-2",
-            "inspection",
-            "mon-b2",
-            "2026-06-04",
-            "2026-06-15",
-            {"completed_on": "2026-06-18"},
-        ),
+        ("ca-2", "inspection", "mon-b2", "2026-06-04",
+            "2026-06-15", {"completed_on": "2026-06-18"},),
         ("ca-3", "audit", "inc-3", "2026-06-11", "2026-07-15", {}),
         ("ca-9", "audit", "other-thing", "2026-06-01", "2026-06-10", {}),
     ]
+    # fmt: on
     for code, source_type, source_code, opened, due, extra in actions:
-        seed_action(
-            seeded,
-            code,
-            source_type=source_type,
-            source_code=source_code,
-            opened_on=opened,
-            due_on=due,
-            **extra,
-        )
+        seed_action(seeded, code, source_type=source_type, source_code=source_code,
+            opened_on=opened, due_on=due, **extra,)  # fmt: skip
     seeded.move("corrective_action", "ca-2", "completed")
     seeded.move("corrective_action", "ca-3", "in_progress")
 
