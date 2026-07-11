@@ -1,10 +1,9 @@
 """Intake dock analytics: flow, headroom, tests, notices, slots.
 
-Cohort: loads received in the period, status as it stands; archived apart.
-Failure kinds are ``acceptance_failure_parts`` as records stand now, so a
-supplier suspended after acceptance shows on a paid load, named. Limit
-utilisation is value x 10000 // limit; near 8000..10000. Gaps ``None`` with
-basis: no arrival clock time or dock bay recorded. Slot capacity is summed
+Cohort: loads received in the period, status as it stands; archived apart. Failure kinds are
+``acceptance_failure_parts`` as records stand now, so a supplier suspended after acceptance
+shows on a paid load, named. Limit utilisation is value x 10000 // limit; near 8000..10000.
+Gaps ``None`` with basis: no arrival clock time or dock bay recorded. Slot capacity is summed
 active capacity per supplier-weekday.
 """
 
@@ -70,15 +69,14 @@ def _codes(intake_parts: dict[str, list[str]], loads: dict[str, Record], *status
 def _limit_cell(rows: list[Record], field: str, limit: int) -> dict[str, object]:
     bp = {str(r["code"]): int(r[field] or 0) * 10_000 // limit for r in rows}
     worst = max(rows, key=lambda r: int(r[field] or 0), default=None)
-    return {
-        "limit": limit,
-        "utilisation_bp": distribution(bp.values()),
-        "headroom": distribution(limit - int(r[field] or 0) for r in rows),
-        "near_limit_loads": sorted(c for c, v in bp.items() if 8000 <= v <= 10_000),
-        "over_limit_loads": sorted(c for c, v in bp.items() if v > 10_000),
-        "worst_load": worst["code"] if worst else None,
-        "worst_value": int(worst[field] or 0) if worst else None,
-    }
+    # fmt: off
+    return {"limit": limit, "utilisation_bp": distribution(bp.values()),
+            "headroom": distribution(limit - int(r[field] or 0) for r in rows),
+            "near_limit_loads": sorted(c for c, v in bp.items() if 8000 <= v <= 10_000),
+            "over_limit_loads": sorted(c for c, v in bp.items() if v > 10_000),
+            "worst_load": worst["code"] if worst else None,
+            "worst_value": int(worst[field] or 0) if worst else None}
+    # fmt: on
 
 
 def _lag(rows: list[Record], loads: dict[str, Record], field: str) -> dict[str, object]:

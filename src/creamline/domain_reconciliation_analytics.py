@@ -1,14 +1,12 @@
 """Bank reconciliation, statement-line, VAT, and close analytics.
 
-The reconciliation cohort is live records naming the period, void
-apart; unexplained cents recomputed from items as they stand now, so
-an item voided after completion surfaces instead of the completed
-status being taken on trust. Statement lines are the booked-in-
-period cohort, match rate over lines not ignored; unmatched ageing
-covers every line still unmatched at period end, carried-in
-included. VAT states the return naming the period beside returns
-filed inside it. Gaps ``None``: no item cleared date, VAT taxable
-base, close reopening count, or reconciliation reviewer recorded.
+The reconciliation cohort is live records naming the period, void apart; unexplained cents
+recomputed from items as they stand now, so an item voided after completion surfaces
+instead of the completed status being taken on trust. Statement lines are the booked-in-
+period cohort, match rate over lines not ignored; unmatched ageing covers every line still
+unmatched at period end, carried-in included. VAT states the return naming the period
+beside returns filed inside it. Gaps ``None``: no item cleared date, VAT taxable base,
+close reopening count, or reconciliation reviewer recorded.
 """
 
 from __future__ import annotations
@@ -45,12 +43,8 @@ _RECONCILIATION_BASIS = {
 }
 
 
-_RECONCILIATION_GAPS = {
-    "item_cleared_lag_days": None,
-    "vat_taxable_base_cents": None,
-    "close_reopen_count": None,
-    "reconciliation_reviewer": None,
-}
+_RECONCILIATION_GAPS = {"item_cleared_lag_days": None, "vat_taxable_base_cents": None,
+    "close_reopen_count": None, "reconciliation_reviewer": None,}  # fmt: skip
 
 
 def _largest(totals: dict[str, int], whole: int) -> dict[str, object] | None:
@@ -61,11 +55,8 @@ def _largest(totals: dict[str, int], whole: int) -> dict[str, object] | None:
 
 
 def _live_items(store: Store) -> dict[str, list[Record]]:
-    return grouped_by(
-        store.all_records("reconciling_item"),
-        "reconciliation",
-        where=lambda item: item["status"] in ("recorded", "cleared"),
-    )
+    return grouped_by(store.all_records("reconciling_item"), "reconciliation",
+        where=lambda item: item["status"] in ("recorded", "cleared"),)  # fmt: skip
 
 
 def _rec_headline(recs: list[Record], items: dict[str, list[Record]]) -> tuple[int, int, int]:

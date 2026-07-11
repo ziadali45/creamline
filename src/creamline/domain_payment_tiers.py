@@ -1,24 +1,18 @@
 """Payment-tier analytics: what composition premiums actually earn.
 
-Cohort: paid (accepted/processed) loads received in the period,
-priced load by load under the covering contract exactly as a
-payment run prices them (half-up per load), resolved from one
-batched contract scan. There is no stored tier table: tiers are
-derived bands of earned premium -- fat/protein over the contract
-base times the contract premium rates, bp of base price -- and
-composition at or below base earns nothing and is never
-penalised, so ``base_only`` is the floor tier, stated as such.
-Base value reprices each load at the bare base price with the
-same per-load rounding; premium cents are value minus base
-value, so the two always reconcile. Effective price is
-value x 1000 // volume_ml, floored cents per litre.
+Cohort: paid (accepted/processed) loads received in the period, priced load by load under
+the covering contract exactly as a payment run prices them (half-up per load), resolved
+from one batched contract scan. There is no stored tier table: tiers are derived bands of
+earned premium -- fat/protein over the contract base times the contract premium rates, bp
+of base price -- and composition at or below base earns nothing and is never penalised, so
+``base_only`` is the floor tier, stated as such. Base value reprices each load at the bare
+base price with the same per-load rounding; premium cents are value minus base value, so
+the two always reconcile. Effective price is value x 1000 // volume_ml, floored cents/litre.
 
-Commitment (contract min/max volume) is judged only for
-contracts covering the whole period; a part-period contract is
-named unjudged rather than prorated by an invented rule. Gaps as
-``None`` with basis: contracts carry no quality-penalty rate
-(assessed deductions live in the payment reports) and no
-transport rate, so neither is netted against premium here.
+Commitment (contract min/max volume) is judged only for contracts covering the whole
+period; a part-period contract is named unjudged rather than prorated by an invented rule.
+Gaps as ``None`` with basis: contracts carry no quality-penalty rate (assessed deductions
+live in the payment reports) and no transport rate, so neither is netted against premium.
 """
 
 from __future__ import annotations
@@ -230,11 +224,8 @@ def _scenario(entries: list[_Entry], fat_delta: int, protein_delta: int) -> int:
     """Exact repriced delta if every load's composition moved by the delta."""
     total = 0
     for entry in entries:
-        price = price_cents_per_litre(
-            entry.contract,
-            int(entry.load["fat_bp"] or 0) + fat_delta,
-            int(entry.load["protein_bp"] or 0) + protein_delta,
-        )
+        price = price_cents_per_litre(entry.contract, int(entry.load["fat_bp"] or 0) + fat_delta,
+            int(entry.load["protein_bp"] or 0) + protein_delta,)  # fmt: skip
         total += (entry.volume * price + 500) // 1000 - entry.value
     return total
 
