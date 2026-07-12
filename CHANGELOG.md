@@ -5,6 +5,26 @@ follows Keep a Changelog and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [0.8.0] - 2024-12-26
+
+### Added
+
+- Period integrity reports over existing records: route
+  reconciliation, shelf-price, utility, plan, supplier,
+  workforce, laboratory, affinage, export and workshop
+  integrity. Each agrees its records across the period,
+  states cycle figures, previous period deltas, derivation
+  basis and unrecorded figures as gaps rather than
+  estimating them silently.
+
+### Changed
+
+- Integrity and flow report shapes and scenario seed tables
+  are packed to their stated figures, and the dunning
+  sections live in their own module under the size cap.
+- Laboratory instrument cells are typed mappings, removing
+  a type-checker suppression.
+
 ## [0.7.0] - 2024-12-26
 
 ### Added
