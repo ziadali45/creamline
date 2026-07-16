@@ -77,13 +77,8 @@ def test_consent_one_active_per_parameter_and_ph_band(seeded: SeedStore) -> None
         seed_consent(seeded, "consent-ph", parameter="ph", limit_max=900, unit="centi_ph")
     seed_ph_consent(seeded)
     with refuses("discharge_consent_window"):
-        seed_consent(
-            seeded,
-            "consent-ammonia",
-            parameter="ammonia",
-            valid_from="2026-12-31",
-            valid_to="2026-01-01",
-        )
+        seed_consent(seeded, "consent-ammonia", parameter="ammonia",
+            valid_from="2026-12-31", valid_to="2026-01-01",)  # fmt: skip
     seeded.move("discharge_consent", "consent-bod", "suspended")
     seed_consent(seeded, "consent-bod-2", limit_max=200)
 
@@ -169,22 +164,10 @@ def test_demand_peak_one_per_utility_day(seeded: SeedStore) -> None:
 
 def test_effluent_cli(cli_admin: Cli) -> None:
     environment = cli_admin.group("environment")
-    environment.add(
-        "discharge-consent",
-        "consent-bod",
-        parameter="bod",
-        limit_max=250,
-        unit="mg_per_litre",
-        valid_from="2026-01-01",
-        valid_to="2026-12-31",
-    )
-    environment.add(
-        "consent-result",
-        "res-1",
-        consent="consent-bod",
-        sampled_on="2026-06-10",
-        measured_value=180,
-    )
+    environment.add("discharge-consent", "consent-bod", parameter="bod", limit_max=250,
+        unit="mg_per_litre", valid_from="2026-01-01", valid_to="2026-12-31",)  # fmt: skip
+    environment.add("consent-result", "res-1", consent="consent-bod",
+        sampled_on="2026-06-10", measured_value=180,)  # fmt: skip
     compliance = environment.json("consent-compliance", "2026-06")
     assert compliance["results"] == 1
     assert compliance["breach_count"] == 0

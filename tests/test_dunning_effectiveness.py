@@ -64,14 +64,8 @@ def _seed_dunning(seeded: SeedStore) -> None:
     seed_write_off(seeded, "wo-b", invoice="inv-b", proposed_on="2026-06-21", amount_cents=4_000)
     seeded.move("bad_debt_write_off", "wo-b", "approved", actor=ADMIN)
     seed_payment(seeded, "pay-b2", invoice="inv-b", paid_on="2026-06-27", amount_cents=1_000)
-    seed_write_off(
-        seeded,
-        "wo-g",
-        invoice="inv-g",
-        proposed_on="2026-06-22",
-        amount_cents=1_000,
-        reason="untraceable",
-    )
+    seed_write_off(seeded, "wo-g", invoice="inv-g", proposed_on="2026-06-22",
+        amount_cents=1_000, reason="untraceable",)  # fmt: skip
     seeded.move("bad_debt_write_off", "wo-g", "rejected", actor=ADMIN)
     seed_hold(seeded)
     seed_hold(seeded, "hold-cafe", customer="cafe", placed_on="2026-06-02", reason="limit_breach")

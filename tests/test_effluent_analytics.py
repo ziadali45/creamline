@@ -40,14 +40,8 @@ def _effluent_june(seeded: SeedStore) -> dict[str, object]:
         suspended_solids_mg_per_litre=500,
     )
     seed_sample(seeded, "eff-june")
-    seed_sample(
-        seeded,
-        "eff-2",
-        sampled_on="2026-06-19",
-        discharge_ml=1_000_000,
-        bod_mg_per_litre=300,
-        corrective_action="aeration raised",
-    )
+    seed_sample(seeded, "eff-2", sampled_on="2026-06-19", discharge_ml=1_000_000,
+        bod_mg_per_litre=300, corrective_action="aeration raised",)  # fmt: skip
     seed_supplier(seeded)
     seed_intake_load(seeded, volume_ml=6_000_000)
     seeded.move("milk_intake", "load-1", "accepted", QA)
@@ -134,22 +128,10 @@ def test_empty_period_states_absent_denominators(seeded: SeedStore) -> None:
 
 def test_consent_headroom_cli(cli_admin: Cli) -> None:
     env = cli_admin.group("environment")
-    env.add(
-        "discharge-consent",
-        "consent-cli",
-        parameter="bod",
-        limit_max=200,
-        unit="mg_per_litre",
-        valid_from="2026-02-01",
-        valid_to="2027-01-31",
-    )
-    env.add(
-        "consent-result",
-        "res-cli",
-        consent="consent-cli",
-        sampled_on="2026-06-11",
-        measured_value=100,
-    )
+    env.add("discharge-consent", "consent-cli", parameter="bod", limit_max=200,
+        unit="mg_per_litre", valid_from="2026-02-01", valid_to="2027-01-31",)  # fmt: skip
+    env.add("consent-result", "res-cli", consent="consent-cli",
+        sampled_on="2026-06-11", measured_value=100,)  # fmt: skip
     report = env.json("consent-headroom", "2026-06")
     assert report["parameters"][0]["headroom_bp"] == 5000
     assert report["parameters"][0]["coverage"]["sampled_days"] == 1

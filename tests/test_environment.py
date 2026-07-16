@@ -137,15 +137,8 @@ def test_carbon_intensity_with_yield(seeded: SeedStore) -> None:
 
 
 def test_carbon_cli(cli_admin: Cli) -> None:
-    cli_admin.add(
-        "environment",
-        "carbon-record",
-        "carbon-gas",
-        period="2026-06",
-        scope="scope_1",
-        source="gas",
-        kg_co2e=1200,
-    )
+    cli_admin.add("environment", "carbon-record", "carbon-gas", period="2026-06",
+        scope="scope_1", source="gas", kg_co2e=1200,)  # fmt: skip
     result = cli_admin.json("environment", "carbon-intensity", "2026-06")
     assert result["total_kg_co2e"] == 1200
     assert result["by_source_kg"] == {"gas": 1200}

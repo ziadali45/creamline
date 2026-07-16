@@ -138,14 +138,8 @@ def test_empty_period_states_absent_bases(seeded: SeedStore) -> None:
 
 def test_energy_intensity_cli(cli_admin: Cli) -> None:
     ops = cli_admin.group("operations")
-    ops.add(
-        "utility-reading",
-        "elec-cli",
-        utility="electricity_kwh",
-        reading_on="2026-06-03",
-        quantity=250,
-        cost_cents=4000,
-    )
+    ops.add("utility-reading", "elec-cli", utility="electricity_kwh",
+        reading_on="2026-06-03", quantity=250, cost_cents=4000,)  # fmt: skip
     cli_report = cli_admin.group("environment").json("energy-intensity", "2026-06")
     assert cli_report["utilities"][0]["quantity"] == 250
     assert cli_report["utilities"][0]["unpriced_readings"] == ["elec-cli"]
