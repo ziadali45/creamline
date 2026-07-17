@@ -11,6 +11,7 @@ from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_make_analytics import make_process_report
 from creamline.domain_mass_balance import fat_recovery_report, mass_balance_report
+from creamline.domain_vat_integrity import vat_integrity_report
 from creamline.domain_vats import batch_yield, vats_summary, yield_variance
 from creamline.domain_yield_reports import (
     curd_loss_by_stage,
@@ -92,4 +93,11 @@ vats.period(
     "make-analytics",
     "make sheets and steps for batches started in period: timing, sequence, readings",
     make_process_report,
+)
+
+
+vats.period(
+    "vat-integrity",
+    "vat integrity: batches, make steps, curd loss, whey, and turnarounds agreed",
+    vat_integrity_report,
 )
