@@ -22,6 +22,7 @@ from creamline.domain_moulding import (
     reuses_remaining,
 )
 from creamline.domain_moulding_analytics import moulding_yield_report
+from creamline.domain_moulding_integrity import moulding_integrity_report
 from creamline.summaries import pick
 
 moulding = area_commands("moulding")
@@ -86,4 +87,11 @@ moulding.period(
     "yield-analytics",
     "batch capture, trim, press load, brine coverage and wheel rejects",
     moulding_yield_report,
+)
+
+
+moulding.period(
+    "moulding-integrity",
+    "moulding integrity: runs, press cycles, brine, and immersions agreed",
+    moulding_integrity_report,
 )
