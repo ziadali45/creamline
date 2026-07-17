@@ -179,13 +179,8 @@ def test_readiness_and_register_reports(seeded: SeedStore) -> None:
 def test_export_pack_cli(cli_admin: Cli) -> None:
     cli_admin.group("sales").add("customer", "deli", name="Deli Co")
     visitors = cli_admin.group("visitors")
-    visitors.add(
-        "export-consignment",
-        "exp-1",
-        customer="deli",
-        destination_country="FR",
-        customs_reference="CUS-42",
-    )
+    visitors.add("export-consignment", "exp-1", customer="deli",
+        destination_country="FR", customs_reference="CUS-42",)  # fmt: skip
     visitors.add(
         "export-pack",
         "pack-1",

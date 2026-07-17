@@ -15,12 +15,8 @@ def _shipped_france(seeded: SeedStore) -> None:
     seed_consignment(seeded, shipped_on="2026-06-16")
     seed_lot(seeded, "lot-1", units=100)
     seed_consignment_line(seeded, "line-1", units=60)
-    issued = {
-        "health_certificate": "2026-06-09",
-        "certificate_of_origin": "2026-06-10",
-        "invoice": "2026-06-11",
-        "packing_list": "2026-06-17",
-    }
+    issued = {"health_certificate": "2026-06-09", "certificate_of_origin": "2026-06-10",
+        "invoice": "2026-06-11", "packing_list": "2026-06-17",}  # fmt: skip
     for index, (kind, on) in enumerate(issued.items()):
         seed_document(seeded, f"doc-{index}", kind=kind, reference=f"FR-{index}", issued_on=on)
         seeded.move("export_document", f"doc-{index}", "verified", actor=ADMIN)
@@ -87,15 +83,8 @@ def test_lane_customs_packs_pallets_indicators(seeded: SeedStore) -> None:
     _germany(seeded)
     seed_customs(seeded)
     seeded.move("customs_declaration", "cus-1", "held")
-    seed_customs(
-        seeded,
-        "cus-2",
-        declaration_number="FR-2026-002",
-        declared_on="2026-06-20",
-        customs_value_cents=50_000,
-        duty_bp=800,
-        duty_paid_cents=3_500,
-    )
+    seed_customs(seeded, "cus-2", declaration_number="FR-2026-002", declared_on="2026-06-20",
+        customs_value_cents=50_000, duty_bp=800, duty_paid_cents=3_500,)  # fmt: skip
     seeded.move("customs_declaration", "cus-2", "cleared")
     seed_pallet(seeded)
     seed_pallet(seeded, "pallet-2", position=2, max_load_grams=10_000)

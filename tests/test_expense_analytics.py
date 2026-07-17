@@ -18,16 +18,8 @@ def _expense(
     status: str = "approved",
     actor: str = MAKER,
 ) -> None:
-    store.make(
-        "expense",
-        code,
-        actor=actor,
-        category=category,
-        incurred_on=on,
-        amount_cents=cents,
-        supplier_name=supplier,
-        notes=notes,
-    )
+    store.make("expense", code, actor=actor, category=category, incurred_on=on,
+        amount_cents=cents, supplier_name=supplier, notes=notes,)  # fmt: skip
     if status == "approved":
         store.move("expense", code, "approved", ADMIN)
     elif status == "void":

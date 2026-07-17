@@ -100,13 +100,8 @@ def test_reconciliation_must_explain_difference(seeded: SeedStore) -> None:
         seeded.move("bank_reconciliation", "rec-1", "completed")
     with refuses("reconciling_item_zero"):
         seed_item(seeded, "zero", kind="bank_fee", amount_cents=0)
-    seed_item(
-        seeded,
-        "deposit",
-        kind="deposit_in_transit",
-        amount_cents=6_500,
-        expected_clear_on="2026-07-02",
-    )
+    seed_item(seeded, "deposit", kind="deposit_in_transit",
+        amount_cents=6_500, expected_clear_on="2026-07-02",)  # fmt: skip
     seed_item(seeded, "cheque", kind="outstanding_cheque", amount_cents=-1_500)
     completed = seeded.move("bank_reconciliation", "rec-1", "completed")
     assert completed["reconciled_on"] is not None
@@ -138,24 +133,13 @@ def test_period_close_blockers_then_close_and_reopen(seeded: SeedStore) -> None:
 
 def test_finance_close_cli(cli_admin: Cli) -> None:
     finance = cli_admin.group("finance")
-    finance.add(
-        "journal-entry",
-        "je-cli",
-        posted_on="2026-06-10",
-        memo="CLI accrual",
-        source="accrual",
-        actor=MAKER,
-    )
+    finance.add("journal-entry", "je-cli", posted_on="2026-06-10",
+        memo="CLI accrual", source="accrual", actor=MAKER,)  # fmt: skip
     finance.add(
         "journal-line", "je-cli-dr", entry="je-cli", account="utilities_expense", debit_cents="8200"
     )
-    finance.add(
-        "journal-line",
-        "je-cli-cr",
-        entry="je-cli",
-        account="accrued_liabilities",
-        credit_cents="8200",
-    )
+    finance.add("journal-line", "je-cli-cr", entry="je-cli",
+        account="accrued_liabilities", credit_cents="8200",)  # fmt: skip
     finance.ok("journal-entry", "transition", "je-cli", "approved")
     finance.ok("journal-entry", "transition", "je-cli", "posted")
     balance = finance.json("trial-balance", "2026-06")

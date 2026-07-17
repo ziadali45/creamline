@@ -72,13 +72,8 @@ def test_vat_period_unique_and_net(seeded: SeedStore) -> None:
         seed_vat_return(seeded, "vat-q2b")
     seeded.move("vat_return", "vat-q2", "filed")
     assert vat_net_cents(seeded.get("vat_return", "vat-q2")) == 75000
-    seed_vat_return(
-        seeded,
-        "vat-q3",
-        period="2026-Q3",
-        output_tax_cents=10000,
-        input_tax_cents=30000,
-    )
+    seed_vat_return(seeded, "vat-q3", period="2026-Q3",
+        output_tax_cents=10000, input_tax_cents=30000,)  # fmt: skip
     seeded.move("vat_return", "vat-q3", "filed")
     summary = finance_summary(seeded, date(2026, 10, 1))
     assert summary["vat_net_filed_cents"] == 55000
@@ -95,14 +90,8 @@ def test_bank_matching_exact_and_unclaimed(seeded: SeedStore) -> None:
     seed_bank(seeded, "bank-3", booked_on="2026-06-05", description="DELI CO AGAIN")
     with refuses("payment_already_matched"):
         seeded.move("bank_transaction", "bank-3", "matched")
-    seed_bank(
-        seeded,
-        "bank-4",
-        booked_on="2026-06-06",
-        amount_cents=-1500,
-        description="BANK FEE",
-        payment=None,
-    )
+    seed_bank(seeded, "bank-4", booked_on="2026-06-06", amount_cents=-1500,
+        description="BANK FEE", payment=None,)  # fmt: skip
     with refuses("bank_match_needs_payment"):
         seeded.move("bank_transaction", "bank-4", "matched")
     summary = finance_summary(seeded, date(2026, 6, 30))
@@ -118,13 +107,8 @@ def test_finance_cli(cli_admin: Cli) -> None:
     finance_cli.run("vat-return", "transition", "vat-q2", "filed")
     position = finance_cli.json("vat-position")
     assert position["net_cents"] == 75000
-    finance_cli.add(
-        "bank-transaction",
-        "bank-1",
-        booked_on="2026-06-04",
-        amount_cents=-1500,
-        description="BANK FEE",
-    )
+    finance_cli.add("bank-transaction", "bank-1", booked_on="2026-06-04",
+        amount_cents=-1500, description="BANK FEE",)  # fmt: skip
     unmatched = finance_cli.json("unmatched-bank")
     assert unmatched["count"] == 1
     assert unmatched["total_cents"] == -1500
@@ -176,15 +160,8 @@ def test_payment_plan_split_pay_and_complete(seeded: SeedStore) -> None:
 def test_payment_plan_cli(cli_admin: Cli) -> None:
     finance_cli = cli_admin.group("finance")
     cli_admin.add("sales", "customer", "deli", name="Deli Co")
-    cli_admin.add(
-        "sales",
-        "invoice",
-        "inv-1",
-        customer="deli",
-        issued_on="2026-06-01",
-        due_on="2026-06-15",
-        amount_cents=10000,
-    )
+    cli_admin.add("sales", "invoice", "inv-1", customer="deli",
+        issued_on="2026-06-01", due_on="2026-06-15", amount_cents=10000,)  # fmt: skip
     created = finance_cli.json(
         "create-plan", "plan-1", invoice="inv-1", instalments="3", first_due="2026-07-01"
     )

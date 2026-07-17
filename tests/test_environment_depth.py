@@ -25,11 +25,8 @@ seed_refrigerant = seeder(
     },
     code="ref-1",
 )
-seed_reading = seeder(
-    "water_meter_reading",
-    {"meter": "main", "read_on": "2026-05-31", "reading_ml": 10_000_000},
-    code="wm-1",
-)
+seed_reading = seeder("water_meter_reading",
+    {"meter": "main", "read_on": "2026-05-31", "reading_ml": 10_000_000}, code="wm-1",)  # fmt: skip
 seed_spill = seeder(
     "chemical_spill",
     {
@@ -58,16 +55,8 @@ seed_discharge = seeder(
 
 def test_refrigerant_net_co2e_and_visit_rules(seeded: SeedStore) -> None:
     seed_refrigerant(seeded)
-    seed_refrigerant(
-        seeded,
-        "ref-2",
-        system_name="Chiller",
-        refrigerant="r449a",
-        serviced_on="2026-06-18",
-        added_grams=0,
-        recovered_grams=1000,
-        leak_found=0,
-    )
+    seed_refrigerant(seeded, "ref-2", system_name="Chiller", refrigerant="r449a",
+        serviced_on="2026-06-18", added_grams=0, recovered_grams=1000, leak_found=0,)  # fmt: skip
     with refuses("refrigerant_both_ways"):
         seed_refrigerant(seeded, "ref-3", recovered_grams=500)
     with refuses("refrigerant_large_charge"):
@@ -115,15 +104,8 @@ def test_spill_drain_notification_gates_closure(seeded: SeedStore) -> None:
     assert register["volume_by_substance_ml"] == {"caustic soda": 5000}
     seeded.update("chemical_spill", "spill-1", authority_notified=1, actor="mia")
     assert seeded.move("chemical_spill", "spill-1", "closed")["status"] == "closed"
-    seed_spill(
-        seeded,
-        "spill-2",
-        substance="peracetic acid",
-        volume_ml=750,
-        location="vat room",
-        reached_drain=0,
-        cleanup_cost_cents=900,
-    )
+    seed_spill(seeded, "spill-2", substance="peracetic acid", volume_ml=750,
+        location="vat room", reached_drain=0, cleanup_cost_cents=900,)  # fmt: skip
     register = spill_register(seeded, date(2026, 6, 20))
     assert register["closed_count"] == 1
     assert register["cleanup_cost_cents"] == 12_900
@@ -159,15 +141,8 @@ def test_discharge_loads_and_breach_days(seeded: SeedStore) -> None:
 
 def test_environment_depth_cli(cli_admin: Cli) -> None:
     environment = cli_admin.group("environment")
-    environment.add(
-        "refrigerant-event",
-        "ref-cli",
-        system_name="Cold store 2",
-        refrigerant="co2",
-        serviced_on="2026-06-10",
-        added_grams="3000",
-        leak_found="true",
-    )
+    environment.add("refrigerant-event", "ref-cli", system_name="Cold store 2", refrigerant="co2",
+        serviced_on="2026-06-10", added_grams="3000", leak_found="true",)  # fmt: skip
     report = environment.json("refrigerant", "2026-06")
     assert report["total_net_grams"] == 3000
     assert report["total_co2e_kg"] == 3  # CO2 GWP is 1 by definition
