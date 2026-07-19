@@ -8,29 +8,33 @@ from creamline.domain_moulding_integrity import moulding_integrity_report
 
 
 def _moulding_scenario(seeded: SeedStore) -> None:
-    cheese_vat_fields = ("name", "capacity_ml", "location")
+    moulding_cheese_vat_fields = ("name", "capacity_ml", "location")
     # fmt: off
-    cheese_vat_rows = (
+    moulding_cheese_vat_rows = (
         ('cheese-vat-0', 'name 0', 2000000, 'location 0'),
         ('cheese-vat-1', 'name 1', 3000000, 'location 1'),
     )
     # fmt: on
-    for cvat_row in cheese_vat_rows:
+    for cvat_row in moulding_cheese_vat_rows:
         cvat_vals = {
-            k: v for k, v in zip(cheese_vat_fields, cvat_row[1:], strict=True) if v is not None
+            k: v
+            for k, v in zip(moulding_cheese_vat_fields, cvat_row[1:], strict=True)
+            if v is not None
         }
         seeded.make("cheese_vat", cvat_row[0], **cvat_vals)
-    vat_batch_fields = ("vat", "cheese_style", "started_on", "milk_volume_ml")
+    moulding_vat_batch_fields = ("vat", "cheese_style", "started_on", "milk_volume_ml")
     # fmt: off
-    vat_batch_rows = (
+    moulding_vat_batch_rows = (
         ('vat-batch-0', 'cheese-vat-0', 'cheese style 0', '2026-05-06', 40000),
         ('vat-batch-1', 'cheese-vat-1', 'cheese style 1', '2026-06-02', 53340),
         ('vat-batch-2', 'cheese-vat-0', 'cheese style 2', '2026-06-09', 66680),
     )
     # fmt: on
-    for vbatch_row in vat_batch_rows:
+    for vbatch_row in moulding_vat_batch_rows:
         vbatch_vals = {
-            k: v for k, v in zip(vat_batch_fields, vbatch_row[1:], strict=True) if v is not None
+            k: v
+            for k, v in zip(moulding_vat_batch_fields, vbatch_row[1:], strict=True)
+            if v is not None
         }
         seeded.make("vat_batch", vbatch_row[0], **vbatch_vals)
     moulding_run_fields = (

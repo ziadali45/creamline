@@ -8,19 +8,19 @@ from creamline.domain_vat_integrity import vat_integrity_report
 
 
 def _vat_scenario(seeded: SeedStore) -> None:
-    cheese_vat_fields = ("name", "capacity_ml", "location")
+    vat_cheese_vat_fields = ("name", "capacity_ml", "location")
     # fmt: off
-    cheese_vat_rows = (
+    vat_cheese_vat_rows = (
         ('cheese-vat-0', 'name 0', 2000000, 'location 0'),
         ('cheese-vat-1', 'name 1', 2666673, 'location 1'),
     )
     # fmt: on
-    for cvat_row in cheese_vat_rows:
+    for cvat_row in vat_cheese_vat_rows:
         cvat_vals = {
-            k: v for k, v in zip(cheese_vat_fields, cvat_row[1:], strict=True) if v is not None
+            k: v for k, v in zip(vat_cheese_vat_fields, cvat_row[1:], strict=True) if v is not None
         }
         seeded.make("cheese_vat", cvat_row[0], **cvat_vals)
-    vat_batch_fields = (
+    vat_vat_batch_fields = (
         "vat",
         "cheese_style",
         "started_on",
@@ -30,7 +30,7 @@ def _vat_scenario(seeded: SeedStore) -> None:
         "expected_yield_bp",
     )
     # fmt: off
-    vat_batch_rows = (
+    vat_vat_batch_rows = (
         ('vat-batch-0', 'cheese-vat-0', 'cheese style 0', '2026-05-06', 40000, 380, 320, 900),
         ('vat-batch-1', 'cheese-vat-1', 'cheese style 1', '2026-06-02', 53340, 390, 330, 1207),
         ('vat-batch-2', 'cheese-vat-0', 'cheese style 2', '2026-06-09', 66680, None, None,
@@ -47,9 +47,9 @@ def _vat_scenario(seeded: SeedStore) -> None:
             None),
     )
     # fmt: on
-    for vbatch_row in vat_batch_rows:
+    for vbatch_row in vat_vat_batch_rows:
         vbatch_vals = {
-            k: v for k, v in zip(vat_batch_fields, vbatch_row[1:], strict=True) if v is not None
+            k: v for k, v in zip(vat_vat_batch_fields, vbatch_row[1:], strict=True) if v is not None
         }
         seeded.make("vat_batch", vbatch_row[0], **vbatch_vals)
     make_sheet_fields = ("batch", "maker", "notes")
