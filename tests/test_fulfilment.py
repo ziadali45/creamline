@@ -174,15 +174,8 @@ def test_churn_survey_after_cancellation(seeded: SeedStore) -> None:
         seed_churn(seeded, "churn-again", reason="price")
     seed_subscription(seeded, "sub-2")
     seeded.transition("subscription", "sub-2", "cancelled", MAKER)
-    seed_churn(
-        seeded,
-        "churn-2",
-        subscription="sub-2",
-        reason="price",
-        satisfaction_score=5,
-        would_return=0,
-        comment="",
-    )
+    seed_churn(seeded, "churn-2", subscription="sub-2", reason="price",
+        satisfaction_score=5, would_return=0, comment="",)  # fmt: skip
     seeded.transition("churn_survey", "churn-1", "reviewed", QA)
     report = churn_report(seeded, "2026-06")
     assert report["surveys"] == 2
@@ -196,14 +189,8 @@ def test_churn_survey_after_cancellation(seeded: SeedStore) -> None:
 
 def test_fulfilment_commands_through_cli(cli: Cli) -> None:
     cli.add_actor()
-    cli.add(
-        "market",
-        "fulfilment-wave",
-        "wave-1",
-        wave_on="2026-06-08",
-        capacity_boxes=60,
-        planned_boxes=42,
-    )
+    cli.add("market", "fulfilment-wave", "wave-1", wave_on="2026-06-08",
+        capacity_boxes=60, planned_boxes=42,)  # fmt: skip
     report = cli.json("market", "wave-report", "2026-06")
     assert report["planned_boxes"] == 42
     board = cli.json("market", "assignment-board", "wave-1")

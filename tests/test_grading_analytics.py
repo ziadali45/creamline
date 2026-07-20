@@ -28,14 +28,8 @@ _ASSESSMENTS = (
     ("ga-draft", "draft", "wheel-d", "2026-06-08", 70, 70, 70, "first"),
     ("ga-void", "void", "wheel-a", "2026-06-09", 60, 60, 60, "second"),
 )
-_GRADE_FIELDS = (
-    "wheel",
-    "assessed_on",
-    "appearance_score",
-    "texture_score",
-    "flavour_score",
-    "grade",
-)
+_GRADE_FIELDS = ("wheel", "assessed_on", "appearance_score",
+    "texture_score", "flavour_score", "grade",)  # fmt: skip
 _CUTS = (("cut-a", "wheel-a", 20, 9_200, 200), ("cut-c", "wheel-c", 10, 4_000, 500))
 _CUT_FIELDS = ("wheel", "pieces", "total_grams", "waste_grams")
 _TASTINGS = (
@@ -52,12 +46,8 @@ _YIELD_FIELDS = ("recorded_on", "milk_volume_ml", "cheese_grams", "whey_ml", "yi
 
 
 def _grading_scenario(seeded: Store) -> dict[str, object]:
-    room = {
-        "name": "Big Cave",
-        "capacity_wheels": 50,
-        "temperature_mdeg": 12000,
-        "humidity_bp": 9000,
-    }
+    room = {"name": "Big Cave", "capacity_wheels": 50,
+        "temperature_mdeg": 12000, "humidity_bp": 9000,}  # fmt: skip
     make(seeded, "aging_room", "cave-big", **room)
     for code, *rest in _WHEELS:
         seed_wheel(seeded, code, room="cave-big", **dict(zip(_WHEEL_FIELDS, rest, strict=True)))

@@ -154,13 +154,8 @@ def test_repeat_purchaser_named(seeded: SeedStore) -> None:
 
 
 def test_redemption_after_expiry_leaves_named_residual(seeded: SeedStore) -> None:
-    seed_gift_card(
-        seeded,
-        "card-late",
-        initial_cents=5_000,
-        sold_on="2026-05-01",
-        expires_on="2026-12-31",
-    )
+    seed_gift_card(seeded, "card-late", initial_cents=5_000,
+        sold_on="2026-05-01", expires_on="2026-12-31",)  # fmt: skip
     seed_spend(seeded, "spend-late", card="card-late", redeemed_on="2026-06-10", amount_cents=1_000)
     # Expiry is then corrected back before the spend and the card
     # moved expired: forfeiture strands the full 5000 at 5 June,
@@ -237,13 +232,8 @@ def test_empty_period_states_zeroes_and_none_shares(seeded: SeedStore) -> None:
 
 def test_gift_card_flow_cli(cli_admin: Cli) -> None:
     retail = cli_admin.group("retail")
-    retail.add(
-        "gift-card",
-        "card-cli",
-        initial_cents="5000",
-        sold_on="2026-06-01",
-        purchaser="Ana",
-    )
+    retail.add("gift-card", "card-cli", initial_cents="5000",
+        sold_on="2026-06-01", purchaser="Ana",)  # fmt: skip
     report = retail.json("gift-card-flow", "2026-06")
     assert report["period"] == "2026-06"
     assert report["issued"]["cards"] == 1

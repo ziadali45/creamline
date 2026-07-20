@@ -19,13 +19,8 @@ def test_grade_bands_exact_boundaries() -> None:
 
 def test_assessment_grade_must_match_band(seeded: Store) -> None:
     seed_wheel(seeded)
-    scores = {
-        "wheel": "wheel-1",
-        "assessed_on": "2026-09-01",
-        "appearance_score": 90,
-        "texture_score": 88,
-        "flavour_score": 92,
-    }
+    scores = {"wheel": "wheel-1", "assessed_on": "2026-09-01", "appearance_score": 90,
+        "texture_score": 88, "flavour_score": 92,}  # fmt: skip
     with refuses("grade_band_mismatch") as caught:
         seeded.make("grade_assessment", "ga-1", **scores, grade="first")
     assert "premium" in str(caught.value)

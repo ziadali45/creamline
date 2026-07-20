@@ -271,14 +271,8 @@ def test_denomination_band_boundaries(seeded: SeedStore) -> None:
 
 def test_blank_purchaser_and_till_are_unstated(seeded: SeedStore) -> None:
     seed_gift_card(seeded, "card-blank", initial_cents=3_000, sold_on="2026-06-08", purchaser="  ")
-    seed_spend(
-        seeded,
-        "spend-blank",
-        card="card-blank",
-        redeemed_on="2026-06-09",
-        amount_cents=700,
-        till_reference=" ",
-    )
+    seed_spend(seeded, "spend-blank", card="card-blank", redeemed_on="2026-06-09",
+        amount_cents=700, till_reference=" ",)  # fmt: skip
     cells = gift_card_flow_report(seeded, "2026-06")["cells"]
     assert cells["purchaser"]["stated_purchasers"] == 0
     assert cells["purchaser"]["unstated_cards"] == 1
