@@ -82,11 +82,8 @@ def test_resolved_dispute_closes_the_register(seeded: SeedStore) -> None:
     }
     seed_handover(seeded, "hand-resolved", **resolved_fields)
     seeded.move("cold_chain_handover", "hand-resolved", "disputed")
-    seeded.update(
-        "cold_chain_handover",
-        "hand-resolved",
-        dispute_note="assessed and released by QA",
-    )
+    seeded.update("cold_chain_handover", "hand-resolved",
+        dispute_note="assessed and released by QA",)  # fmt: skip
     seeded.move("cold_chain_handover", "hand-resolved", "resolved")
     disputes = handover_chain_report(seeded, "2026-06")["disputes"]
     assert disputes["disputed"] == 0

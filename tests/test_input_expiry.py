@@ -9,30 +9,25 @@ from test_vats import seed_vat_batch
 from creamline.domain_input_expiry import input_expiry_report
 
 _INPUT_CULTURE_FIELDS = ("received_on", "expires_on", "doses", "supplier_name", "strain")
+# fmt: off
 _INPUT_CULTURES = (
     ("cult-a", None, "2026-06-02", "2026-09-30", 24, "Culture Co", "Lactococcus lactis"),
     ("cult-b", None, "2026-06-10", "2026-07-20", 10, "Alpine Labs", "Streptococcus thermophilus"),
     ("cult-c", "expired", "2026-05-01", "2026-06-15", 5, "Culture Co", "Lactococcus lactis"),
     ("cult-d", None, "2026-04-01", "2026-06-25", 3, "Alpine Labs", "Lactococcus lactis"),
-    (
-        "cult-e",
-        "used_up",
-        "2026-03-01",
-        "2026-12-01",
-        0,
-        "Culture Co",
-        "Streptococcus thermophilus",
-    ),
+    ("cult-e", "used_up", "2026-03-01", "2026-12-01",
+        0, "Culture Co", "Streptococcus thermophilus",),
     ("cult-f", None, "2026-05-20", "2026-08-10", 15, "Alpine Labs", "Streptococcus thermophilus"),
     ("cult-may", None, "2026-05-05", "2026-11-01", 11, "Culture Co", "Lactococcus lactis"),
 )
+# fmt: on
 _INPUT_INPUT_RENNET_FIELDS = (
     "received_on",
     "expires_on",
     "remaining_ml",
     "strength_imcu",
     "source",
-)
+)  # fmt: skip
 _INPUT_RENNET = (
     ("ren-a", None, "2026-06-03", "2026-12-03", 4000, 2000, "Rennet Co"),
     ("ren-b", None, "2026-06-12", "2026-07-12", 1500, 1500, "Alpine Labs"),

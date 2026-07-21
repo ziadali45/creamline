@@ -168,14 +168,8 @@ def test_exercise_pass_evidence_and_review(seeded: SeedStore) -> None:
         seeded.transition("recall_exercise", "ex-1", "reviewed", QA)
     seeded.update("recall_exercise", "ex-1", gaps_found="none found")
     seeded.transition("recall_exercise", "ex-1", "reviewed", QA)
-    seed_exercise(
-        seeded,
-        "ex-slow",
-        exercised_on="2026-06-20",
-        traced_minutes=180,
-        lots_traced=11,
-        customers_reached=7,
-    )
+    seed_exercise(seeded, "ex-slow", exercised_on="2026-06-20",
+        traced_minutes=180, lots_traced=11, customers_reached=7,)  # fmt: skip
     seeded.transition("recall_exercise", "ex-slow", "running", MAKER)
     with refuses("exercise_not_passed"):
         seeded.transition("recall_exercise", "ex-slow", "completed", MAKER)
@@ -201,12 +195,8 @@ def test_notification_coverage_and_resend(seeded: SeedStore) -> None:
         seeded.update("customer_notification", "note-1", acknowledged_on="2026-06-15")
     seeded.transition("customer_notification", "note-1", "bounced", MAKER)
     seeded.transition("customer_notification", "note-1", "resent", MAKER)
-    seeded.update(
-        "customer_notification",
-        "note-1",
-        acknowledged_on="2026-06-18",
-        response="stock quarantined",
-    )
+    seeded.update("customer_notification", "note-1",
+        acknowledged_on="2026-06-18", response="stock quarantined",)  # fmt: skip
     seeded.transition("customer_notification", "note-1", "acknowledged", QA)
     coverage = notification_coverage(seeded, "recall-1")
     assert coverage["acknowledged"] == 1
@@ -229,17 +219,8 @@ def test_haccp_commands_through_cli(cli: Cli) -> None:
         unit="milli-degrees C",
         monitoring_interval_minutes=30,
     )
-    cli.add(
-        "safety",
-        "monitoring-record",
-        "mon-1",
-        limit="limit-past",
-        recorded_on="2026-06-02",
-        recorded_at="08:30",
-        measured_value=72800,
-        within_limit=1,
-        operator="mia",
-    )
+    cli.add("safety", "monitoring-record", "mon-1", limit="limit-past", recorded_on="2026-06-02",
+        recorded_at="08:30", measured_value=72800, within_limit=1, operator="mia",)  # fmt: skip
     compliance = cli.json("safety", "monitoring-compliance", "2026-06")
     assert compliance["compliance_bp"] == 10000
     incidents = cli.json("safety", "incident-register")

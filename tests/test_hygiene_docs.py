@@ -17,15 +17,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 
-FORBIDDEN_TRACKED = {
-    "STATE.md",
-    "TODO.md",
-    "PLAN.md",
-    "NOTES.md",
-    "SCRATCH.md",
-    ".env",
-    "checkpoint.md",
-}
+FORBIDDEN_TRACKED = {"STATE.md", "TODO.md", "PLAN.md", "NOTES.md",
+    "SCRATCH.md", ".env", "checkpoint.md",}  # fmt: skip
 FORBIDDEN_SUFFIXES = (".db", ".db-wal", ".db-shm", ".pyc", ".log", ".zip")
 # Ordinary words that flip external repo classifiers to data
 # engineering; the creamery domain never needs them.

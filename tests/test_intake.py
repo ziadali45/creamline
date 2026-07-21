@@ -39,15 +39,8 @@ def test_accept_happy_path_and_value(seeded: Store) -> None:
 
 def test_acceptance_names_every_failure(seeded: Store) -> None:
     seed_supplier(seeded)
-    seed_load(
-        seeded,
-        "load-bad",
-        temperature_mdeg=9100,
-        antibiotic="positive",
-        somatic_cell_count=900_000,
-        bacterial_count=500_000,
-        fat_bp=0,
-    )
+    seed_load(seeded, "load-bad", temperature_mdeg=9100, antibiotic="positive",
+        somatic_cell_count=900_000, bacterial_count=500_000, fat_bp=0,)  # fmt: skip
     with refuses("intake_not_acceptable") as caught:
         seeded.transition("milk_intake", "load-bad", "accepted", QA)
     message = str(caught.value)
@@ -67,14 +60,8 @@ def test_rejection_requires_notice(seeded: Store) -> None:
     seed_load(seeded, "load-hot", temperature_mdeg=12000)
     with refuses("rejection_notice_required"):
         seeded.transition("milk_intake", "load-hot", "rejected", QA)
-    seed_rejection_notice(
-        seeded,
-        "rej-1",
-        intake="load-hot",
-        reason="temperature 12.0 C on arrival",
-        notified_on="2026-06-01",
-        actor=QA,
-    )
+    seed_rejection_notice(seeded, "rej-1", intake="load-hot",
+        reason="temperature 12.0 C on arrival", notified_on="2026-06-01", actor=QA,)  # fmt: skip
     rejected = seeded.transition("milk_intake", "load-hot", "rejected", QA)
     assert rejected["status"] == "rejected"
 
@@ -82,16 +69,8 @@ def test_rejection_requires_notice(seeded: Store) -> None:
 def test_intake_test_verification_segregation(seeded: Store) -> None:
     seed_supplier(seeded)
     seed_load(seeded)
-    seeded.make(
-        "intake_test",
-        "t-fat",
-        intake="load-001",
-        tested_on="2026-06-01",
-        test_type="fat",
-        result_value=390,
-        unit="bp",
-        passed=1,
-    )
+    seeded.make("intake_test", "t-fat", intake="load-001", tested_on="2026-06-01",
+        test_type="fat", result_value=390, unit="bp", passed=1,)  # fmt: skip
     refuses_segregation(lambda: seeded.transition("intake_test", "t-fat", "verified", MAKER))
     verified = seeded.transition("intake_test", "t-fat", "verified", QA)
     assert verified["status"] == "verified"

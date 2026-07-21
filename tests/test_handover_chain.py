@@ -30,33 +30,19 @@ SHIPMENT_ROWS = (
 )
 
 # code, shipment, handed_over_on, from, to, temperature, seal, status
+# fmt: off
 HANDOVER_ROWS = (
     ("hand-d1", "ship-d", "2026-05-18", "Dispatch", "CarrierCo", 5000, "S-D", "confirmed"),
     ("hand-d2", "ship-d", "2026-05-19", "CarrierCo", "Customer", 5200, "S-D", "confirmed"),
-    (
-        "hand-a1",
-        "ship-a",
-        "2026-06-10",
-        "Dispatch",
-        "Northgate Logistics",
-        5100,
-        "SEAL-1",
-        "confirmed",
-    ),
-    (
-        "hand-a2",
-        "ship-a",
-        "2026-06-11",
-        "northgate logistics",
-        "Depot East",
-        5600,
-        "SEAL-1",
-        "confirmed",
-    ),
+    ("hand-a1", "ship-a", "2026-06-10", "Dispatch",
+        "Northgate Logistics", 5100, "SEAL-1", "confirmed",),
+    ("hand-a2", "ship-a", "2026-06-11", "northgate logistics",
+        "Depot East", 5600, "SEAL-1", "confirmed",),
     ("hand-b1", "ship-b", "2026-06-15", "Dispatch", "CarrierCo", 8200, "SEAL-9", "disputed"),
     ("hand-b2", "ship-b", "2026-06-17", "OtherCarrier", "Customer", 7900, "SEAL-10", "recorded"),
     ("hand-e1", "ship-e", "2026-06-22", "Dispatch", "CarrierCo", 4800, None, "recorded"),
 )
+# fmt: on
 
 
 def seed_handover_scenario(store: SeedStore) -> None:
