@@ -9,6 +9,7 @@ from creamline.domain_packaging import (
     pallet_locations,
 )
 from creamline.domain_packaging_analytics import packaging_economics_report
+from creamline.domain_packaging_integrity import packaging_integrity_report
 
 packaging = area_commands("packaging")
 
@@ -42,4 +43,11 @@ packaging.period(
     "label-compliance",
     "label proof governance over packing, printing and reprints for a period",
     label_compliance_report,
+)
+
+
+packaging.period(
+    "packaging-integrity",
+    "packaging integrity: runs, labels, lots, pallets, and reprints agreed",
+    packaging_integrity_report,
 )
