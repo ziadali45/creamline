@@ -26,6 +26,7 @@ from creamline.domain_sales import (
     invoice_order,
     order_total_cents,
 )
+from creamline.domain_sales_integrity import sales_integrity_report
 from creamline.domain_sales_margin import sales_margin_report
 from creamline.domain_standing_order_analytics import standing_order_analytics_report
 from creamline.domain_standing_orders import (
@@ -144,4 +145,11 @@ sales.period(
     "expense-analytics",
     "expense category and supplier spend, approval and pending ageing",
     expense_analytics_report,
+)
+
+
+sales.period(
+    "sales-integrity",
+    "sales integrity: order lines, invoices, payments, expenses, and standing orders agreed",
+    sales_integrity_report,
 )
