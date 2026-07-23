@@ -41,13 +41,8 @@ SHEET_3_STEPS = [
 def _seed_steps(store: SeedStore, sheet: str, steps: list[tuple]) -> None:
     for name, sequence, planned, actual, status, temperature, ph in steps:
         code = f"s{sheet[-1]}-{name}"
-        values: dict[str, object] = dict(
-            sheet=sheet,
-            step_name=name,
-            sequence=sequence,
-            planned_minutes=planned,
-            actual_minutes=actual,
-        )
+        values: dict[str, object] = dict(sheet=sheet, step_name=name, sequence=sequence,
+            planned_minutes=planned, actual_minutes=actual,)  # fmt: skip
         if temperature is not None:
             values["temperature_mdeg"] = temperature
         if ph is not None:
@@ -210,14 +205,8 @@ def test_previous_period_and_empty(seeded: SeedStore) -> None:
 def test_make_analytics_cli(cli_admin: Cli) -> None:
     vats = cli_admin.group("vats")
     vats.add("cheese-vat", "vat-9", name="Vat 9", capacity_ml=4_000_000)
-    vats.add(
-        "vat-batch",
-        "batch-9",
-        vat="vat-9",
-        cheese_style="cheddar",
-        started_on="2026-06-03",
-        milk_volume_ml=3_000_000,
-    )
+    vats.add("vat-batch", "batch-9", vat="vat-9", cheese_style="cheddar",
+        started_on="2026-06-03", milk_volume_ml=3_000_000,)  # fmt: skip
     result = vats.json("make-analytics", "2026-06")
     assert result["headline"]["batches"] == 1
     assert result["headline"]["batches_without_sheet"] == ["batch-9"]

@@ -33,12 +33,8 @@ seed_sale = seeder(
 )
 
 
-PLAN_DEFAULTS = {
-    "name": "Monthly Club",
-    "price_cents": 4500,
-    "interval_days": 30,
-    "units_per_box": 4,
-}
+PLAN_DEFAULTS = {"name": "Monthly Club", "price_cents": 4500,
+    "interval_days": 30, "units_per_box": 4,}  # fmt: skip
 
 
 def ensure_plan(seeded: SeedStore) -> None:
@@ -101,23 +97,11 @@ def test_paused_subscription_sends_nothing(seeded: SeedStore) -> None:
 def test_market_cli(cli_admin: Cli) -> None:
     market_cli = cli_admin.group("market")
     cli_admin.add("sales", "customer", "deli", name="Deli Co")
-    market_cli.add(
-        "subscription-plan",
-        "club-monthly",
-        name="Monthly Club",
-        price_cents=4500,
-        interval_days=30,
-        units_per_box=4,
-    )
+    market_cli.add("subscription-plan", "club-monthly", name="Monthly Club",
+        price_cents=4500, interval_days=30, units_per_box=4,)  # fmt: skip
     today = date.today().isoformat()
-    market_cli.add(
-        "subscription",
-        "sub-1",
-        customer="deli",
-        plan="club-monthly",
-        started_on=today,
-        next_box_on=today,
-    )
+    market_cli.add("subscription", "sub-1", customer="deli",
+        plan="club-monthly", started_on=today, next_box_on=today,)  # fmt: skip
     due = market_cli.json("subscriptions-due", on=today)
     assert due["count"] == 1
     sent = market_cli.json("send-box", "sub-1", "--on", today, actor=MAKER)

@@ -27,15 +27,8 @@ def _labour_scenario(seeded: SeedStore) -> dict[str, object]:
     seed_staff(seeded, hourly_rate_cents=1800)  # mia
     seed_staff(seeded, "tom", name="Tom Packer", role="packer", hourly_rate_cents=1600)
     for code, name, role, day, starts, ends, status in SHIFTS:
-        seed_shift(
-            seeded,
-            code,
-            staff_name=name,
-            role=role,
-            shift_on=day,
-            starts_at=starts,
-            ends_at=ends,
-        )
+        seed_shift(seeded, code, staff_name=name, role=role,
+            shift_on=day, starts_at=starts, ends_at=ends,)  # fmt: skip
         if status:
             seeded.move("shift", code, status)
     seed_overtime(seeded, worked_on="2026-06-12")  # mia 90 min, approved below

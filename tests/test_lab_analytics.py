@@ -18,15 +18,8 @@ _COMP = (
     ("lab-void", "S-400", "moisture", "2026-06-16", 38000, 39000, 1, "County Lab"),
     ("lab-may", "S-050", "moisture", "2026-05-10", 38000, 39000, 1, "County Lab"),
 )
-_COMP_FIELDS = (
-    "sample_reference",
-    "test_type",
-    "sampled_on",
-    "result_milli",
-    "limit_milli",
-    "within_spec",
-    "lab_name",
-)
+_COMP_FIELDS = ("sample_reference", "test_type", "sampled_on",
+    "result_milli", "limit_milli", "within_spec", "lab_name",)  # fmt: skip
 # code, sample, organism, day, count, limit, lab (micro-1 is the default)
 _MICRO = (
     ("micro-2", "lot-A", "listeria", "2026-06-13", 3, 0, "County Lab"),
@@ -42,15 +35,8 @@ _PROF = (
     ("prof-moisture", "DairyCheck", "2026-06-16", "moisture", 37000, 35400, 400, -4000),
     ("prof-fat-north", "NorthScheme", "2026-06-17", "fat", 35000, 34300, 350, -2000),
 )
-_PROF_FIELDS = (
-    "scheme",
-    "round_on",
-    "analyte",
-    "assigned_milli",
-    "measured_milli",
-    "sd_milli",
-    "z_score_milli",
-)
+_PROF_FIELDS = ("scheme", "round_on", "analyte", "assigned_milli",
+    "measured_milli", "sd_milli", "z_score_milli",)  # fmt: skip
 # code, instrument, day, reference, reading, tolerance, checker (check-1 default)
 _CHECKS = (
     ("check-2", "fat-analyser-1", "2026-06-20", 35000, 35600, 300, "quinn"),
@@ -59,14 +45,8 @@ _CHECKS = (
     ("check-5", "salt-meter", "2026-04-20", 1800, 1810, 50, "quinn"),
     ("check-6", "brine-meter", "2026-05-15", 20000, 19900, 200, "mia"),
 )
-_CHECK_FIELDS = (
-    "instrument",
-    "checked_on",
-    "reference_milli",
-    "reading_milli",
-    "tolerance_milli",
-    "checked_by",
-)
+_CHECK_FIELDS = ("instrument", "checked_on", "reference_milli",
+    "reading_milli", "tolerance_milli", "checked_by",)  # fmt: skip
 # code, location, day, allergen, result, action (swab-1 is the default)
 _SWABS = (
     ("swab-2", "vat-3 outlet", "2026-06-12", "milk", "fail", "re-cleaned and re-swabbed"),

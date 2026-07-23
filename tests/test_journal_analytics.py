@@ -9,8 +9,7 @@ from creamline.domain_journal_analytics import journal_analytics_report
 
 # code, posted_on, source, end status, lines (account, debit, credit)
 _ENTRIES = (
-    ("je-p1", "2026-05-10", "manual", "posted",
-     (("rent_expense", 28_000, 0), ("cash", 0, 28_000))),
+    ("je-p1", "2026-05-10", "manual", "posted", (("rent_expense", 28_000, 0), ("cash", 0, 28_000))),
     ("je-p2", "2026-05-11", "accrual", "posted",
      (("wages_expense", 45_000, 0), ("wages_payable", 0, 45_000))),
     ("je-a", "2026-06-03", "manual", "posted",
@@ -21,12 +20,10 @@ _ENTRIES = (
      (("cash", 5_000, 0), ("rent_expense", 0, 5_000))),
     ("je-d", "2026-06-28", "depreciation", "posted",
      (("depreciation_expense", 12_000, 0), ("accumulated_depreciation", 0, 12_000))),
-    ("je-e", "2026-06-20", "manual", "draft",
-     (("supplies_expense", 7_000, 0), ("cash", 0, 6_000))),
+    ("je-e", "2026-06-20", "manual", "draft", (("supplies_expense", 7_000, 0), ("cash", 0, 6_000))),
     ("je-f", "2026-06-21", "accrual", "approved",
      (("utilities_expense", 8_000, 0), ("accrued_liabilities", 0, 8_000))),
-    ("je-g", "2026-06-22", "manual", "void",
-     (("misc_expense", 2_000, 0), ("cash", 0, 2_000))),
+    ("je-g", "2026-06-22", "manual", "void", (("misc_expense", 2_000, 0), ("cash", 0, 2_000))),
     ("je-h", "2026-06-29", "manual", "draft", (("suspense", 1_500, 0),)),
 )  # fmt: skip
 

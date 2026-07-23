@@ -25,14 +25,8 @@ def seed_label_edges(store: SeedStore) -> None:
         ("proof-case-v1", "Case Product", 1, "2026-06-01"),
     )
     for code, product, version, proofed in proofs:
-        edge_proof = dict(
-            product_name=product,
-            label_version=version,
-            proofed_on=proofed,
-            proofed_by="ana",
-            allergens_declared=1,
-            nutrition_declared=1,
-        )
+        edge_proof = dict(product_name=product, label_version=version, proofed_on=proofed,
+            proofed_by="ana", allergens_declared=1, nutrition_declared=1,)  # fmt: skip
         seed_proof(store, code, **edge_proof)
         store.move("label_proof", code, "approved", actor=QA)
     runs = (
