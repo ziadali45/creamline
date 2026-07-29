@@ -78,13 +78,8 @@ def _moulding_scenario(seeded: Store) -> dict[str, object]:
         ("press-4", "run-2", 1, 40, 45, 0, "done"),
     )
     for code, run, sequence, pressure, minutes, actual, target in cycles:
-        values = {
-            "run": run,
-            "sequence": sequence,
-            "pressure_kpa": pressure,
-            "minutes": minutes,
-            "actual_minutes": actual,
-        }
+        values = {"run": run, "sequence": sequence, "pressure_kpa": pressure,
+            "minutes": minutes, "actual_minutes": actual,}  # fmt: skip
         seeded.make("press_cycle", code, **values)
         seeded.move("press_cycle", code, target)
     seed_brine(seeded, max_reuses=10)
@@ -147,12 +142,8 @@ def _moulding_scenario(seeded: Store) -> dict[str, object]:
         seed_brine_test(seeded, code, **overrides)
         if target:
             seeded.move("brine_test", code, target)
-    room = {
-        "name": "Big Cave",
-        "capacity_wheels": 100,
-        "temperature_mdeg": 12000,
-        "humidity_bp": 9000,
-    }
+    room = {"name": "Big Cave", "capacity_wheels": 100,
+        "temperature_mdeg": 12000, "humidity_bp": 9000,}  # fmt: skip
     make(seeded, "aging_room", "cave-big", **room)
     wheels = (
         ("wheel-1", "run-1", 10_200),

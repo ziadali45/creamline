@@ -37,15 +37,8 @@ def _mass_balance_scenario(seeded: SeedStore) -> None:
     seeded.make("supplier", "valley", name="Valley Farm", region="south")
     seeded.move("supplier", "valley", "active", ADMIN)
     seed_load(seeded, "load-1", volume_ml=4_000_000, fat_bp=400, protein_bp=320)
-    seed_load(
-        seeded,
-        "load-2",
-        supplier="valley",
-        received_on="2026-06-02",
-        volume_ml=2_000_000,
-        fat_bp=350,
-        protein_bp=300,
-    )
+    seed_load(seeded, "load-2", supplier="valley", received_on="2026-06-02",
+        volume_ml=2_000_000, fat_bp=350, protein_bp=300,)  # fmt: skip
     seed_load(seeded, "load-3", received_on="2026-06-03", volume_ml=1_000_000)
     seed_load(seeded, "load-4", received_on="2026-06-03", volume_ml=500_000)
     for code in ("load-1", "load-2", "load-3"):
@@ -71,14 +64,8 @@ def _mass_balance_scenario(seeded: SeedStore) -> None:
             whey_ml=whey,
         )
     seed_loss(seeded, "loss-1")
-    seed_loss(
-        seeded,
-        "loss-2",
-        batch="batch-2",
-        lost_grams=4000,
-        recovered_grams=1000,
-        recorded_on="2026-06-06",
-    )
+    seed_loss(seeded, "loss-2", batch="batch-2", lost_grams=4000,
+        recovered_grams=1000, recorded_on="2026-06-06",)  # fmt: skip
     seed_loss(seeded, "loss-void", lost_grams=9999, recovered_grams=0)
     seeded.move("curd_loss_record", "loss-void", "void")
 
@@ -149,15 +136,8 @@ def test_fat_recovery_latest_sample_and_unsampled_named(seeded: SeedStore) -> No
         ("whey-2", "batch-2", "2026-06-06", 60, 100, "reuse"),
         ("whey-3", "batch-3", "2026-06-06", 999, 80, "dispose"),
     ):
-        seed_whey(
-            seeded,
-            code,
-            batch=batch,
-            sampled_on=sampled,
-            fat_bp=fat,
-            protein_bp=protein,
-            disposition=disposition,
-        )
+        seed_whey(seeded, code, batch=batch, sampled_on=sampled, fat_bp=fat,
+            protein_bp=protein, disposition=disposition,)  # fmt: skip
     seeded.move("whey_quality_sample", "whey-3", "held")
     seeded.move("whey_quality_sample", "whey-3", "disposed")  # never counts
     report = fat_recovery_report(seeded, "2026-06")

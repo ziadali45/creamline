@@ -89,14 +89,8 @@ def test_pause_calendar_deferred_boxes(seeded: SeedStore) -> None:
     seed_subscription(seeded)  # monthly plan, 30-day interval
     seed_pause(seeded)  # 2026-06-01..2026-08-29 is 90 held days
     seed_subscription(seeded, "sub-2")
-    seed_pause(
-        seeded,
-        "pause-soon",
-        subscription="sub-2",
-        starts_on="2026-06-25",
-        ends_on="2026-07-24",
-        reason="freezer_full",
-    )
+    seed_pause(seeded, "pause-soon", subscription="sub-2", starts_on="2026-06-25",
+        ends_on="2026-07-24", reason="freezer_full",)  # fmt: skip
     report = pause_calendar(seeded, date(2026, 6, 15))
     assert report["holding_count"] == 1
     holding = report["holding_now"][0]  # type: ignore[index]
@@ -110,14 +104,8 @@ def test_pause_calendar_deferred_boxes(seeded: SeedStore) -> None:
 def test_credit_redemption_deadline_and_ledger(seeded: SeedStore) -> None:
     seed_subscription(seeded)
     seed_credit(seeded)
-    seed_credit(
-        seeded,
-        "credit-old",
-        issued_on="2020-01-01",
-        expires_on="2020-12-31",
-        amount_cents=700,
-        reason="missed_box",
-    )
+    seed_credit(seeded, "credit-old", issued_on="2020-01-01",
+        expires_on="2020-12-31", amount_cents=700, reason="missed_box",)  # fmt: skip
     with refuses("credit_expired"):
         seeded.move("subscription_credit", "credit-old", "redeemed")
     seeded.move("subscription_credit", "credit-old", "expired")
@@ -140,24 +128,14 @@ def test_substitution_capacity_and_report(seeded: SeedStore) -> None:
     seed_subscription(seeded)
     seed_subscription_box(seeded, "box-1")
     seed_subscription_box(seeded, "box-2", packed_on="2026-06-20")
-    swap = {
-        "box": "box-1",
-        "original_product": "Stilton",
-        "substitute_product": "Cheddar",
-        "reason": "out_of_stock",
-        "units": 3,
-    }
+    swap = {"box": "box-1", "original_product": "Stilton", "substitute_product": "Cheddar",
+        "reason": "out_of_stock", "units": 3,}  # fmt: skip
     seeded.make("box_substitution", "swap-1", **swap)
     with refuses("substitution_exceeds_box"):
         seeded.make("box_substitution", "swap-2", **{**swap, "units": 2})
     with refuses("substitution_same_product"):
-        seed_box_substitution(
-            seeded,
-            "swap-3",
-            box="box-2",
-            substitute_product="brie",
-            reason="preference",
-        )
+        seed_box_substitution(seeded, "swap-3", box="box-2",
+            substitute_product="brie", reason="preference",)  # fmt: skip
     seed_box_substitution(seeded, "swap-4")
     report = substitution_report(seeded, "2026-06")
     assert report["boxes_packed"] == 2

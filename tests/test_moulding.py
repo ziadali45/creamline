@@ -69,14 +69,8 @@ def test_mass_reconciliation(seeded: Store) -> None:
 def test_press_cycle_order(seeded: Store) -> None:
     seed_run(seeded)
     for sequence, pressure in ((1, 20), (2, 60), (3, 120)):
-        seeded.make(
-            "press_cycle",
-            f"press-{sequence}",
-            run="run-1",
-            sequence=sequence,
-            pressure_kpa=pressure,
-            minutes=60,
-        )
+        seeded.make("press_cycle", f"press-{sequence}", run="run-1",
+            sequence=sequence, pressure_kpa=pressure, minutes=60,)  # fmt: skip
     with refuses("sequence_out_of_order"):
         seeded.transition("press_cycle", "press-2", "done", MAKER)
     seeded.transition("press_cycle", "press-1", "done", MAKER)
@@ -112,14 +106,8 @@ def test_brine_band_and_reuse_limit(seeded: Store) -> None:
 
 def test_moulding_cli(cli_admin: Cli) -> None:
     moulding_cli = cli_admin.group("moulding")
-    moulding_cli.add(
-        "brine-batch",
-        "brine-a",
-        name="Brine A",
-        concentration_bp="2000",
-        volume_ml="2000000",
-        made_on="2026-06-01",
-    )
+    moulding_cli.add("brine-batch", "brine-a", name="Brine A", concentration_bp="2000",
+        volume_ml="2000000", made_on="2026-06-01",)  # fmt: skip
     check = moulding_cli.json("brine-check", "brine-a")
     assert check["fit"] is True and check["reuses_left"] == 20
     summary = moulding_cli.json("summary")
@@ -138,14 +126,8 @@ def test_brine_health_salt_correction(seeded: Store) -> None:
     health = brine_health(seeded)
     assert health["out_of_band"] == []
     assert health["tanks"][0]["salt_needed_grams"] == 0  # type: ignore[index]
-    seed_brine_test(
-        seeded,
-        "test-1",
-        concentration_bp=1500,
-        ph_centi=520,
-        action="salt_added",
-        salt_added_grams=100_000,
-    )
+    seed_brine_test(seeded, "test-1", concentration_bp=1500, ph_centi=520,
+        action="salt_added", salt_added_grams=100_000,)  # fmt: skip
     health = brine_health(seeded)
     tank = health["tanks"][0]  # type: ignore[index]
     assert tank["concentration_bp"] == 1500

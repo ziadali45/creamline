@@ -20,20 +20,12 @@ from conftest import (
 
 from creamline.domain_operations import cip_failures, operations_summary
 
-COMPLIANT = {
-    "caustic_bp": 200,
-    "temperature_mdeg": 75_000,
-    "duration_minutes": 30,
-    "rinse_ph_centi": 700,
-}
+COMPLIANT = {"caustic_bp": 200, "temperature_mdeg": 75_000,
+    "duration_minutes": 30, "rinse_ph_centi": 700,}  # fmt: skip
 
 
-seed_cycle = seeder(
-    "cip_cycle",
-    {"equipment": "past-1", "cycle_on": "2026-06-01", **COMPLIANT},
-    code="cip-1",
-    needs=(ensure_equipment,),
-)
+seed_cycle = seeder("cip_cycle", {"equipment": "past-1", "cycle_on": "2026-06-01", **COMPLIANT},
+    code="cip-1", needs=(ensure_equipment,),)  # fmt: skip
 
 
 seed_maintenance = seeder(
@@ -121,15 +113,8 @@ def test_shift_overlap_and_window_rules(seeded: SeedStore) -> None:
     with refuses("invalid_time"):
         seeded.make("shift", "s-5", starts_at="5am", ends_at="13:00", **shift)
     # Another person, same window: fine. Cancelled shifts free the slot.
-    seeded.make(
-        "shift",
-        "s-6",
-        staff_name="quinn",
-        role="qa",
-        shift_on="2026-06-02",
-        starts_at="05:00",
-        ends_at="13:00",
-    )
+    seeded.make("shift", "s-6", staff_name="quinn", role="qa",
+        shift_on="2026-06-02", starts_at="05:00", ends_at="13:00",)  # fmt: skip
     seeded.move("shift", "s-1", "cancelled")
     seeded.make("shift", "s-7", starts_at="06:00", ends_at="12:00", **shift)
 
@@ -166,22 +151,10 @@ def test_operations_cli(cli_admin: Cli) -> None:
     check = operations_cli.json("cip-check", "cip-1")
     assert check["compliant"] is False
     assert "caustic" in check["failures"][0]
-    operations_cli.add(
-        "utility-reading",
-        "elec-1",
-        utility="electricity_kwh",
-        reading_on="2026-06-01",
-        quantity=100,
-        cost_cents=1500,
-    )
-    operations_cli.add(
-        "utility-reading",
-        "elec-2",
-        utility="electricity_kwh",
-        reading_on="2026-07-01",
-        quantity=200,
-        cost_cents=3000,
-    )
+    operations_cli.add("utility-reading", "elec-1", utility="electricity_kwh",
+        reading_on="2026-06-01", quantity=100, cost_cents=1500,)  # fmt: skip
+    operations_cli.add("utility-reading", "elec-2", utility="electricity_kwh",
+        reading_on="2026-07-01", quantity=200, cost_cents=3000,)  # fmt: skip
     june = operations_cli.json("utility-costs", from_="2026-06-01", to="2026-06-30")
     assert june["total_cost_cents"] == 1500
     due = operations_cli.json("maintenance-due", on="2026-06-02")
@@ -205,14 +178,8 @@ seed_shift = seeder(
 
 
 def test_labour_cost_prices_named_staff_only(seeded: SeedStore) -> None:
-    seeded.make(
-        "staff_member",
-        "mia",
-        name="Mia Maker",
-        role="maker",
-        started_on="2025-03-01",
-        hourly_rate_cents=1800,
-    )
+    seeded.make("staff_member", "mia", name="Mia Maker", role="maker",
+        started_on="2025-03-01", hourly_rate_cents=1800,)  # fmt: skip
     seed_shift(seeded, "shift-1")
     seed_shift(seeded, "shift-2", shift_on="2026-06-09", ends_at="10:30")
     seed_shift(seeded, "shift-3", staff_name="Agency Temp", shift_on="2026-06-09")
@@ -265,14 +232,8 @@ def test_calibration_status_latest_wins(seeded: SeedStore) -> None:
     assert status["uncalibrated_equipment"] == []
     assert status["calibrated_count"] == 1
     # A newer pass supersedes the failure.
-    seed_calibration(
-        seeded,
-        "cal-4",
-        equipment="ph-1",
-        calibrated_on="2026-06-10",
-        due_on="2026-12-10",
-        result="adjusted",
-    )
+    seed_calibration(seeded, "cal-4", equipment="ph-1", calibrated_on="2026-06-10",
+        due_on="2026-12-10", result="adjusted",)  # fmt: skip
     status = calibration_status(seeded, date(2026, 6, 20))
     assert status["failed"] == []
     assert status["calibrated_count"] == 2
@@ -298,14 +259,8 @@ def test_energy_cost_prices_readings_and_standing_charge(seeded: SeedStore) -> N
     seeded.move("energy_contract", "elec-2026", "active")
     seed_utility(seeded, "elec-june-1")  # 1200 kWh on 2026-06-01, 18000c recorded
     seed_utility(seeded, "elec-june-2", reading_on="2026-06-15", quantity=800, cost_cents=13_000)
-    seed_utility(
-        seeded,
-        "water-june",
-        utility="water_litres",
-        reading_on="2026-06-10",
-        quantity=50_000,
-        cost_cents=4_500,
-    )
+    seed_utility(seeded, "water-june", utility="water_litres",
+        reading_on="2026-06-10", quantity=50_000, cost_cents=4_500,)  # fmt: skip
     seed_utility(seeded, "elec-may", reading_on="2026-05-31", quantity=999)
     from creamline.domain_energy import energy_cost
 

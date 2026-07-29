@@ -37,14 +37,8 @@ def _moulding_scenario(seeded: SeedStore) -> None:
             if v is not None
         }
         seeded.make("vat_batch", vbatch_row[0], **vbatch_vals)
-    moulding_run_fields = (
-        "batch",
-        "moulded_on",
-        "mould_count",
-        "wheel_weight_grams",
-        "total_grams",
-        "mould_type",
-    )
+    moulding_run_fields = ("batch", "moulded_on", "mould_count",
+        "wheel_weight_grams", "total_grams", "mould_type",)  # fmt: skip
     # fmt: off
     moulding_run_rows = (
         ('moulding-run-0', 'vat-batch-0', '2026-05-06', 3, 2500, 7500, 'mould type 0'),
@@ -82,14 +76,8 @@ def _moulding_scenario(seeded: SeedStore) -> None:
             k: v for k, v in zip(press_cycle_fields, pcycle_row[1:], strict=True) if v is not None
         }
         seeded.make("press_cycle", pcycle_row[0], **pcycle_vals)
-    brine_batch_fields = (
-        "name",
-        "concentration_bp",
-        "volume_ml",
-        "made_on",
-        "reuse_count",
-        "max_reuses",
-    )
+    brine_batch_fields = ("name", "concentration_bp", "volume_ml",
+        "made_on", "reuse_count", "max_reuses",)  # fmt: skip
     # fmt: off
     brine_batch_rows = (
         ('brine-batch-0', 'name 0', 2100, 40000, '2026-05-06', 0, 20),
@@ -108,35 +96,22 @@ def _moulding_scenario(seeded: SeedStore) -> None:
             k: v for k, v in zip(brine_batch_fields, bbatch_row[1:], strict=True) if v is not None
         }
         seeded.make("brine_batch", bbatch_row[0], **bbatch_vals)
-    brine_immersion_fields = (
-        "brine",
-        "run",
-        "wheel_count",
-        "immersed_on",
-        "planned_hours",
-        "removed_on",
-    )
+    brine_immersion_fields = ("brine", "run", "wheel_count",
+        "immersed_on", "planned_hours", "removed_on",)  # fmt: skip
+    # fmt: off
     # fmt: off
     brine_immersion_rows = (
-        ('brine-immersion-0', 'brine-batch-0', 'moulding-run-0', 1, '2026-05-06', 12,
-            '2026-05-06'),
-        ('brine-immersion-1', 'brine-batch-1', 'moulding-run-1', 2, '2026-06-02', 18,
-            '2026-06-02'),
-        ('brine-immersion-2', 'brine-batch-2', 'moulding-run-2', 3, '2026-06-09', 24,
-            '2026-06-09'),
-        ('brine-immersion-3', 'brine-batch-3', 'moulding-run-3', 1, '2026-06-16', 12,
-            '2026-06-16'),
-        ('brine-immersion-4', 'brine-batch-4', 'moulding-run-4', 2, '2026-06-23', 18,
-            '2026-06-23'),
-        ('brine-immersion-5', 'brine-batch-5', 'moulding-run-5', 3, '2026-06-27', 24,
-            '2026-06-27'),
-        ('brine-immersion-6', 'brine-batch-6', 'moulding-run-6', 1, '2026-07-04', 12,
-            '2026-07-04'),
-        ('brine-immersion-7', 'brine-batch-7', 'moulding-run-7', 2, '2026-06-12', 18,
-            '2026-06-12'),
-        ('brine-immersion-8', 'brine-batch-8', 'moulding-run-8', 3, '2026-05-20', 24,
-            '2026-05-20'),
+        ('brine-immersion-0', 'brine-batch-0', 'moulding-run-0', 1, '2026-05-06', 12, '2026-05-06'),
+        ('brine-immersion-1', 'brine-batch-1', 'moulding-run-1', 2, '2026-06-02', 18, '2026-06-02'),
+        ('brine-immersion-2', 'brine-batch-2', 'moulding-run-2', 3, '2026-06-09', 24, '2026-06-09'),
+        ('brine-immersion-3', 'brine-batch-3', 'moulding-run-3', 1, '2026-06-16', 12, '2026-06-16'),
+        ('brine-immersion-4', 'brine-batch-4', 'moulding-run-4', 2, '2026-06-23', 18, '2026-06-23'),
+        ('brine-immersion-5', 'brine-batch-5', 'moulding-run-5', 3, '2026-06-27', 24, '2026-06-27'),
+        ('brine-immersion-6', 'brine-batch-6', 'moulding-run-6', 1, '2026-07-04', 12, '2026-07-04'),
+        ('brine-immersion-7', 'brine-batch-7', 'moulding-run-7', 2, '2026-06-12', 18, '2026-06-12'),
+        ('brine-immersion-8', 'brine-batch-8', 'moulding-run-8', 3, '2026-05-20', 24, '2026-05-20'),
     )
+    # fmt: on
     # fmt: on
     for bimmersion_row in brine_immersion_rows:
         bimmersion_vals = {
