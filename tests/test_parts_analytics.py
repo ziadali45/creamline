@@ -103,16 +103,8 @@ def test_parts_economics_empty_and_bad_period(seeded: SeedStore) -> None:
 def test_workshop_analytics_cli(cli_admin: Cli) -> None:
     add_equipment(cli_admin)
     workshop = cli_admin.group("workshop")
-    workshop.add(
-        "spare-part",
-        "gasket-9",
-        name="Plate gasket",
-        equipment="past-1",
-        stock_count=3,
-        reorder_level=5,
-        unit_cost_cents=1100,
-        actor=MAKER,
-    )
+    workshop.add("spare-part", "gasket-9", name="Plate gasket", equipment="past-1",
+        stock_count=3, reorder_level=5, unit_cost_cents=1100, actor=MAKER,)  # fmt: skip
     economics = workshop.json("parts-economics", "2026-06")
     assert economics["reorder_parts"] == ["gasket-9"]
     assert economics["dead_stock"] == ["gasket-9"]

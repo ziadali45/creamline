@@ -13,13 +13,8 @@ from creamline.store import Store
 def _packaging_scenario(seeded: Store) -> dict[str, object]:
     seed_wheel(seeded, "wheel-p1", weight_grams=60_000, style="cheddar")
     seed_wheel(seeded, "wheel-p2", weight_grams=22_000, style="brie")
-    cut = {
-        "wheel": "wheel-p2",
-        "cut_on": "2026-09-11",
-        "pieces": 60,
-        "total_grams": 20_000,
-        "waste_grams": 1_000,
-    }
+    cut = {"wheel": "wheel-p2", "cut_on": "2026-09-11", "pieces": 60,
+        "total_grams": 20_000, "waste_grams": 1_000,}  # fmt: skip
     seeded.make("wheel_cut", "cut-1", **cut)
     runs = (
         ("pack-1", {"wheel": "wheel-p1"}, ("packing", "completed")),

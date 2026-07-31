@@ -15,13 +15,8 @@ def _operations_scenario(seeded: SeedStore) -> None:
     seeded.update("maintenance_task", "task-1", done_on="2026-06-10", cost_cents=4_500)
     seeded.move("maintenance_task", "task-1", "done")
     seed_maintenance(seeded, "task-2", task_type="repair", due_on="2026-06-20", interval_days=0)
-    seed_calibration(
-        seeded,
-        "cal-1",
-        calibrated_on="2026-06-05",
-        due_on="2026-12-05",
-        result="pass",
-    )
+    seed_calibration(seeded, "cal-1", calibrated_on="2026-06-05",
+        due_on="2026-12-05", result="pass",)  # fmt: skip
     seed_downtime(seeded, "down-1", started_on="2026-06-10", production_lost_ml=250_000)
     seed_cycle(seeded, "cip-2", cycle_on="2026-06-12")
     seeded.move("cip_cycle", "cip-2", "verified", actor=QA)

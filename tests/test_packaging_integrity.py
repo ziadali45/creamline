@@ -8,13 +8,8 @@ from creamline.domain_packaging_integrity import packaging_integrity_report
 
 
 def _packaging_scenario(seeded: SeedStore) -> None:
-    packaging_packaging_run_fields = (
-        "product_name",
-        "packed_on",
-        "units",
-        "unit_weight_grams",
-        "shelf_life_days",
-    )
+    packaging_packaging_run_fields = ("product_name", "packed_on",
+        "units", "unit_weight_grams", "shelf_life_days",)  # fmt: skip
     # fmt: off
     packaging_packaging_run_rows = (
         ('packaging-run-0', 'product name 0', '2026-05-06', 500, 2500, 92),
@@ -56,16 +51,8 @@ def _packaging_scenario(seeded: SeedStore) -> None:
             if v is not None
         }
         seeded.make("label_batch", lbatch_row[0], **lbatch_vals)
-    packaging_finished_lot_fields = (
-        "run",
-        "product_name",
-        "units",
-        "unit_weight_grams",
-        "packed_on",
-        "expires_on",
-        "unit_price_cents",
-        "channel",
-    )
+    packaging_finished_lot_fields = ("run", "product_name", "units", "unit_weight_grams",
+        "packed_on", "expires_on", "unit_price_cents", "channel",)  # fmt: skip
     # fmt: off
     packaging_finished_lot_rows = (
         ('finished-lot-0', 'packaging-run-0', 'product name 0', 100, 2500, '2026-05-06',

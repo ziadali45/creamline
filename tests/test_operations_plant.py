@@ -52,17 +52,8 @@ seed_downtime = seeder(
 
 def seed_plant(seeded: SeedStore) -> None:
     make(seeded, "equipment", "past-1", name="Pasteuriser 1", kind="pasteuriser")
-    make(
-        seeded,
-        "cip_cycle",
-        "cip-1",
-        equipment="past-1",
-        cycle_on="2026-06-10",
-        caustic_bp=200,
-        temperature_mdeg=75_000,
-        duration_minutes=30,
-        rinse_ph_centi=720,
-    )
+    make(seeded, "cip_cycle", "cip-1", equipment="past-1", cycle_on="2026-06-10", caustic_bp=200,
+        temperature_mdeg=75_000, duration_minutes=30, rinse_ph_centi=720,)  # fmt: skip
 
 
 def test_chemical_lot_expiry_must_follow_receipt(seeded: SeedStore) -> None:
@@ -141,14 +132,8 @@ def test_downtime_lifecycle_and_duration(seeded: SeedStore) -> None:
 def test_boiler_logs_and_band_flags(seeded: SeedStore) -> None:
     seed_plant(seeded)
     make(seeded, "equipment", "boiler-1", name="Boiler 1", kind="boiler")
-    log = {
-        "equipment": "boiler-1",
-        "logged_on": "2026-06-10",
-        "pressure_kpa": 800,
-        "water_level_bp": 5500,
-        "blowdown_minutes": 5,
-        "treatment_ml": 250,
-    }
+    log = {"equipment": "boiler-1", "logged_on": "2026-06-10", "pressure_kpa": 800,
+        "water_level_bp": 5500, "blowdown_minutes": 5, "treatment_ml": 250,}  # fmt: skip
     with refuses("boiler_log_wrong_equipment"):
         seeded.make("boiler_log", "blog-x", **{**log, "equipment": "past-1"})
     seeded.make("boiler_log", "blog-1", **log)
