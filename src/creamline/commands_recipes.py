@@ -4,6 +4,7 @@ from creamline.commands import Arg, Context, code_arg, read_command
 from creamline.commands_rows import area_commands
 from creamline.declarations import Value
 from creamline.domain_recipe_analytics import costing_variance_report
+from creamline.domain_recipe_integrity import recipe_integrity_report
 from creamline.domain_recipes import recipes_summary, scale_recipe
 from creamline.domain_recipes_reports import (
     change_register,
@@ -59,4 +60,11 @@ recipes.report(
     "substitution-economics",
     "approved swaps by dose mass, coverage, and break-even price",
     substitution_economics_report,
+)
+
+
+recipes.period(
+    "recipe-integrity",
+    "recipe integrity: recipes, ingredients, trials, parameters, and costings agreed",
+    recipe_integrity_report,
 )
