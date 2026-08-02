@@ -25,6 +25,7 @@ from creamline.domain_storage import (
     storage_summary,
 )
 from creamline.domain_storage_analytics import storage_utilisation_report
+from creamline.domain_storage_integrity import storage_integrity_report
 from creamline.summaries import pick
 
 storage = area_commands("storage")
@@ -141,4 +142,11 @@ storage.code(
     "culture",
     culture_lineage,
     help="starter culture code",
+)
+
+
+storage.period(
+    "storage-integrity",
+    "storage integrity: silos, transfers, pasteurisation, cultures, and rennet agreed",
+    storage_integrity_report,
 )
