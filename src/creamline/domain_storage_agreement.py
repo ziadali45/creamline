@@ -16,7 +16,7 @@ from creamline.summaries import (
 from creamline.units import date_of, int_field
 
 
-def prun_day(row: Record, field: str) -> date | None:
+def past_day(row: Record, field: str) -> date | None:
     return date_of(row.get(field))  # pasteurisation_run dates
 
 
@@ -32,74 +32,74 @@ def _in(day: date | None, start: date, end: date) -> bool:
     return day is not None and start <= day <= end
 
 
-def prun_cells(prun_all: list[Record], prun_start: date, prun_end: date) -> dict[str, object]:
-    prun_period = [r for r in prun_all if _in(prun_day(r, "run_on"), prun_start, prun_end)]
-    prun_live = [r for r in prun_period if r["status"] in ("planned", "running")]
-    prun_closed = [r for r in prun_period if r["status"] in ("completed", "failed", "diverted")]
-    prun_groups = grouped_by(prun_period, "method")
-    prun_cells: dict[str, dict[str, object]] = {}
-    for prun_name in sorted(prun_groups):
-        prun_own = prun_groups[prun_name]
-        prun_share = ratio_bp_or_none(len(prun_own), len(prun_period))
-        prun_mean = total_of(prun_own, "temperature_mdeg") // len(prun_own) if prun_own else None
-        prun_live_n = sum(1 for r in prun_own if r["status"] in ("planned", "running"))
-        prun_p_own_total = total_of(prun_own, "temperature_mdeg")
-        prun_sec_own_total = total_of(prun_own, "hold_seconds")
-        prun_cells[prun_name] = {
-            "prun_count": len(prun_own), "prun_share_bp": prun_share,
-            "prun_temperature_mdeg_total": prun_p_own_total,
-            "prun_hold_seconds_total": prun_sec_own_total,
-            "prun_by_status": count_by(prun_own, "status"),
-            "prun_codes": sorted(str(r["code"]) for r in prun_own),
-            "prun_temperature_mdeg_mean": prun_mean, "prun_live": prun_live_n,
+def past_cells(past_all: list[Record], past_start: date, past_end: date) -> dict[str, object]:
+    past_period = [r for r in past_all if _in(past_day(r, "run_on"), past_start, past_end)]
+    past_live = [r for r in past_period if r["status"] in ("planned", "running")]
+    past_closed = [r for r in past_period if r["status"] in ("completed", "failed", "diverted")]
+    past_groups = grouped_by(past_period, "method")
+    past_cells: dict[str, dict[str, object]] = {}
+    for past_name in sorted(past_groups):
+        past_own = past_groups[past_name]
+        past_share = ratio_bp_or_none(len(past_own), len(past_period))
+        past_mean = total_of(past_own, "temperature_mdeg") // len(past_own) if past_own else None
+        past_live_n = sum(1 for r in past_own if r["status"] in ("planned", "running"))
+        past_p_own_total = total_of(past_own, "temperature_mdeg")
+        past_sec_own_total = total_of(past_own, "hold_seconds")
+        past_cells[past_name] = {
+            "past_count": len(past_own), "past_share_bp": past_share,
+            "past_temperature_mdeg_total": past_p_own_total,
+            "past_hold_seconds_total": past_sec_own_total,
+            "past_by_status": count_by(past_own, "status"),
+            "past_codes": sorted(str(r["code"]) for r in past_own),
+            "past_temperature_mdeg_mean": past_mean, "past_live": past_live_n,
         }  # fmt: skip
-    prun_tot0 = total_of(prun_period, "temperature_mdeg")
-    prun_tot1 = total_of(prun_period, "hold_seconds")
-    prun_tot2 = total_of(prun_period, "volume_ml")
-    prun_ranked = sorted(
-        prun_period, key=lambda r: (-int_field(r, "temperature_mdeg"), str(r["code"]))
+    past_tot0 = total_of(past_period, "temperature_mdeg")
+    past_tot1 = total_of(past_period, "hold_seconds")
+    past_tot2 = total_of(past_period, "volume_ml")
+    past_ranked = sorted(
+        past_period, key=lambda r: (-int_field(r, "temperature_mdeg"), str(r["code"]))
     )
-    prun_days = sorted(d for r in prun_period if (d := prun_day(r, "run_on")))
-    prun_weekend = sum(1 for d in prun_days if d.weekday() >= 5)
-    prun_lags = [
-        int_field(r, "hold_seconds") - int_field(r, "temperature_mdeg") for r in prun_period
+    past_days = sorted(d for r in past_period if (d := past_day(r, "run_on")))
+    past_weekend = sum(1 for d in past_days if d.weekday() >= 5)
+    past_lags = [
+        int_field(r, "hold_seconds") - int_field(r, "temperature_mdeg") for r in past_period
     ]
-    prun_matrix = {
+    past_matrix = {
         f"{g}|{st}": n
-        for g in sorted(prun_groups)
-        for st, n in sorted(count_by(prun_groups[g], "status").items())
+        for g in sorted(past_groups)
+        for st, n in sorted(count_by(past_groups[g], "status").items())
     }
-    prun_p_dist = distribution(int_field(r, "temperature_mdeg") for r in prun_period)
-    prun_sec_dist = distribution(int_field(r, "hold_seconds") for r in prun_period)
-    prun_top = top_of({k: len(v) for k, v in prun_groups.items()}, len(prun_period), "prun_rows")
-    prun_zero = sorted(str(r["code"]) for r in prun_period if not int_field(r, "temperature_mdeg"))
-    prun_missing = sorted(str(r["code"]) for r in prun_period if not r.get("operator_note"))
-    prun_with_n = sum(1 for r in prun_period if r.get("operator_note"))
-    prun_with_bp = ratio_bp_or_none(prun_with_n, len(prun_period))
-    prun_per_bp = ratio_bp_or_none(prun_tot1, prun_tot0)
-    prun_lag_dist = distribution(prun_lags)
-    prun_span = (prun_days[-1] - prun_days[0]).days if len(prun_days) > 1 else None
-    prun_live_bp = ratio_bp_or_none(len(prun_live), len(prun_period))
-    prun_largest = str(prun_ranked[0]["code"]) if prun_ranked else None
-    prun_smallest = str(prun_ranked[-1]["code"]) if prun_ranked else None
-    prun_earliest = prun_days[0].isoformat() if prun_days else None
-    prun_latest = prun_days[-1].isoformat() if prun_days else None
+    past_p_dist = distribution(int_field(r, "temperature_mdeg") for r in past_period)
+    past_sec_dist = distribution(int_field(r, "hold_seconds") for r in past_period)
+    past_top = top_of({k: len(v) for k, v in past_groups.items()}, len(past_period), "past_rows")
+    past_zero = sorted(str(r["code"]) for r in past_period if not int_field(r, "temperature_mdeg"))
+    past_missing = sorted(str(r["code"]) for r in past_period if not r.get("operator_note"))
+    past_with_n = sum(1 for r in past_period if r.get("operator_note"))
+    past_with_bp = ratio_bp_or_none(past_with_n, len(past_period))
+    past_per_bp = ratio_bp_or_none(past_tot1, past_tot0)
+    past_lag_dist = distribution(past_lags)
+    past_span = (past_days[-1] - past_days[0]).days if len(past_days) > 1 else None
+    past_live_bp = ratio_bp_or_none(len(past_live), len(past_period))
+    past_largest = str(past_ranked[0]["code"]) if past_ranked else None
+    past_smallest = str(past_ranked[-1]["code"]) if past_ranked else None
+    past_earliest = past_days[0].isoformat() if past_days else None
+    past_latest = past_days[-1].isoformat() if past_days else None
     return {
-        "prun_period_count": len(prun_period), "prun_all_count": len(prun_all),
-        "prun_by_status": count_by(prun_period, "status"), "prun_live_count": len(prun_live),
-        "prun_closed_count": len(prun_closed), "prun_live_bp": prun_live_bp,
-        "prun_temperature_mdeg_total": prun_tot0, "prun_hold_seconds_total": prun_tot1,
-        "prun_volume_ml_total": prun_tot2, "prun_temperature_mdeg_distribution": prun_p_dist,
-        "prun_hold_seconds_distribution": prun_sec_dist, "prun_lag_distribution": prun_lag_dist,
-        "prun_weekend_count": prun_weekend, "prun_distinct_method": len(prun_groups),
-        "prun_top_method": prun_top, "prun_largest": prun_largest, "prun_smallest": prun_smallest,
-        "prun_zero_temperature_mdeg": prun_zero, "prun_missing_operator_note": prun_missing,
-        "prun_with_operator_note_bp": prun_with_bp, "prun_earliest": prun_earliest,
-        "prun_latest": prun_latest, "prun_span_days": prun_span,
-        "prun_hold_seconds_per_temperature_mdeg_bp": prun_per_bp,
-        "prun_live_codes": sorted(str(r["code"]) for r in prun_live),
-        "prun_closed_codes": sorted(str(r["code"]) for r in prun_closed),
-        "prun_status_matrix": prun_matrix, "by_method": prun_cells,
+        "past_period_count": len(past_period), "past_all_count": len(past_all),
+        "past_by_status": count_by(past_period, "status"), "past_live_count": len(past_live),
+        "past_closed_count": len(past_closed), "past_live_bp": past_live_bp,
+        "past_temperature_mdeg_total": past_tot0, "past_hold_seconds_total": past_tot1,
+        "past_volume_ml_total": past_tot2, "past_temperature_mdeg_distribution": past_p_dist,
+        "past_hold_seconds_distribution": past_sec_dist, "past_lag_distribution": past_lag_dist,
+        "past_weekend_count": past_weekend, "past_distinct_method": len(past_groups),
+        "past_top_method": past_top, "past_largest": past_largest, "past_smallest": past_smallest,
+        "past_zero_temperature_mdeg": past_zero, "past_missing_operator_note": past_missing,
+        "past_with_operator_note_bp": past_with_bp, "past_earliest": past_earliest,
+        "past_latest": past_latest, "past_span_days": past_span,
+        "past_hold_seconds_per_temperature_mdeg_bp": past_per_bp,
+        "past_live_codes": sorted(str(r["code"]) for r in past_live),
+        "past_closed_codes": sorted(str(r["code"]) for r in past_closed),
+        "past_status_matrix": past_matrix, "by_method": past_cells,
     }  # fmt: skip
 
 

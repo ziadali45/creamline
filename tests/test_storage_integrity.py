@@ -76,13 +76,13 @@ def _storage_scenario(seeded: SeedStore) -> None:
         ('pasteurisation-run-8', 'silo-8', '2026-05-20', None, 44056, 67, 70000, None),
     )
     # fmt: on
-    for prun_row in storage_pasteurisation_run_rows:
-        prun_vals = {
+    for past_row in storage_pasteurisation_run_rows:
+        past_vals = {
             k: v
-            for k, v in zip(storage_pasteurisation_run_fields, prun_row[1:], strict=True)
+            for k, v in zip(storage_pasteurisation_run_fields, past_row[1:], strict=True)
             if v is not None
         }
-        seeded.make("pasteurisation_run", prun_row[0], **prun_vals)
+        seeded.make("pasteurisation_run", past_row[0], **past_vals)
     storage_starter_culture_fields = (
         "name",
         "supplier_name",
@@ -192,8 +192,8 @@ def test_storage_integrity_previous_month(seeded: SeedStore) -> None:
     assert section(may_report, "silo")["silo_live_count"] == 9
     assert section(may_report, "silo_transfer")["stransfer_period_count"] == 2
     assert section(may_report, "silo_transfer")["stransfer_live_count"] == 1
-    assert section(may_report, "pasteurisation_run")["prun_period_count"] == 2
-    assert section(may_report, "pasteurisation_run")["prun_live_count"] == 2
+    assert section(may_report, "pasteurisation_run")["past_period_count"] == 2
+    assert section(may_report, "pasteurisation_run")["past_live_count"] == 2
     assert section(may_report, "starter_culture")["sculture_period_count"] == 2
     assert section(may_report, "starter_culture")["sculture_live_count"] == 1
     assert section(may_report, "rennet_lot")["rlot_period_count"] == 2

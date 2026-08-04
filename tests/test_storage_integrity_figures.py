@@ -37,14 +37,14 @@ def test_storage_integrity_figures(seeded: SeedStore) -> None:
     # fmt: on
     assert silo_transfer_section["stransfer_closed_count"] == 5
     pasteurisation_run_section = section(report, "pasteurisation_run")
-    assert pasteurisation_run_section["prun_all_count"] == 9
-    assert pasteurisation_run_section["prun_by_status"] == {"failed": 3, "planned": 1, "running": 2}
+    assert pasteurisation_run_section["past_all_count"] == 9
+    assert pasteurisation_run_section["past_by_status"] == {"failed": 3, "planned": 1, "running": 2}
     # fmt: off
-    assert pasteurisation_run_section["prun_closed_codes"] == [
+    assert pasteurisation_run_section["past_closed_codes"] == [
         'pasteurisation-run-1', 'pasteurisation-run-5', 'pasteurisation-run-7',
     ]
     # fmt: on
-    assert pasteurisation_run_section["prun_closed_count"] == 3
+    assert pasteurisation_run_section["past_closed_count"] == 3
     starter_culture_section = section(report, "starter_culture")
     assert starter_culture_section["sculture_all_count"] == 9
     # fmt: off

@@ -45,15 +45,15 @@ def test_storage_integrity_cells(seeded: SeedStore) -> None:
     assert isinstance(pasteurisation_run_cells, dict)
     # fmt: off
     assert pasteurisation_run_cells["batch"] == {
-        'prun_by_status': {'failed': 2, 'running': 1},
-        'prun_codes': ['pasteurisation-run-1', 'pasteurisation-run-4',
-        'pasteurisation-run-7'], 'prun_count': 3, 'prun_hold_seconds_total': 105,
-        'prun_live': 1, 'prun_share_bp': 5000, 'prun_temperature_mdeg_mean': 28028,
-        'prun_temperature_mdeg_total': 84084,
+        'past_by_status': {'failed': 2, 'running': 1},
+        'past_codes': ['pasteurisation-run-1', 'pasteurisation-run-4',
+        'pasteurisation-run-7'], 'past_count': 3, 'past_hold_seconds_total': 105,
+        'past_live': 1, 'past_share_bp': 5000, 'past_temperature_mdeg_mean': 28028,
+        'past_temperature_mdeg_total': 84084,
     }
     # fmt: on
     # fmt: off
-    assert section(report, "pasteurisation_run")["prun_status_matrix"] == {
+    assert section(report, "pasteurisation_run")["past_status_matrix"] == {
         'batch|failed': 2, 'batch|running': 1, 'htst|failed': 1, 'htst|planned': 1,
         'htst|running': 1,
     }
@@ -96,8 +96,8 @@ def test_storage_integrity_empty(seeded: SeedStore) -> None:
     report = storage_integrity_report(seeded, "2027-01")
     assert section(report, "silo_transfer")["stransfer_period_count"] == 0
     assert section(report, "silo_transfer")["stransfer_live_bp"] is None
-    assert section(report, "pasteurisation_run")["prun_period_count"] == 0
-    assert section(report, "pasteurisation_run")["prun_live_bp"] is None
+    assert section(report, "pasteurisation_run")["past_period_count"] == 0
+    assert section(report, "pasteurisation_run")["past_live_bp"] is None
     assert section(report, "starter_culture")["sculture_period_count"] == 0
     assert section(report, "starter_culture")["sculture_live_bp"] is None
     assert section(report, "rennet_lot")["rlot_period_count"] == 0

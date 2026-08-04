@@ -9,7 +9,7 @@ stay None in gaps rather than reading as zero.
 from __future__ import annotations
 
 from creamline.declarations import Record
-from creamline.domain_storage_agreement import prun_cells, rlot_cells, sculture_cells
+from creamline.domain_storage_agreement import past_cells, rlot_cells, sculture_cells
 from creamline.domain_storage_sections import silo_cells, stransfer_cells
 from creamline.report_envelope import analytics_report, previous_section
 from creamline.store_api import Store
@@ -139,7 +139,7 @@ def storage_integrity_report(store: Store, period: str) -> dict[str, object]:
     )
     silo_section = silo_cells(silo, storage_start, storage_end)
     silo_transfer_section = stransfer_cells(silo_transfer, storage_start, storage_end)
-    pasteurisation_run_section = prun_cells(pasteurisation_run, storage_start, storage_end)
+    pasteurisation_run_section = past_cells(pasteurisation_run, storage_start, storage_end)
     starter_culture_section = sculture_cells(starter_culture, storage_start, storage_end)
     rennet_lot_section = rlot_cells(rennet_lot, storage_start, storage_end)
     storage_sections: dict[str, object] = {
@@ -153,7 +153,7 @@ def storage_integrity_report(store: Store, period: str) -> dict[str, object]:
         "cycle": {
             "silo_period_count": silo_section["silo_period_count"],
             "silo_transfer_period_count": silo_transfer_section["stransfer_period_count"],
-            "pasteurisation_run_period_count": pasteurisation_run_section["prun_period_count"],
+            "pasteurisation_run_period_count": pasteurisation_run_section["past_period_count"],
             "starter_culture_period_count": starter_culture_section["sculture_period_count"],
             "rennet_lot_period_count": rennet_lot_section["rlot_period_count"],
         },
