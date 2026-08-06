@@ -18,102 +18,46 @@ def _planning_scenario(seeded: SeedStore) -> dict[str, object]:
     seed_allocation(seeded, "alloc-1")  # 1.5M ml on 06-09
     seed_allocation(seeded, "alloc-2", planned_on="2026-06-10", milk_ml=1_000_000)
     seeded.move("plan_allocation", "alloc-2", "made")
-    seed_plan(
-        seeded,
-        "plan-brie",
-        week_start="2026-06-15",
-        style="brie",
-        target_wheels=10,
-        milk_budget_ml=1_000_000,
-    )
+    seed_plan(seeded, "plan-brie", week_start="2026-06-15", style="brie",
+        target_wheels=10, milk_budget_ml=1_000_000,)  # fmt: skip
     seeded.move("production_plan", "plan-brie", "confirmed")
-    seed_allocation(
-        seeded,
-        "alloc-3",
-        plan="plan-brie",
-        vat="vat-2",
-        planned_on="2026-06-16",
-        milk_ml=800_000,
-    )
-    seed_plan(
-        seeded,
-        "plan-draft",
-        week_start="2026-06-22",
-        style="gouda",
-        target_wheels=5,
-        milk_budget_ml=500_000,
-    )
+    seed_allocation(seeded, "alloc-3", plan="plan-brie", vat="vat-2",
+        planned_on="2026-06-16", milk_ml=800_000,)  # fmt: skip
+    seed_plan(seeded, "plan-draft", week_start="2026-06-22", style="gouda",
+        target_wheels=5, milk_budget_ml=500_000,)  # fmt: skip
     for code, style, started, milk, cheese in (
         ("batch-1", "cheddar", "2026-06-09", 1_800_000, 180_000),
         ("batch-2", "cheddar", "2026-06-16", 1_200_000, 132_000),
         ("batch-3", "brie", "2026-06-17", 700_000, 70_000),
     ):
-        seed_completed_batch(
-            seeded,
-            code,
-            cheese_style=style,
-            started_on=started,
-            milk_volume_ml=milk,
-            actual_cheese_grams=cheese,
-        )
+        seed_completed_batch(seeded, code, cheese_style=style, started_on=started,
+            milk_volume_ml=milk, actual_cheese_grams=cheese,)  # fmt: skip
     seed_batch(seeded, "batch-4", started_on="2026-06-23", milk_volume_ml=900_000)
     seeded.move("vat_batch", "batch-4", "filling")
     for code, product, units, packed_on, expires, weight in (
         ("lot-cheddar", "cheddar", 36, "2026-06-20", "2026-09-18", 500),
         ("lot-brie", "brie", 12, "2026-06-21", "2026-09-19", 250),
     ):
-        seed_lot(
-            seeded,
-            code,
-            product_name=product,
-            units=units,
-            packed_on=packed_on,
-            expires_on=expires,
-            unit_weight_grams=weight,
-        )
+        seed_lot(seeded, code, product_name=product, units=units, packed_on=packed_on,
+            expires_on=expires, unit_weight_grams=weight,)  # fmt: skip
     for code, style, units in (("fc-cheddar", "cheddar", 40), ("fc-brie", "brie", 10)):
         seed_forecast(seeded, code, style=style, period="2026-06", forecast_units=units)
         seeded.move("demand_forecast", code, "published", actor=ADMIN)
     seed_forecast(seeded, "fc-gouda", style="gouda", period="2026-06", forecast_units=7)
     seed_reservation(seeded, "res-1")  # vat-1, 06-16, 1.5M ml production
-    seed_reservation(
-        seeded,
-        "res-2",
-        vat="vat-2",
-        reserved_on="2026-06-18",
-        milk_ml=500_000,
-        purpose="cleaning",
-        style="brie",
-    )
+    seed_reservation(seeded, "res-2", vat="vat-2", reserved_on="2026-06-18",
+        milk_ml=500_000, purpose="cleaning", style="brie",)  # fmt: skip
     for code, ingredient, required, available, needed in (
         ("ing-1", "mesophilic culture", 500, 320, "2026-06-09"),
         ("ing-2", "rennet", 240, 240, "2026-06-11"),
         ("ing-3", "salt", 6_000, 1_500, "2026-06-12"),
     ):
-        seed_ingredient(
-            seeded,
-            code,
-            ingredient=ingredient,
-            required_grams=required,
-            available_grams=available,
-            needed_on=needed,
-        )
-    seeded.make(
-        "starter_culture",
-        "cult-exp",
-        name="Mesophilic culture DVS",
-        received_on="2026-06-01",
-        expires_on="2026-06-08",
-        doses=5,
-    )
-    seeded.make(
-        "rennet_lot",
-        "rennet-1",
-        name="Rennet extract",
-        received_on="2026-06-01",
-        expires_on="2026-06-20",
-        remaining_ml=4_000,
-    )
+        seed_ingredient(seeded, code, ingredient=ingredient, required_grams=required,
+            available_grams=available, needed_on=needed,)  # fmt: skip
+    seeded.make("starter_culture", "cult-exp", name="Mesophilic culture DVS",
+        received_on="2026-06-01", expires_on="2026-06-08", doses=5,)  # fmt: skip
+    seeded.make("rennet_lot", "rennet-1", name="Rennet extract", received_on="2026-06-01",
+        expires_on="2026-06-20", remaining_ml=4_000,)  # fmt: skip
     seed_plant(seeded)  # equipment past-1
     for code, name, kind in (("press-1", "Press 1", "press"), ("boiler-1", "Boiler 1", "boiler")):
         seeded.make("equipment", code, name=name, kind=kind)
@@ -137,16 +81,8 @@ def _planning_scenario(seeded: SeedStore) -> dict[str, object]:
         ("turn-1", "batch-1", "2026-06-09", "2026-06-10", 90, "cip"),
         ("turn-2", "batch-2", "2026-06-16", "2026-06-17", 45, "manual"),
     ):
-        seeded.make(
-            "vat_turnaround",
-            code,
-            vat="vat-1",
-            batch=batch,
-            drained_on=drained,
-            cleaned_on=cleaned,
-            downtime_minutes=minutes,
-            cleaning=cleaning,
-        )
+        seeded.make("vat_turnaround", code, vat="vat-1", batch=batch, drained_on=drained,
+            cleaned_on=cleaned, downtime_minutes=minutes, cleaning=cleaning,)  # fmt: skip
     return capacity_forecast_report(seeded, "2026-06")
 
 

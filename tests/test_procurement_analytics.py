@@ -37,14 +37,8 @@ def _procurement_scenario(seeded: SeedStore) -> dict[str, object]:
         ("line-3", "po-2", "Cheddar cartons", 200, 120),
         ("line-5", "po-4", "Cheddar cartons", 10, 130),
     ):
-        seed_line(
-            seeded,
-            code,
-            purchase_order=order,
-            description=description,
-            units=units,
-            unit_price_cents=price,
-        )
+        seed_line(seeded, code, purchase_order=order, description=description,
+            units=units, unit_price_cents=price,)  # fmt: skip
     for code in ("po-1", "po-2", "po-3", "po-4"):
         _approve(seeded, code)
     for code, line, received, units in (
@@ -57,23 +51,11 @@ def _procurement_scenario(seeded: SeedStore) -> dict[str, object]:
     ):
         seed_receipt(seeded, code, purchase_line=line, received_on=received, units=units)
     seed_price(seeded)  # culture mesophilic contract at 240c
-    seed_price(
-        seeded,
-        "price-2",
-        vendor="pack-co",
-        item="Cheddar cartons",
-        unit_price_cents=125,
-        minimum_units=100,
-    )
+    seed_price(seeded, "price-2", vendor="pack-co", item="Cheddar cartons",
+        unit_price_cents=125, minimum_units=100,)  # fmt: skip
     seed_claim(seeded)  # short delivery 5000c, fully recovered
-    seed_claim(
-        seeded,
-        "claim-2",
-        kind="quality",
-        claim_amount_cents=3_000,
-        recovered_cents=1_500,
-        claimed_on="2026-06-18",
-    )
+    seed_claim(seeded, "claim-2", kind="quality", claim_amount_cents=3_000,
+        recovered_cents=1_500, claimed_on="2026-06-18",)  # fmt: skip
     seed_agreement(seeded)  # culture minimum spend 50000c
     seeded.move("supply_agreement", "agree-2026", "active", actor=ADMIN)
     seed_tender(seeded)

@@ -66,15 +66,8 @@ seed_price = seeder(
 
 def test_requisition_pipeline_ageing_and_overdue(seeded: SeedStore) -> None:
     seed_requisition(seeded)
-    seed_requisition(
-        seeded,
-        "req-2",
-        submitted_on="2026-06-18",
-        needed_on="2026-07-01",
-        description="Wax for coating",
-        estimated_cost_cents=12_000,
-        urgency="low",
-    )
+    seed_requisition(seeded, "req-2", submitted_on="2026-06-18", needed_on="2026-07-01",
+        description="Wax for coating", estimated_cost_cents=12_000, urgency="low",)  # fmt: skip
     with refuses("requisition_dates"):
         seed_requisition(seeded, "req-bad", needed_on="2026-05-01")
     refuses_segregation(
@@ -98,14 +91,8 @@ def test_claims_recovery_by_vendor_and_kind(seeded: SeedStore) -> None:
     seed_order(seeded)
     seed_claim(seeded)
     seeded.move("supplier_claim", "claim-1", "settled")
-    seed_claim(
-        seeded,
-        "claim-2",
-        kind="damaged",
-        claim_amount_cents=3_000,
-        recovered_cents=1_500,
-        claimed_on="2026-06-15",
-    )
+    seed_claim(seeded, "claim-2", kind="damaged", claim_amount_cents=3_000,
+        recovered_cents=1_500, claimed_on="2026-06-15",)  # fmt: skip
     with refuses("claim_over_recovered"):
         seed_claim(seeded, "claim-3", claim_amount_cents=100, recovered_cents=101)
     seeded.make("vendor", "pack-co", name="Pack Co", supplies="packaging")
@@ -129,15 +116,8 @@ def test_stock_variance_shrinkage_valued(seeded: SeedStore) -> None:
         ("count-2", "Rennet litres", 20, 21, 1_800, "cold store"),
         ("count-3", "Wax blocks", 40, 40, 600, "dry store"),
     ):
-        seed_count(
-            seeded,
-            code,
-            item=item,
-            expected_units=expected,
-            counted_units=counted,
-            unit_cost_cents=unit_cost,
-            location=location,
-        )
+        seed_count(seeded, code, item=item, expected_units=expected, counted_units=counted,
+            unit_cost_cents=unit_cost, location=location,)  # fmt: skip
     refuses_segregation(lambda: seeded.move("stock_count", "count-1", "approved", actor=MAKER))
     seeded.move("stock_count", "count-1", "approved", actor=ADMIN)
     report = stock_variance(seeded, "2026-06")

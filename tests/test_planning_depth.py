@@ -92,14 +92,8 @@ def test_ingredient_shortages_dated_and_ordered(seeded: SeedStore) -> None:
         ("ing-2", "rennet", 200, 200, "2026-06-10"),
         ("ing-3", "salt", 5_000, 1_000, "2026-06-08"),
     ):
-        seed_ingredient(
-            seeded,
-            code,
-            ingredient=name,
-            required_grams=grams,
-            available_grams=on_hand,
-            needed_on=due,
-        )
+        seed_ingredient(seeded, code, ingredient=name, required_grams=grams,
+            available_grams=on_hand, needed_on=due,)  # fmt: skip
     with refuses("ingredient_needed_before_plan"):
         seed_ingredient(seeded, "ing-early", needed_on="2026-06-07")
     report = ingredient_shortages(seeded, date(2026, 6, 8))
@@ -125,15 +119,8 @@ def test_seasonal_plan_unique_and_capacity(seeded: SeedStore) -> None:
         ("season-summer", "summer", "cheddar", 350, 35_000_000, 2_975_000),
         ("season-brie", "spring", "brie", 120, 6_000_000, 900_000),
     ):
-        seed_seasonal(
-            seeded,
-            code,
-            season=season,
-            style=style,
-            target_wheels=wheels,
-            milk_budget_ml=milk,
-            expected_revenue_cents=revenue,
-        )
+        seed_seasonal(seeded, code, season=season, style=style, target_wheels=wheels,
+            milk_budget_ml=milk, expected_revenue_cents=revenue,)  # fmt: skip
     seeded.move("seasonal_plan", "season-1", "approved", actor=ADMIN)
     seeded.move("seasonal_plan", "season-summer", "approved", actor=ADMIN)
     capacity = seasonal_capacity(seeded, 2026)
@@ -166,30 +153,16 @@ def test_vat_reservation_capacity_per_day(seeded: SeedStore) -> None:
 
 def test_planning_depth_cli(cli_admin: Cli) -> None:
     planning = cli_admin.group("planning")
-    planning.add(
-        "demand-forecast",
-        "fc-cli",
-        style="Cheddar 500g",
-        period="2026-09",
-        forecast_units="110",
-        actor=MAKER,
-    )
+    planning.add("demand-forecast", "fc-cli", style="Cheddar 500g",
+        period="2026-09", forecast_units="110", actor=MAKER,)  # fmt: skip
     planning.ok("demand-forecast", "transition", "fc-cli", "published")
     accuracy = planning.json("forecast-accuracy", "2026-09")
     assert accuracy["total_forecast_units"] == 110
     assert accuracy["total_packed_units"] == 0
     assert planning.json("ingredient-shortages", on="2026-06-08")["shortage_count"] == 0
     assert planning.json("vat-utilisation", on="2026-06-15")["reservations"] == 0
-    planning.add(
-        "seasonal-plan",
-        "season-cli",
-        season="autumn",
-        year="2026",
-        style="cheddar",
-        target_wheels="300",
-        milk_budget_ml="30000000",
-        actor=MAKER,
-    )
+    planning.add("seasonal-plan", "season-cli", season="autumn", year="2026", style="cheddar",
+        target_wheels="300", milk_budget_ml="30000000", actor=MAKER,)  # fmt: skip
     planning.ok("seasonal-plan", "transition", "season-cli", "approved")
     capacity = planning.json("seasonal-capacity", "2026")
     assert capacity["approved_plans"] == 1

@@ -84,21 +84,10 @@ def test_procurement_summary_overdue_and_open_value(seeded: SeedStore) -> None:
 def test_procurement_cli(cli_admin: Cli) -> None:
     procurement_cli = cli_admin.group("procurement")
     procurement_cli.add("vendor", "culture-co", name="Culture Co", supplies="cultures")
-    procurement_cli.add(
-        "purchase-order",
-        "po-1",
-        vendor="culture-co",
-        ordered_on="2026-06-01",
-        expected_on="2026-06-08",
-    )
-    procurement_cli.add(
-        "purchase-line",
-        "line-1",
-        purchase_order="po-1",
-        description="Mesophilic culture doses",
-        units=100,
-        unit_price_cents=250,
-    )
+    procurement_cli.add("purchase-order", "po-1", vendor="culture-co",
+        ordered_on="2026-06-01", expected_on="2026-06-08",)  # fmt: skip
+    procurement_cli.add("purchase-line", "line-1", purchase_order="po-1",
+        description="Mesophilic culture doses", units=100, unit_price_cents=250,)  # fmt: skip
     total = procurement_cli.json("order-total", "po-1")
     assert total["total_cents"] == 25_000
     assert total["lines"][0]["line_total_cents"] == 25_000
