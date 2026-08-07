@@ -38,15 +38,13 @@ _COMPLIANCE_GAPS = {
 }  # fmt: skip
 
 
-def _compliance_headline(
-    inspection: list[Record],
-    compliance_action: list[Record],
-    certificate: list[Record],
-    label_proof: list[Record],
-    allergen_swab: list[Record],
-    instrument_check: list[Record],
-    period: str,
-) -> dict[str, int]:
+def _compliance_headline(rows: dict[str, list[Record]], period: str) -> dict[str, int]:
+    inspection = rows["inspection"]
+    compliance_action = rows["compliance_action"]
+    certificate = rows["certificate"]
+    label_proof = rows["label_proof"]
+    allergen_swab = rows["allergen_swab"]
+    instrument_check = rows["instrument_check"]
     return {
         "inspection_count": len(in_period(inspection, "inspected_on", period)),
         "inspection_version": sum(
@@ -113,24 +111,13 @@ def compliance_integrity_report(store: Store, period: str) -> dict[str, object]:
     label_proof = store.all_records("label_proof")
     allergen_swab = store.all_records("allergen_swab")
     instrument_check = store.all_records("instrument_check")
-    compliance_headline_now = _compliance_headline(
-        inspection,
-        compliance_action,
-        certificate,
-        label_proof,
-        allergen_swab,
-        instrument_check,
-        period,
-    )
-    compliance_previous = _compliance_headline(
-        inspection,
-        compliance_action,
-        certificate,
-        label_proof,
-        allergen_swab,
-        instrument_check,
-        previous_period(period),
-    )
+    compliance_cohorts = {
+        "inspection": inspection, "compliance_action": compliance_action,
+        "certificate": certificate, "label_proof": label_proof, "allergen_swab": allergen_swab,
+        "instrument_check": instrument_check,
+    }  # fmt: skip
+    compliance_headline_now = _compliance_headline(compliance_cohorts, period)
+    compliance_previous = _compliance_headline(compliance_cohorts, previous_period(period))
     inspection_section = inspection_cells(inspection, compliance_start, compliance_end)
     compliance_action_section = caction_cells(compliance_action, compliance_start, compliance_end)
     certificate_section = certificate_cells(certificate, compliance_start, compliance_end)

@@ -8,14 +8,11 @@ from creamline.domain_compliance_integrity import compliance_integrity_report
 
 
 def _compliance_scenario(seeded: SeedStore) -> None:
+    # fmt: off
     compliance_inspection_fields = (
-        "inspector",
-        "authority",
-        "inspected_on",
-        "scope",
-        "result",
-        "next_due_on",
+        'inspector', 'authority', 'inspected_on', 'scope', 'result', 'next_due_on',
     )
+    # fmt: on
     # fmt: off
     compliance_inspection_rows = (
         ('inspection-0', 'inspector 0', 'authority 0', '2026-05-06', 'scope 0', 'pass',
@@ -42,13 +39,11 @@ def _compliance_scenario(seeded: SeedStore) -> None:
             if v is not None
         }
         seeded.make("inspection", inspection_row[0], **inspection_vals)
+    # fmt: off
     compliance_compliance_action_fields = (
-        "inspection",
-        "description",
-        "due_on",
-        "done_on",
-        "owner",
+        'inspection', 'description', 'due_on', 'done_on', 'owner',
     )
+    # fmt: on
     # fmt: off
     compliance_compliance_action_rows = (
         ('compliance-action-0', 'inspection-0', 'description 0', '2026-05-06', '2026-05-10',
@@ -102,14 +97,12 @@ def _compliance_scenario(seeded: SeedStore) -> None:
             if v is not None
         }
         seeded.make("certificate", certificate_row[0], **certificate_vals)
+    # fmt: off
     compliance_label_proof_fields = (
-        "product_name",
-        "label_version",
-        "proofed_on",
-        "proofed_by",
-        "allergens_declared",
-        "nutrition_declared",
+        'product_name', 'label_version', 'proofed_on', 'proofed_by', 'allergens_declared',
+        'nutrition_declared',
     )
+    # fmt: on
     # fmt: off
     compliance_label_proof_rows = (
         ('label-proof-0', 'product name 0', 3, '2026-05-06', 'proofed by 0', True, True),
@@ -130,13 +123,11 @@ def _compliance_scenario(seeded: SeedStore) -> None:
             if v is not None
         }
         seeded.make("label_proof", lproof_row[0], **lproof_vals)
+    # fmt: off
     compliance_allergen_swab_fields = (
-        "location",
-        "swabbed_on",
-        "allergen",
-        "result",
-        "corrective_action",
+        'location', 'swabbed_on', 'allergen', 'result', 'corrective_action',
     )
+    # fmt: on
     # fmt: off
     compliance_allergen_swab_rows = (
         ('allergen-swab-0', 'location 0', '2026-05-06', 'milk', 'pass', 'reclean and reswab'),
@@ -158,14 +149,12 @@ def _compliance_scenario(seeded: SeedStore) -> None:
             if v is not None
         }
         seeded.make("allergen_swab", aswab_row[0], **aswab_vals)
+    # fmt: off
     compliance_instrument_check_fields = (
-        "instrument",
-        "checked_on",
-        "reference_milli",
-        "reading_milli",
-        "tolerance_milli",
-        "checked_by",
+        'instrument', 'checked_on', 'reference_milli', 'reading_milli', 'tolerance_milli',
+        'checked_by',
     )
+    # fmt: on
     # fmt: off
     compliance_instrument_check_rows = (
         ('instrument-check-0', 'instrument 0', '2026-05-06', 40, 40, 3, 'checked by 0'),
