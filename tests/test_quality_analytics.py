@@ -12,53 +12,19 @@ from test_quality_lab import seed_proof
 from creamline.domain_quality_analytics import quality_outcomes_report
 
 # code, path, complainant, received, product, lot, category, severity, resolved
+# fmt: off
 _COMPLAINTS = (
-    (
-        "comp-2",
-        ("investigating", "resolved"),
-        "Cafe North",
-        "2026-06-01",
-        "Aged Cheddar 500g",
-        "lot-1",
-        "foreign_body",
-        "critical",
-        "2026-06-20",
-    ),
+    ("comp-2", ("investigating", "resolved"), "Cafe North", "2026-06-01",
+        "Aged Cheddar 500g", "lot-1", "foreign_body", "critical", "2026-06-20",),
     ("comp-3", (), "Deli Co", "2026-06-10", "Brie 250g", None, "packaging", "minor", None),
-    (
-        "comp-4",
-        ("investigating",),
-        "Hotel Group",
-        "2026-05-20",
-        "Brie 250g",
-        "lot-9",
-        "quality",
-        "major",
-        None,
-    ),
-    (
-        "comp-5",
-        ("rejected",),
-        "Deli Co",
-        "2026-06-15",
-        "Aged Cheddar 500g",
-        "lot-2",
-        "labelling",
-        "major",
-        None,
-    ),
-    (
-        "comp-6",
-        ("investigating", "resolved"),
-        "Cafe North",
-        "2026-06-20",
-        "Brie 250g",
-        None,
-        "service",
-        "minor",
-        "2026-06-22",
-    ),
+    ("comp-4", ("investigating",), "Hotel Group", "2026-05-20",
+        "Brie 250g", "lot-9", "quality", "major", None,),
+    ("comp-5", ("rejected",), "Deli Co", "2026-06-15",
+        "Aged Cheddar 500g", "lot-2", "labelling", "major", None,),
+    ("comp-6", ("investigating", "resolved"), "Cafe North", "2026-06-20",
+        "Brie 250g", None, "service", "minor", "2026-06-22",),
 )
+# fmt: on
 _COMPLAINT_FIELDS = (
     "complainant",
     "received_on",
@@ -67,7 +33,7 @@ _COMPLAINT_FIELDS = (
     "category",
     "severity",
     "resolved_on",
-)
+)  # fmt: skip
 # code, path, lot, sampled, grams, retain_until (ret-1 is the seeder default)
 _RETAINED = (
     ("ret-2", (), "lot-2", "2026-06-05", 250, "2026-06-20"),
@@ -89,37 +55,20 @@ _PROOFS = (
     ("proof-brie-v2", ("rejected",), "brie 250g", 2, "2026-06-15", "tom", 0, 1),
     ("proof-cheddar-v5", ("approved",), "cheddar 250g", 5, "2026-06-25", "ana", 1, 1),
 )
-_PROOF_FIELDS = (
-    "product_name",
-    "label_version",
-    "proofed_on",
-    "proofed_by",
-    "allergens_declared",
-    "nutrition_declared",
-)
-_SCORES = (
-    ("ana", "flavour", 80),
-    ("ben", "flavour", 90),
-    ("cid", "flavour", 70),
-    ("ana", "texture", 60),
-    ("ben", "texture", 40),
-    ("cid", "overall", 30),
-)
+_PROOF_FIELDS = ("product_name", "label_version", "proofed_on",
+    "proofed_by", "allergens_declared", "nutrition_declared",)  # fmt: skip
+_SCORES = (("ana", "flavour", 80), ("ben", "flavour", 90), ("cid", "flavour", 70),
+    ("ana", "texture", 60), ("ben", "texture", 40), ("cid", "overall", 30),)  # fmt: skip
 # code, wheel, competition, category, entered, medal, path (entry-1 default-ish)
+# fmt: off
 _ENTRIES = (
-    (
-        "entry-2",
-        "wheel-2",
-        "National Cheese Awards",
-        "mature cheddar",
-        "2026-06-02",
-        None,
-        ("judged",),
-    ),
+    ("entry-2", "wheel-2", "National Cheese Awards",
+        "mature cheddar", "2026-06-02", None, ("judged",),),
     ("entry-3", "wheel-3", "Regional Show", "brie", "2026-06-03", "silver", ("judged",)),
     ("entry-4", "wheel-1", "Regional Show", "mature cheddar", "2026-06-04", None, ("withdrawn",)),
     ("entry-5", "wheel-2", "Regional Show", "brie", "2026-06-05", None, ()),
 )
+# fmt: on
 _ENTRY_FIELDS = ("wheel", "competition", "category", "entered_on")
 
 
@@ -168,15 +117,8 @@ def _quality_scenario(seeded: SeedStore) -> dict[str, object]:
         seed_score(seeded, f"score-{index}", panellist=panellist, attribute=attribute, score=score)
     seed_wheel(seeded)
     seed_wheel(seeded, "wheel-2", style="brie", made_on="2026-06-04", weight_grams=8_000)
-    make(
-        seeded,
-        "aging_room",
-        "cave-2",
-        name="Cave 2",
-        capacity_wheels=5,
-        temperature_mdeg=11000,
-        humidity_bp=8800,
-    )
+    make(seeded, "aging_room", "cave-2", name="Cave 2", capacity_wheels=5,
+        temperature_mdeg=11000, humidity_bp=8800,)  # fmt: skip
     seed_wheel(
         seeded, "wheel-3", room="cave-2", style="brie", made_on="2026-06-05", weight_grams=7_500
     )

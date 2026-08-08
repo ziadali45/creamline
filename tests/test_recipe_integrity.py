@@ -50,34 +50,24 @@ def _recipe_scenario(seeded: SeedStore) -> None:
             if v is not None
         }
         seeded.make("recipe_ingredient", ringredient_row[0], **ringredient_vals)
-    recipe_recipe_trial_fields = (
-        "recipe",
-        "trial_on",
-        "milk_ml",
-        "actual_yield_bp",
-        "sensory_score",
-        "outcome",
-        "notes",
-    )
+    recipe_recipe_trial_fields = ("recipe", "trial_on", "milk_ml",
+        "actual_yield_bp", "sensory_score", "outcome", "notes",)  # fmt: skip
+    # fmt: off
     # fmt: off
     recipe_recipe_trial_rows = (
-        ('recipe-trial-0', 'cheese-recipe-0', '2026-05-06', 40000, 900, 70, 'promising',
-            'notes 0'),
-        ('recipe-trial-1', 'cheese-recipe-1', '2026-06-02', 53340, 1207, 75, 'adopted',
-            'notes 1'),
+        ('recipe-trial-0', 'cheese-recipe-0', '2026-05-06', 40000, 900, 70, 'promising', 'notes 0'),
+        ('recipe-trial-1', 'cheese-recipe-1', '2026-06-02', 53340, 1207, 75, 'adopted', 'notes 1'),
         ('recipe-trial-2', 'cheese-recipe-2', '2026-06-09', 66680, 1514, 80, 'rejected', None),
-        ('recipe-trial-3', 'cheese-recipe-3', '2026-06-16', 80020, 1821, 85, 'repeat',
-            'notes 3'),
-        ('recipe-trial-4', 'cheese-recipe-4', '2026-06-23', 93360, 2128, 90, 'promising',
-            'notes 4'),
+        ('recipe-trial-3', 'cheese-recipe-3', '2026-06-16', 80020, 1821, 85, 'repeat', 'notes 3'),
+        ('recipe-trial-4', 'cheese-recipe-4', '2026-06-23',
+            93360, 2128, 90, 'promising', 'notes 4'),
         ('recipe-trial-5', 'cheese-recipe-5', '2026-06-27', 106700, 2435, 70, 'adopted', None),
-        ('recipe-trial-6', 'cheese-recipe-6', '2026-07-04', 120040, 2742, 75, 'rejected',
-            'notes 6'),
-        ('recipe-trial-7', 'cheese-recipe-7', '2026-06-12', 133380, 3049, 80, 'repeat',
-            'notes 7'),
-        ('recipe-trial-8', 'cheese-recipe-8', '2026-05-20', 146720, 3356, 85, 'promising',
-            None),
+        ('recipe-trial-6', 'cheese-recipe-6', '2026-07-04',
+            120040, 2742, 75, 'rejected', 'notes 6'),
+        ('recipe-trial-7', 'cheese-recipe-7', '2026-06-12', 133380, 3049, 80, 'repeat', 'notes 7'),
+        ('recipe-trial-8', 'cheese-recipe-8', '2026-05-20', 146720, 3356, 85, 'promising', None),
     )
+    # fmt: on
     # fmt: on
     for rtrial_row in recipe_recipe_trial_rows:
         rtrial_vals = {
@@ -86,14 +76,8 @@ def _recipe_scenario(seeded: SeedStore) -> None:
             if v is not None
         }
         seeded.make("recipe_trial", rtrial_row[0], **rtrial_vals)
-    recipe_make_parameter_fields = (
-        "recipe",
-        "parameter",
-        "target_value",
-        "minimum_value",
-        "maximum_value",
-        "unit",
-    )
+    recipe_make_parameter_fields = ("recipe", "parameter", "target_value",
+        "minimum_value", "maximum_value", "unit",)  # fmt: skip
     # fmt: off
     recipe_make_parameter_rows = (
         ('make-parameter-0', 'cheese-recipe-0', 'cook_temperature', 50, 10, 90, 'unit 0'),
@@ -114,13 +98,8 @@ def _recipe_scenario(seeded: SeedStore) -> None:
             if v is not None
         }
         seeded.make("make_parameter", mparameter_row[0], **mparameter_vals)
-    recipe_recipe_costing_fields = (
-        "recipe",
-        "costed_on",
-        "milk_cost_cents_per_100l",
-        "ingredient_cost_cents_per_100l",
-        "labour_cost_cents_per_100l",
-    )
+    recipe_recipe_costing_fields = ("recipe", "costed_on", "milk_cost_cents_per_100l",
+        "ingredient_cost_cents_per_100l", "labour_cost_cents_per_100l",)  # fmt: skip
     # fmt: off
     recipe_recipe_costing_rows = (
         ('recipe-costing-0', 'cheese-recipe-0', '2026-05-06', 40, 40, 40),

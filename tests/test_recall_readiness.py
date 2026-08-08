@@ -30,16 +30,8 @@ def _recall_readiness_scenario(seeded: SeedStore) -> None:
         ("link-void", "lot-1", "hotel"),
     ]
     for code, lot, customer in links:
-        seed_link(
-            seeded,
-            code,
-            from_type="finished_lot",
-            from_code=lot,
-            to_type="customer",
-            to_code=customer,
-            relation="shipped_to",
-            linked_on="2026-09-01",
-        )
+        seed_link(seeded, code, from_type="finished_lot", from_code=lot, to_type="customer",
+            to_code=customer, relation="shipped_to", linked_on="2026-09-01",)  # fmt: skip
     seeded.move("trace_link", "link-void", "void")
     seed_recall(seeded, "recall-4", opened_on="2026-07-01")
     seeded.move("recall_case", "recall-4", "closed")
@@ -56,14 +48,8 @@ def _recall_readiness_scenario(seeded: SeedStore) -> None:
         ("note-6", "recall-3", "deli", "2026-09-28", ""),
     ]
     for code, recall, customer, notified, acknowledged in notices:
-        seed_notification(
-            seeded,
-            code,
-            recall=recall,
-            customer=customer,
-            notified_on=notified,
-            acknowledged_on=acknowledged or None,
-        )
+        seed_notification(seeded, code, recall=recall, customer=customer,
+            notified_on=notified, acknowledged_on=acknowledged or None,)  # fmt: skip
         if acknowledged:
             seeded.transition("customer_notification", code, "acknowledged", QA)
     seeded.move("customer_notification", "note-3", "bounced")
@@ -77,16 +63,8 @@ def _recall_readiness_scenario(seeded: SeedStore) -> None:
     seed_exercise(seeded, "ex-1")
     seeded.move("recall_exercise", "ex-1", "running")
     seeded.move("recall_exercise", "ex-1", "completed")
-    seed_exercise(
-        seeded,
-        "ex-2",
-        exercised_on="2026-01-15",
-        traced_minutes=150,
-        lots_total=10,
-        lots_traced=7,
-        customers_total=8,
-        customers_reached=5,
-    )
+    seed_exercise(seeded, "ex-2", exercised_on="2026-01-15", traced_minutes=150,
+        lots_total=10, lots_traced=7, customers_total=8, customers_reached=5,)  # fmt: skip
     seeded.move("recall_exercise", "ex-2", "running")
     seeded.move("recall_exercise", "ex-2", "failed")
 

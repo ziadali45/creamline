@@ -72,13 +72,8 @@ def test_critical_complaint_needs_lot_and_resolution_stamps(seeded: SeedStore) -
         )
     with refuses("complaint_severity_floor"):
         seed_complaint(seeded, "comp-fb", severity="minor", category="foreign_body")
-    seed_complaint(
-        seeded,
-        "comp-crit",
-        severity="critical",
-        category="foreign_body",
-        description="Blue plastic fragment in one pack",
-    )
+    seed_complaint(seeded, "comp-crit", severity="critical", category="foreign_body",
+        description="Blue plastic fragment in one pack",)  # fmt: skip
     seeded.move("customer_complaint", "comp-1", "investigating")
     resolved = seeded.move("customer_complaint", "comp-1", "resolved")
     assert resolved["resolved_on"] == date.today().isoformat()
@@ -100,13 +95,8 @@ def test_retained_sample_bounded_by_lot(seeded: SeedStore) -> None:
     with refuses("retained_window"):
         seed_retained(seeded, "ret-window", sampled_on="2026-06-02", retain_until="2026-06-02")
     packed = date.fromisoformat(str(lot["packed_on"]))
-    seed_retained(
-        seeded,
-        "ret-old",
-        sampled_on=lot["packed_on"],
-        retain_until=(packed + timedelta(days=30)).isoformat(),
-        quantity_grams=250,
-    )
+    seed_retained(seeded, "ret-old", sampled_on=lot["packed_on"],
+        retain_until=(packed + timedelta(days=30)).isoformat(), quantity_grams=250,)  # fmt: skip
     report = retained_samples(seeded, packed + timedelta(days=60))
     assert report["stored_count"] == 2
     assert report["stored_grams"] == 750
@@ -148,15 +138,8 @@ def test_composition_pass_flag_must_agree(seeded: SeedStore) -> None:
         ("lab-4", 2100, 0, "S-101"),
         ("lab-5", 1800, 1, "S-102"),
     ):
-        seed_composition(
-            seeded,
-            code,
-            test_type="salt",
-            result_milli=result,
-            limit_milli=2000,
-            within_spec=within,
-            sample_reference=reference,
-        )
+        seed_composition(seeded, code, test_type="salt", result_milli=result,
+            limit_milli=2000, within_spec=within, sample_reference=reference,)  # fmt: skip
     report = composition_report(seeded, "2026-06")
     assert report["results"] == 3
     assert report["within_spec"] == 2

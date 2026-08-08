@@ -136,14 +136,8 @@ def test_quotation_economics_empty_expiring_and_invalid(seeded: SeedStore) -> No
     seeded.make(
         "quotation", "q9", customer="cafe", quoted_on="2027-02-20", valid_until="2027-03-05"
     )
-    seeded.make(
-        "quotation_line",
-        "q9a",
-        quotation="q9",
-        product_name="mystery",
-        units=1,
-        unit_price_cents=100,
-    )
+    seeded.make("quotation_line", "q9a", quotation="q9",
+        product_name="mystery", units=1, unit_price_cents=100,)  # fmt: skip
     seeded.move("quotation", "q9", "sent")
     february = quotation_economics_report(seeded, "2027-02")
     assert february["sent_expiring_within_7d"] == ["q9"]

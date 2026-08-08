@@ -92,15 +92,8 @@ def test_proficiency_z_must_agree_and_bands_named(seeded: SeedStore) -> None:
         ("prof-salt", "salt", 1800, 2050, 100, 2500),
         ("prof-moisture", "moisture", 37000, 35400, 400, -4000),
     ):
-        seed_proficiency(
-            seeded,
-            code,
-            analyte=analyte,
-            assigned_milli=assigned,
-            measured_milli=measured,
-            sd_milli=sd,
-            z_score_milli=z_score,
-        )
+        seed_proficiency(seeded, code, analyte=analyte, assigned_milli=assigned,
+            measured_milli=measured, sd_milli=sd, z_score_milli=z_score,)  # fmt: skip
     report = lab_quality_report(seeded, "2026-06")
     assert report["proficiency_results"] == 3
     assert [row["analyte"] for row in report["proficiency_questionable"]] == ["salt"]
@@ -113,15 +106,8 @@ def test_instrument_drift_and_tolerance(seeded: SeedStore) -> None:
     with refuses("instrument_check_duplicate"):
         seed_check(seeded, "check-dupe")
     seed_check(seeded, "check-2", checked_on="2026-06-20", reading_milli=35600)
-    seed_check(
-        seeded,
-        "check-ph",
-        instrument="ph-meter-2",
-        checked_on="2026-06-20",
-        reference_milli=7000,
-        reading_milli=6950,
-        tolerance_milli=100,
-    )
+    seed_check(seeded, "check-ph", instrument="ph-meter-2", checked_on="2026-06-20",
+        reference_milli=7000, reading_milli=6950, tolerance_milli=100,)  # fmt: skip
     report = lab_quality_report(seeded, "2026-06")
     assert report["instrument_checks"] == 3
     assert report["instrument_failures"] == 1
@@ -137,15 +123,8 @@ def test_failed_swab_states_corrective_action(seeded: SeedStore) -> None:
         ("swab-2", "2026-06-12", "milk", "re-cleaned and re-swabbed"),
         ("swab-3", "2026-06-13", "egg", "gasket replaced"),
     ):
-        seed_swab(
-            seeded,
-            code,
-            location="filler head",
-            swabbed_on=swabbed_on,
-            allergen=allergen,
-            result="fail",
-            corrective_action=action,
-        )
+        seed_swab(seeded, code, location="filler head", swabbed_on=swabbed_on,
+            allergen=allergen, result="fail", corrective_action=action,)  # fmt: skip
     report = lab_quality_report(seeded, "2026-06")
     assert report["swabs"] == 3
     assert report["swab_failures"] == 2
@@ -158,14 +137,8 @@ def test_micro_exceedances_named_including_zero_limits(seeded: SeedStore) -> Non
     seed_micro(
         seeded, "micro-2", organism="e_coli", sampled_on="2026-06-13", count_cfu=450, limit_cfu=100
     )
-    seed_micro(
-        seeded,
-        "micro-3",
-        organism="yeast_mould",
-        sampled_on="2026-06-14",
-        count_cfu=80,
-        limit_cfu=100,
-    )
+    seed_micro(seeded, "micro-3", organism="yeast_mould",
+        sampled_on="2026-06-14", count_cfu=80, limit_cfu=100,)  # fmt: skip
     seed_micro(
         seeded, "micro-4", organism="salmonella", sampled_on="2026-06-15", count_cfu=1, limit_cfu=0
     )
@@ -213,14 +186,8 @@ def test_quality_lab_cli(cli_admin: Cli) -> None:
         sd_milli=400,
         z_score_milli=2000,
     )
-    quality.add(
-        "allergen-swab",
-        "swab-1",
-        location="vat-3 outlet",
-        swabbed_on="2026-06-11",
-        allergen="milk",
-        result="pass",
-    )
+    quality.add("allergen-swab", "swab-1", location="vat-3 outlet",
+        swabbed_on="2026-06-11", allergen="milk", result="pass",)  # fmt: skip
     report = quality.json("lab", "2026-06")
     assert report["proficiency_results"] == 1
     assert report["swabs"] == 1

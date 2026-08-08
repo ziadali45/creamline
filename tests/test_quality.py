@@ -69,14 +69,8 @@ def test_quality_cli(cli_admin: Cli) -> None:
     quality_cli.add(
         "sensory-panel", "panel-1", held_on="2026-06-10", product_name="cheddar", panellists=2
     )
-    quality_cli.add(
-        "sensory-score",
-        "score-ana",
-        panel="panel-1",
-        panellist="ana",
-        attribute="overall",
-        score=88,
-    )
+    quality_cli.add("sensory-score", "score-ana", panel="panel-1",
+        panellist="ana", attribute="overall", score=88,)  # fmt: skip
     quality_cli.run("sensory-panel", "transition", "panel-1", "held")
     averages = quality_cli.json("attribute-averages")
     assert averages["attributes"]["overall"]["average_tenths"] == 880
