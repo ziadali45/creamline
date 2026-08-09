@@ -18,6 +18,7 @@ from creamline.domain_intake import (
     supplier_statement,
 )
 from creamline.domain_intake_analytics import intake_dock_report
+from creamline.domain_intake_integrity import intake_integrity_report
 from creamline.domain_payment_tiers import payment_tier_report
 from creamline.units import format_cents
 
@@ -71,3 +72,10 @@ def statement(ctx: Context, args: dict[str, Value]) -> dict[str, object]:
 
 intake.period("dock-analytics", "dock flow, headroom, tests, notices, slots", intake_dock_report)
 intake.period("payment-tiers", "earned premium tiers and contract commitment", payment_tier_report)
+
+
+intake.period(
+    "intake-integrity",
+    "intake integrity: milk loads, dock tests, and rejection notices agreed",
+    intake_integrity_report,
+)
