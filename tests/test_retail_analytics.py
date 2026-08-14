@@ -17,16 +17,8 @@ def _earn(store: SeedStore, code: str, member: str, on: str, points: int, spend:
 
 
 def _move(store: SeedStore, code: str, member: str, on: str, kind: str, points: int) -> None:
-    seed_points(
-        store,
-        code,
-        member=member,
-        transacted_on=on,
-        kind=kind,
-        points=points,
-        spend_cents=0,
-        note="goodwill" if kind == "adjust" else None,
-    )
+    seed_points(store, code, member=member, transacted_on=on, kind=kind, points=points,
+        spend_cents=0, note="goodwill" if kind == "adjust" else None,)  # fmt: skip
 
 
 def _seed_members(store: SeedStore) -> None:
@@ -141,15 +133,8 @@ def test_loyalty_liability_empty(seeded: SeedStore) -> None:
 def test_loyalty_liability_cli(cli_admin: Cli) -> None:
     retail = cli_admin.group("retail")
     retail.add("loyalty-member", "mara", name="Mara", joined_on="2026-04-18")
-    retail.add(
-        "loyalty-transaction",
-        "mara-earn",
-        member="mara",
-        transacted_on="2026-06-02",
-        kind="earn",
-        points="33",
-        spend_cents="3300",
-    )
+    retail.add("loyalty-transaction", "mara-earn", member="mara", transacted_on="2026-06-02",
+        kind="earn", points="33", spend_cents="3300",)  # fmt: skip
     report = retail.json("loyalty-liability", on="2026-06-20")
     assert report["loyalty"]["liability_cents"] == 33
     assert report["gift_cards"]["unredeemed_balance_cents"] == 0

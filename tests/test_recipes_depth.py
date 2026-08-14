@@ -82,14 +82,8 @@ def test_trials_measure_yield_and_gate_adoption(seeded: SeedStore) -> None:
         seed_trial(seeded, "trial-weak", outcome="adopted", sensory_score=62)
     seed_trial(seeded)
     seed_trial(seeded, "trial-2", trial_on="2026-06-09", actual_yield_bp=1050, sensory_score=85)
-    seed_trial(
-        seeded,
-        "trial-3",
-        trial_on="2026-06-16",
-        actual_yield_bp=1100,
-        sensory_score=90,
-        outcome="adopted",
-    )
+    seed_trial(seeded, "trial-3", trial_on="2026-06-16", actual_yield_bp=1100,
+        sensory_score=90, outcome="adopted",)  # fmt: skip
     for code in ("trial-1", "trial-2", "trial-3"):
         seeded.move("recipe_trial", code, "verified", actor=ADMIN)
     report = trial_report(seeded, "cheddar-1")
@@ -102,14 +96,8 @@ def test_trials_measure_yield_and_gate_adoption(seeded: SeedStore) -> None:
     assert report["ready_to_adopt"] is True
     variances = [row["variance_bp"] for row in report["trials"]]  # type: ignore[union-attr]
     assert variances == [-50, 0, 50]
-    seed_trial(
-        seeded,
-        "trial-void",
-        trial_on="2026-06-20",
-        actual_yield_bp=700,
-        sensory_score=40,
-        outcome="rejected",
-    )
+    seed_trial(seeded, "trial-void", trial_on="2026-06-20",
+        actual_yield_bp=700, sensory_score=40, outcome="rejected",)  # fmt: skip
     seeded.move("recipe_trial", "trial-void", "void")
     assert trial_report(seeded, "cheddar-1")["trial_count"] == 3
 
@@ -144,15 +132,8 @@ def test_parameter_bands_and_sheet_gaps(seeded: SeedStore) -> None:
     seed_parameter(seeded)
     with refuses("parameter_already_stated"):
         seed_parameter(seeded, "param-cook-2", target_value=38_700)
-    seed_parameter(
-        seeded,
-        "param-ph",
-        parameter="drain_ph",
-        target_value=630,
-        minimum_value=610,
-        maximum_value=650,
-        unit="pH x100",
-    )
+    seed_parameter(seeded, "param-ph", parameter="drain_ph", target_value=630,
+        minimum_value=610, maximum_value=650, unit="pH x100",)  # fmt: skip
     sheet = parameter_sheet(seeded, "cheddar-1")
     assert sheet["stated_count"] == 2
     assert sheet["complete"] is False
@@ -162,15 +143,8 @@ def test_parameter_bands_and_sheet_gaps(seeded: SeedStore) -> None:
     assert cook["band_width"] == 1000
     seeded.move("cheese_recipe", "cheddar-1", "active")
     with refuses("recipe_not_draft"):
-        seed_parameter(
-            seeded,
-            "param-press",
-            parameter="press_weight",
-            target_value=500,
-            minimum_value=400,
-            maximum_value=600,
-            unit="grams per cm2",
-        )
+        seed_parameter(seeded, "param-press", parameter="press_weight", target_value=500,
+            minimum_value=400, maximum_value=600, unit="grams per cm2",)  # fmt: skip
 
 
 def test_costing_published_once_and_priced_per_kg(seeded: SeedStore) -> None:
@@ -239,14 +213,8 @@ def test_high_risk_change_needs_verified_trial(seeded: SeedStore) -> None:
 
 def test_recipes_depth_cli(cli_admin: Cli) -> None:
     recipes = cli_admin.group("recipes")
-    recipes.add(
-        "cheese-recipe",
-        "cheddar-1",
-        name="Farmhouse Cheddar",
-        style="cheddar",
-        target_yield_bp="1050",
-        actor=MAKER,
-    )
+    recipes.add("cheese-recipe", "cheddar-1", name="Farmhouse Cheddar",
+        style="cheddar", target_yield_bp="1050", actor=MAKER,)  # fmt: skip
     recipes.add(
         "make-parameter",
         "param-cook",

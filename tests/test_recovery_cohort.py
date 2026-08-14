@@ -38,30 +38,12 @@ def test_recovery_cohort_exposure(seeded: SeedStore) -> None:
 
 def test_recovery_flow_cli(cli_admin: Cli) -> None:
     sales = cli_admin.group("sales")
-    sales.add(
-        "customer",
-        "deli",
-        name="Deli Co",
-        channel="wholesale",
-        payment_terms_days=14,
-        credit_limit_cents=100_000,
-    )
-    sales.add(
-        "invoice",
-        "inv-cli",
-        customer="deli",
-        issued_on="2026-06-01",
-        due_on="2026-06-15",
-        amount_cents=9_000,
-    )
-    sales.add(
-        "payment",
-        "pay-cli",
-        invoice="inv-cli",
-        paid_on="2026-06-14",
-        amount_cents=9_000,
-        method="bank",
-    )
+    sales.add("customer", "deli", name="Deli Co", channel="wholesale",
+        payment_terms_days=14, credit_limit_cents=100_000,)  # fmt: skip
+    sales.add("invoice", "inv-cli", customer="deli", issued_on="2026-06-01",
+        due_on="2026-06-15", amount_cents=9_000,)  # fmt: skip
+    sales.add("payment", "pay-cli", invoice="inv-cli", paid_on="2026-06-14",
+        amount_cents=9_000, method="bank",)  # fmt: skip
     report = cli_admin.group("finance").json("recovery-flow", "2026-06")
     assert report["invoices"]["amount_cents"] == 9_000
     assert report["payments"]["amount_cents"] == 9_000

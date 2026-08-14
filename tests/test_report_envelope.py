@@ -10,13 +10,8 @@ BASIS = {"cohort": "records dated in period, void beside"}
 
 
 def test_envelope_order_period_basis_sections_gaps() -> None:
-    report = analytics_report(
-        "2026-06",
-        BASIS,
-        headline={"records": 3},
-        by_kind={"cheddar": 2},
-        gaps={"cost_cents": None},
-    )
+    report = analytics_report("2026-06", BASIS, headline={"records": 3},
+        by_kind={"cheddar": 2}, gaps={"cost_cents": None},)  # fmt: skip
     assert list(report) == ["period", "basis", "headline", "by_kind", "gaps"]
     assert report["period"] == "2026-06"
     assert report["basis"] == BASIS

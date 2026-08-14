@@ -49,41 +49,17 @@ def test_recovery_customer_cells(seeded: SeedStore) -> None:
 
 
 def test_recovery_second_customer_and_methods(seeded: SeedStore) -> None:
-    seeded.make(
-        "customer",
-        "cafe",
-        name="Cafe Co",
-        channel="wholesale",
-        payment_terms_days=21,
-        credit_limit_cents=50_000,
-    )
-    seed_invoice(
-        seeded,
-        "inv-cafe",
-        customer="cafe",
-        issued_on="2026-06-02",
-        due_on="2026-06-23",
-        amount_cents=7_500,
-    )
-    seed_payment(
-        seeded,
-        "pay-cafe",
-        invoice="inv-cafe",
-        paid_on="2026-06-23",
-        amount_cents=7_500,
-        method="card",
-    )
+    seeded.make("customer", "cafe", name="Cafe Co", channel="wholesale",
+        payment_terms_days=21, credit_limit_cents=50_000,)  # fmt: skip
+    seed_invoice(seeded, "inv-cafe", customer="cafe", issued_on="2026-06-02",
+        due_on="2026-06-23", amount_cents=7_500,)  # fmt: skip
+    seed_payment(seeded, "pay-cafe", invoice="inv-cafe",
+        paid_on="2026-06-23", amount_cents=7_500, method="card",)  # fmt: skip
     seed_invoice(
         seeded, "inv-deli", issued_on="2026-06-05", due_on="2026-06-12", amount_cents=2_500
     )
-    seed_payment(
-        seeded,
-        "pay-deli",
-        invoice="inv-deli",
-        paid_on="2026-06-30",
-        amount_cents=1_000,
-        method="cash",
-    )
+    seed_payment(seeded, "pay-deli", invoice="inv-deli",
+        paid_on="2026-06-30", amount_cents=1_000, method="cash",)  # fmt: skip
     recovery_depth_result = recovery_flow_report(seeded, "2026-06")
     invoices = section(recovery_depth_result, "invoices")
     assert invoices["by_customer"]["cafe"]["outstanding_cents"] == 0

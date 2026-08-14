@@ -115,14 +115,8 @@ def test_till_variance_tolerance_and_duplicate_day(seeded: SeedStore) -> None:
     seed_till(seeded)  # counted 84700 against 85000 expected: -300, inside tolerance
     with refuses("till_variance_unexplained"):
         seed_till(seeded, "till-2", business_on="2026-06-14", cash_cents=20_000, card_cents=60_000)
-    seed_till(
-        seeded,
-        "till-2",
-        business_on="2026-06-14",
-        cash_cents=20_000,
-        card_cents=60_000,
-        notes="Card terminal offline two hours; cash IOU logged",
-    )
+    seed_till(seeded, "till-2", business_on="2026-06-14", cash_cents=20_000, card_cents=60_000,
+        notes="Card terminal offline two hours; cash IOU logged",)  # fmt: skip
     with refuses("till_already_reconciled"):
         seed_till(seeded, "till-again")
     with refuses("segregation_of_duties"):
@@ -144,13 +138,8 @@ def test_gift_card_ageing_buckets(seeded: SeedStore) -> None:
     seed_gift_card(seeded, "card-soon", expires_on="2026-07-01")
     seed_gift_card(seeded, "card-later", initial_cents=8_000, expires_on="2027-06-01")
     seed_gift_card(seeded, "card-open", initial_cents=2_500)
-    seeded.make(
-        "gift_card_redemption",
-        "spend-1",
-        card="card-soon",
-        redeemed_on="2026-06-01",
-        amount_cents=1_500,
-    )
+    seeded.make("gift_card_redemption", "spend-1", card="card-soon",
+        redeemed_on="2026-06-01", amount_cents=1_500,)  # fmt: skip
     ageing = gift_card_ageing(seeded, date(2026, 6, 20))
     assert ageing["active_cards_with_balance"] == 3
     assert ageing["liability_cents"] == 3_500 + 8_000 + 2_500
@@ -165,15 +154,8 @@ def test_gift_card_ageing_buckets(seeded: SeedStore) -> None:
 def test_retail_depth_cli(cli_admin: Cli) -> None:
     retail = cli_admin.group("retail")
     retail.add("loyalty-member", "ana", name="Ana", joined_on="2026-01-05")
-    retail.add(
-        "loyalty-transaction",
-        "pts-cli",
-        member="ana",
-        transacted_on="2026-06-10",
-        kind="earn",
-        points="55",
-        spend_cents="5500",
-    )
+    retail.add("loyalty-transaction", "pts-cli", member="ana", transacted_on="2026-06-10",
+        kind="earn", points="55", spend_cents="5500",)  # fmt: skip
     loyalty = retail.json("loyalty", on="2026-06-20")
     assert loyalty["points_outstanding"] == 55
     assert loyalty["by_tier"] == [{"tier": "bronze", "members": 1, "points": 55}]

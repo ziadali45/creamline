@@ -51,14 +51,8 @@ def test_scale_recipe_exact_arithmetic(seeded: SeedStore) -> None:
 
 def test_recipes_cli(cli_admin: Cli) -> None:
     recipes_cli = cli_admin.group("recipes")
-    recipes_cli.add(
-        "cheese-recipe",
-        "cheddar-1",
-        name="Farmhouse Cheddar",
-        style="cheddar",
-        target_yield_bp=1050,
-        min_age_days=90,
-    )
+    recipes_cli.add("cheese-recipe", "cheddar-1", name="Farmhouse Cheddar",
+        style="cheddar", target_yield_bp=1050, min_age_days=90,)  # fmt: skip
     recipes_cli.add(
         "recipe-ingredient", "ing-salt", recipe="cheddar-1", ingredient="salt", grams_per_100l=2500
     )
