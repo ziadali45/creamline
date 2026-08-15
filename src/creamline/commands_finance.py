@@ -26,6 +26,7 @@ from creamline.domain_collection_analytics import (
 from creamline.domain_finance import finance_summary, unmatched_bank, vat_net_cents
 from creamline.domain_finance_ageing import build_ageing_snapshot
 from creamline.domain_finance_close import close_checklist, journal_register, trial_balance
+from creamline.domain_finance_integrity import finance_integrity_report
 from creamline.domain_journal_analytics import journal_analytics_report
 from creamline.domain_payment_plans import (
     create_payment_plan,
@@ -169,4 +170,11 @@ finance.period(
     "recovery-flow",
     "invoice, payment, escalation, and write-off flow",
     recovery_flow_report,
+)
+
+
+finance.period(
+    "finance-integrity",
+    "finance integrity: credit notes, payment plans, instalments, journals, and dunning agreed",
+    finance_integrity_report,
 )
