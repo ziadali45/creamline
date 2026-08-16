@@ -25,9 +25,9 @@ Requires Python 3.10 or newer.
 pip install -e .
 ```
 
-Dependencies are locked in `uv.lock`; `requirements.txt` and
-`requirements-dev.txt` are exports of that lock for pip-based
-installs and the production image. Without uv, the pip equivalent
+Dependencies are locked in `requirements.txt` and
+`requirements-dev.txt` are pinned dependency sets for pip-based
+installs and the production image. The pip equivalent
 is `pip install -r requirements.txt` plus `pip install -e . --no-deps`
 in a virtual environment.
 
@@ -106,7 +106,7 @@ make gate    # lint, format, editorconfig, mypy strict, duplication,
 make docs    # regenerate docs/commands.md
 ```
 
-Without uv, create a virtual environment named `.venv` and install
+Create a virtual environment named `.venv` and install
 the pinned development set into it instead: `pip install -r
 requirements-dev.txt` plus `pip install -e . --no-deps`. The
 Makefile gate targets call `.venv/bin/...`, so they work unchanged

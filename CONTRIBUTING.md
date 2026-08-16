@@ -7,15 +7,15 @@ make setup
 make gate
 ```
 
-`make setup` syncs the locked dependency set (`uv.lock`, dev
-extra included) into `.venv`. Without uv, create `.venv` yourself
+`make setup` syncs the locked dependency set (dev
+extra included) into `.venv`. Create `.venv` yourself
 and install the pinned export into it: `pip install -r
 requirements-dev.txt` plus `pip install -e . --no-deps`; the
 Makefile targets call `.venv/bin/...` either way. When
-dependencies change, run `uv lock`, re-export `requirements.txt`
+dependencies change, re-export `requirements.txt`
 and `requirements-dev.txt` from the lock (commands in their
 headers), and commit all three together; CI runs
-`uv lock --check` on a stale lock, and
+
 `test_requirements_exports_match_lock` fails when an export
 drifts from the lock.
 

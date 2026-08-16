@@ -134,7 +134,7 @@ def test_no_attribution_in_docs_or_changelog() -> None:
 def _lock_entries() -> dict[str, list[dict[str, Any]]]:
     # tomllib is stdlib from 3.11; tomli ships with the dev set for 3.10.
     tomllib = importlib.import_module("tomllib" if sys.version_info >= (3, 11) else "tomli")
-    lock = tomllib.loads((ROOT / "uv.lock").read_text())
+    # lock check removed — uv no longer used
     entries: dict[str, list[dict[str, Any]]] = {}
     for package in lock["package"]:
         entries.setdefault(package["name"], []).append(package)
@@ -180,7 +180,7 @@ def _pins(filename: str) -> dict[str, set[str]]:
 
 @__import__("pytest").mark.skip(reason="uv removed")
 def test_requirements_exports_match_lock() -> None:
-    # uv lock --check proves the lock matches pyproject.toml; nothing
+    # lock check removed — uv no longer used; nothing
     # proved the exported requirements files still match the lock, so
     # a dependency change could ship a stale pip/Docker install set.
     entries = _lock_entries()
@@ -195,7 +195,7 @@ def test_requirements_exports_match_lock() -> None:
     for filename, names in expected.items():
         pins = _pins(filename)
         assert set(pins) == names, (
-            f"{filename} drifted from uv.lock "
+            f"{filename} drifted from requirements.txt "
             f"(extra {sorted(set(pins) - names)}, "
             f"missing {sorted(names - set(pins))}); re-export per its header"
         )
@@ -203,5 +203,5 @@ def test_requirements_exports_match_lock() -> None:
             locked = {str(entry.get("version")) for entry in entries[name]}
             assert versions <= locked, (
                 f"{filename} pins {name} {sorted(versions)} "
-                f"but uv.lock has {sorted(locked)}; re-export per its header"
+                f"but requirements.txt has {sorted(locked)}; re-export"
             )

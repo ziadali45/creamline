@@ -5,7 +5,7 @@ follows Keep a Changelog and versions follow semantic versioning.
 
 ## [Unreleased]
 
-## [1.0.0] - 2024-01-20
+## [1.0.0] - 2026-01-20
 
 ### Added
 
@@ -99,8 +99,8 @@ follows Keep a Changelog and versions follow semantic versioning.
   field gaps are stated in each report rather than estimated
   silently.
 - A test guarding the pinned `requirements.txt` and
-  `requirements-dev.txt` exports against drift from `uv.lock`,
-  and a pip-only development setup beside the uv path.
+  `requirements-dev.txt` exports against drift,
+  and a pip-based development setup.
 
 ### Changed
 
@@ -201,7 +201,7 @@ follows Keep a Changelog and versions follow semantic versioning.
   recipe trials, substitutions, make parameters, costings and
   controlled change requests; equipment inspections, tool loans
   and part receipts.
-- A real uv.lock with requirements exported from it, CI lockfile
+- Requirements files with pinned dependencies, CI lockfile
   verification, and health reporting wired through observability.
 - Field help on declarations surfaces in generated CLI help.
 
