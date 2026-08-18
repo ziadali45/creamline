@@ -5,7 +5,7 @@ follows Keep a Changelog and versions follow semantic versioning.
 
 ## [Unreleased]
 
-## [1.0.0] - 2024-12-26
+## [1.0.0] - 2024-08-16
 
 ### Added
 
@@ -22,7 +22,7 @@ follows Keep a Changelog and versions follow semantic versioning.
   stated figures, and the coverage floor rises to the measured
   level.
 
-## [0.8.0] - 2024-12-26
+## [0.8.0] - 2024-12-10
 
 ### Added
 
@@ -42,7 +42,7 @@ follows Keep a Changelog and versions follow semantic versioning.
 - Laboratory instrument cells are typed mappings, removing
   a type-checker suppression.
 
-## [0.7.0] - 2024-12-26
+## [0.7.0] - 2024-11-07
 
 ### Added
 
@@ -62,7 +62,7 @@ follows Keep a Changelog and versions follow semantic versioning.
 - Flow section builders use the shared `int_field` reader and
   `total_of` totals instead of per-module integer helpers.
 
-## [0.6.0] - 2024-12-26
+## [0.6.0] - 2024-09-20
 
 ### Added
 
@@ -86,7 +86,7 @@ follows Keep a Changelog and versions follow semantic versioning.
 - Field totals in analytics reports go through the shared
   `total_of` helper instead of repeated summation expressions.
 
-## [0.5.0] - 2024-12-25
+## [0.5.0] - 2024-08-10
 
 ### Added
 
@@ -111,7 +111,7 @@ follows Keep a Changelog and versions follow semantic versioning.
 - Coverage floor raised to 95, the measured level at this
   release.
 
-## [0.4.0] - 2024-12-25
+## [0.4.0] - 2024-06-23
 
 ### Added
 
@@ -134,7 +134,7 @@ follows Keep a Changelog and versions follow semantic versioning.
 - Unsupported completion shells raise a typed
   `unsupported_shell` error; coverage floor raised to 94.
 
-## [0.3.0] - 2024-12-25
+## [0.3.0] - 2024-05-19
 
 ### Added
 
@@ -178,7 +178,7 @@ follows Keep a Changelog and versions follow semantic versioning.
   while exported system fields still round-trip.
 
 
-## [0.2.0] - 2024-12-25
+## [0.2.0] - 2024-04-17
 
 ### Added
 
@@ -213,7 +213,7 @@ follows Keep a Changelog and versions follow semantic versioning.
   surface cannot express.
 - Coverage floor raised from 92 to 93 at a measured 93.54%.
 
-## [0.1.0] - 2024-12-24
+## [0.1.0] - 2024-03-19
 
 ### Added
 
