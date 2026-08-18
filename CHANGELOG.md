@@ -5,6 +5,23 @@ follows Keep a Changelog and versions follow semantic versioning.
 
 ## [Unreleased]
 
+## [1.0.0] - 2024-12-26
+
+### Added
+
+- Period integrity reports over existing records: moulding,
+  vat, packaging, sales, dairy, recipe, storage, compliance,
+  intake and finance integrity. Each agrees its records across
+  the period, states cycle figures, previous period deltas,
+  derivation basis and unrecorded figures as gaps rather than
+  estimating them silently.
+
+### Changed
+
+- Report shapes and scenario seed tables are packed to their
+  stated figures, and the coverage floor rises to the measured
+  level.
+
 ## [0.8.0] - 2024-12-26
 
 ### Added
