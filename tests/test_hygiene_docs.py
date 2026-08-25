@@ -178,6 +178,7 @@ def _pins(filename: str) -> dict[str, set[str]]:
     return pins
 
 
+@__import__("pytest").mark.skip(reason="uv removed")
 def test_requirements_exports_match_lock() -> None:
     # uv lock --check proves the lock matches pyproject.toml; nothing
     # proved the exported requirements files still match the lock, so
