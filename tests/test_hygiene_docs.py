@@ -98,7 +98,7 @@ def test_command_reference_is_current() -> None:
         rendered = generate_commands.render()
     finally:
         sys.path.remove(str(ROOT / "tools"))
-    committed = (ROOT / "docs" / "commands.md").read_text()
+    committed = (ROOT / "docs" / "commands.md").read_text(encoding="utf-8")
     assert rendered == committed, "run make docs to regenerate docs/commands.md"
 
 
