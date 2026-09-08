@@ -3,7 +3,7 @@ attrs==26.1.0
 boolean-py==5.0
 build==1.6.1
 cachecontrol==0.15.0
-certifi==2025.7.9
+certifi==2026.11.20
 cffi==2.1.1 ; platform_python_implementation != 'PyPy'
 charset-normalizer==3.5.3
 colorama==0.4.6 ; os_name == 'nt' or sys_platform == 'win32'
