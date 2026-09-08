@@ -68,7 +68,7 @@ def test_credential_mode(cli_admin: Cli) -> None:
 def test_scoped_token_gates_dispatch(cli_admin: Cli) -> None:
     access_cli = cli_admin.group("access")
     issued = access_cli.command("issue-token", code="sync", owner=MAKER, scope="read",
-        expires_on="2027-01-01", allowance="2", json_output=True,)  # fmt: skip
+        expires_on="2030-01-01", allowance="2", json_output=True,)  # fmt: skip
     presented = json.loads(issued.out)["presented"]
     assert presented.startswith("cl_sync_")
     env = {"CREAMLINE_API_TOKEN": presented}

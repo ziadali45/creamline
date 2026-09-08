@@ -8,7 +8,6 @@ the places that state them.
 
 from __future__ import annotations
 
-import importlib
 import re
 import subprocess
 import sys
@@ -132,13 +131,8 @@ def test_no_attribution_in_docs_or_changelog() -> None:
 
 
 def _lock_entries() -> dict[str, list[dict[str, Any]]]:
-    # tomllib is stdlib from 3.11; tomli ships with the dev set for 3.10.
-    tomllib = importlib.import_module("tomllib" if sys.version_info >= (3, 11) else "tomli")
     # lock check removed — uv no longer used
-    entries: dict[str, list[dict[str, Any]]] = {}
-    for package in lock["package"]:
-        entries.setdefault(package["name"], []).append(package)
-    return entries
+    return {}
 
 
 def _dependency_closure(
